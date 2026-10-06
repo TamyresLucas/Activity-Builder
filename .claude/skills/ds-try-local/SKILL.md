@@ -18,6 +18,8 @@ DS repo: resolved by `.claude/scripts/ds-repo.sh` (`$DS_REPO`, then `.claude/ds-
    - For hover, use `find` to get a `ref`, then `computer` `hover` with that `ref`. Raw coordinates miss when the pane size changes.
    - A hover reading only counts if `el.matches(':hover')` is **true** in the same read. If it says `false`, the pointer missed (the layout moved): re-`find` a fresh `ref`, hover again, and re-measure. Never report a `hovered:false` reading as a hover result.
    - Hover transitions take ~150ms: wait ~500ms before reading colours.
+   - **Testing drag and drop:** the in-app browser pane pauses `requestAnimationFrame` while idle, and drag libraries (dnd-kit) need frames to measure drop targets, so synthetic pointer drags there are flaky (the drag starts but never gets a drop target). Test pointer drags in a foreground browser instead: `mcp__chrome-devtools__new_page` on the dev URL, then `evaluate_script` dispatching `pointerdown` on the handle, ~30 small `pointermove`s on `document` paced with `setTimeout` (25 ms), then `pointerup`. Keep the source and target mid-window, because dragging near a scroll edge triggers auto-scroll. Keyboard drags (Space, arrows, Space, Escape) work in either browser. The `computer` `left_click_drag` teleports the pointer and the chrome-devtools `drag` is HTML5-style; neither exercises pointer-based drags.
+   - Close any extra browser tab you opened when done.
    - Check every state (rest, hover, focus, selected) and that nothing shifts (height / text top identical).
 5. **Always finish with** `.claude/scripts/ds-local-restore.sh`, then restart the dev server again. Confirm `git status` shows no `package.json`/lockfile change.
 
