@@ -54,10 +54,10 @@ State that the live site is **unchanged** until then.
 
 ## Merging and releasing: standing rule
 The user has authorized merging **low-risk** design-system PRs and publishing the release without asking each time. A change is low risk only if **all** of these hold; otherwise stop and ask:
-- The changeset is **patch** (a visual tweak or fix). `minor` (new API/behaviour) and `major` always need the user's OK.
+- The changeset is **patch** (a visual tweak or fix), or **minor** that is purely **additive and backward compatible** and was requested by the user (e.g. a new optional prop; nothing removed, renamed or changed for existing callers). Breaking changes, removals, renames, token changes and `major` always need the user's OK.
 - The PR is the one this workflow opened and verified: tests pass, it was measured in the app, and it touches only `packages/ui` source, its tests/stories and its changeset (no token changes, no removals or renames).
 - `mergeable` is true and no check is failing.
-- The release PR ("Version Packages") only bumps `@discuss-ds/ui` by a **patch** and its changelog lists only changesets you have already reviewed. Read its diff before merging.
+- The release PR ("Version Packages") only bumps `@discuss-ds/ui` by a **patch** or an additive **minor** and its changelog lists only changesets you have already reviewed. Read its diff before merging.
 Merge with `gh pr merge <n> --merge` (the repo uses merge commits). Say what was merged and why it qualified.
 
 After the PR is opened and verified, if it qualifies as low risk you may merge it, wait for the "Version Packages" PR, check it qualifies, merge it, then continue with the `ds-adopt` steps. If it does not qualify, hand back the merge steps below.

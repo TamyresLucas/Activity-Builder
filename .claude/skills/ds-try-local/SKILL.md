@@ -21,4 +21,6 @@ DS repo: resolved by `.claude/scripts/ds-repo.sh` (`$DS_REPO`, then `.claude/ds-
    - Check every state (rest, hover, focus, selected) and that nothing shifts (height / text top identical).
 5. **Always finish with** `.claude/scripts/ds-local-restore.sh`, then restart the dev server again. Confirm `git status` shows no `package.json`/lockfile change.
 
+The install script only checks `package.json`/`pnpm-lock.yaml`; other uncommitted app changes are fine, so **don't `git stash`** around install/restore (popping the stash brings the temporary `file:` dependency back).
+
 Never commit or deploy the app while a `file:` dependency is installed (`ds-status.sh` warns about it).
