@@ -1,0 +1,6 @@
+allowBuilds:
+  '@google/genai': set this to true or false
+  protobufjs: set this to true or false
+minimumReleaseAgeExclude:
+  - '@discuss-ds/tokens@0.1.0'
+  - '@discuss-ds/ui@0.1.0'

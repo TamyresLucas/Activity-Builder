@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { createToolRunner } from '../ai/tools'
+import { seedActivity } from '../data/seed'
+import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
+
+const fresh = (): ActivityState => ({ activity: seedActivity(), past: [] })
+
+describe('activityReducer', () => {
+  it('adds, updates and deletes a question', () => {
+    let s = fresh()
+    const n = s.activity.questions.length
+    s = activityReducer(s, { type: 'ADD_QUESTION' })
+    expect(s.activity.questions).toHaveLength(n + 1)
+    const id = s.activity.questions[n].id
+    s = activityReducer(s, { type: 'UPDATE_QUESTION', id, updates: { text: 'Hi' } })
+    expect(s.activity.questions[n].text).toBe('Hi')
+    s = activityReducer(s, { type: 'DELETE_QUESTION', id })
+    expect(s.activity.questions).toHaveLength(n)
+  })
+
+  it('undoes a delete', () => {
+    let s = fresh()
+    const first = s.activity.questions[0]
+    s = activityReducer(s, { type: 'DELETE_QUESTION', id: first.id })
+    s = activityReducer(s, { type: 'UNDO' })
+    expect(s.activity.questions[0].id).toBe(first.id)
+  })
+
+  it('moves a question and keeps others in order', () => {
+    let s = fresh()
+    const ids = s.activity.questions.map((q) => q.id)
+    s = activityReducer(s, { type: 'MOVE_QUESTION', id: ids[0], toIndex: 2 })
+    expect(s.activity.questions.map((q) => q.id)).toEqual([ids[1], ids[2], ids[0], ...ids.slice(3)])
+  })
+
+  it('ignores duplicate/blank tags and returns the same state for no-ops', () => {
+    const s = fresh()
+    expect(activityReducer(s, { type: 'ADD_TAG', tag: 'Canada' })).toBe(s)
+    expect(activityReducer(s, { type: 'ADD_TAG', tag: '  ' })).toBe(s)
+  })
+
+  it('gives choice questions options when switching away from open-end', () => {
+    let s = fresh()
+    const open = s.activity.questions.find((q) => q.kind === 'open-end')!
+    s = activityReducer(s, { type: 'CHANGE_KIND', id: open.id, kind: 'select-one' })
+    expect(s.activity.questions.find((q) => q.id === open.id)!.options.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('Gemini tool runner', () => {
+  const setup = () => {
+    let state = fresh()
+    const dispatch = (a: ActivityAction) => {
+      state = activityReducer(state, a)
+    }
+    return { run: createToolRunner(() => state.activity, dispatch), get: () => state.activity }
+  }
+
+  it('lets later calls in one turn see earlier ones', () => {
+    const { run, get } = setup()
+    const total = get().questions.length
+    run('add_question', { kind: 'open-end', text: 'New one' })
+    const res = run('update_question', { number: total + 1, text: 'Edited' })
+    expect(res.ok).toBe(true)
+    expect(get().questions[total].text).toBe('Edited')
+  })
+
+  it('clamps follow-ups and rejects bad question numbers', () => {
+    const { run, get } = setup()
+    run('update_question', { number: 1, follow_ups: 99 })
+    expect(get().questions[0].followUps).toBe(5)
+    expect(run('delete_question', { number: 99 }).ok).toBe(false)
+  })
+
+  it('updates summary tags and moves questions', () => {
+    const { run, get } = setup()
+    run('update_summary', { add_tags: ['UK'], remove_tags: ['Canada'] })
+    expect(get().audience).toContain('UK')
+    expect(get().audience).not.toContain('Canada')
+    const first = get().questions[0].id
+    run('move_question', { number: 1, to: 3 })
+    expect(get().questions[2].id).toBe(first)
+  })
+})

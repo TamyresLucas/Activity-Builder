@@ -1,0 +1,106 @@
+import { QuestionCard, QuestionEditorCard, Tag, Textarea } from '@discuss-ds/ui'
+import { blankQuestion } from '../data/seed'
+import { QuestionBody } from './questions/QuestionBody'
+import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
+import type { ActivityAction } from '../state/activityReducer'
+import { Button } from '@discuss-ds/ui'
+import { Plus } from '@phosphor-icons/react'
+import { useState } from 'react'
+
+interface Props {
+  activity: Activity
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+  onAskAi: (question: Question, index: number) => void
+  dispatch: (a: ActivityAction) => void
+}
+
+export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Props) {
+  const [editingWelcome, setEditingWelcome] = useState(false)
+
+  return (
+    <main className="mx-auto flex w-full max-w-[800px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
+      <div>
+        <input
+          aria-label="Activity name"
+          value={activity.name}
+          onChange={(e) => dispatch({ type: 'UPDATE_META', updates: { name: e.target.value } })}
+          onClick={(e) => e.stopPropagation()}
+          placeholder="Untitled activity"
+          className="w-full bg-transparent font-display text-3xl font-semibold text-primary outline-none"
+        />
+        <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
+      </div>
+
+      <section id="welcome" onClick={(e) => e.stopPropagation()}>
+        <QuestionCard className="flex w-full flex-col gap-4 p-6">
+          <div><Tag>Welcome Message</Tag></div>
+          {editingWelcome ? (
+            <Textarea
+              autoFocus
+              aria-label="Welcome message"
+              rows={6}
+              value={activity.welcome}
+              onChange={(e) => dispatch({ type: 'UPDATE_META', updates: { welcome: e.target.value } })}
+              onBlur={() => setEditingWelcome(false)}
+            />
+          ) : (
+            <button type="button" className="cursor-text whitespace-pre-line text-left text-lg text-card-foreground" onClick={() => setEditingWelcome(true)}>
+              {activity.welcome || 'Click to write a welcome message'}
+            </button>
+          )}
+        </QuestionCard>
+      </section>
+
+      {activity.questions.map((question, index) => {
+        const active = question.id === selectedId
+        return (
+          <section
+            key={question.id}
+            id={`question-${question.id}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onSelect(question.id)
+            }}
+          >
+            <QuestionEditorCard
+              number={index + 1}
+              title={question.text}
+              onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
+              active={active}
+              maxLength={MAX_QUESTION_LENGTH}
+              onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}
+              onDelete={() => {
+                dispatch({ type: 'DELETE_QUESTION', id: question.id })
+                if (active) onSelect(null)
+              }}
+              onAskAi={() => onAskAi(question, index)}
+              countLabel={question.options.length ? `${question.options.length} choices` : undefined}
+              onAdd={question.options.length && question.kind !== 'rating' ? () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: [...question.options, `Option ${question.options.length + 1}`] } }) : undefined}
+              note={question.note ? <><Tag>Inferred</Tag> <span>{question.note}</span></> : undefined}
+            >
+              <QuestionBody
+                question={question}
+                active={active}
+                onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
+              />
+            </QuestionEditorCard>
+          </section>
+        )
+      })}
+
+      <div onClick={(e) => e.stopPropagation()}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            const question = blankQuestion()
+            dispatch({ type: 'ADD_QUESTION', question })
+            onSelect(question.id)
+          }}
+        >
+          <Plus size={16} /> Add question
+        </Button>
+      </div>
+    </main>
+  )
+}

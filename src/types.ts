@@ -1,0 +1,59 @@
+/** Matches the design system's QuestionType so icons/nav items map 1:1. */
+export type QuestionKind =
+  | 'open-end'
+  | 'select-one'
+  | 'select-multiple'
+  | 'ranking'
+  | 'rating'
+
+export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
+  'open-end': 'Open end',
+  'select-one': 'Single choice',
+  'select-multiple': 'Multiple choice',
+  ranking: 'Ranking',
+  rating: 'Rating scale',
+}
+
+export interface RatingConfig {
+  max: number
+  lowLabel: string
+  highLabel: string
+}
+
+export interface Question {
+  id: string
+  kind: QuestionKind
+  /** Text shown to respondents. */
+  text: string
+  /** Internal label, not seen by respondents. */
+  label: string
+  /** Choices for select-one / select-multiple / ranking. */
+  options: string[]
+  rating: RatingConfig
+  /** Max AI follow-up questions. */
+  followUps: number
+  /** Briefing for the AI moderator. */
+  aiContext: string
+  stimulus?: { name: string; size: string }
+  /** Assumption note shown under the card ("Inferred"). */
+  note?: string
+}
+
+export interface Activity {
+  id: string
+  name: string
+  projectName: string
+  welcome: string
+  goal: string
+  audience: string[]
+  audienceDescription: string
+  questions: Question[]
+  /** ISO timestamp of the last edit. */
+  updatedAt: string
+  status: 'draft' | 'published'
+}
+
+export const MAX_QUESTION_LENGTH = 2000
+export const MAX_LABEL_LENGTH = 100
+export const MAX_CONTEXT_LENGTH = 2000
+export const MAX_FOLLOW_UPS = 5
