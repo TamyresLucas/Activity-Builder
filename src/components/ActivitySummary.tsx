@@ -33,7 +33,7 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
         onBlur={() => setEditing(null)}
       />
     ) : (
-      <button type="button" className="w-full cursor-text rounded-sm text-left" onClick={() => setEditing(field)}>
+      <button type="button" className="-mx-2 w-[calc(100%+1rem)] cursor-text rounded-sm px-2 text-left hover:bg-accent-soft" onClick={() => setEditing(field)}>
         {value}
       </button>
     )

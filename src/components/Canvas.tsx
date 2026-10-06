@@ -22,14 +22,14 @@ export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi,
 
   return (
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
-      <div>
+      <div className="mr-10 max-w-200">
         <input
           aria-label="Activity name"
           value={activity.name}
           onChange={(e) => dispatch({ type: 'UPDATE_META', updates: { name: e.target.value } })}
           onClick={(e) => e.stopPropagation()}
           placeholder="Untitled activity"
-          className="w-full bg-transparent font-display text-3xl font-semibold text-primary outline-none"
+          className="-mx-2 w-[calc(100%+1rem)] rounded-sm bg-transparent px-2 font-display text-3xl font-semibold text-primary outline-none hover:bg-accent-soft"
         />
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
@@ -47,7 +47,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi,
               onBlur={() => setEditingWelcome(false)}
             />
           ) : (
-            <button type="button" className="cursor-text whitespace-pre-line text-left text-base text-card-foreground" onClick={() => setEditingWelcome(true)}>
+            <button type="button" className="-mx-2 cursor-text whitespace-pre-line rounded-sm px-2 text-left text-base text-card-foreground hover:bg-accent-soft" onClick={() => setEditingWelcome(true)}>
               {activity.welcome || 'Click to write a welcome message'}
             </button>
           )}
@@ -60,7 +60,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi,
           <section
             key={question.id}
             id={`question-${question.id}`}
-            className="group/ask relative"
+            className="group/ask relative pr-10 [&_textarea.text-heading-h4]:rounded-sm [&_textarea.text-heading-h4:hover]:bg-accent-soft"
             onClick={(e) => {
               e.stopPropagation()
               onSelect(question.id)
