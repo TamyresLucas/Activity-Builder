@@ -9,8 +9,8 @@ Read-only. Do not change anything.
 
 1. Run `.claude/scripts/ds-status.sh` from the project root.
 2. Interpret it and tell the user the **single next action**:
-   - **Open feature/fix PR** → the user merges it (do not merge it yourself).
-   - **Open "Version Packages" PR** → merging it is what publishes to npm; ask the user to merge it.
+   - **Open feature/fix PR** → read-only here: report it. Merging is covered by the standing rule in `ds-change`/`ds-adopt` (low-risk patch changes only); otherwise the user merges.
+   - **Open "Version Packages" PR** → merging it is what publishes to npm; say whether it qualifies as low risk (patch bump) or needs the user.
    - **Everything merged but `latest` > `installed`** → the release exists; suggest `/ds-adopt <version>`.
    - **`WARNING: ... file:`** → a local tarball is installed; run `.claude/scripts/ds-local-restore.sh` before any commit.
    - **Installed matches latest but the last deploy is older than the app's last commit** → suggest `/deploy-app`.

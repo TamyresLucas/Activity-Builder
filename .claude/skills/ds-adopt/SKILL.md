@@ -8,10 +8,10 @@ argument-hint: [version] [--no-deploy]
 
 Arguments: $ARGUMENTS (a version like `0.3.2`; default = npm `latest`). `--no-deploy` stops after pushing.
 
-An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependency, committing and pushing to `main`, and a production deploy (unless `--no-deploy`). If the trigger was only a status update, do steps 1–2 (read-only) and ask before going further. Never merge a design-system PR yourself: publishing a release is the user's decision.
+An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependency, committing and pushing to `main`, and a production deploy (unless `--no-deploy`). If the trigger was only a status update, do steps 1–2 (read-only) and ask before going further. Merging design-system PRs follows the standing rule at the end of this file: low-risk patch releases may be merged and published without asking; anything else needs the user.
 
 1. **Status first**: run `.claude/scripts/ds-status.sh`.
-   - If a "Version Packages" PR is still **open**, stop: the release isn't published until the user merges it. Do not merge it for them.
+   - If a "Version Packages" PR is still **open**: if it qualifies under the standing rule (patch bump, only reviewed changesets, mergeable), read its diff, merge it (`gh pr merge <n> --merge`) and continue; otherwise stop and tell the user to merge it. Also, if a qualifying feature/fix PR of ours is still open, the release PR won't exist yet; merge that first under the same rule.
    - If the target version isn't greater than the installed one, say so and stop.
 2. **Wait for the tarball, not just the metadata**: `.claude/scripts/ds-wait-release.sh <version>`. npm lists a version ~5 minutes before the file is served (404); installing early fails with `Tarball server returned HTTP 404`. If it times out, tell the user it's registry lag and to retry.
 3. **Install**: `.claude/scripts/ds-install-release.sh <version>`.
@@ -24,3 +24,11 @@ An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependenc
 9. Commit (`Update @discuss-ds/ui to <v> (<what it brings>)` + the attribution trailer) and push.
 10. Unless `--no-deploy`: follow the `deploy-app` skill's deploy + verification steps.
 11. Report: installed version, what was verified (with numbers), the commit, the live URL, and the reminder to hard-refresh / "Reset to sample activity".
+
+## Merging and releasing: standing rule
+The user has authorized merging **low-risk** design-system PRs and publishing the release without asking each time. A change is low risk only if **all** of these hold; otherwise stop and ask:
+- The changeset is **patch** (a visual tweak or fix). `minor` (new API/behaviour) and `major` always need the user's OK.
+- The PR is the one this workflow opened and verified: tests pass, it was measured in the app, and it touches only `packages/ui` source, its tests/stories and its changeset (no token changes, no removals or renames).
+- `mergeable` is true and no check is failing.
+- The release PR ("Version Packages") only bumps `@discuss-ds/ui` by a **patch** and its changelog lists only changesets you have already reviewed. Read its diff before merging.
+Merge with `gh pr merge <n> --merge` (the repo uses merge commits). Say what was merged and why it qualified.

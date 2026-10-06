@@ -9,7 +9,7 @@ argument-hint: <what should change in the design system>
 Request: $ARGUMENTS
 
 An explicit request for a design-system change (or `/ds-change`) authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
-It does **not** authorize merging, publishing, or deploying. Never merge PRs.
+Merging, publishing and deploying are separate: see the standing rule below. A change that is not low risk is never merged by you.
 
 ## 1. Decide where the change belongs
 If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in the design system, not as class overrides in the app. If it needs a *consumer-only* tweak (spacing around a component), do that in the app instead and say so.
@@ -44,3 +44,13 @@ Then tell the user, concretely:
 2. Merge the **"Version Packages"** PR that the release workflow opens (this publishes to npm).
 3. Run `/ds-adopt` (or tell you it's published).
 State that the live site is **unchanged** until then.
+
+## Merging and releasing: standing rule
+The user has authorized merging **low-risk** design-system PRs and publishing the release without asking each time. A change is low risk only if **all** of these hold; otherwise stop and ask:
+- The changeset is **patch** (a visual tweak or fix). `minor` (new API/behaviour) and `major` always need the user's OK.
+- The PR is the one this workflow opened and verified: tests pass, it was measured in the app, and it touches only `packages/ui` source, its tests/stories and its changeset (no token changes, no removals or renames).
+- `mergeable` is true and no check is failing.
+- The release PR ("Version Packages") only bumps `@discuss-ds/ui` by a **patch** and its changelog lists only changesets you have already reviewed. Read its diff before merging.
+Merge with `gh pr merge <n> --merge` (the repo uses merge commits). Say what was merged and why it qualified.
+
+After the PR is opened and verified, if it qualifies as low risk you may merge it, wait for the "Version Packages" PR, check it qualifies, merge it, then continue with the `ds-adopt` steps. If it does not qualify, hand back the merge steps below.
