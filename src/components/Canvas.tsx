@@ -1,9 +1,23 @@
-import { AskAiToggle, Badge, InlineEdit, QuestionCard, QuestionEditorCard } from '@discuss-ds/ui'
-import { QuestionBody } from './questions/QuestionBody'
-import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
-import type { ActivityAction } from '../state/activityReducer'
-import { Button } from '@discuss-ds/ui'
+import { useState } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
+import { QuestionItem } from './QuestionItem'
+import type { Activity, Question } from '../types'
+import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
   activity: Activity
@@ -16,7 +30,56 @@ interface Props {
   onAddQuestion: () => void
 }
 
+interface SortableProps {
+  question: Question
+  index: number
+  active: boolean
+  askAiPressed: boolean
+  dispatch: (a: ActivityAction) => void
+  onSelect: (id: string | null) => void
+  onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
+}
+
+/** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
+function SortableQuestion(props: SortableProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: props.question.id })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      // The original slot becomes the placeholder: it moves to where the card will land while the preview follows the pointer.
+      className={isDragging ? 'opacity-40' : undefined}
+    >
+      <QuestionItem {...props} dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }} />
+    </div>
+  )
+}
+
 export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch, onAddQuestion }: Props) {
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const sensors = useSensors(
+    // A short drag distance keeps a plain click on the tag from starting a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const ids = activity.questions.map((q) => q.id)
+  const dragged = activity.questions.find((q) => q.id === draggingId)
+  const draggedIndex = dragged ? activity.questions.indexOf(dragged) : -1
+
+  // Selection is left alone while dragging: a selected card grows (counter, footer) and would shift the layout mid-drag.
+  const handleDragStart = (event: DragStartEvent) => setDraggingId(String(event.active.id))
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    setDraggingId(null)
+    if (!over || active.id === over.id) return
+    dispatch({ type: 'MOVE_QUESTION', id: String(active.id), toIndex: ids.indexOf(String(over.id)) })
+  }
+
+  const label = (id: unknown) => {
+    const i = ids.indexOf(String(id))
+    return i >= 0 ? `question ${i + 1}` : 'question'
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
       <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
@@ -32,7 +95,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       </div>
 
       <section id="welcome" className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
-        <QuestionCard className="flex w-full flex-col gap-4 border border-border p-6">
+        <QuestionCard className="flex w-full flex-col gap-4 rounded-xl border border-border p-6">
           <div><Badge type="secondary">Welcome Message</Badge></div>
           <InlineEdit
             multiline
@@ -46,63 +109,57 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         </QuestionCard>
       </section>
 
-      {activity.questions.map((question, index) => {
-        const active = question.id === selectedId
-        return (
-          <section
-            key={question.id}
-            id={`question-${question.id}`}
-            className="group/ask relative pr-10"
-            onClick={(e) => {
-              e.stopPropagation()
-              onSelect(question.id)
-            }}
-          >
-            <QuestionEditorCard
-              number={index + 1}
-              title={question.text}
-              onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
-              active={active}
-              maxLength={MAX_QUESTION_LENGTH}
-              onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}
-              onDelete={() => {
-                dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                if (active) onSelect(null)
-              }}
-              countLabel={question.options.length ? `${question.options.length} choices` : undefined}
-              onAdd={question.options.length && question.kind !== 'rating' ? () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: [...question.options, `Option ${question.options.length + 1}`] } }) : undefined}
-              note={
-                question.note ? (
-                  <div className="flex flex-col items-start gap-1 px-2">
-                    <Badge type="secondary" className="bg-none">Inferred</Badge>
-                    <p>{question.note}</p>
-                  </div>
-                ) : undefined
-              }
-            >
-              <QuestionBody
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={[restrictToVerticalAxis]}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setDraggingId(null)}
+        accessibility={{
+          announcements: {
+            onDragStart: ({ active }) => `Picked up ${label(active.id)}. Use the up and down arrow keys to move it, space to drop, escape to cancel.`,
+            onDragOver: ({ active, over }) => (over ? `${label(active.id)} is over ${label(over.id)}.` : undefined),
+            onDragEnd: ({ active, over }) => (over ? `Dropped ${label(active.id)} at the position of ${label(over.id)}.` : `Dropped ${label(active.id)}.`),
+            onDragCancel: ({ active }) => `Cancelled. ${label(active.id)} was not moved.`,
+          },
+        }}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <div className="flex flex-col gap-6">
+            {activity.questions.map((question, index) => (
+              <SortableQuestion
+                key={question.id}
                 question={question}
-                active={active}
-                onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
+                index={index}
+                active={question.id === selectedId}
+                askAiPressed={askAiIds.includes(question.id)}
+                dispatch={dispatch}
+                onSelect={onSelect}
+                onToggleAskAi={onToggleAskAi}
               />
-            </QuestionEditorCard>
-            {/* Sits in the column the card reserves for its Ask AI button; stays visible while on. */}
-            <AskAiToggle
-              type="action"
-              pressed={askAiIds.includes(question.id)}
-              onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
-              onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-0 opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+            ))}
+          </div>
+        </SortableContext>
+        {/* The whole card follows the pointer while dragging. */}
+        <DragOverlay>
+          {dragged ? (
+            <QuestionItem
+              overlay
+              question={dragged}
+              index={draggedIndex}
+              active
+              askAiPressed={false}
+              dispatch={dispatch}
+              onSelect={onSelect}
+              onToggleAskAi={onToggleAskAi}
             />
-          </section>
-        )
-      })}
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       <div onClick={(e) => e.stopPropagation()}>
-        <Button
-          variant="outline"
-          onClick={onAddQuestion}
-        >
+        <Button variant="outline" onClick={onAddQuestion}>
           <Plus size={16} /> Add question
         </Button>
       </div>

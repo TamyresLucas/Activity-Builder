@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
-import type { Question } from '../../types'
+import { MAX_CHOICES, type Question } from '../../types'
 
 interface Props {
   question: Question
@@ -41,7 +41,7 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
             label={label}
             onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}
-            onAdd={() => onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
+            onAdd={() => options.length < MAX_CHOICES && onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
           />
         ))}
       </div>
@@ -57,7 +57,7 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
             label={label}
             onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}
-            onAdd={() => onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
+            onAdd={() => options.length < MAX_CHOICES && onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
           />
         ))}
       </div>

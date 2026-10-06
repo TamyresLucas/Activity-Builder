@@ -101,6 +101,10 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
               />
             </div>
           </div>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
           <div>
             <Textarea
               label="Context for AI"
