@@ -9,3 +9,4 @@ minimumReleaseAgeExclude:
   - '@discuss-ds/ui@0.3.1'
   - '@discuss-ds/ui@0.3.2'
   - '@discuss-ds/ui@0.3.3'
+  - '@discuss-ds/ui@0.3.4'
