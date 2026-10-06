@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { Activity, Question } from './types'
@@ -9,6 +9,8 @@ import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivitySummary } from './components/ActivitySummary'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { PreviewDialog } from './components/PreviewDialog'
+import { blankQuestion } from './data/seed'
 
 /** "Question 2 (“…”): " for one active question; lists all when several are on. */
 function askAiPrefix(activity: Activity, ids: string[]): string {
@@ -28,6 +30,8 @@ export default function App() {
   const [draft, setDraft] = useState('')
   const [askAiIds, setAskAiIds] = useState<string[]>([])
   const scroller = useRef<HTMLDivElement>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [pendingScroll, setPendingScroll] = useState<string | null>(null)
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
   const selected = selectedIndex >= 0 ? activity.questions[selectedIndex] : null
@@ -43,6 +47,23 @@ export default function App() {
     }
   }
 
+  // New questions are checkbox (multiple choice) questions, added last, selected and scrolled into view.
+  const addQuestion = () => {
+    const question = blankQuestion('select-multiple')
+    dispatch({ type: 'ADD_QUESTION', question })
+    setSelectedId(question.id)
+    setPendingScroll(question.id)
+  }
+  useEffect(() => {
+    if (!pendingScroll) return
+    const container = scroller.current
+    const target = document.getElementById(`question-${pendingScroll}`)
+    if (!container || !target) return
+    const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top
+    container.scrollTo({ top: container.scrollTop + offset - 80, behavior: 'smooth' })
+    setPendingScroll(null)
+  }, [pendingScroll, activity.questions])
+
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -53,7 +74,7 @@ export default function App() {
             canUndo={canUndo}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
             onRename={(updates) => dispatch({ type: 'UPDATE_META', updates })}
-            onPublish={() => dispatch({ type: 'SET_STATUS', status: 'published' })}
+            onPreview={() => setPreviewOpen(true)}
             onUndo={() => dispatch({ type: 'UNDO' })}
             onReset={reset}
           />
@@ -73,6 +94,7 @@ export default function App() {
                     selectedId={selectedId}
                     onSelect={scrollTo}
                     onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
+                    onAddQuestion={addQuestion}
                   />
                 </div>
               )}
@@ -82,6 +104,7 @@ export default function App() {
                   selectedId={selectedId}
                   onSelect={select}
                   dispatch={dispatch}
+                  onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
                   onToggleAskAi={(q, _i, pressed) => {
                     const next = pressed ? [...askAiIds, q.id] : askAiIds.filter((id) => id !== q.id)
@@ -118,6 +141,7 @@ export default function App() {
             )}
           </div>
         </div>
+        <PreviewDialog activity={activity} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
       </ToastProvider>
     </TooltipProvider>

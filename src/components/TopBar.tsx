@@ -18,7 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { CaretDown, CheckCircle, Eye, Gear, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, Gear, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { Activity } from '../types'
 
@@ -28,12 +28,12 @@ interface Props {
   canUndo: boolean
   onToggleLeftPanel: () => void
   onRename: (updates: { name?: string; projectName?: string }) => void
-  onPublish: () => void
+  onPreview: () => void
   onUndo: () => void
   onReset: () => void
 }
 
-export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRename, onPublish, onUndo, onReset }: Props) {
+export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRename, onPreview, onUndo, onReset }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [name, setName] = useState(activity.name)
   const [project, setProject] = useState(activity.projectName)
@@ -44,8 +44,6 @@ export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRena
     const id = setInterval(() => tick((n) => n + 1), 30000)
     return () => clearInterval(id)
   }, [])
-
-  const published = activity.status === 'published'
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
@@ -82,7 +80,7 @@ export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRena
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="mr-2 text-sm text-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
+        <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
         <Button
           variant="outline"
           onClick={() => {
@@ -93,18 +91,8 @@ export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRena
         >
           <Gear size={16} /> Settings
         </Button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button variant="outline" disabled>
-                <Eye size={16} /> Preview
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>Respondent preview is coming soon</TooltipContent>
-        </Tooltip>
-        <Button onClick={onPublish} disabled={published}>
-          <CheckCircle size={16} /> {published ? 'Published' : 'Publish'}
+        <Button onClick={onPreview}>
+          <Eye size={16} /> Preview
         </Button>
       </div>
 

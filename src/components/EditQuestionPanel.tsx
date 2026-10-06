@@ -3,6 +3,7 @@ import {
   FileUploadItem,
   FileUploadZone,
   Input,
+  NumberInput,
   Select,
   SelectContent,
   SelectItem,
@@ -10,7 +11,7 @@ import {
   SelectValue,
   Textarea,
 } from '@discuss-ds/ui'
-import { Minus, Plus, X } from '@phosphor-icons/react'
+import { X } from '@phosphor-icons/react'
 import { formatBytes } from '../lib'
 import {
   MAX_CONTEXT_LENGTH,
@@ -47,7 +48,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold">Question Settings</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">Question Settings</h3>
           <div>
             <Input
               label="Label (not seen by respondents)"
@@ -85,22 +86,19 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
         </section>
 
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold">Response</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">Response</h3>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Follow-up Questions</span>
-            <div className="flex items-center gap-3 text-sm">
+            <span className="text-sm font-medium text-surface-foreground">Follow-up Questions</span>
+            <div className="flex items-center gap-3 text-sm text-surface-foreground">
               <span>Ask up to</span>
-              <div className="flex items-center rounded-md border border-border">
-                <Button variant="ghost" size="icon-sm" aria-label="Fewer follow-ups" disabled={question.followUps <= 0} onClick={() => onChange({ followUps: question.followUps - 1 })}>
-                  <Minus size={14} />
-                </Button>
-                <span className="min-w-24 text-center text-muted-foreground" aria-live="polite">
-                  {question.followUps} Follow-up{question.followUps === 1 ? '' : 's'}
-                </span>
-                <Button variant="ghost" size="icon-sm" aria-label="More follow-ups" disabled={question.followUps >= MAX_FOLLOW_UPS} onClick={() => onChange({ followUps: question.followUps + 1 })}>
-                  <Plus size={14} />
-                </Button>
-              </div>
+              <NumberInput
+                aria-label="Number of follow-up questions"
+                value={question.followUps}
+                min={0}
+                max={MAX_FOLLOW_UPS}
+                unit={question.followUps === 1 ? 'follow-up' : 'follow-ups'}
+                onValueChange={(followUps) => onChange({ followUps })}
+              />
             </div>
           </div>
           <div>
@@ -117,7 +115,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
         </section>
 
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold">Stimulus</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
           {question.stimulus ? (
             <FileUploadItem name={question.stimulus.name} size={question.stimulus.size} status="complete" onRemove={() => onChange({ stimulus: undefined })} />
           ) : (

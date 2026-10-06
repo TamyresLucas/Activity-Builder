@@ -1,5 +1,4 @@
 import { AskAiToggle, Badge, InlineEdit, QuestionCard, QuestionEditorCard } from '@discuss-ds/ui'
-import { blankQuestion } from '../data/seed'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
@@ -14,9 +13,10 @@ interface Props {
   askAiIds: string[]
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
   dispatch: (a: ActivityAction) => void
+  onAddQuestion: () => void
 }
 
-export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch }: Props) {
+export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch, onAddQuestion }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
       <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
@@ -101,11 +101,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       <div onClick={(e) => e.stopPropagation()}>
         <Button
           variant="outline"
-          onClick={() => {
-            const question = blankQuestion()
-            dispatch({ type: 'ADD_QUESTION', question })
-            onSelect(question.id)
-          }}
+          onClick={onAddQuestion}
         >
           <Plus size={16} /> Add question
         </Button>

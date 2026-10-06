@@ -7,15 +7,17 @@ interface Props {
   /** Editing the selected card: choices become editable. */
   active: boolean
   onChange: (updates: Partial<Question>) => void
+  /** Respondent preview: answers can be typed into. */
+  preview?: boolean
 }
 
 /** Renders the respondent-facing answer area for each question kind. */
-export function QuestionBody({ question, active, onChange }: Props) {
+export function QuestionBody({ question, active, onChange, preview }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const { kind, options } = question
 
   if (kind === 'open-end') {
-    return <OpenEndAnswer readOnly tabIndex={-1} placeholder="Write your answer" maxLength={2000} />
+    return <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />
   }
 
   if (kind === 'rating') {

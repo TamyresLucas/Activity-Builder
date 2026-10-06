@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { QuestionNavItem, SearchBar } from '@discuss-ds/ui'
-import { ChatCircleDots } from '@phosphor-icons/react'
+import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
+import { ChatCircleDots, Plus } from '@phosphor-icons/react'
 import type { Activity } from '../types'
 
 interface Props {
@@ -8,9 +8,10 @@ interface Props {
   selectedId: string | null
   onSelect: (id: string) => void
   onMove: (id: string, toIndex: number) => void
+  onAddQuestion: () => void
 }
 
-export function OutlinePanel({ activity, selectedId, onSelect, onMove }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion }: Props) {
   const [query, setQuery] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   const q = query.trim().toLowerCase()
@@ -18,8 +19,11 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove }: Props) 
 
   return (
     <aside className="flex max-h-[calc(100vh-8rem)] w-[370px] shrink-0 flex-col gap-4 overflow-hidden rounded-lg bg-card p-4" aria-label="Outline">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-xl font-semibold text-primary">Outline</h2>
+        <Button variant="outline" size="sm" onClick={onAddQuestion}>
+          <Plus size={16} aria-hidden /> Add question
+        </Button>
       </div>
       <SearchBar placeholder="Search questions" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
