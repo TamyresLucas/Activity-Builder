@@ -1,12 +1,11 @@
 ---
 name: deploy-app
-description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user says "deploy", "ship it" or "push it live".
-disable-model-invocation: true
+description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use only when the user explicitly asks to deploy / ship / push it live; not when they merely mention deployment or ask whether something is live (that is ds-status).
 ---
 
 # Deploy Activity Builder
 
-The user invoking this skill authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app).
+An explicit request to deploy (or `/deploy-app`) authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app). If the request was ambiguous (a status remark, a question), confirm before pushing or deploying. Each deploy needs its own request; an earlier "deploy" does not cover later changes.
 
 1. Refuse if `package.json` has a `file:` dependency (a local design-system tarball): run `.claude/scripts/ds-local-restore.sh` first.
 2. `pnpm exec tsc -b`, `pnpm test`, `pnpm build` must pass. Report failures; don't deploy over them.

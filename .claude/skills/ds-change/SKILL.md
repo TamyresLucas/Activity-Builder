@@ -1,15 +1,14 @@
 ---
 name: ds-change
-description: Make a design-system change that Activity Builder needs — implement it in the Discuss-UI-Storybook repo (component, tests, story, changeset), verify it locally in this app, open the PR, restore the app, and hand back the exact merge steps. Use when the user asks for a change to how a design-system component looks or behaves (e.g. "on hover the border should be 1px") rather than app-level code.
+description: Make a design-system change that Activity Builder needs — implement it in the Discuss-UI-Storybook repo (component, tests, story, changeset), verify it locally in this app, open the PR, restore the app, and hand back the exact merge steps. Use when the user asks for a change to how a design-system component looks or behaves (e.g. "on hover the border should be 1px") rather than app-level code. Use only when they explicitly ask for that change.
 argument-hint: <what should change in the design system>
-disable-model-invocation: true
 ---
 
 # Change the design system for Activity Builder
 
 Request: $ARGUMENTS
 
-The user invoking this skill authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
+An explicit request for a design-system change (or `/ds-change`) authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
 It does **not** authorize merging, publishing, or deploying. Never merge PRs.
 
 ## 1. Decide where the change belongs

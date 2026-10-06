@@ -1,15 +1,14 @@
 ---
 name: ds-adopt
-description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use when the user says a design-system release/Version Packages PR is merged or published, or asks to update/adopt the latest @discuss-ds/ui.
+description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use only when the user explicitly asks to adopt/update to a published release (e.g. "it's published, go ahead", "adopt 0.3.3", "update to the latest"). If they only report a status ("the PR is merged"), run the read-only checks and ask before installing, pushing or deploying.
 argument-hint: [version] [--no-deploy]
-disable-model-invocation: true
 ---
 
 # Adopt a published design-system release
 
 Arguments: $ARGUMENTS (a version like `0.3.2`; default = npm `latest`). `--no-deploy` stops after pushing.
 
-The user invoking this skill authorizes: updating the dependency, committing and pushing to `main`, and a production deploy (unless `--no-deploy`).
+An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependency, committing and pushing to `main`, and a production deploy (unless `--no-deploy`). If the trigger was only a status update, do steps 1–2 (read-only) and ask before going further. Never merge a design-system PR yourself: publishing a release is the user's decision.
 
 1. **Status first**: run `.claude/scripts/ds-status.sh`.
    - If a "Version Packages" PR is still **open**, stop: the release isn't published until the user merges it. Do not merge it for them.

@@ -1,7 +1,6 @@
 ---
 name: ds-try-local
-description: Temporarily install the design-system working tree (an unreleased change) into this app to see and measure it, then restore the published version. Use when the user wants to preview a design-system branch in Activity Builder before it is merged/released.
-disable-model-invocation: true
+description: Temporarily install the design-system working tree (an unreleased change) into this app to see and measure it, then restore the published version. Use when the user explicitly wants to preview a design-system branch in Activity Builder before it is merged/released (ds-change also uses these steps).
 ---
 
 # Try an unreleased design-system change in the app

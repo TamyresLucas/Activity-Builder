@@ -26,6 +26,8 @@ Blocks, logic/branching, diagram, blueprint, print, pagination, respondent previ
 ## Workflows (project skills in `.claude/skills/`)
 The design system lives in a separate repo (`TamyresLucas/Discuss-UI-Storybook`) and is consumed from npm, so a visual/behaviour change goes through a release before it can reach this app. These skills automate that loop; the fiddly steps are scripts in `.claude/scripts/`.
 
+Skills run when you explicitly ask in chat ("adopt it", "deploy", "make that change in the design system") or via the slash command. A status remark alone ("the PR is merged") only triggers read-only checks and a question. They never merge a design-system PR; publishing a release is your call.
+
 | Skill | Use it to |
 |---|---|
 | `/ds-change <what should change>` | Implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
