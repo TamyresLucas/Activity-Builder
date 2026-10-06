@@ -21,7 +21,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
       <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
         <InlineEdit
-          className="-mx-2"
+          className="-mx-3 w-[calc(100%+1.5rem)] max-w-none"
           aria-label="Activity name"
           value={activity.name}
           placeholder="Untitled activity"
@@ -36,7 +36,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
           <div><Badge type="secondary">Welcome Message</Badge></div>
           <InlineEdit
             multiline
-            className="-mx-2"
+            className="-mx-3 w-[calc(100%+1.5rem)] max-w-none"
             aria-label="Welcome message"
             value={activity.welcome}
             placeholder="Click to write a welcome message"
@@ -52,7 +52,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
           <section
             key={question.id}
             id={`question-${question.id}`}
-            className="group/ask relative pr-10 [&_textarea.text-heading-h4]:rounded-sm [&_textarea.text-heading-h4:hover]:bg-accent-soft"
+            className="group/ask relative pr-10"
             onClick={(e) => {
               e.stopPropagation()
               onSelect(question.id)
