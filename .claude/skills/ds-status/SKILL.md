@@ -1,0 +1,18 @@
+---
+name: ds-status
+description: Report where design-system work stands for Activity Builder — open design-system PRs, whether a release PR is waiting, published vs installed @discuss-ds/ui versions, and the last Vercel deploy — and say what the user needs to do next. Use when the user asks "what do I need to do in the design system?", "has it been released/deployed?", "is X live?" or similar.
+---
+
+# Design system / deploy status
+
+Read-only. Do not change anything.
+
+1. Run `.claude/scripts/ds-status.sh` from the project root.
+2. Interpret it and tell the user the **single next action**:
+   - **Open feature/fix PR** → the user merges it (do not merge it yourself).
+   - **Open "Version Packages" PR** → merging it is what publishes to npm; ask the user to merge it.
+   - **Everything merged but `latest` > `installed`** → the release exists; suggest `/ds-adopt <version>`.
+   - **`WARNING: ... file:`** → a local tarball is installed; run `.claude/scripts/ds-local-restore.sh` before any commit.
+   - **Installed matches latest but the last deploy is older than the app's last commit** → suggest `/deploy-app`.
+3. Be honest about what is and isn't live: "merged" ≠ "published" ≠ "installed in the app" ≠ "deployed".
+   npm lists a version before its tarball is downloadable (~5 min), so a just-published version may not install yet.

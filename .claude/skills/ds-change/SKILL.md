@@ -1,0 +1,45 @@
+---
+name: ds-change
+description: Make a design-system change that Activity Builder needs — implement it in the Discuss-UI-Storybook repo (component, tests, story, changeset), verify it locally in this app, open the PR, restore the app, and hand back the exact merge steps. Use when the user asks for a change to how a design-system component looks or behaves (e.g. "on hover the border should be 1px") rather than app-level code.
+argument-hint: <what should change in the design system>
+disable-model-invocation: true
+---
+
+# Change the design system for Activity Builder
+
+Request: $ARGUMENTS
+
+The user invoking this skill authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
+It does **not** authorize merging, publishing, or deploying. Never merge PRs.
+
+## 1. Decide where the change belongs
+If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in the design system, not as class overrides in the app. If it needs a *consumer-only* tweak (spacing around a component), do that in the app instead and say so.
+
+## 2. Prepare the DS repo
+`DS_REPO` defaults to `~/Discuss-UI-Storybook` (clone with `gh repo clone TamyresLucas/Discuss-UI-Storybook` + `pnpm install --frozen-lockfile` if missing).
+`git checkout main && git pull`, then a branch: `fix/<slug>` (visual/behaviour tweak) or `feat/<slug>` (new API).
+Read the repo's `CLAUDE.md` constraints. The ones that bite:
+- **No arbitrary values**: no hex colours, no `[13px]`. Use token utilities (`border-input`, `border-accent-foreground`, `pb-1.25` …). If a token is missing, add it to `packages/tokens` first.
+- **Component-first docs**: every change ships with its **test**, **story** and a **changeset** (`.changeset/<slug>.md`, front-matter `"@discuss-ds/ui": patch|minor`, written from the consumer's point of view).
+- Hooks go at the top of a component, never inside an `if`.
+- Components in `packages/ui/src/components/<Group>/<Name>.tsx`; `cn()` is tailwind-merge, so a later class wins.
+- Keep layout stable between states (a thicker border needs matching padding so the text doesn't jump).
+
+## 3. Implement and check in the DS repo (`packages/ui`)
+`pnpm exec vitest run` · `pnpm exec oxlint src` · `pnpm exec tsup`.
+Update existing tests that pinned old behaviour. One lint error already exists in `InlineEdit.stories.tsx` (`Controlled` story, `useState` in an inline render): do not count it as yours, but say it is pre-existing.
+
+## 4. Verify in the real app
+Follow the `ds-try-local` skill (install the working tree → restart dev server → measure each state → **restore**). Report measured values, not impressions. If you could not check something visually, say so.
+
+## 5. Commit, push, PR
+Commit message ends with the trailer from the session's attribution reminder (`Co-Authored-By: …`); the PR body ends with the `🤖 Generated with [Claude Code]` line.
+`git push -u origin <branch>` then `gh pr create --base main` with sections: **What**, **Behaviour changes for consumers**, **Checked** (tests count + the measurements). Mention the changeset type.
+
+## 6. Restore and hand back
+`.claude/scripts/ds-local-restore.sh`, restart the dev server, confirm `git status` is clean of `package.json`/lockfile changes.
+Then tell the user, concretely:
+1. Merge PR #N.
+2. Merge the **"Version Packages"** PR that the release workflow opens (this publishes to npm).
+3. Run `/ds-adopt` (or tell you it's published).
+State that the live site is **unchanged** until then.

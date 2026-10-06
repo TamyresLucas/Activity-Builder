@@ -22,3 +22,16 @@ Activity Builder: authoring tool for AI-moderated research activities. Derived f
 
 ## Out of scope (intentionally)
 Blocks, logic/branching, diagram, blueprint, print, pagination, respondent preview (Preview button is disabled).
+
+## Workflows (project skills in `.claude/skills/`)
+The design system lives in a separate repo (`TamyresLucas/Discuss-UI-Storybook`) and is consumed from npm, so a visual/behaviour change goes through a release before it can reach this app. These skills automate that loop; the fiddly steps are scripts in `.claude/scripts/`.
+
+| Skill | Use it to |
+|---|---|
+| `/ds-change <what should change>` | Implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
+| `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
+| `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |
+| `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
+| `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
+
+Gotchas these encode: pnpm blocks brand-new releases until whitelisted in `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`); npm lists a version ~5 min before its tarball is downloadable; pnpm reuses a cached `file:` tarball if its path doesn't change; clear `node_modules/.vite` and restart the dev server after any design-system change; verify visuals by measuring computed styles, hovering by element `ref` rather than coordinates.
