@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # TEMPORARILY install the design-system WORKING TREE into this app, to verify an unreleased change.
 # Always revert with ds-local-restore.sh before committing the app.
-# DS repo location: $DS_REPO (default ~/Discuss-UI-Storybook; cloned on first use).
+# DS repo location: see ds-repo.sh ($DS_REPO, .claude/ds-repo.local, or ~/Discuss-UI-Storybook; cloned on first use).
 # Usage: ds-local-install.sh
 set -euo pipefail
-DS_REPO="${DS_REPO:-$HOME/Discuss-UI-Storybook}"
 APP="$(git rev-parse --show-toplevel)"
+DS_REPO="$("$APP/.claude/scripts/ds-repo.sh")"
 
 if [ ! -d "$DS_REPO/.git" ]; then
   echo "Cloning design system into $DS_REPO ..."

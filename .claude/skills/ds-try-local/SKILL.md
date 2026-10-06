@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Installs the DS repo's current working tree into this app as a local tarball. Reversible: always restore before committing the app.
 
-DS repo: `$DS_REPO` (default `~/Discuss-UI-Storybook`, cloned on first use). The branch you want must be checked out there.
+DS repo: resolved by `.claude/scripts/ds-repo.sh` (`$DS_REPO`, then `.claude/ds-repo.local`, then `~/Discuss-UI-Storybook`; quote the path, it may contain spaces). The branch you want to try must be checked out there; this installs its current working tree.
 
 1. `.claude/scripts/ds-local-install.sh`
    - Refuses if `package.json`/`pnpm-lock.yaml` have uncommitted changes (restore would discard them).

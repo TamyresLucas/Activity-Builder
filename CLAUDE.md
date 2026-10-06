@@ -34,4 +34,6 @@ The design system lives in a separate repo (`TamyresLucas/Discuss-UI-Storybook`)
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
 | `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
 
+The design-system checkout path is per machine: set it in the git-ignored `.claude/ds-repo.local` (or `$DS_REPO`); `.claude/scripts/ds-repo-prepare.sh` only switches it to `main` when it has no uncommitted or unpushed work.
+
 Gotchas these encode: pnpm blocks brand-new releases until whitelisted in `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`); npm lists a version ~5 min before its tarball is downloadable; pnpm reuses a cached `file:` tarball if its path doesn't change; clear `node_modules/.vite` and restart the dev server after any design-system change; verify visuals by measuring computed styles, hovering by element `ref` rather than coordinates.

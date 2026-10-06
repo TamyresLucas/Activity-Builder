@@ -16,8 +16,10 @@ It does **not** authorize merging, publishing, or deploying. Never merge PRs.
 If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in the design system, not as class overrides in the app. If it needs a *consumer-only* tweak (spacing around a component), do that in the app instead and say so.
 
 ## 2. Prepare the DS repo
-`DS_REPO` defaults to `~/Discuss-UI-Storybook` (clone with `gh repo clone TamyresLucas/Discuss-UI-Storybook` + `pnpm install --frozen-lockfile` if missing).
-`git checkout main && git pull`, then a branch: `fix/<slug>` (visual/behaviour tweak) or `feat/<slug>` (new API).
+Run `.claude/scripts/ds-repo-prepare.sh`. It finds the checkout (see `ds-repo.sh`: `$DS_REPO`, then the git-ignored `.claude/ds-repo.local`, then `~/Discuss-UI-Storybook`; the path may contain spaces, always quote it), clones it if missing, and moves it to an up-to-date `main`.
+It **refuses without changing anything** if the checkout has uncommitted changes or the current branch has commits not on origin. If it refuses, tell the user what is in the way; never stash, reset or discard their work to get past it.
+Then create a branch: `fix/<slug>` (visual/behaviour tweak) or `feat/<slug>` (new API).
+This is the user's own working checkout, so after the PR is opened leave it on the feature branch only if they want; otherwise switch back to `main` and say so.
 Read the repo's `CLAUDE.md` constraints. The ones that bite:
 - **No arbitrary values**: no hex colours, no `[13px]`. Use token utilities (`border-input`, `border-accent-foreground`, `pb-1.25` …). If a token is missing, add it to `packages/tokens` first.
 - **Component-first docs**: every change ships with its **test**, **story** and a **changeset** (`.changeset/<slug>.md`, front-matter `"@discuss-ds/ui": patch|minor`, written from the consumer's point of view).
