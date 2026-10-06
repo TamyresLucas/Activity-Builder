@@ -19,7 +19,7 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
   const [editingWelcome, setEditingWelcome] = useState(false)
 
   return (
-    <main className="mx-auto flex w-full max-w-[800px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
+    <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
       <div>
         <input
           aria-label="Activity name"
@@ -32,7 +32,7 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
-      <section id="welcome" onClick={(e) => e.stopPropagation()}>
+      <section id="welcome" className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
         <QuestionCard className="flex w-full flex-col gap-4 border border-border p-6">
           <div><RoleTag type="secondary">Welcome Message</RoleTag></div>
           {editingWelcome ? (
