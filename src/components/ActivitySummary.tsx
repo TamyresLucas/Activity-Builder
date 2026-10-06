@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityStructure, Input, Textarea } from '@discuss-ds/ui'
+import { ActivityStructure, InlineEdit, Input } from '@discuss-ds/ui'
 import { estimateMinutes } from '../data/seed'
 import type { Activity } from '../types'
 
@@ -14,7 +14,6 @@ interface Props {
 export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange }: Props) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
-  const [editing, setEditing] = useState<'goal' | 'audience' | null>(null)
 
   const commitTag = () => {
     if (draft.trim()) onAddTag(draft)
@@ -22,21 +21,9 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
     setAdding(false)
   }
 
-  const editable = (field: 'goal' | 'audience', value: string, onChange: (v: string) => void) =>
-    editing === field ? (
-      <Textarea
-        autoFocus
-        aria-label={field === 'goal' ? 'Research goal' : 'Target audience'}
-        value={value}
-        rows={5}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => setEditing(null)}
-      />
-    ) : (
-      <button type="button" className="-mx-2 w-[calc(100%+1rem)] cursor-text rounded-sm px-2 text-left hover:bg-accent-soft" onClick={() => setEditing(field)}>
-        {value}
-      </button>
-    )
+  const editable = (label: string, value: string, onChange: (v: string) => void) => (
+    <InlineEdit multiline className="-mx-2" aria-label={label} value={value} onValueChange={onChange} />
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -47,11 +34,11 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
           { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions)} minutes` },
         ]}
         sections={[
-          { id: 'goal', heading: 'Research Goal', body: editable('goal', activity.goal, onGoalChange) },
+          { id: 'goal', heading: 'Research Goal', body: editable('Research goal', activity.goal, onGoalChange) },
           {
             id: 'audience',
             heading: 'Target Audience',
-            body: editable('audience', activity.audienceDescription, onAudienceChange),
+            body: editable('Target audience', activity.audienceDescription, onAudienceChange),
             tags: activity.audience,
           },
         ]}

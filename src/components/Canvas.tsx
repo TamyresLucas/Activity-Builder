@@ -1,11 +1,10 @@
-import { AskAiToggle, QuestionCard, QuestionEditorCard, RoleTag, Textarea } from '@discuss-ds/ui'
+import { AskAiToggle, Badge, InlineEdit, QuestionCard, QuestionEditorCard } from '@discuss-ds/ui'
 import { blankQuestion } from '../data/seed'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 import { Button } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
-import { useState } from 'react'
 
 interface Props {
   activity: Activity
@@ -18,39 +17,32 @@ interface Props {
 }
 
 export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch }: Props) {
-  const [editingWelcome, setEditingWelcome] = useState(false)
-
   return (
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
-      <div className="mr-10 max-w-200">
-        <input
+      <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
+        <InlineEdit
+          className="-mx-2"
           aria-label="Activity name"
           value={activity.name}
-          onChange={(e) => dispatch({ type: 'UPDATE_META', updates: { name: e.target.value } })}
-          onClick={(e) => e.stopPropagation()}
           placeholder="Untitled activity"
-          className="-mx-2 w-[calc(100%+1rem)] rounded-sm bg-transparent px-2 font-display text-3xl font-semibold text-primary outline-none hover:bg-accent-soft"
+          onValueChange={(name) => dispatch({ type: 'UPDATE_META', updates: { name } })}
+          textClassName="font-display text-3xl font-semibold text-primary"
         />
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
       <section id="welcome" className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
         <QuestionCard className="flex w-full flex-col gap-4 border border-border p-6">
-          <div><RoleTag type="secondary">Welcome Message</RoleTag></div>
-          {editingWelcome ? (
-            <Textarea
-              autoFocus
-              aria-label="Welcome message"
-              rows={6}
-              value={activity.welcome}
-              onChange={(e) => dispatch({ type: 'UPDATE_META', updates: { welcome: e.target.value } })}
-              onBlur={() => setEditingWelcome(false)}
-            />
-          ) : (
-            <button type="button" className="-mx-2 cursor-text whitespace-pre-line rounded-sm px-2 text-left text-base text-card-foreground hover:bg-accent-soft" onClick={() => setEditingWelcome(true)}>
-              {activity.welcome || 'Click to write a welcome message'}
-            </button>
-          )}
+          <div><Badge type="secondary">Welcome Message</Badge></div>
+          <InlineEdit
+            multiline
+            className="-mx-2"
+            aria-label="Welcome message"
+            value={activity.welcome}
+            placeholder="Click to write a welcome message"
+            onValueChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
+            textClassName="whitespace-pre-line"
+          />
         </QuestionCard>
       </section>
 
@@ -82,7 +74,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
               note={
                 question.note ? (
                   <div className="flex flex-col items-start gap-1 px-2">
-                    <RoleTag type="secondary" className="bg-none">Inferred</RoleTag>
+                    <Badge type="secondary" className="bg-none">Inferred</Badge>
                     <p>{question.note}</p>
                   </div>
                 ) : undefined
