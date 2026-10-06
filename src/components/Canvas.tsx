@@ -1,4 +1,4 @@
-import { QuestionCard, QuestionEditorCard, Tag, Textarea } from '@discuss-ds/ui'
+import { QuestionCard, QuestionEditorCard, RoleTag, Tag, Textarea } from '@discuss-ds/ui'
 import { blankQuestion } from '../data/seed'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
@@ -33,8 +33,8 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
       </div>
 
       <section id="welcome" onClick={(e) => e.stopPropagation()}>
-        <QuestionCard className="flex w-full flex-col gap-4 p-6">
-          <div><Tag>Welcome Message</Tag></div>
+        <QuestionCard className="flex w-full flex-col gap-4 border border-border p-6">
+          <div><RoleTag type="secondary">Welcome Message</RoleTag></div>
           {editingWelcome ? (
             <Textarea
               autoFocus
@@ -45,7 +45,7 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
               onBlur={() => setEditingWelcome(false)}
             />
           ) : (
-            <button type="button" className="cursor-text whitespace-pre-line text-left text-lg text-card-foreground" onClick={() => setEditingWelcome(true)}>
+            <button type="button" className="cursor-text whitespace-pre-line text-left text-base text-card-foreground" onClick={() => setEditingWelcome(true)}>
               {activity.welcome || 'Click to write a welcome message'}
             </button>
           )}
