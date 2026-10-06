@@ -67,7 +67,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
   },
   {
     name: 'update_summary',
-    description: 'Update the activity summary: research goal, target audience, welcome message or name.',
+    description: 'Update the activity summary: research goal, target audience, welcome message, goodbye message or name.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -75,6 +75,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
         goal: { type: Type.STRING, description: 'Research goal.' },
         audience_description: { type: Type.STRING, description: 'Target audience sentence.' },
         welcome: { type: Type.STRING, description: 'Welcome message.' },
+        goodbye: { type: Type.STRING, description: 'Goodbye message shown after the last question.' },
         add_tags: { type: Type.ARRAY, items: { type: Type.STRING } },
         remove_tags: { type: Type.ARRAY, items: { type: Type.STRING } },
       },
@@ -153,6 +154,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goal === 'string') updates.goal = args.goal
         if (typeof args.audience_description === 'string') updates.audienceDescription = args.audience_description
         if (typeof args.welcome === 'string') updates.welcome = args.welcome
+        if (typeof args.goodbye === 'string') updates.goodbye = args.goodbye
         if (Object.keys(updates).length) apply({ type: 'UPDATE_META', updates })
         strs(args.add_tags)?.forEach((tag) => apply({ type: 'ADD_TAG', tag }))
         strs(args.remove_tags)?.forEach((tag) => apply({ type: 'REMOVE_TAG', tag }))
@@ -178,12 +180,13 @@ export function serializeActivity(a: Activity): string {
     `Research goal: ${a.goal}`,
     `Target audience: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
     `Welcome message: ${a.welcome}`,
+    `Goodbye message: ${a.goodbye}`,
     `Questions (${a.questions.length}):`,
     qs || '(none)',
   ].join('\n')
 }
 
-export const systemInstruction = `You are the AI assistant inside Activity Builder, a tool where researchers design AI-moderated research activities (a welcome message plus a sequence of questions, each of which the AI moderator can follow up on).
+export const systemInstruction = `You are the AI assistant inside Activity Builder, a tool where researchers design AI-moderated research activities (a welcome message, a sequence of questions and a goodbye message, each of which the AI moderator can follow up on).
 Help the user create and improve the activity. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
 Question types: open-end, select-one, select-multiple, ranking, rating. Follow-ups apply to every type (0-5).
 Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.

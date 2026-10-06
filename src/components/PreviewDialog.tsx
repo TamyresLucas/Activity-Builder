@@ -10,7 +10,7 @@ interface Props {
 
 const noop = () => undefined
 
-/** What a respondent sees: the welcome message, then each question. Answers are not saved. */
+/** What a respondent sees: the welcome message, each question, then the goodbye message. Answers are not saved. */
 export function PreviewDialog({ activity, open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -27,6 +27,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
               <QuestionBody question={question} active={false} onChange={noop} preview />
             </section>
           ))}
+          {activity.goodbye && <p className="whitespace-pre-line text-body-base text-surface-foreground">{activity.goodbye}</p>}
         </DialogBody>
       </DialogContent>
     </Dialog>

@@ -40,7 +40,7 @@ export default function App() {
   const scrollTo = (id: string) => {
     setSelectedId(id)
     const container = scroller.current
-    const target = document.getElementById(id === 'welcome' ? id : `question-${id}`)
+    const target = document.getElementById(id === 'welcome' || id === 'goodbye' ? id : `question-${id}`)
     if (container && target) {
       const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top
       container.scrollTo({ top: container.scrollTop + offset - 80, behavior: 'smooth' })

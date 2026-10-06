@@ -44,6 +44,8 @@ export interface Activity {
   name: string
   projectName: string
   welcome: string
+  /** Shown after the last question. */
+  goodbye: string
   goal: string
   audience: string[]
   audienceDescription: string

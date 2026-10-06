@@ -8,7 +8,11 @@ const STORAGE_KEY = 'activity-builder:activity:v1'
 function load(): ActivityState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return { activity: JSON.parse(raw) as Activity, past: [] }
+    if (raw) {
+      const saved = JSON.parse(raw) as Activity
+      // Activities saved before the goodbye message existed get the default one.
+      return { activity: { ...saved, goodbye: saved.goodbye ?? seedActivity().goodbye }, past: [] }
+    }
   } catch {
     /* storage unavailable or corrupt — fall back to seed */
   }

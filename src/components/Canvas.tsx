@@ -13,8 +13,9 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
+import { Button, InlineEdit } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
+import { MessageCard } from './MessageCard'
 import { QuestionItem } from './QuestionItem'
 import type { Activity, Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
@@ -94,32 +95,15 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
-      <section
+      <MessageCard
         id="welcome"
-        className="mr-10 max-w-200"
-        onClick={(e) => {
-          e.stopPropagation()
-          onSelect('welcome')
-        }}
-      >
-        <QuestionCard className={`flex w-full flex-col gap-4 rounded-xl border p-6 ${selectedId === 'welcome' ? 'border-accent' : 'border-border'}`}>
-          <div>
-            {/* The tag takes the same accent look as a selected question's number tag. */}
-            <Badge type="secondary" className={selectedId === 'welcome' ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
-              Welcome Message
-            </Badge>
-          </div>
-          <InlineEdit
-            multiline
-            className="-mx-3 w-auto"
-            aria-label="Welcome message"
-            value={activity.welcome}
-            placeholder="Click to write a welcome message"
-            onValueChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
-            textClassName="whitespace-pre-line"
-          />
-        </QuestionCard>
-      </section>
+        label="Welcome Message"
+        value={activity.welcome}
+        placeholder="Click to write a welcome message"
+        selected={selectedId === 'welcome'}
+        onSelect={() => onSelect('welcome')}
+        onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
+      />
 
       <DndContext
         sensors={sensors}
@@ -175,6 +159,16 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
           <Plus size={16} /> Add question
         </Button>
       </div>
+
+      <MessageCard
+        id="goodbye"
+        label="Goodbye Message"
+        value={activity.goodbye}
+        placeholder="Click to write a goodbye message"
+        selected={selectedId === 'goodbye'}
+        onSelect={() => onSelect('goodbye')}
+        onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
+      />
     </main>
   )
 }

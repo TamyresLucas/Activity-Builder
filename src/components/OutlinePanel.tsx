@@ -17,6 +17,20 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const q = query.trim().toLowerCase()
   const visible = activity.questions.filter((x) => !q || x.text.toLowerCase().includes(q) || x.label.toLowerCase().includes(q))
 
+  const messageRow = (id: 'welcome' | 'goodbye', text: string) => (
+    <li>
+      <button
+        type="button"
+        aria-current={selectedId === id ? 'true' : undefined}
+        onClick={() => onSelect(id)}
+        className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${selectedId === id ? 'border-input-accent' : 'border-border'}`}
+      >
+        <ChatCircleDots size={16} className="text-muted-foreground" />
+        <span className="truncate">{text}</span>
+      </button>
+    </li>
+  )
+
   return (
     <aside className="flex max-h-[calc(100vh-8rem)] w-[370px] shrink-0 flex-col gap-4 overflow-hidden rounded-xl bg-card p-4" aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
@@ -27,17 +41,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       </div>
       <SearchBar placeholder="Search questions" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
-        <li>
-          <button
-            type="button"
-            aria-current={selectedId === 'welcome' ? 'true' : undefined}
-            onClick={() => onSelect('welcome')}
-            className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${selectedId === 'welcome' ? 'border-input-accent' : 'border-border'}`}
-          >
-            <ChatCircleDots size={16} className="text-muted-foreground" />
-            <span className="truncate">Welcome message</span>
-          </button>
-        </li>
+        {messageRow('welcome', 'Welcome message')}
         {visible.map((item) => {
           const index = activity.questions.indexOf(item)
           return (
@@ -64,6 +68,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             </li>
           )
         })}
+        {messageRow('goodbye', 'Goodbye message')}
         {visible.length === 0 && <li className="px-1 text-sm text-muted-foreground">No questions match “{query}”.</li>}
       </ul>
     </aside>

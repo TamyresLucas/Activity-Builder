@@ -25,6 +25,8 @@ export const seedActivity = (): Activity => ({
   projectName: 'Meal kit retention',
   welcome:
     'Thank you for joining this research activity! We will ask you questions about your experience using a budgeting or banking app.\n\nWe’re excited to hear your thoughts—have fun!',
+  goodbye:
+    'Thank you for taking part! Your answers will help us make our meal kits better.\n\nWe really appreciate your time.',
   goal:
     'Understand why subscribers choose to remain subscribed to your meal kit service rather than switching to a competitor — and which factors (price, recipe variety, ingredient quality, convenience, brand reputation, etc.) most influence that decision.',
   audience: ['United States', 'Canada', 'Adult', '3 month subscription'],

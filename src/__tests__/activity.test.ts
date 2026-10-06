@@ -47,6 +47,19 @@ describe('activityReducer', () => {
   })
 })
 
+describe('goodbye message', () => {
+  it('the sample activity has a goodbye message', () => {
+    expect(seedActivity().goodbye.length).toBeGreaterThan(0)
+  })
+
+  it('UPDATE_META edits it without touching the welcome message', () => {
+    const s = fresh()
+    const next = activityReducer(s, { type: 'UPDATE_META', updates: { goodbye: 'Bye!' } })
+    expect(next.activity.goodbye).toBe('Bye!')
+    expect(next.activity.welcome).toBe(s.activity.welcome)
+  })
+})
+
 describe('Gemini tool runner', () => {
   const setup = () => {
     let state = fresh()
@@ -70,6 +83,12 @@ describe('Gemini tool runner', () => {
     run('update_question', { number: 1, follow_ups: 99 })
     expect(get().questions[0].followUps).toBe(5)
     expect(run('delete_question', { number: 99 }).ok).toBe(false)
+  })
+
+  it('lets the AI update the goodbye message', () => {
+    const { run, get } = setup()
+    expect(run('update_summary', { goodbye: 'See you soon.' }).ok).toBe(true)
+    expect(get().goodbye).toBe('See you soon.')
   })
 
   it('updates summary tags and moves questions', () => {
