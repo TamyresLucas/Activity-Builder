@@ -9,31 +9,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Input,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, Gear, Sidebar } from '@phosphor-icons/react'
+import { Eye, Gear, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { Activity } from '../types'
 
 interface Props {
   activity: Activity
   leftPanel: 'outline' | 'chat'
-  canUndo: boolean
   onToggleLeftPanel: () => void
   onRename: (updates: { name?: string; projectName?: string }) => void
   onPreview: () => void
-  onUndo: () => void
-  onReset: () => void
 }
 
-export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRename, onPreview, onUndo, onReset }: Props) {
+export function TopBar({ activity, leftPanel, onToggleLeftPanel, onRename, onPreview }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [name, setName] = useState(activity.name)
   const [project, setProject] = useState(activity.projectName)
@@ -64,18 +57,7 @@ export function TopBar({ activity, leftPanel, canUndo, onToggleLeftPanel, onRena
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
           <span className="text-muted-foreground">{activity.projectName}</span>
           <span className="text-muted-foreground">/</span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 rounded-sm font-semibold text-foreground">
-                {activity.name || 'Untitled activity'}
-                <CaretDown size={14} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem disabled={!canUndo} onSelect={onUndo}>Undo last change</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onReset}>Reset to sample activity</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <span className="font-semibold text-foreground">{activity.name || 'Untitled activity'}</span>
         </nav>
       </div>
 

@@ -23,7 +23,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 }
 
 export default function App() {
-  const { activity, canUndo, dispatch, reset } = useActivity()
+  const { activity, dispatch } = useActivity()
   const chat = useGeminiChat(activity, dispatch)
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -38,7 +38,7 @@ export default function App() {
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
-    setSelectedId(id === 'welcome' ? null : id)
+    setSelectedId(id)
     const container = scroller.current
     const target = document.getElementById(id === 'welcome' ? id : `question-${id}`)
     if (container && target) {
@@ -71,12 +71,9 @@ export default function App() {
           <TopBar
             activity={activity}
             leftPanel={leftPanel}
-            canUndo={canUndo}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
             onRename={(updates) => dispatch({ type: 'UPDATE_META', updates })}
             onPreview={() => setPreviewOpen(true)}
-            onUndo={() => dispatch({ type: 'UNDO' })}
-            onReset={reset}
           />
           <div className="flex min-h-0 flex-1">
             {leftPanel === 'chat' ? (

@@ -30,8 +30,9 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         <li>
           <button
             type="button"
+            aria-current={selectedId === 'welcome' ? 'true' : undefined}
             onClick={() => onSelect('welcome')}
-            className="flex h-10 w-full items-center gap-2 rounded-md border border-border px-3 text-left text-sm text-card-foreground"
+            className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${selectedId === 'welcome' ? 'border-input-accent' : 'border-border'}`}
           >
             <ChatCircleDots size={16} className="text-muted-foreground" />
             <span className="truncate">Welcome message</span>

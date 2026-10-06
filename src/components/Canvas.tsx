@@ -94,9 +94,21 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
-      <section id="welcome" className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
-        <QuestionCard className="flex w-full flex-col gap-4 rounded-xl border border-border p-6">
-          <div><Badge type="secondary">Welcome Message</Badge></div>
+      <section
+        id="welcome"
+        className="mr-10 max-w-200"
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect('welcome')
+        }}
+      >
+        <QuestionCard className={`flex w-full flex-col gap-4 rounded-xl border p-6 ${selectedId === 'welcome' ? 'border-accent' : 'border-border'}`}>
+          <div>
+            {/* The tag takes the same accent look as a selected question's number tag. */}
+            <Badge type="secondary" className={selectedId === 'welcome' ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
+              Welcome Message
+            </Badge>
+          </div>
           <InlineEdit
             multiline
             className="-mx-3 w-auto"
