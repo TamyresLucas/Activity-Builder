@@ -30,6 +30,24 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
     )
   }
 
+  // Choice questions on the canvas: quiet rows with the radio/checkbox indicator that become the editor on hover.
+  if (!preview && (kind === 'select-one' || kind === 'select-multiple')) {
+    return (
+      <div className="flex flex-col gap-2">
+        {options.map((label, i) => (
+          <QuestionOptionEditor
+            key={i}
+            kind={kind === 'select-one' ? 'radio' : 'checkbox'}
+            label={label}
+            onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
+            onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}
+            onAdd={() => onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
+          />
+        ))}
+      </div>
+    )
+  }
+
   if (active) {
     return (
       <div className="flex flex-col gap-2">
