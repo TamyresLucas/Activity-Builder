@@ -3,6 +3,9 @@ import { ActivityStructure, InlineEdit, Input } from '@discuss-ds/ui'
 import { estimateMinutes } from '../data/seed'
 import type { Activity } from '../types'
 
+/** Tag management (audience tags, add/remove) is hidden for now. Flip to bring it back; the state and actions are intact. */
+const SHOW_TAGS = false
+
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
@@ -39,11 +42,11 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
             id: 'audience',
             heading: 'Target Audience',
             body: editable('Target audience', activity.audienceDescription, onAudienceChange),
-            tags: activity.audience,
+            tags: SHOW_TAGS ? activity.audience : undefined,
           },
         ]}
-        onRemoveTag={(_, tag) => onRemoveTag(tag)}
-        onAddTag={() => setAdding(true)}
+        onRemoveTag={SHOW_TAGS ? (_, tag) => onRemoveTag(tag) : undefined}
+        onAddTag={SHOW_TAGS ? () => setAdding(true) : undefined}
       />
       {adding && (
         <Input
