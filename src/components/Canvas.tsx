@@ -1,4 +1,4 @@
-import { QuestionCard, QuestionEditorCard, RoleTag, Tag, Textarea } from '@discuss-ds/ui'
+import { QuestionCard, QuestionEditorCard, RoleTag, Textarea } from '@discuss-ds/ui'
 import { blankQuestion } from '../data/seed'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
@@ -77,7 +77,14 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
               onAskAi={() => onAskAi(question, index)}
               countLabel={question.options.length ? `${question.options.length} choices` : undefined}
               onAdd={question.options.length && question.kind !== 'rating' ? () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: [...question.options, `Option ${question.options.length + 1}`] } }) : undefined}
-              note={question.note ? <><Tag>Inferred</Tag> <span>{question.note}</span></> : undefined}
+              note={
+                question.note ? (
+                  <div className="flex flex-col items-start gap-1 px-2">
+                    <RoleTag type="secondary" className="bg-none">Inferred</RoleTag>
+                    <p>{question.note}</p>
+                  </div>
+                ) : undefined
+              }
             >
               <QuestionBody
                 question={question}

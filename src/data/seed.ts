@@ -34,12 +34,18 @@ export const seedActivity = (): Activity => ({
   status: 'draft',
   questions: [
     q({
+      id: 'q0',
+      kind: 'open-end',
+      text: 'Which of the following best describes your primary role?',
+      label: 'Subscriber introduction',
+      aiContext: 'Understand their background and any personal context around their subscription.',
+      note: 'Assumes the respondent is subscribed to the meal kit.',
+    }),
+    q({
       id: 'q1',
       kind: 'rating',
       text: 'How important is price when choosing a meal kit subscription?',
       label: 'Price importance',
-      aiContext: 'Understand their background and any personal context around their subscription.',
-      note: 'Assumes the respondent is subscribed to the meal kit.',
     }),
     q({
       id: 'q2',
