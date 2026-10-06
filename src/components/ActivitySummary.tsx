@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityStructure, InlineEdit, Input } from '@discuss-ds/ui'
+import { ActivityStructure, EditableTag, InlineEdit, Input } from '@discuss-ds/ui'
 import { estimateMinutes } from '../data/seed'
 import type { Activity } from '../types'
 
@@ -14,6 +14,7 @@ interface Props {
   onRemoveTag: (tag: string) => void
 }
 
+/** Three separate widgets with the same card, title style and colour: the summary stats, the research goal and the target audience. */
 export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange }: Props) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
@@ -24,47 +25,55 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
     setAdding(false)
   }
 
+  // Inline-edit text, offset by the field's own padding so it lines up with the card title.
   const editable = (label: string, value: string, onChange: (v: string) => void) => (
     <InlineEdit multiline className="-mx-3 w-auto" aria-label={label} value={value} onValueChange={onChange} />
   )
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <ActivityStructure
         title="Activity Summary"
         stats={[
           { id: 'questions', label: 'Total questions', value: activity.questions.length },
           { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions)} minutes` },
         ]}
-        sections={[
-          { id: 'goal', heading: 'Research Goal', body: editable('Research goal', activity.goal, onGoalChange) },
-          {
-            id: 'audience',
-            heading: 'Target Audience',
-            body: editable('Target audience', activity.audienceDescription, onAudienceChange),
-            tags: SHOW_TAGS ? activity.audience : undefined,
-          },
-        ]}
-        onRemoveTag={SHOW_TAGS ? (_, tag) => onRemoveTag(tag) : undefined}
-        onAddTag={SHOW_TAGS ? () => setAdding(true) : undefined}
       />
-      {adding && (
-        <Input
-          autoFocus
-          aria-label="New audience tag"
-          placeholder="Add a tag and press Enter"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commitTag}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commitTag()
-            if (e.key === 'Escape') {
-              setDraft('')
-              setAdding(false)
-            }
-          }}
-        />
-      )}
+      <ActivityStructure title="Research Goal" stats={[]}>
+        {editable('Research goal', activity.goal, onGoalChange)}
+      </ActivityStructure>
+      <ActivityStructure title="Target Audience" stats={[]}>
+        {editable('Target audience', activity.audienceDescription, onAudienceChange)}
+        {SHOW_TAGS && (
+          <div className="flex flex-wrap items-center gap-2">
+            {activity.audience.map((tag) => (
+              <EditableTag key={tag} type="editable" onRemove={() => onRemoveTag(tag)}>
+                {tag}
+              </EditableTag>
+            ))}
+            <EditableTag type="add" onClick={() => setAdding(true)}>
+              Add tag
+            </EditableTag>
+          </div>
+        )}
+        {SHOW_TAGS && adding && (
+          <Input
+            autoFocus
+            aria-label="New audience tag"
+            placeholder="Add a tag and press Enter"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commitTag}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitTag()
+              if (e.key === 'Escape') {
+                setDraft('')
+                setAdding(false)
+              }
+            }}
+          />
+        )}
+      </ActivityStructure>
     </div>
   )
 }
