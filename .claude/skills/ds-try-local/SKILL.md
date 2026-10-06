@@ -16,6 +16,8 @@ DS repo: resolved by `.claude/scripts/ds-repo.sh` (`$DS_REPO`, then `.claude/ds-
 3. Reset sample data if needed: in the page run `localStorage.clear(); location.reload()`.
 4. Verify by **measuring**, not eyeballing: `javascript_exec` with `getComputedStyle`, `getBoundingClientRect`, `matches(':hover')`.
    - For hover, use `find` to get a `ref`, then `computer` `hover` with that `ref`. Raw coordinates miss when the pane size changes.
+   - A hover reading only counts if `el.matches(':hover')` is **true** in the same read. If it says `false`, the pointer missed (the layout moved): re-`find` a fresh `ref`, hover again, and re-measure. Never report a `hovered:false` reading as a hover result.
+   - Hover transitions take ~150ms: wait ~500ms before reading colours.
    - Check every state (rest, hover, focus, selected) and that nothing shifts (height / text top identical).
 5. **Always finish with** `.claude/scripts/ds-local-restore.sh`, then restart the dev server again. Confirm `git status` shows no `package.json`/lockfile change.
 

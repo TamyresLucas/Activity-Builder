@@ -10,6 +10,10 @@ An explicit request to deploy (or `/deploy-app`) authorizes a **production** dep
 1. Refuse if `package.json` has a `file:` dependency (a local design-system tarball): run `.claude/scripts/ds-local-restore.sh` first.
 2. `pnpm exec tsc -b`, `pnpm test`, `pnpm build` must pass. Report failures; don't deploy over them.
 3. If there are uncommitted changes, commit them with a descriptive message + the attribution trailer. Push to `origin main` (this project commits straight to `main`).
-4. `vercel deploy --prod --yes` (project is already linked; the CLI is logged in). Capture the `Production` and `Aliased` URLs.
+4. Deploy: run `vercel deploy --prod --yes > /tmp/vercel.log 2>&1 &` (project is linked; CLI logged in) and poll the log until it shows `Aliased` (normally ~15-25 s). Capture the `Production` and `Aliased` URLs. Do **not** use `timeout` (macOS has no such command; it silently does nothing) and do not pipe the deploy through `head`/`grep` in the foreground.
+   **If it sits at "Building…" / status `UNKNOWN` for more than ~2 minutes** (this happened once and queued every later deploy behind it):
+   1. `vercel alias ls` and confirm which deployment the live alias serves; never remove that one.
+   2. `vercel ls` to list the `UNKNOWN` ones; `vercel remove <their urls> --yes` (only the stuck ones you created).
+   3. Deploy again. Don't pile up retries while one is still pending.
 5. Confirm: `curl -s -o /dev/null -w '%{http_code}' https://activity-builder-blush.vercel.app` → `200`. (The `-tamyresdiscuss` URL redirects to login — that is expected, not a failure.)
 6. Report the URL and commit. Remind the user that GitHub pushes do **not** auto-deploy (no GitHub connection on their Vercel account), and to hard-refresh; stale saved sample data can be reset from the activity-name menu → "Reset to sample activity".

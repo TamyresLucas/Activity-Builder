@@ -11,6 +11,13 @@ Request: $ARGUMENTS
 An explicit request for a design-system change (or `/ds-change`) authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
 Merging, publishing and deploying are separate: see the standing rule below. A change that is not low risk is never merged by you.
 
+## 0. Batch, don't release per tweak
+Every release costs several minutes of unavoidable waiting (PR merge, the release PR, npm's ~5 min lag before the file is downloadable) plus a full verify + deploy. So:
+- If the user gives **several** design-system changes, or a branch for this app is already open, put them on **one branch, one PR, one changeset** and verify them all in **one** local install. Do not release between them.
+- Do the **app-only** changes (no design-system involvement) in the same turn; they need no release and ship with the adopt.
+- Only release a single tweak on its own if the user says they need it live now.
+- Verify locally once. After the release, adopt with a short smoke check of what changed, not a full re-measure of everything.
+
 ## 1. Decide where the change belongs
 If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in the design system, not as class overrides in the app. If it needs a *consumer-only* tweak (spacing around a component), do that in the app instead and say so.
 
