@@ -11,8 +11,9 @@ entry="  - '$pkg@$v'"
 if grep -q "\"$pkg\": *\"file:" package.json; then
   echo "package.json points at a local tarball; run .claude/scripts/ds-local-restore.sh first."; exit 1
 fi
-if ! grep -qF "$entry" pnpm-workspace.yaml; then
-  # Append inside the minimumReleaseAgeExclude list (the last block in this file).
+# pnpm-workspace.yaml excludes '@discuss-ds/*' from the release-age check, so no per-version edit is needed.
+# Older checkouts without that wildcard still get an exact-version entry.
+if ! grep -qF "'@discuss-ds/*'" pnpm-workspace.yaml && ! grep -qF "$entry" pnpm-workspace.yaml; then
   grep -q "minimumReleaseAgeExclude" pnpm-workspace.yaml || echo "minimumReleaseAgeExclude:" >> pnpm-workspace.yaml
   printf "%s\n" "$entry" >> pnpm-workspace.yaml
   echo "whitelisted $pkg@$v in pnpm-workspace.yaml"

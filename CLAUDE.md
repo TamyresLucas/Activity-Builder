@@ -23,6 +23,13 @@ Activity Builder: authoring tool for AI-moderated research activities. Derived f
 ## Out of scope (intentionally)
 Blocks, logic/branching, diagram, blueprint, print, pagination, respondent preview (Preview button is disabled).
 
+## Shipping policy (standing rules, so you don't have to ask each time)
+- **One request = one batch.** Do every change in a request together: all app changes, plus all design-system changes on **one** branch / PR / changeset, verified in **one** local install, released **once**, adopted **once**, deployed **once**. Never release or deploy per tweak inside a request.
+- **Ship at the end of the request, without being asked**, once everything is verified (typecheck, tests and build pass, and the visual/behavioural changes were measured in the browser). That means: merge the low-risk design-system PR and its release PR, wait for the package, adopt it, commit, push and deploy to production, then report the live URL and what was verified.
+- **Don't ship** when: the user says to hold ("don't deploy", "locally only", "I want to review first"), the request was only a question or exploration, anything failed or couldn't be verified, or the design-system change is not low risk (minor/major version, removals/renames, token changes) — then ask first.
+- **Quick iteration mode:** if the user is sending a rapid series of small tweaks and says "batch" or "hold", accumulate changes locally and ship only on "ship it" / "deploy".
+- Always say plainly what was and wasn't shipped. Merged ≠ published ≠ installed ≠ deployed.
+
 ## Workflows (project skills in `.claude/skills/`)
 The design system lives in a separate repo (`TamyresLucas/Discuss-UI-Storybook`) and is consumed from npm, so a visual/behaviour change goes through a release before it can reach this app. These skills automate that loop; the fiddly steps are scripts in `.claude/scripts/`.
 

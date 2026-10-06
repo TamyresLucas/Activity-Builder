@@ -1,6 +1,6 @@
 ---
 name: ds-adopt
-description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use only when the user explicitly asks to adopt/update to a published release (e.g. "it's published, go ahead", "adopt 0.3.3", "update to the latest"). If they only report a status ("the PR is merged"), run the read-only checks and ask before installing, pushing or deploying.
+description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use when the user asks to adopt/update to a published release (e.g. "it's published, go ahead", "adopt 0.3.3"), and as the final step of a design-system change made in the same request, per the shipping policy in CLAUDE.md. If the user only reports a status ("the PR is merged") with no request, run the read-only checks and ask before installing, pushing or deploying.
 argument-hint: [version] [--no-deploy]
 ---
 

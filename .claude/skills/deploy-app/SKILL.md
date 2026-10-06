@@ -1,11 +1,11 @@
 ---
 name: deploy-app
-description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use only when the user explicitly asks to deploy / ship / push it live; not when they merely mention deployment or ask whether something is live (that is ds-status).
+description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user asks to deploy / ship / push it live, and also at the end of any request that changed the app once it is verified, per the shipping policy in CLAUDE.md (unless the user said to hold or the request was only a question). Not for a mere question about whether something is live (that is ds-status).
 ---
 
 # Deploy Activity Builder
 
-An explicit request to deploy (or `/deploy-app`) authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app). If the request was ambiguous (a status remark, a question), confirm before pushing or deploying. Each deploy needs its own request; an earlier "deploy" does not cover later changes.
+An explicit request to deploy (or `/deploy-app`), or the shipping policy in CLAUDE.md applying at the end of a verified request, authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app). If the request was ambiguous (a status remark, a question), confirm before pushing or deploying. If the user said to hold, don't deploy.
 
 1. Refuse if `package.json` has a `file:` dependency (a local design-system tarball): run `.claude/scripts/ds-local-restore.sh` first.
 2. `pnpm exec tsc -b`, `pnpm test`, `pnpm build` must pass. Report failures; don't deploy over them.

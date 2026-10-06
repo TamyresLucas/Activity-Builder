@@ -1,13 +1,7 @@
 allowBuilds:
   '@google/genai': false
   protobufjs: false
+# Our own design system is trusted: skip the "release must be N minutes old" check for any version,
+# so a new @discuss-ds release installs straight away without editing this file.
 minimumReleaseAgeExclude:
-  - '@discuss-ds/tokens@0.1.0'
-  - '@discuss-ds/ui@0.1.0'
-  - '@discuss-ds/ui@0.2.0'
-  - '@discuss-ds/ui@0.3.0'
-  - '@discuss-ds/ui@0.3.1'
-  - '@discuss-ds/ui@0.3.2'
-  - '@discuss-ds/ui@0.3.3'
-  - '@discuss-ds/ui@0.3.4'
-  - '@discuss-ds/ui@0.3.5'
+  - '@discuss-ds/*'
