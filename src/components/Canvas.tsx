@@ -11,13 +11,13 @@ interface Props {
   activity: Activity
   selectedId: string | null
   onSelect: (id: string | null) => void
-  /** Question whose Ask AI toggle is on, if any. */
-  askAiId: string | null
+  /** Questions whose Ask AI toggle is on. */
+  askAiIds: string[]
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
   dispatch: (a: ActivityAction) => void
 }
 
-export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi, dispatch }: Props) {
+export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch }: Props) {
   const [editingWelcome, setEditingWelcome] = useState(false)
 
   return (
@@ -97,7 +97,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi,
             {/* Sits in the column the card reserves for its Ask AI button; stays visible while on. */}
             <AskAiToggle
               type="action"
-              pressed={question.id === askAiId}
+              pressed={askAiIds.includes(question.id)}
               onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
               onClick={(e) => e.stopPropagation()}
               className="absolute right-0 top-0 opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"

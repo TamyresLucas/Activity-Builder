@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
+import type { Activity, Question } from './types'
 import { useGeminiChat } from './ai/useGeminiChat'
 import { TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
@@ -9,13 +10,23 @@ import { Canvas } from './components/Canvas'
 import { ActivitySummary } from './components/ActivitySummary'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 
+/** "Question 2 (“…”): " for one active question; lists all when several are on. */
+function askAiPrefix(activity: Activity, ids: string[]): string {
+  const picked = activity.questions
+    .map((q, i) => ({ q, n: i + 1 }))
+    .filter(({ q }) => ids.includes(q.id))
+  if (picked.length === 0) return ''
+  const label = ({ q, n }: { q: Question; n: number }) => `${n} (“${q.text}”)`
+  return `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}: `
+}
+
 export default function App() {
   const { activity, canUndo, dispatch, reset } = useActivity()
   const chat = useGeminiChat(activity, dispatch)
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  const [askAiId, setAskAiId] = useState<string | null>(null)
+  const [askAiIds, setAskAiIds] = useState<string[]>([])
   const scroller = useRef<HTMLDivElement>(null)
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
@@ -49,7 +60,7 @@ export default function App() {
           <div className="flex min-h-0 flex-1">
             {leftPanel === 'chat' ? (
               <ChatPanel messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
-                  setAskAiId(null)
+                  setAskAiIds([])
                   void chat.send(text)
                 }} />
             ) : null}
@@ -71,19 +82,15 @@ export default function App() {
                   selectedId={selectedId}
                   onSelect={select}
                   dispatch={dispatch}
-                  askAiId={askAiId}
-                  onToggleAskAi={(q, i, pressed) => {
-                    const prefix = (n: number, text: string) => `Question ${n} (“${text}”): `
-                    // Deactivating drops the prefix only if the user hasn't typed past it.
-                    const previous = activity.questions.find((x) => x.id === askAiId)
-                    if (previous && draft === prefix(activity.questions.indexOf(previous) + 1, previous.text)) setDraft('')
-                    if (pressed) {
-                      setAskAiId(q.id)
-                      setLeftPanel('chat')
-                      setDraft(prefix(i + 1, q.text))
-                    } else {
-                      setAskAiId(null)
-                    }
+                  askAiIds={askAiIds}
+                  onToggleAskAi={(q, _i, pressed) => {
+                    const next = pressed ? [...askAiIds, q.id] : askAiIds.filter((id) => id !== q.id)
+                    // Swap the context prefix, keeping anything the user has typed after it.
+                    const oldPrefix = askAiPrefix(activity, askAiIds)
+                    const rest = draft.startsWith(oldPrefix) ? draft.slice(oldPrefix.length) : draft
+                    setDraft(askAiPrefix(activity, next) + rest)
+                    setAskAiIds(next)
+                    if (pressed) setLeftPanel('chat')
                   }}
                 />
               </div>
