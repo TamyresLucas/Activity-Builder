@@ -22,7 +22,7 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
   }
 
   const editable = (label: string, value: string, onChange: (v: string) => void) => (
-    <InlineEdit multiline className="-mx-3 w-[calc(100%+1.5rem)] max-w-none" aria-label={label} value={value} onValueChange={onChange} />
+    <InlineEdit multiline className="-mx-3 w-auto" aria-label={label} value={value} onValueChange={onChange} />
   )
 
   return (
