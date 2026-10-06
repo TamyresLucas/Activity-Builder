@@ -1,4 +1,4 @@
-import { QuestionCard, QuestionEditorCard, RoleTag, Textarea } from '@discuss-ds/ui'
+import { AskAiToggle, QuestionCard, QuestionEditorCard, RoleTag, Textarea } from '@discuss-ds/ui'
 import { blankQuestion } from '../data/seed'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_QUESTION_LENGTH, type Activity, type Question } from '../types'
@@ -11,11 +11,13 @@ interface Props {
   activity: Activity
   selectedId: string | null
   onSelect: (id: string | null) => void
-  onAskAi: (question: Question, index: number) => void
+  /** Question whose Ask AI toggle is on, if any. */
+  askAiId: string | null
+  onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
   dispatch: (a: ActivityAction) => void
 }
 
-export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Props) {
+export function Canvas({ activity, selectedId, onSelect, askAiId, onToggleAskAi, dispatch }: Props) {
   const [editingWelcome, setEditingWelcome] = useState(false)
 
   return (
@@ -58,6 +60,7 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
           <section
             key={question.id}
             id={`question-${question.id}`}
+            className="group/ask relative"
             onClick={(e) => {
               e.stopPropagation()
               onSelect(question.id)
@@ -74,7 +77,6 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
                 dispatch({ type: 'DELETE_QUESTION', id: question.id })
                 if (active) onSelect(null)
               }}
-              onAskAi={() => onAskAi(question, index)}
               countLabel={question.options.length ? `${question.options.length} choices` : undefined}
               onAdd={question.options.length && question.kind !== 'rating' ? () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: [...question.options, `Option ${question.options.length + 1}`] } }) : undefined}
               note={
@@ -92,6 +94,14 @@ export function Canvas({ activity, selectedId, onSelect, onAskAi, dispatch }: Pr
                 onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
               />
             </QuestionEditorCard>
+            {/* Sits in the column the card reserves for its Ask AI button; stays visible while on. */}
+            <AskAiToggle
+              type="action"
+              pressed={question.id === askAiId}
+              onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-0 top-0 opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+            />
           </section>
         )
       })}

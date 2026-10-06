@@ -15,6 +15,7 @@ export default function App() {
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  const [askAiId, setAskAiId] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
@@ -47,7 +48,10 @@ export default function App() {
           />
           <div className="flex min-h-0 flex-1">
             {leftPanel === 'chat' ? (
-              <ChatPanel messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={chat.send} />
+              <ChatPanel messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
+                  setAskAiId(null)
+                  void chat.send(text)
+                }} />
             ) : null}
 
             <div ref={scroller} className="flex min-w-0 flex-1 gap-6 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
@@ -67,9 +71,19 @@ export default function App() {
                   selectedId={selectedId}
                   onSelect={select}
                   dispatch={dispatch}
-                  onAskAi={(q, i) => {
-                    setLeftPanel('chat')
-                    setDraft(`Question ${i + 1} (“${q.text}”): `)
+                  askAiId={askAiId}
+                  onToggleAskAi={(q, i, pressed) => {
+                    const prefix = (n: number, text: string) => `Question ${n} (“${text}”): `
+                    // Deactivating drops the prefix only if the user hasn't typed past it.
+                    const previous = activity.questions.find((x) => x.id === askAiId)
+                    if (previous && draft === prefix(activity.questions.indexOf(previous) + 1, previous.text)) setDraft('')
+                    if (pressed) {
+                      setAskAiId(q.id)
+                      setLeftPanel('chat')
+                      setDraft(prefix(i + 1, q.text))
+                    } else {
+                      setAskAiId(null)
+                    }
                   }}
                 />
               </div>
