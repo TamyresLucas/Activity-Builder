@@ -18,7 +18,7 @@ An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependenc
    It whitelists the version in `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`; pnpm blocks releases that are only minutes old — and `pnpm up --latest` alone says "up to date" from cached metadata, so install by exact version) and clears `node_modules/.vite`.
 4. **Read what changed**: `node_modules/@discuss-ds/ui/CHANGELOG.md` for this version. Look for renames/removals (e.g. 0.2.0 renamed `RoleTag` → `Badge`) and behaviour changes. Run `pnpm exec tsc -b` and fix breakage.
 5. **Drop superseded app workarounds** the release makes unnecessary (class overrides added only to compensate for the old component), keeping only what is still needed. Don't add new local styling that duplicates the design system.
-6. **Restart the dev server** (`preview_list` → `preview_stop` → `preview_start` `dev`) and `localStorage.clear(); location.reload()` in the page.
+6. **Restart the dev server** (`preview_list` → `preview_stop` → `rm -rf node_modules/.vite` → `preview_start` `dev`) and `localStorage.clear(); location.reload()` in the page. If `preview_start` says `reused: true`, or step 7 still shows the OLD behaviour, the server is stale: stop it, clear the cache, check `lsof -ti tcp:5173` for a leftover Vite process, and start again. Never report a result you measured on a stale server.
 7. **Verify against the released package**, measured in the browser (see `ds-try-local` step 4): the behaviour the user asked for, in every relevant state. Say what you measured.
 8. `pnpm test` and `pnpm build` must pass.
 9. Commit (`Update @discuss-ds/ui to <v> (<what it brings>)` + the attribution trailer) and push.

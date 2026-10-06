@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@discuss-ds/tokens": "^0.1.0",
-    "@discuss-ds/ui": "^0.3.2",
+    "@discuss-ds/ui": "^0.3.3",
     "@google/genai": "^2.27.0",
     "@phosphor-icons/react": "^2.1.10",
     "react": "^19.2.8",
