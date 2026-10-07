@@ -64,7 +64,6 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
       >
         <QuestionBody
           question={question}
-          active={active}
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
         />
       </QuestionEditorCard>

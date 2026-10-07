@@ -4,15 +4,13 @@ import { MAX_CHOICES, type Question } from '../../types'
 
 interface Props {
   question: Question
-  /** Editing the selected card: choices become editable. */
-  active: boolean
   onChange: (updates: Partial<Question>) => void
   /** Respondent preview: answers can be typed into. */
   preview?: boolean
 }
 
 /** Renders the respondent-facing answer area for each question kind. */
-export function QuestionBody({ question, active, onChange, preview }: Props) {
+export function QuestionBody({ question, onChange, preview }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const { kind, options } = question
 
@@ -46,30 +44,16 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
     )
   }
 
-  // Choice questions on the canvas: quiet rows with the radio/checkbox indicator that become the editor on hover.
-  if (!preview && (kind === 'select-one' || kind === 'select-multiple')) {
+  // Choice and ranking questions on the canvas: quiet rows (radio/checkbox indicator, or handle and position for ranking)
+  // that become the editor on hover.
+  if (!preview && (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking')) {
     return (
       <div className="flex flex-col gap-2">
         {options.map((label, i) => (
           <QuestionOptionEditor
             key={i}
-            kind={kind === 'select-one' ? 'radio' : 'checkbox'}
-            label={label}
-            onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
-            onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}
-            onAdd={() => options.length < MAX_CHOICES && onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
-          />
-        ))}
-      </div>
-    )
-  }
-
-  if (active) {
-    return (
-      <div className="flex flex-col gap-2">
-        {options.map((label, i) => (
-          <QuestionOptionEditor
-            key={i}
+            kind={kind === 'ranking' ? 'rank' : kind === 'select-one' ? 'radio' : 'checkbox'}
+            rank={i + 1}
             label={label}
             onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}

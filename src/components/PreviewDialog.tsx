@@ -29,7 +29,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
           {activity.questions.map((question, index) => (
             <section key={question.id} className="flex flex-col gap-4" aria-label={`Question ${index + 1}`}>
               <QuestionHeader number={index + 1} title={question.text || 'Untitled question'} />
-              <QuestionBody question={question} active={false} onChange={noop} preview />
+              <QuestionBody question={question} onChange={noop} preview />
             </section>
           ))}
           {(activity.goodbyeTitle || activity.goodbye) && (
