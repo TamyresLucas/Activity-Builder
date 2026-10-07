@@ -89,7 +89,8 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
       <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
         <InlineEdit
-          className="-ml-3"
+          variant="question"
+          className="-mx-3 w-auto"
           aria-label="Activity name"
           value={activity.name}
           placeholder="Untitled activity"
