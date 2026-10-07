@@ -4,15 +4,18 @@ interface Props {
   /** Anchor id, also used to scroll to the card. */
   id: 'welcome' | 'goodbye'
   label: string
+  title: string
+  titlePlaceholder: string
   value: string
   placeholder: string
   selected: boolean
   onSelect: () => void
+  onTitleChange: (title: string) => void
   onChange: (value: string) => void
 }
 
-/** The welcome and goodbye cards: a tagged, editable message that can be selected like a question. */
-export function MessageCard({ id, label, value, placeholder, selected, onSelect, onChange }: Props) {
+/** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, onSelect, onTitleChange, onChange }: Props) {
   return (
     <section
       id={id}
@@ -29,6 +32,18 @@ export function MessageCard({ id, label, value, placeholder, selected, onSelect,
             {label}
           </Badge>
         </div>
+        {/* The header is the same editable text the question cards use for their question. */}
+        <InlineEdit
+          variant="question"
+          multiline
+          selected={selected}
+          className="-mx-3 w-auto"
+          aria-label={`${label} header`}
+          value={title}
+          placeholder={titlePlaceholder}
+          onValueChange={onTitleChange}
+          textClassName="text-heading-h4"
+        />
         <InlineEdit
           multiline
           className="-mx-3 w-auto"

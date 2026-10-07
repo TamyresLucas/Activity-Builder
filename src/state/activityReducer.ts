@@ -2,7 +2,7 @@ import { blankQuestion, newId } from '../data/seed'
 import type { Activity, Question, QuestionKind } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcome' | 'goodbye' | 'goal' | 'audienceDescription'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }

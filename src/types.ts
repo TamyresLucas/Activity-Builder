@@ -43,8 +43,11 @@ export interface Activity {
   id: string
   name: string
   projectName: string
+  /** Header of the welcome card; `welcome` is its paragraph. */
+  welcomeTitle: string
   welcome: string
-  /** Shown after the last question. */
+  /** Header of the goodbye card, shown after the last question; `goodbye` is its paragraph. */
+  goodbyeTitle: string
   goodbye: string
   goal: string
   audience: string[]

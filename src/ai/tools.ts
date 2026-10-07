@@ -74,8 +74,10 @@ export const toolDeclarations: FunctionDeclaration[] = [
         name: { type: Type.STRING },
         goal: { type: Type.STRING, description: 'Research goal.' },
         audience_description: { type: Type.STRING, description: 'Target audience sentence.' },
-        welcome: { type: Type.STRING, description: 'Welcome message.' },
-        goodbye: { type: Type.STRING, description: 'Goodbye message shown after the last question.' },
+        welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
+        welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
+        goodbye_title: { type: Type.STRING, description: 'Header of the goodbye card.' },
+        goodbye: { type: Type.STRING, description: 'Goodbye message shown after the last question (the paragraph under the header).' },
         add_tags: { type: Type.ARRAY, items: { type: Type.STRING } },
         remove_tags: { type: Type.ARRAY, items: { type: Type.STRING } },
       },
@@ -153,7 +155,9 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.name === 'string') updates.name = args.name
         if (typeof args.goal === 'string') updates.goal = args.goal
         if (typeof args.audience_description === 'string') updates.audienceDescription = args.audience_description
+        if (typeof args.welcome_title === 'string') updates.welcomeTitle = args.welcome_title
         if (typeof args.welcome === 'string') updates.welcome = args.welcome
+        if (typeof args.goodbye_title === 'string') updates.goodbyeTitle = args.goodbye_title
         if (typeof args.goodbye === 'string') updates.goodbye = args.goodbye
         if (Object.keys(updates).length) apply({ type: 'UPDATE_META', updates })
         strs(args.add_tags)?.forEach((tag) => apply({ type: 'ADD_TAG', tag }))
@@ -179,7 +183,9 @@ export function serializeActivity(a: Activity): string {
     `Name: ${a.name}`,
     `Research goal: ${a.goal}`,
     `Target audience: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
+    `Welcome header: ${a.welcomeTitle}`,
     `Welcome message: ${a.welcome}`,
+    `Goodbye header: ${a.goodbyeTitle}`,
     `Goodbye message: ${a.goodbye}`,
     `Questions (${a.questions.length}):`,
     qs || '(none)',

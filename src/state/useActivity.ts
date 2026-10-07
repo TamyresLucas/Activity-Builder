@@ -10,8 +10,17 @@ function load(): ActivityState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const saved = JSON.parse(raw) as Activity
-      // Activities saved before the goodbye message existed get the default one.
-      return { activity: { ...saved, goodbye: saved.goodbye ?? seedActivity().goodbye }, past: [] }
+      // Activities saved before the goodbye message or the message headers existed get the defaults.
+      const seed = seedActivity()
+      return {
+        activity: {
+          ...saved,
+          goodbye: saved.goodbye ?? seed.goodbye,
+          welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
+          goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
+        },
+        past: [],
+      }
     }
   } catch {
     /* storage unavailable or corrupt — fall back to seed */

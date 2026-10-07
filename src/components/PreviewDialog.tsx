@@ -20,14 +20,24 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
           <DialogDescription>Preview as a respondent. Nothing you enter here is saved.</DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-8">
-          {activity.welcome && <p className="whitespace-pre-line text-body-base text-surface-foreground">{activity.welcome}</p>}
+          {(activity.welcomeTitle || activity.welcome) && (
+            <section className="flex flex-col gap-2" aria-label="Welcome">
+              {activity.welcomeTitle && <h3 className="text-heading-h4 text-surface-foreground">{activity.welcomeTitle}</h3>}
+              {activity.welcome && <p className="whitespace-pre-line text-body-base text-surface-foreground">{activity.welcome}</p>}
+            </section>
+          )}
           {activity.questions.map((question, index) => (
             <section key={question.id} className="flex flex-col gap-4" aria-label={`Question ${index + 1}`}>
               <QuestionHeader number={index + 1} title={question.text || 'Untitled question'} />
               <QuestionBody question={question} active={false} onChange={noop} preview />
             </section>
           ))}
-          {activity.goodbye && <p className="whitespace-pre-line text-body-base text-surface-foreground">{activity.goodbye}</p>}
+          {(activity.goodbyeTitle || activity.goodbye) && (
+            <section className="flex flex-col gap-2" aria-label="Goodbye">
+              {activity.goodbyeTitle && <h3 className="text-heading-h4 text-surface-foreground">{activity.goodbyeTitle}</h3>}
+              {activity.goodbye && <p className="whitespace-pre-line text-body-base text-surface-foreground">{activity.goodbye}</p>}
+            </section>
+          )}
         </DialogBody>
       </DialogContent>
     </Dialog>

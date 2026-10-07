@@ -98,10 +98,13 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       <MessageCard
         id="welcome"
         label="Welcome Message"
+        title={activity.welcomeTitle}
+        titlePlaceholder="Click to write the welcome header"
         value={activity.welcome}
         placeholder="Click to write a welcome message"
         selected={selectedId === 'welcome'}
         onSelect={() => onSelect('welcome')}
+        onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
       />
 
@@ -163,10 +166,13 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       <MessageCard
         id="goodbye"
         label="Goodbye Message"
+        title={activity.goodbyeTitle}
+        titlePlaceholder="Click to write the goodbye header"
         value={activity.goodbye}
         placeholder="Click to write a goodbye message"
         selected={selectedId === 'goodbye'}
         onSelect={() => onSelect('goodbye')}
+        onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}
         onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
       />
     </main>

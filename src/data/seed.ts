@@ -23,8 +23,10 @@ export const seedActivity = (): Activity => ({
   id: 'activity-1',
   name: 'Decision Drivers',
   projectName: 'Meal kit retention',
+  welcomeTitle: 'Welcome',
   welcome:
     'Thank you for joining this research activity! We will ask you questions about your experience using a budgeting or banking app.\n\nWe’re excited to hear your thoughts—have fun!',
+  goodbyeTitle: 'Thank you',
   goodbye:
     'Thank you for taking part! Your answers will help us make our meal kits better.\n\nWe really appreciate your time.',
   goal:
