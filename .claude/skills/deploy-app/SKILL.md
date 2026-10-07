@@ -9,9 +9,9 @@ An explicit request to deploy (or `/deploy-app`), or the shipping policy in CLAU
 
 1. Refuse if `package.json` has a `file:` dependency (a local design-system tarball): run `.claude/scripts/ds-local-restore.sh` first.
 2. `pnpm exec tsc -b`, `pnpm test`, `pnpm build` must pass. Report failures; don't deploy over them.
-3. If there are uncommitted changes, commit them with a descriptive message + the attribution trailer. Push to `origin main` (this project commits straight to `main`).
+3. Before committing, make sure `git config user.email` is `tamyres.lucas@discuss.io` (set it repo-locally if empty): Vercel **blocks** deployments whose HEAD commit author isn't a verified team member (a default `*@*.home` address is). If there are uncommitted changes, commit them with a descriptive message + the attribution trailer. Push to `origin main` (this project commits straight to `main`).
 4. Deploy: run `vercel deploy --prod --yes > /tmp/vercel.log 2>&1 &` (project is linked; CLI logged in) and poll the log until it shows `Aliased` (normally ~15-25 s). Capture the `Production` and `Aliased` URLs. Do **not** use `timeout` (macOS has no such command; it silently does nothing) and do not pipe the deploy through `head`/`grep` in the foreground.
-   **If it sits at "Building…" / status `UNKNOWN` for more than ~2 minutes** (this happened once and queued every later deploy behind it):
+   **If it sits at "Building…" for more than ~2 minutes**, first find out why: `vercel ls` and `vercel api /v13/deployments/<url>` (look at `readyState` and `readyStateReason`). Status `BLOCKED` ("the commit author doesn't have permission to create deployments") means the HEAD commit's author email is wrong: fix `git config user.email`, add a commit authored correctly (don't rewrite pushed history), remove the blocked deployment and deploy again. An old Vercel CLI hides this behind `UNKNOWN`, so keep it current (`npm i -g vercel@latest`). Only if it is genuinely stuck with no reason (this happened once and queued every later deploy behind it):
    1. `vercel alias ls` and confirm which deployment the live alias serves; never remove that one.
    2. `vercel ls` to list the `UNKNOWN` ones; `vercel remove <their urls> --yes` (only the stuck ones you created).
    3. Deploy again. Don't pile up retries while one is still pending.
