@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef } from 'react'
 import { Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
-import { MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -68,6 +68,8 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
             thumbnailAlt={question.stimulus.name}
             icon={question.stimulus.kind === 'video' ? <VideoCamera size={24} aria-hidden /> : undefined}
             caption={question.stimulus.caption}
+            maxLength={MAX_CAPTION_LENGTH}
+            showCounter={active}
             onCaptionChange={(caption) => question.stimulus && dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: { ...question.stimulus, caption } } })}
             onRemove={() => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
           />

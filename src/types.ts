@@ -69,6 +69,7 @@ export interface Activity {
 }
 
 export const MAX_QUESTION_LENGTH = 2000
+export const MAX_CAPTION_LENGTH = 2000
 export const MAX_LABEL_LENGTH = 100
 export const MAX_CONTEXT_LENGTH = 2000
 export const MAX_FOLLOW_UPS = 5
