@@ -112,6 +112,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         askAiPressed={askAiIds.includes('welcome')}
         onPreview={onPreview}
         onToggleAskAi={(pressed) => onToggleAskAiMessage('welcome', pressed)}
+        onAddBelow={() => onAddQuestion(0)}
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}

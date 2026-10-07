@@ -1,4 +1,4 @@
-import { Eye } from '@phosphor-icons/react'
+import { Eye, Plus } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -14,12 +14,14 @@ interface Props {
   onSelect: () => void
   onPreview: () => void
   onToggleAskAi: (pressed: boolean) => void
+  /** Shows a plus button under the Ask AI toggle that adds a question right below this card. */
+  onAddBelow?: () => void
   onTitleChange: (title: string) => void
   onChange: (value: string) => void
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onTitleChange, onChange }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, onTitleChange, onChange }: Props) {
   return (
     <section
       id={id}
@@ -69,13 +71,30 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           textClassName="whitespace-pre-line"
         />
       </QuestionCard>
-      <AskAiToggle
-        type="action"
-        pressed={askAiPressed}
-        onPressedChange={onToggleAskAi}
-        onClick={(e) => e.stopPropagation()}
-        className="absolute right-0 top-0 opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-      />
+      <div className="absolute right-0 top-0 flex flex-col gap-2">
+        <AskAiToggle
+          type="action"
+          pressed={askAiPressed}
+          onPressedChange={onToggleAskAi}
+          onClick={(e) => e.stopPropagation()}
+          className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+        />
+        {onAddBelow && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Add question below ${label.toLowerCase()}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onAddBelow()
+            }}
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+          >
+            <Plus size={16} aria-hidden />
+          </Button>
+        )}
+      </div>
     </section>
   )
 }
