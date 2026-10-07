@@ -7,7 +7,7 @@ vi.mock('@google/genai', () => ({
   },
 }))
 
-import { handleChat } from './chat.ts'
+import { handleChat } from '../api/chat.ts'
 
 const valid = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }], systemInstruction: 'be brief', functionDeclarations: [] }
 
