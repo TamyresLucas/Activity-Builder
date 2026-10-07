@@ -72,11 +72,13 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
   const dragged = activity.questions.find((q) => q.id === draggingId)
   const draggedIndex = dragged ? activity.questions.indexOf(dragged) : -1
 
-  // Selection is left alone while dragging: a selected card grows (counter, footer) and would shift the layout mid-drag.
+  // Selection is left alone while dragging (a selected card grows with its counter and footer and would shift the layout mid-drag); the dropped card is selected on drop.
   const handleDragStart = (event: DragStartEvent) => setDraggingId(String(event.active.id))
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     setDraggingId(null)
+    // The dropped card becomes the selected one, so keyboard users can see where they are (distinct from hover).
+    onSelect(String(active.id))
     if (!over || active.id === over.id) return
     dispatch({ type: 'MOVE_QUESTION', id: String(active.id), toIndex: ids.indexOf(String(over.id)) })
   }
