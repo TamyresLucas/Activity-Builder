@@ -1,7 +1,5 @@
 import {
   Button,
-  FileUploadItem,
-  FileUploadZone,
   Input,
   NumberInput,
   QuestionTypeIcon,
@@ -12,8 +10,8 @@ import {
   SelectValue,
   Textarea,
 } from '@discuss-ds/ui'
-import { Image, X } from '@phosphor-icons/react'
-import { readStimulus } from '../lib'
+import { X } from '@phosphor-icons/react'
+import { StimulusSection } from './StimulusSection'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -121,17 +119,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
 
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
-          {question.stimulus ? (
-            <FileUploadItem name={question.stimulus.name} size={question.stimulus.size} status="complete" onRemove={() => onChange({ stimulus: undefined })} />
-          ) : (
-            <FileUploadZone
-              title="Upload an image or a video"
-              hint="mp4, PNG and JPEG supported"
-              icon={<Image size={24} aria-hidden />}
-              accept="video/mp4,image/png,image/jpeg"
-              onFiles={([file]) => file && void readStimulus(file).then((stimulus) => onChange({ stimulus }))}
-            />
-          )}
+          <StimulusSection key={question.id} stimulus={question.stimulus} onChange={(stimulus) => onChange({ stimulus })} />
         </section>
       </div>
     </aside>

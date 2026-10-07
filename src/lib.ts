@@ -15,6 +15,8 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
+export const DEFAULT_CAPTION = { image: 'Look at this image', video: 'Watch this video' } as const
+
 const MAX_IMAGE_DATA_URL = 1_500_000
 const MAX_IMAGE_SIDE = 1280
 
@@ -51,6 +53,6 @@ async function shrinkImage(dataUrl: string): Promise<string> {
  */
 export async function readStimulus(file: File): Promise<Stimulus> {
   const base = { name: file.name, size: formatBytes(file.size) }
-  if (file.type.startsWith('video/')) return { ...base, kind: 'video', url: URL.createObjectURL(file) }
-  return { ...base, kind: 'image', url: await shrinkImage(await readAsDataUrl(file)) }
+  if (file.type.startsWith('video/')) return { ...base, kind: 'video', url: URL.createObjectURL(file), caption: DEFAULT_CAPTION.video }
+  return { ...base, kind: 'image', url: await shrinkImage(await readAsDataUrl(file)), caption: DEFAULT_CAPTION.image }
 }

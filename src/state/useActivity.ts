@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer } from 'react'
 import { seedActivity } from '../data/seed'
+import { DEFAULT_CAPTION } from '../lib'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
@@ -11,7 +12,7 @@ function restoreStimulus(q: Question): Question {
   if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
   const kind = s.kind ?? (/\.(mp4|mov|webm)$/i.test(s.name) ? 'video' : 'image')
   const url = s.url?.startsWith('blob:') ? undefined : s.url
-  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url } }
+  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
 function load(): ActivityState {

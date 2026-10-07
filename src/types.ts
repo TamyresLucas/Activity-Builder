@@ -45,6 +45,8 @@ export interface Stimulus {
   size: string
   kind: 'image' | 'video'
   url?: string
+  /** What the AI moderator says when it shows the stimulus. */
+  caption?: string
 }
 
 export interface Activity {
