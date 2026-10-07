@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { GoogleGenAI, type Content } from '@google/genai'
+import type { Content, FunctionCall } from '@google/genai'
 import type { Activity } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 import { createToolRunner, serializeActivity, systemInstruction, toolDeclarations } from './tools'
@@ -11,11 +11,34 @@ export interface ChatMessage {
   at: Date
 }
 
-const MODEL = 'gemini-2.5-flash'
 const MAX_TOOL_ROUNDS = 6
-const apiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined
 
-export const aiConfigured = Boolean(apiKey)
+/** What the server function (api/chat.ts) sends back. The API key lives there, never in the browser. */
+interface ChatReply {
+  content?: Content | null
+  text?: string
+  functionCalls?: FunctionCall[]
+  error?: string
+}
+
+const ERROR_MESSAGES: Record<string, string> = {
+  not_configured: 'The AI assistant isn’t configured yet. The server needs a GEMINI_API_KEY.',
+  key_rejected: 'The AI service rejected the API key. Check the GEMINI_API_KEY on the server.',
+  model_unavailable: 'The AI model is no longer available. The assistant needs updating to a newer Gemini model.',
+  busy: 'The AI service is very busy right now. Please try again in a moment.',
+  rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
+}
+
+async function askGemini(contents: Content[]): Promise<ChatReply> {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ contents, systemInstruction, functionDeclarations: toolDeclarations }),
+  })
+  const reply = (await response.json().catch(() => ({}))) as ChatReply
+  if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
+  return reply
+}
 
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
 
@@ -35,14 +58,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       if (!prompt || status !== 'idle') return
       push('user', prompt)
 
-      if (!apiKey) {
-        push('ai', 'The AI assistant isn’t configured yet. Add VITE_GEMINI_API_KEY to .env.local and restart the dev server.')
-        return
-      }
-
       setStatus('thinking')
       try {
-        const ai = new GoogleGenAI({ apiKey })
         const run = createToolRunner(() => activityRef.current, dispatch)
         history.current.push({
           role: 'user',
@@ -50,17 +67,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const response = await ai.models.generateContent({
-            model: MODEL,
-            contents: history.current,
-            config: { systemInstruction, tools: [{ functionDeclarations: toolDeclarations }] },
-          })
-          const calls = response.functionCalls ?? []
-          const modelContent = response.candidates?.[0]?.content
-          if (modelContent) history.current.push(modelContent)
+          const reply = await askGemini(history.current)
+          const calls = reply.functionCalls ?? []
+          if (reply.content) history.current.push(reply.content)
 
           if (calls.length === 0) {
-            push('ai', response.text?.trim() || 'Done.')
+            push('ai', reply.text?.trim() || 'Done.')
             break
           }
           setStatus('executing')
@@ -75,7 +87,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         }
       } catch (err) {
         console.error(err)
-        push('ai', 'Something went wrong talking to the AI service. Please try again.')
+        const reason = err instanceof Error ? err.message : ''
+        push('ai', ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.')
       } finally {
         setStatus('idle')
       }

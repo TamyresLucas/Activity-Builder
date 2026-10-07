@@ -6,7 +6,7 @@ Built with React 19, Vite, Tailwind v4 and the Discuss design system (`@discuss-
 
 ```bash
 pnpm install
-cp .env.example .env.local   # add VITE_GEMINI_API_KEY to enable the AI assistant
+cp .env.example .env.local   # add GEMINI_API_KEY (server-side, not VITE_) to enable the AI assistant
 pnpm dev                     # http://localhost:5173
 pnpm test                    # reducer + AI tool tests
 pnpm build

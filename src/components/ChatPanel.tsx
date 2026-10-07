@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AIMiniAvatar, AIResponseContainer, Button, ChatInput, Timestamp, UserMessageBubble } from '@discuss-ds/ui'
 import { Copy } from '@phosphor-icons/react'
-import { aiConfigured, type ChatMessage, type ChatStatus } from '../ai/useGeminiChat'
+import type { ChatMessage, ChatStatus } from '../ai/useGeminiChat'
 
 interface Props {
   messages: ChatMessage[]
@@ -30,7 +30,6 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend }: Pr
             <p>
               Ask me to add or reword questions, change a question’s type, tighten the research goal, or adjust the target audience.
             </p>
-            {!aiConfigured && <p className="mt-2 text-muted-foreground">Set VITE_GEMINI_API_KEY in .env.local to enable the assistant.</p>}
           </AIResponseContainer>
         )}
         {messages.map((m) =>

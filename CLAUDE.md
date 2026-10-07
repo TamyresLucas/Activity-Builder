@@ -8,7 +8,7 @@ Activity Builder: authoring tool for AI-moderated research activities. Derived f
 ## Architecture
 - `src/types.ts` — `Activity`, `Question`. `QuestionKind` mirrors the design system's `QuestionType` (`open-end | select-one | select-multiple | ranking | rating`) so DS icons and nav items map 1:1.
 - `src/state/activityReducer.ts` — single reducer for every edit (UI **and** AI). Undo snapshots (max 10) for delete/move/change-kind. `useActivity` autosaves to localStorage (`activity-builder:activity:v1`).
-- `src/ai/` — Gemini chat. `tools.ts` declares function tools and `createToolRunner`, which applies tool calls through the same reducer (questions are addressed by 1-based number). `useGeminiChat.ts` runs the tool loop. Key: `VITE_GEMINI_API_KEY` (client-side, prototype only).
+- `src/ai/` — Gemini chat. `tools.ts` declares function tools and `createToolRunner`, which applies tool calls through the same reducer (questions are addressed by 1-based number). `useGeminiChat.ts` runs the tool loop. The model call goes through `api/chat.ts` (a Vercel function, also served by the Vite dev server), which holds the key as `GEMINI_API_KEY` (server-side, never a `VITE_` variable, so it is not in the bundle); the browser only posts the conversation to `/api/chat`.
 - `src/components/` — `TopBar`, `OutlinePanel`, `Canvas`, `ChatPanel`, `EditQuestionPanel`, `ActivitySummary`, `questions/QuestionBody`.
 - Layout: left panel toggles outline ↔ chat; selecting a question replaces the summary column with the Edit Question drawer.
 
