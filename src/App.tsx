@@ -61,10 +61,10 @@ export default function App() {
     if (pressed) setLeftPanel('chat')
   }
 
-  // New questions are checkbox (multiple choice) questions, added last, selected and scrolled into view.
-  const addQuestion = () => {
+  // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
+  const addQuestion = (index?: number) => {
     const question = blankQuestion('select-multiple')
-    dispatch({ type: 'ADD_QUESTION', question })
+    dispatch({ type: 'ADD_QUESTION', question, index })
     setSelectedId(question.id)
     setPendingScroll(question.id)
   }

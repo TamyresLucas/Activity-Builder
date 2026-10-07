@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
-import { AskAiToggle, Badge, QuestionEditorCard } from '@discuss-ds/ui'
+import { Plus } from '@phosphor-icons/react'
+import { AskAiToggle, Badge, Button, QuestionEditorCard } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
@@ -13,6 +14,8 @@ interface Props {
   dispatch: (a: ActivityAction) => void
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
+  /** Adds a new question right below this one. */
+  onAddBelow: (index: number) => void
   /** Makes the "Question N" tag a drag handle (see the design system's QuestionHeader). */
   dragHandleProps?: ComponentPropsWithRef<'span'>
   /** Rendered inside the drag preview: same card, not interactive, no duplicate id. */
@@ -20,7 +23,7 @@ interface Props {
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, dragHandleProps, overlay }: Props) {
+export function QuestionItem({ question, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay }: Props) {
   const choices = question.options.length
   const canAddChoice = choices > 0 && question.kind !== 'rating'
   return (
@@ -66,13 +69,28 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
         />
       </QuestionEditorCard>
       {!overlay && (
-        <AskAiToggle
-          type="action"
-          pressed={askAiPressed}
-          onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-0 opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-        />
+        <div className="absolute right-0 top-0 flex flex-col gap-2">
+          <AskAiToggle
+            type="action"
+            pressed={askAiPressed}
+            onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
+            onClick={(e) => e.stopPropagation()}
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Add question below question ${index + 1}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onAddBelow(index)
+            }}
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+          >
+            <Plus size={16} aria-hidden />
+          </Button>
+        </div>
       )}
     </section>
   )

@@ -32,7 +32,7 @@ interface Props {
   /** Opens the respondent preview. */
   onPreview: () => void
   dispatch: (a: ActivityAction) => void
-  onAddQuestion: () => void
+  onAddQuestion: (index?: number) => void
 }
 
 interface SortableProps {
@@ -43,6 +43,7 @@ interface SortableProps {
   dispatch: (a: ActivityAction) => void
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
+  onAddBelow: (index: number) => void
 }
 
 /** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
@@ -144,6 +145,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
                 dispatch={dispatch}
                 onSelect={onSelect}
                 onToggleAskAi={onToggleAskAi}
+                onAddBelow={(i) => onAddQuestion(i + 1)}
               />
             ))}
           </div>
@@ -160,13 +162,14 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
               dispatch={dispatch}
               onSelect={onSelect}
               onToggleAskAi={onToggleAskAi}
+              onAddBelow={() => {}}
             />
           ) : null}
         </DragOverlay>
       </DndContext>
 
       <div onClick={(e) => e.stopPropagation()}>
-        <Button variant="outline" onClick={onAddQuestion}>
+        <Button variant="outline" onClick={() => onAddQuestion()}>
           <Plus size={16} /> Add question
         </Button>
       </div>
