@@ -17,9 +17,13 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
   const picked = activity.questions
     .map((q, i) => ({ q, n: i + 1 }))
     .filter(({ q }) => ids.includes(q.id))
-  if (picked.length === 0) return ''
   const label = ({ q, n }: { q: Question; n: number }) => `${n} (“${q.text}”)`
-  return `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}: `
+  const parts = [
+    ids.includes('welcome') ? 'the welcome message' : '',
+    picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',
+    ids.includes('goodbye') ? 'the goodbye message' : '',
+  ].filter(Boolean)
+  return parts.length ? `${parts.join(', ')}: ` : ''
 }
 
 export default function App() {
@@ -45,6 +49,16 @@ export default function App() {
       const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top
       container.scrollTo({ top: container.scrollTop + offset - 80, behavior: 'smooth' })
     }
+  }
+
+  const toggleAskAi = (id: string, pressed: boolean) => {
+    const next = pressed ? [...askAiIds, id] : askAiIds.filter((x) => x !== id)
+    // Swap the context prefix, keeping anything the user has typed after it.
+    const oldPrefix = askAiPrefix(activity, askAiIds)
+    const rest = draft.startsWith(oldPrefix) ? draft.slice(oldPrefix.length) : draft
+    setDraft(askAiPrefix(activity, next) + rest)
+    setAskAiIds(next)
+    if (pressed) setLeftPanel('chat')
   }
 
   // New questions are checkbox (multiple choice) questions, added last, selected and scrolled into view.
@@ -103,15 +117,9 @@ export default function App() {
                   dispatch={dispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
-                  onToggleAskAi={(q, _i, pressed) => {
-                    const next = pressed ? [...askAiIds, q.id] : askAiIds.filter((id) => id !== q.id)
-                    // Swap the context prefix, keeping anything the user has typed after it.
-                    const oldPrefix = askAiPrefix(activity, askAiIds)
-                    const rest = draft.startsWith(oldPrefix) ? draft.slice(oldPrefix.length) : draft
-                    setDraft(askAiPrefix(activity, next) + rest)
-                    setAskAiIds(next)
-                    if (pressed) setLeftPanel('chat')
-                  }}
+                  onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
+                  onToggleAskAiMessage={toggleAskAi}
+                  onPreview={() => setPreviewOpen(true)}
                 />
               </div>
               {!selected && (

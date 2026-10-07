@@ -27,6 +27,10 @@ interface Props {
   /** Questions whose Ask AI toggle is on. */
   askAiIds: string[]
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
+  /** Ask AI on the welcome or goodbye card. */
+  onToggleAskAiMessage: (id: 'welcome' | 'goodbye', pressed: boolean) => void
+  /** Opens the respondent preview. */
+  onPreview: () => void
   dispatch: (a: ActivityAction) => void
   onAddQuestion: () => void
 }
@@ -56,7 +60,7 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, dispatch, onAddQuestion }: Props) {
+export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -103,6 +107,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         value={activity.welcome}
         placeholder="Click to write a welcome message"
         selected={selectedId === 'welcome'}
+        askAiPressed={askAiIds.includes('welcome')}
+        onPreview={onPreview}
+        onToggleAskAi={(pressed) => onToggleAskAiMessage('welcome', pressed)}
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
@@ -171,6 +178,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         value={activity.goodbye}
         placeholder="Click to write a goodbye message"
         selected={selectedId === 'goodbye'}
+        askAiPressed={askAiIds.includes('goodbye')}
+        onPreview={onPreview}
+        onToggleAskAi={(pressed) => onToggleAskAiMessage('goodbye', pressed)}
         onSelect={() => onSelect('goodbye')}
         onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}
         onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
