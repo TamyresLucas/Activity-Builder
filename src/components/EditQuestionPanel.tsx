@@ -34,7 +34,7 @@ const SCALE_SIZES = [3, 5, 7, 10]
 
 export function EditQuestionPanel({ question, number, onChange, onChangeKind, onClose }: Props) {
   const counter = (n: number, max: number) => (
-    <p className="mt-1 text-right text-xs text-muted-foreground">{n} / {max.toLocaleString()} characters</p>
+    <p className="mt-1 text-right text-xs text-secondary-foreground">{n} / {max.toLocaleString()} characters</p>
   )
 
   return (
@@ -108,7 +108,6 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
           <div>
             <Textarea
               label="Context for AI"
-              description="Brief the AI like you'd brief a human moderator — explain what insight this question is meant to uncover, so it can ask smart follow-ups."
               rows={4}
               value={question.aiContext}
               maxLength={MAX_CONTEXT_LENGTH}
