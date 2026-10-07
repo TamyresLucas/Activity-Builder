@@ -25,7 +25,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         onClick={() => onSelect(id)}
         className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${selectedId === id ? 'border-input-accent' : 'border-border'}`}
       >
-        <ChatCircleDots size={16} className="text-muted-foreground" />
+        <ChatCircleDots size={16} className={selectedId === id ? 'text-accent-foreground' : 'text-muted-foreground'} />
         <span className="truncate">{text}</span>
       </button>
     </li>
