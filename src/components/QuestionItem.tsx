@@ -69,7 +69,7 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
         />
       </QuestionEditorCard>
       {!overlay && (
-        <div className="absolute right-0 top-0 flex flex-col gap-2">
+        <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
           <AskAiToggle
             type="action"
             pressed={askAiPressed}
