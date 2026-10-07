@@ -74,16 +74,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
 
   // Selection is left alone while dragging: a selected card grows (counter, footer) and would shift the layout mid-drag.
   const handleDragStart = (event: DragStartEvent) => setDraggingId(String(event.active.id))
-  // A pointer drag leaves focus on the tag, which keeps the card looking hovered (focus-within) after the drop.
-  // Keyboard drags keep it so the user can carry on with the keyboard.
-  const releasePointerFocus = (event: Event | null) => {
-    if (event instanceof KeyboardEvent) return
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  }
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     setDraggingId(null)
-    releasePointerFocus(event.activatorEvent)
     if (!over || active.id === over.id) return
     dispatch({ type: 'MOVE_QUESTION', id: String(active.id), toIndex: ids.indexOf(String(over.id)) })
   }
@@ -131,10 +124,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         modifiers={[restrictToVerticalAxis]}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        onDragCancel={(event) => {
-          setDraggingId(null)
-          releasePointerFocus(event.activatorEvent)
-        }}
+        onDragCancel={() => setDraggingId(null)}
         accessibility={{
           announcements: {
             onDragStart: ({ active }) => `Picked up ${label(active.id)}. Use the up and down arrow keys to move it, space to drop, escape to cancel.`,
