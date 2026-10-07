@@ -13,7 +13,7 @@ import {
   Textarea,
 } from '@discuss-ds/ui'
 import { Image, X } from '@phosphor-icons/react'
-import { formatBytes } from '../lib'
+import { readStimulus } from '../lib'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -129,7 +129,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
               hint="mp4, PNG and JPEG supported"
               icon={<Image size={24} aria-hidden />}
               accept="video/mp4,image/png,image/jpeg"
-              onFiles={([file]) => file && onChange({ stimulus: { name: file.name, size: formatBytes(file.size) } })}
+              onFiles={([file]) => file && void readStimulus(file).then((stimulus) => onChange({ stimulus }))}
             />
           )}
         </section>

@@ -34,9 +34,17 @@ export interface Question {
   followUps: number
   /** Briefing for the AI moderator. */
   aiContext: string
-  stimulus?: { name: string; size: string }
+  stimulus?: Stimulus
   /** Assumption note shown under the card ("Inferred"). */
   note?: string
+}
+
+/** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
+export interface Stimulus {
+  name: string
+  size: string
+  kind: 'image' | 'video'
+  url?: string
 }
 
 export interface Activity {

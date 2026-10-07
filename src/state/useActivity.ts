@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useReducer } from 'react'
 import { seedActivity } from '../data/seed'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
-import type { Activity } from '../types'
+import type { Activity, Question, Stimulus } from '../types'
 
 const STORAGE_KEY = 'activity-builder:activity:v1'
+
+/** Stimuli saved before they carried a file get a kind from their name; a video's object URL doesn't outlive the session. */
+function restoreStimulus(q: Question): Question {
+  const s = q.stimulus as Partial<Stimulus> | undefined
+  if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
+  const kind = s.kind ?? (/\.(mp4|mov|webm)$/i.test(s.name) ? 'video' : 'image')
+  const url = s.url?.startsWith('blob:') ? undefined : s.url
+  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url } }
+}
 
 function load(): ActivityState {
   try {
@@ -15,6 +24,7 @@ function load(): ActivityState {
       return {
         activity: {
           ...saved,
+          questions: saved.questions.map(restoreStimulus),
           goodbye: saved.goodbye ?? seed.goodbye,
           welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
           goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,

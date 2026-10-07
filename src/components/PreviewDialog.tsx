@@ -1,5 +1,6 @@
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, QuestionHeader } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
+import { Stimulus } from './questions/Stimulus'
 import type { Activity } from '../types'
 
 interface Props {
@@ -29,6 +30,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
           {activity.questions.map((question, index) => (
             <section key={question.id} className="flex flex-col gap-4" aria-label={`Question ${index + 1}`}>
               <QuestionHeader number={index + 1} title={question.text || 'Untitled question'} />
+              {question.stimulus && <Stimulus stimulus={question.stimulus} />}
               <QuestionBody question={question} onChange={noop} preview />
             </section>
           ))}

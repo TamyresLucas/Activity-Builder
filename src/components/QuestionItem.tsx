@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef } from 'react'
 import { Plus } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, QuestionEditorCard } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
+import { Stimulus } from './questions/Stimulus'
 import { MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
@@ -62,6 +63,9 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
           ) : undefined
         }
       >
+        {question.stimulus && (
+          <Stimulus stimulus={question.stimulus} onRemove={() => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })} />
+        )}
         <QuestionBody
           question={question}
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
