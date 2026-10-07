@@ -4,6 +4,7 @@ import {
   FileUploadZone,
   Input,
   NumberInput,
+  QuestionTypeIcon,
   Select,
   SelectContent,
   SelectItem,
@@ -64,24 +65,25 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]).map((k) => (
-                <SelectItem key={k} value={k}>{QUESTION_KIND_LABELS[k]}</SelectItem>
+                <SelectItem key={k} value={k}>
+                  <span className="flex items-center gap-2">
+                    <QuestionTypeIcon type={k} size={16} aria-hidden />
+                    {QUESTION_KIND_LABELS[k]}
+                  </span>
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
           {question.kind === 'rating' && (
-            <div className="flex flex-col gap-3">
-              <Select
-                value={String(question.rating.max)}
-                onValueChange={(v) => onChange({ rating: { ...question.rating, max: Number(v) } })}
-              >
-                <SelectTrigger aria-label="Scale points"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {SCALE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{n}-point scale</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Input label="Low label" value={question.rating.lowLabel} onChange={(e) => onChange({ rating: { ...question.rating, lowLabel: e.target.value } })} />
-              <Input label="High label" value={question.rating.highLabel} onChange={(e) => onChange({ rating: { ...question.rating, highLabel: e.target.value } })} />
-            </div>
+            <Select
+              value={String(question.rating.max)}
+              onValueChange={(v) => onChange({ rating: { ...question.rating, max: Number(v) } })}
+            >
+              <SelectTrigger aria-label="Scale points"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {SCALE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{n}-point scale</SelectItem>)}
+              </SelectContent>
+            </Select>
           )}
         </section>
 

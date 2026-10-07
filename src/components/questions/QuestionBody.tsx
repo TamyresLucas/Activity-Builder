@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
+import { InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
 import { MAX_CHOICES, type Question } from '../../types'
 
 interface Props {
@@ -21,12 +21,27 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
   }
 
   if (kind === 'rating') {
-    return (
-      <RatingScale
-        max={question.rating.max}
-        lowLabel={question.rating.lowLabel}
-        highLabel={question.rating.highLabel}
+    const { max, lowLabel, highLabel } = question.rating
+    if (preview) return <RatingScale max={max} lowLabel={lowLabel} highLabel={highLabel} />
+    // RatingScale hides its caption row from assistive tech, so the editable captions live outside it.
+    const caption = (which: 'lowLabel' | 'highLabel', value: string, ariaLabel: string, className: string) => (
+      <InlineEdit
+        className={className}
+        aria-label={ariaLabel}
+        value={value}
+        placeholder={which === 'lowLabel' ? 'Low label' : 'High label'}
+        onValueChange={(next) => onChange({ rating: { ...question.rating, [which]: next } })}
+        textClassName="text-ui-caption text-secondary-muted-foreground"
       />
+    )
+    return (
+      <div className="flex w-full max-w-150 flex-col gap-2">
+        <RatingScale max={max} />
+        <div className="flex justify-between">
+          {caption('lowLabel', lowLabel, 'Low label', '-ml-3')}
+          {caption('highLabel', highLabel, 'High label', '-mr-3')}
+        </div>
+      </div>
     )
   }
 
