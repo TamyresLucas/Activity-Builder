@@ -24,14 +24,14 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
     const { max, lowLabel, highLabel } = question.rating
     if (preview) return <RatingScale max={max} lowLabel={lowLabel} highLabel={highLabel} />
     // RatingScale hides its caption row from assistive tech, so the editable captions live outside it.
-    const caption = (which: 'lowLabel' | 'highLabel', value: string, ariaLabel: string, className: string) => (
+    const caption = (which: 'lowLabel' | 'highLabel', value: string, ariaLabel: string, className: string, textClassName = '') => (
       <InlineEdit
         className={className}
         aria-label={ariaLabel}
         value={value}
         placeholder={which === 'lowLabel' ? 'Low label' : 'High label'}
         onValueChange={(next) => onChange({ rating: { ...question.rating, [which]: next } })}
-        textClassName="text-ui-caption text-secondary-muted-foreground"
+        textClassName={`text-ui-caption text-secondary-muted-foreground ${textClassName}`}
       />
     )
     return (
@@ -39,7 +39,8 @@ export function QuestionBody({ question, active, onChange, preview }: Props) {
         <RatingScale max={max} />
         <div className="flex justify-between">
           {caption('lowLabel', lowLabel, 'Low label', '-ml-3')}
-          {caption('highLabel', highLabel, 'High label', '-mr-3')}
+          {/* Right-aligned: the pencil goes on the left so the text lines up with the last point. */}
+          {caption('highLabel', highLabel, 'High label', '-mr-3', 'flex-row-reverse')}
         </div>
       </div>
     )
