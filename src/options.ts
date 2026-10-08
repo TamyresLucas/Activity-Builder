@@ -1,0 +1,45 @@
+import type { ActivityOptions } from './types'
+
+export const DEFAULT_OPTIONS: ActivityOptions = {
+  language: 'en-US',
+  translateTo: 'none',
+  endDate: '',
+  limitRespondents: false,
+  respondentLimit: 100,
+  voice: 'astra',
+  recordVideo: false,
+  randomizeOrder: false,
+  oneAtATime: false,
+  computer: true,
+  mobile: true,
+  label: 'none',
+}
+
+export const LANGUAGES = [
+  { value: 'en-US', label: 'English (United States)' },
+  { value: 'en-GB', label: 'English (United Kingdom)' },
+  { value: 'es-ES', label: 'Spanish (Spain)' },
+  { value: 'fr-FR', label: 'French (France)' },
+  { value: 'de-DE', label: 'German (Germany)' },
+  { value: 'it-IT', label: 'Italian (Italy)' },
+  { value: 'pt-BR', label: 'Portuguese (Brazil)' },
+]
+
+export const VOICES = [
+  { value: 'astra', name: 'Astra', traits: 'Gentle, Approachable', gender: 'Female' },
+  { value: 'coda', name: 'Coda', traits: 'Expressive, clear', gender: 'Male' },
+  { value: 'haze', name: 'Haze', traits: 'Calm, neutral', gender: 'Male' },
+  { value: 'maren', name: 'Maren', traits: 'Clear, positive', gender: 'Female' },
+  { value: 'oracle', name: 'Oracle', traits: 'Calm, thoughtful, reflective', gender: 'Female' },
+  { value: 'quill', name: 'Quill', traits: 'Expressive, lyrical', gender: 'Male' },
+  { value: 'strata', name: 'Strata', traits: 'Professional', gender: 'Female' },
+  { value: 'vale', name: 'Vale', traits: 'Lively, melodic, positive', gender: 'Male' },
+]
+
+export const ACTIVITY_LABELS = [
+  { value: 'none', label: 'No Label' },
+  { value: 'concept-test', label: 'Concept test' },
+  { value: 'message-test', label: 'Message test' },
+  { value: 'usability-test', label: 'Usability test' },
+  { value: 'customer-interview', label: 'Customer interview' },
+]

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
+import { DEFAULT_OPTIONS } from '../options'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
@@ -26,6 +27,7 @@ function restore(saved: Activity): Activity {
     questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
+    options: { ...DEFAULT_OPTIONS, ...saved.options },
     welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,

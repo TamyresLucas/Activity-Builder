@@ -14,6 +14,16 @@ export interface MethodConfig {
   aiModerator: boolean
   /** Every question has its own time allowance (a moderator's script). */
   perQuestionTime: boolean
+  /** Which activity-level options the Activity Settings sidebar offers beyond language and end settings. */
+  options: {
+    interviewer: boolean
+    recordVideo: boolean
+    devices: boolean
+    /** Self-paced: show one question at a time. */
+    oneAtATime: boolean
+    randomizeOrder: boolean
+    activityLabel: boolean
+  }
 }
 
 export const METHODS: Record<ResearchMethod, MethodConfig> = {
@@ -24,6 +34,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     followUpKinds: ['open-end', 'screen-recording'],
     aiModerator: true,
     perQuestionTime: false,
+    options: { interviewer: true, recordVideo: true, devices: true, oneAtATime: false, randomizeOrder: true, activityLabel: false },
   },
   'live-interview': {
     kinds: ['open-end'],
@@ -32,6 +43,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     followUpKinds: [],
     aiModerator: false,
     perQuestionTime: true,
+    options: { interviewer: false, recordVideo: false, devices: false, oneAtATime: false, randomizeOrder: false, activityLabel: false },
   },
   'self-paced': {
     kinds: ['open-end', 'upload-video', 'upload-photo', 'upload-document', 'select-multiple', 'select-one', 'rating', 'ranking'],
@@ -40,6 +52,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     followUpKinds: [],
     aiModerator: false,
     perQuestionTime: false,
+    options: { interviewer: false, recordVideo: false, devices: false, oneAtATime: true, randomizeOrder: true, activityLabel: true },
   },
 }
 

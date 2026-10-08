@@ -9,6 +9,7 @@ import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivitySummary } from './components/ActivitySummary'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { ActivitySettingsPanel } from './components/ActivitySettingsPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
@@ -52,7 +53,7 @@ export default function App() {
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
   const selected = selectedIndex >= 0 ? activity.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
-  const hasPanel = !!selected || selectedId === 'goodbye'
+  const hasPanel = !!selected || selectedId === 'goodbye' || selectedId === 'settings'
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
@@ -150,12 +151,20 @@ export default function App() {
                     onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
                     onAddTag={(tag) => dispatch({ type: 'ADD_TAG', tag })}
                     onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
-                    onRename={(updates) => dispatch({ type: 'UPDATE_META', updates })}
+                    onOpenSettings={() => setSelectedId('settings')}
                   />
                 </div>
               )}
             </div>
 
+            {selectedId === 'settings' && (
+              <ActivitySettingsPanel
+                activity={activity}
+                onProjectChange={(projectName) => dispatch({ type: 'UPDATE_META', updates: { projectName } })}
+                onChange={(options) => dispatch({ type: 'UPDATE_META', updates: { options } })}
+                onClose={() => select(null)}
+              />
+            )}
             {selectedId === 'goodbye' && (
               <GoodbyeSettingsPanel
                 activity={activity}

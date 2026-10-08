@@ -1,3 +1,4 @@
+import { DEFAULT_OPTIONS } from '../options'
 import { isUploadKind, type Activity, type Question } from '../types'
 
 let counter = 0
@@ -26,6 +27,7 @@ const aiInterviewActivity = (): Activity => ({
   projectName: 'Meal kit retention',
   welcomeMinutes: 2,
   goodbyeMinutes: 1,
+  options: { ...DEFAULT_OPTIONS },
   redirectUrl: '',
   collectInterest: false,
   welcomeTitle: 'Welcome',
@@ -105,6 +107,7 @@ const selfPacedActivity = (): Activity => ({
   projectName: 'Meal kit retention',
   welcomeMinutes: 2,
   goodbyeMinutes: 1,
+  options: { ...DEFAULT_OPTIONS },
   redirectUrl: '',
   collectInterest: false,
   welcomeTitle: 'Welcome',
@@ -146,6 +149,7 @@ const liveInterviewActivity = (): Activity => ({
   projectName: 'Meal kit retention',
   welcomeMinutes: 2,
   goodbyeMinutes: 1,
+  options: { ...DEFAULT_OPTIONS },
   redirectUrl: '',
   collectInterest: false,
   welcomeTitle: 'Welcome',

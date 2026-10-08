@@ -70,6 +70,29 @@ export interface Stimulus {
   caption?: string
 }
 
+/** Activity-level options shown in the Activity Settings sidebar. Which ones apply depends on the research method. */
+export interface ActivityOptions {
+  /** Language the activity is written in, and the one respondents see it translated into ('none' for no translation). */
+  language: string
+  translateTo: string
+  /** ISO date-time the activity closes, or '' for no end date. */
+  endDate: string
+  limitRespondents: boolean
+  respondentLimit: number
+  /** AI interview: the interviewer's voice, and whether respondents are recorded on video. */
+  voice: string
+  recordVideo: boolean
+  /** AI interview and self-paced: ask the questions in a random order. */
+  randomizeOrder: boolean
+  /** Self-paced: respondents see one question at a time. */
+  oneAtATime: boolean
+  /** AI interview: devices respondents can use. */
+  computer: boolean
+  mobile: boolean
+  /** Self-paced: a label shown beside the activity's name ('none' for no label). */
+  label: string
+}
+
 /** The consent form attached to an activity: its file name and, for an image, a thumbnail data URL. */
 export interface ConsentForm {
   name: string
@@ -81,6 +104,7 @@ export interface Activity {
   name: string
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
+  options: ActivityOptions
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */

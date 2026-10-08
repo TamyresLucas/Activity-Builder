@@ -44,4 +44,10 @@ describe('research methods', () => {
     expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI Interview')
     expect(questionError('ai-interview', 'open-end')).toBeUndefined()
   })
+
+  it('offers each method its own activity options', () => {
+    expect(METHODS['ai-interview'].options).toMatchObject({ interviewer: true, recordVideo: true, devices: true, oneAtATime: false, activityLabel: false })
+    expect(METHODS['self-paced'].options).toMatchObject({ interviewer: false, recordVideo: false, oneAtATime: true, randomizeOrder: true, activityLabel: true })
+    expect(Object.values(METHODS['live-interview'].options).some(Boolean)).toBe(false)
+  })
 })
