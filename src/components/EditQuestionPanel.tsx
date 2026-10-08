@@ -86,7 +86,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
         </section>
 
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">Response</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium text-surface-foreground">Follow-up Questions</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
@@ -101,10 +101,6 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
               />
             </div>
           </div>
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
           <div>
             <Textarea
               label="Context for AI"
