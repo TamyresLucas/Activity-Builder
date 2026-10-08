@@ -16,6 +16,15 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'screen-recording': 'Screen recording',
 }
 
+/** How the activity is run; its name titles the summary card. */
+export type ResearchMethod = 'ai-interview' | 'live-interview' | 'self-paced'
+
+export const RESEARCH_METHOD_LABELS: Record<ResearchMethod, string> = {
+  'ai-interview': 'AI Interview',
+  'live-interview': 'Live Interview',
+  'self-paced': 'Self-Paced',
+}
+
 export interface RatingConfig {
   max: number
   lowLabel: string
@@ -68,6 +77,7 @@ export interface Activity {
   /** ISO timestamp of the last edit. */
   updatedAt: string
   status: 'draft' | 'published'
+  method: ResearchMethod
 }
 
 export const MAX_QUESTION_LENGTH = 2000

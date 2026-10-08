@@ -36,6 +36,7 @@ export const seedActivity = (): Activity => ({
     'Adults in the United States and Canada who have subscribed to a meal kit service for at least three months.',
   updatedAt: new Date().toISOString(),
   status: 'draft',
+  method: 'ai-interview',
   questions: [
     q({
       id: 'q0',

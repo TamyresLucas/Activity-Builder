@@ -86,7 +86,6 @@ export default function App() {
             activity={activity}
             leftPanel={leftPanel}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
-            onRename={(updates) => dispatch({ type: 'UPDATE_META', updates })}
             onPreview={() => setPreviewOpen(true)}
           />
           <div className="flex min-h-0 flex-1">
@@ -130,6 +129,7 @@ export default function App() {
                     onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
                     onAddTag={(tag) => dispatch({ type: 'ADD_TAG', tag })}
                     onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
+                    onRename={(updates) => dispatch({ type: 'UPDATE_META', updates })}
                   />
                 </div>
               )}

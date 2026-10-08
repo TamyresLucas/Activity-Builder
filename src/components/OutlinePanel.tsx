@@ -34,7 +34,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   return (
     <aside className="flex max-h-[calc(100vh-8rem)] w-[370px] shrink-0 flex-col gap-4 overflow-hidden rounded-xl bg-card p-4" aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-semibold text-primary">Outline</h2>
+        <h2 className="text-body-section text-surface-foreground">Outline</h2>
         <Button variant="outline" onClick={() => onAddQuestion()}>
           <Plus size={16} aria-hidden /> Add question
         </Button>

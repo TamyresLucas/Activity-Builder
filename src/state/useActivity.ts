@@ -27,6 +27,7 @@ function load(): ActivityState {
           ...saved,
           questions: saved.questions.map(restoreStimulus),
           goodbye: saved.goodbye ?? seed.goodbye,
+          method: saved.method ?? seed.method,
           welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
           goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
         },

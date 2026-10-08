@@ -1,20 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@discuss-ds/ui'
-import { Eye, Gear, Sidebar } from '@phosphor-icons/react'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { Activity } from '../types'
 
@@ -22,14 +8,10 @@ interface Props {
   activity: Activity
   leftPanel: 'outline' | 'chat'
   onToggleLeftPanel: () => void
-  onRename: (updates: { name?: string; projectName?: string }) => void
   onPreview: () => void
 }
 
-export function TopBar({ activity, leftPanel, onToggleLeftPanel, onRename, onPreview }: Props) {
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [name, setName] = useState(activity.name)
-  const [project, setProject] = useState(activity.projectName)
+export function TopBar({ activity, leftPanel, onToggleLeftPanel, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -63,43 +45,11 @@ export function TopBar({ activity, leftPanel, onToggleLeftPanel, onRename, onPre
 
       <div className="flex items-center gap-3">
         <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setName(activity.name)
-            setProject(activity.projectName)
-            setSettingsOpen(true)
-          }}
-        >
-          <Gear size={16} /> Settings
-        </Button>
         <Button onClick={onPreview}>
           <Eye size={16} /> Preview
         </Button>
       </div>
 
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Activity settings</DialogTitle>
-            <DialogDescription>Names are only visible to your team.</DialogDescription>
-          </DialogHeader>
-          <DialogBody className="flex flex-col gap-4">
-            <Input label="Project" value={project} onChange={(e) => setProject(e.target.value)} />
-            <Input label="Activity name" value={name} onChange={(e) => setName(e.target.value)} />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <DialogClose asChild>
-              <Button onClick={() => onRename({ name: name.trim() || activity.name, projectName: project.trim() || activity.projectName })}>
-                Save
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </header>
   )
 }

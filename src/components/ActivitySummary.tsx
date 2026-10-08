@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ActivityStructure, EditableTag, InlineEdit, Input } from '@discuss-ds/ui'
+import { ActivitySettings } from './ActivitySettings'
 import { estimateMinutes } from '../data/seed'
-import type { Activity } from '../types'
+import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod } from '../types'
 
 /** Tag management (audience tags, add/remove) is hidden for now. Flip to bring it back; the state and actions are intact. */
 const SHOW_TAGS = false
@@ -12,10 +13,11 @@ interface Props {
   onAudienceChange: (text: string) => void
   onAddTag: (tag: string) => void
   onRemoveTag: (tag: string) => void
+  onRename: (updates: { name?: string; projectName?: string; method?: ResearchMethod }) => void
 }
 
 /** Three separate widgets with the same card, title style and colour: the summary stats, the research goal and the target audience. */
-export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange }: Props) {
+export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange, onRename }: Props) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
 
@@ -33,7 +35,8 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
   return (
     <div className="flex flex-col gap-4">
       <ActivityStructure
-        title="Activity Summary"
+        title={RESEARCH_METHOD_LABELS[activity.method]}
+        action={<ActivitySettings activity={activity} onRename={onRename} />}
         stats={[
           { id: 'questions', label: 'Total questions', value: activity.questions.length },
           { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions)} minutes` },
