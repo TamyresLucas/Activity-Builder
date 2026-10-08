@@ -137,7 +137,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
               <SelectContent>
                 {VOICES.map((v) => (
                   // The checkmark sits on the right; on hover the play button takes its place.
-                  <SelectItem key={v.value} value={v.value} className="group/voice pr-10 pl-3 [&>span:first-child]:right-2 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
+                  <SelectItem key={v.value} value={v.value} className="group/voice pr-14 pl-3 [&>span:first-child]:right-4 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
                     <span className="flex flex-col">
                       <span>{v.name}</span>
                       <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
@@ -273,7 +273,7 @@ function PlayButton({ voice, playing, onPlay, inMenu }: { voice: Voice; playing:
           e.stopPropagation()
           onPlay()
         }}
-        className={`pointer-events-auto shrink-0 transition-opacity group-hover/voice:opacity-100 ${playing ? 'opacity-100' : 'opacity-0'} ${inMenu ? 'absolute top-1/2 right-0 -translate-y-1/2' : ''}`}
+        className={`pointer-events-auto shrink-0 transition-opacity group-hover/voice:opacity-100 ${playing ? 'opacity-100' : 'opacity-0'} ${inMenu ? 'absolute top-1/2 right-2 -translate-y-1/2' : ''}`}
       >
         {playing ? <Stop size={14} weight="fill" aria-hidden /> : <Play size={14} weight="fill" aria-hidden />}
       </span>
