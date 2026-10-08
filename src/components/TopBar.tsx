@@ -10,7 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, DownloadSimple, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -22,10 +22,11 @@ interface Props {
   onSwitchActivity: (id: string) => void
   leftPanel: 'outline' | 'chat'
   onToggleLeftPanel: () => void
+  onExport: () => void
   onPreview: () => void
 }
 
-export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onToggleLeftPanel, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onToggleLeftPanel, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -78,6 +79,9 @@ export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onTo
 
       <div className="flex items-center gap-3">
         <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
+        <Button variant="outline" onClick={onExport}>
+          <DownloadSimple size={16} /> Export
+        </Button>
         <Button onClick={onPreview}>
           <Eye size={16} /> Preview
         </Button>

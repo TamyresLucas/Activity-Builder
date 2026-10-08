@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NumberInput } from '@discuss-ds/ui'
-import { Clock } from '@phosphor-icons/react'
+import { Clock, PencilSimple } from '@phosphor-icons/react'
 
 interface Props {
   value: number
@@ -22,10 +22,17 @@ export function MinutesEdit({ value, onChange, label }: Props) {
           e.stopPropagation()
           setEditing(true)
         }}
-        className="inline-flex h-6 items-center gap-1 rounded-sm px-2 text-ui-caption text-secondary-muted-foreground transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        // Same read state as the design system's InlineEdit (transparent border, grey fill and a pencil on hover), held to the
+        // 24px height of the question tag beside it.
+        className="group inline-flex h-6 items-center gap-1 rounded-md border border-transparent px-2 text-ui-caption text-secondary-muted-foreground outline-none transition-colors hover:bg-secondary focus-visible:border-input-accent"
       >
         <Clock size={14} aria-hidden />
         {value} min
+        <PencilSimple
+          size={14}
+          aria-hidden
+          className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
       </button>
     )
   }

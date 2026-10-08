@@ -12,6 +12,17 @@ import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
 
+/** Downloads the activity as a JSON file named after it. */
+function exportActivity(activity: Activity) {
+  const blob = new Blob([JSON.stringify(activity, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${(activity.name || 'activity').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity'}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 /** "Question 2 (“…”): " for one active question; lists all when several are on. */
 function askAiPrefix(activity: Activity, ids: string[]): string {
   const picked = activity.questions
@@ -92,6 +103,7 @@ export default function App() {
             }}
             leftPanel={leftPanel}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
+            onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
           <div className="flex min-h-0 flex-1">
