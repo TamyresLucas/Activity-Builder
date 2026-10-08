@@ -152,6 +152,9 @@ export default function App() {
                     onAddTag={(tag) => dispatch({ type: 'ADD_TAG', tag })}
                     onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
                     onOpenSettings={() => setSelectedId('settings')}
+                    onDefaultLanguageChange={(defaultLanguage) =>
+                      dispatch({ type: 'UPDATE_META', updates: { options: { ...activity.options, defaultLanguage } } })
+                    }
                   />
                 </div>
               )}

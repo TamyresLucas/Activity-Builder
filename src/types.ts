@@ -75,6 +75,8 @@ export interface ActivityOptions {
   /** Language the activity is written in, and the one respondents see it translated into ('none' for no translation). */
   language: string
   translateTo: string
+  /** The language respondents see first when the activity exists in more than one. */
+  defaultLanguage: string
   /** ISO date-time the activity closes, or '' for no end date. */
   endDate: string
   limitRespondents: boolean

@@ -3,6 +3,7 @@ import type { ActivityOptions } from './types'
 export const DEFAULT_OPTIONS: ActivityOptions = {
   language: 'en-US',
   translateTo: 'none',
+  defaultLanguage: 'en-US',
   endDate: '',
   limitRespondents: false,
   respondentLimit: 100,
@@ -43,3 +44,11 @@ export const ACTIVITY_LABELS = [
   { value: 'usability-test', label: 'Usability test' },
   { value: 'customer-interview', label: 'Customer interview' },
 ]
+
+/** The languages the activity exists in: the one it is written in, plus the translation when there is one. */
+export const availableLanguages = (o: Pick<ActivityOptions, 'language' | 'translateTo'>) =>
+  o.translateTo !== 'none' && o.translateTo !== o.language ? [o.language, o.translateTo] : [o.language]
+
+/** The default language, falling back to the written language when the saved choice is no longer available. */
+export const effectiveDefaultLanguage = (o: Pick<ActivityOptions, 'language' | 'translateTo' | 'defaultLanguage'>) =>
+  availableLanguages(o).includes(o.defaultLanguage) ? o.defaultLanguage : o.language
