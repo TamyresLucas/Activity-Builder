@@ -3,6 +3,7 @@ import { Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { QuestionBody } from './questions/QuestionBody'
+import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import { METHODS, questionError } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
@@ -68,7 +69,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             : undefined
         }
       >
-        {question.stimulus && (
+        {/* Without an AI moderator there is nothing for it to say about the stimulus, so show the media itself. */}
+        {question.stimulus && !METHODS[method].aiModerator && (
+          <Stimulus
+            stimulus={question.stimulus}
+            onRemove={() => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
+          />
+        )}
+        {question.stimulus && METHODS[method].aiModerator && (
           <StimulusCard
             thumbnail={question.stimulus.kind === 'image' ? question.stimulus.url : undefined}
             thumbnailAlt={question.stimulus.name}
