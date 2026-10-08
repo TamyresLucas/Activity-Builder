@@ -4,7 +4,6 @@ import {
   CheckboxField,
   DatePicker,
   Field,
-  Input,
   NumberInput,
   RadioGroup,
   RadioGroupFieldItem,
@@ -18,40 +17,36 @@ import {
 import { CaretDown, CaretUp, X } from '@phosphor-icons/react'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES } from '../options'
-import type { Activity, ActivityOptions } from '../types'
+import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
 
 interface Props {
   activity: Activity
-  onProjectChange: (projectName: string) => void
   onChange: (options: ActivityOptions) => void
   onClose: () => void
 }
 
 /** The activity-level settings sidebar (opened from the summary's Settings button). Which sections show depends on the research method. */
-export function ActivitySettingsPanel({ activity, onProjectChange, onChange, onClose }: Props) {
+export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
   const { options, method } = activity
   const config = METHODS[method].options
   const [changingVoice, setChangingVoice] = useState(false)
   const set = (patch: Partial<ActivityOptions>) => onChange({ ...options, ...patch })
   const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
   const aiInterview = METHODS[method].aiModerator
+  const title = `${RESEARCH_METHOD_LABELS[method]} Settings`
 
   const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
 
   return (
-    <aside className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card" aria-label="Activity settings">
+    <aside className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card" aria-label={title}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h2 className="text-base font-semibold">Activity Settings</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
           <X size={18} />
         </Button>
       </div>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
-        <section className="flex flex-col gap-4">
-          <Input label="Project" value={activity.projectName} onChange={(e) => onProjectChange(e.target.value)} />
-        </section>
-
         {config.interviewer && (
           <section className="flex flex-col gap-3">
             {heading('AI moderator')}

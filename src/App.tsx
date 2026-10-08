@@ -160,7 +160,6 @@ export default function App() {
             {selectedId === 'settings' && (
               <ActivitySettingsPanel
                 activity={activity}
-                onProjectChange={(projectName) => dispatch({ type: 'UPDATE_META', updates: { projectName } })}
                 onChange={(options) => dispatch({ type: 'UPDATE_META', updates: { options } })}
                 onClose={() => select(null)}
               />
