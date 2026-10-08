@@ -1,3 +1,5 @@
+import type { QuestionType } from '@discuss-ds/ui'
+
 /** Matches the design system's QuestionType so icons/nav items map 1:1. */
 export type QuestionKind =
   | 'open-end'
@@ -6,6 +8,9 @@ export type QuestionKind =
   | 'ranking'
   | 'rating'
   | 'screen-recording'
+  | 'upload-video'
+  | 'upload-photo'
+  | 'upload-document'
 
 export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
@@ -14,6 +19,9 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   ranking: 'Ranking',
   rating: 'Rating scale',
   'screen-recording': 'Screen recording',
+  'upload-video': 'Video',
+  'upload-photo': 'Photo',
+  'upload-document': 'PDF, PPTX, or DOCX',
 }
 
 /** How the activity is run; its name titles the summary card. */
@@ -89,3 +97,10 @@ export const MAX_CONTEXT_LENGTH = 2000
 export const MAX_FOLLOW_UPS = 5
 /** Most answer choices a question can have. */
 export const MAX_CHOICES = 20
+
+/** Question types where the respondent uploads a file. */
+export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']
+export const isUploadKind = (kind: QuestionKind) => UPLOAD_KINDS.includes(kind)
+
+/** The design system's question-type icon for a kind (all upload kinds share one). */
+export const iconType = (kind: QuestionKind): QuestionType => (isUploadKind(kind) ? 'upload' : (kind as Exclude<QuestionKind, 'upload-video' | 'upload-photo' | 'upload-document'>))

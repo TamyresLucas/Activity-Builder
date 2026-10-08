@@ -18,6 +18,7 @@ import {
   MAX_FOLLOW_UPS,
   MAX_LABEL_LENGTH,
   QUESTION_KIND_LABELS,
+  iconType,
   type Question,
   type QuestionKind,
   type ResearchMethod,
@@ -73,7 +74,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
                 {kinds.map((k) => (
                   <SelectItem key={k} value={k}>
                     <span className="flex items-center gap-2">
-                      <QuestionTypeIcon type={k} size={16} aria-hidden />
+                      <QuestionTypeIcon type={iconType(k)} size={16} aria-hidden />
                       {kindLabel(k)}
                       {!isKindAvailable(method, k) && <span className="text-secondary-muted-foreground">(not available in this method)</span>}
                     </span>

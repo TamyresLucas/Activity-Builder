@@ -1,4 +1,4 @@
-import type { Activity, Question } from '../types'
+import { isUploadKind, type Activity, type Question } from '../types'
 
 let counter = 0
 export const newId = () => `q-${Date.now().toString(36)}-${counter++}`
@@ -8,7 +8,7 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   kind,
   text: '',
   label: '',
-  options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' ? [] : ['Option 1', 'Option 2'],
+  options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' || isUploadKind(kind) ? [] : ['Option 1', 'Option 2'],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
   minutes: 2,
   followUps: kind === 'open-end' || kind === 'screen-recording' ? 3 : 0,

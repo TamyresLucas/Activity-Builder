@@ -34,7 +34,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     perQuestionTime: true,
   },
   'self-paced': {
-    kinds: ['open-end', 'select-multiple', 'select-one', 'rating', 'ranking'],
+    kinds: ['open-end', 'upload-video', 'upload-photo', 'upload-document', 'select-multiple', 'select-one', 'rating', 'ranking'],
     labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select all that apply', 'select-one': 'Select one', ranking: 'Rank' },
     responseField: true,
     followUpKinds: [],

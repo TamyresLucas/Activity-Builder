@@ -8,6 +8,8 @@ describe('research methods', () => {
     expect(isKindAvailable('ai-interview', 'ranking')).toBe(false)
     expect(isKindAvailable('self-paced', 'ranking')).toBe(true)
     expect(isKindAvailable('self-paced', 'screen-recording')).toBe(false)
+    expect(isKindAvailable('self-paced', 'upload-video')).toBe(true)
+    expect(isKindAvailable('ai-interview', 'upload-photo')).toBe(false)
     expect(METHODS['live-interview'].kinds).toEqual(['open-end'])
   })
 

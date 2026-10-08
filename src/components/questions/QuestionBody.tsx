@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Button, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
-import { Check, Link } from '@phosphor-icons/react'
+import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
+import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
-import { MAX_CHOICES, type Question, type ResearchMethod } from '../../types'
+import { MAX_CHOICES, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
   question: Question
@@ -17,6 +17,8 @@ interface Props {
 export function QuestionBody({ question, method, onChange, preview }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const { kind, options } = question
+
+  if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} />
 
   if (kind === 'screen-recording') {
     return (
@@ -128,5 +130,54 @@ function CopyLinkButton({ url }: { url: string }) {
       {copied ? <Check size={16} aria-hidden /> : <Link size={16} aria-hidden />}
       {copied ? 'Copied' : 'Copy link'}
     </Button>
+  )
+}
+
+const UPLOAD_COPY: Record<string, { icon: typeof FileText; title: string; hint: string; accept: string; multiple: boolean; max: number }> = {
+  'upload-video': { icon: VideoCamera, title: 'Record or upload a single video', hint: 'mp4 and mov supported', accept: 'video/mp4,video/quicktime', multiple: false, max: 1 },
+  'upload-photo': { icon: Image, title: 'Upload up to 5 photos', hint: 'PNG and JPEG supported', accept: 'image/png,image/jpeg', multiple: true, max: 5 },
+  'upload-document': { icon: FileText, title: 'Upload document', hint: 'Supported formats PDF, PPTX, or DOCX', accept: '.pdf,.pptx,.docx', multiple: false, max: 1 },
+}
+
+const formatSize = (bytes: number) => (bytes >= 1_000_000 ? `${Math.round(bytes / 1_000_000)}MB` : `${Math.max(1, Math.round(bytes / 1000))}KB`)
+
+/** The upload drop zone; in the respondent preview it accepts files and lists them as uploaded. */
+function UploadAnswer({ kind, preview }: { kind: QuestionKind; preview?: boolean }) {
+  const [files, setFiles] = useState<File[]>([])
+  const copy = UPLOAD_COPY[kind]
+  const Icon = copy.icon
+  const full = files.length >= copy.max
+
+  if (!preview) {
+    return (
+      <div className="pointer-events-none" aria-hidden="true">
+        <FileUploadZone icon={<Icon size={24} aria-hidden />} title={copy.title} hint={copy.hint} disabled tabIndex={-1} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {!full && (
+        <FileUploadZone
+          icon={<Icon size={24} aria-hidden />}
+          title={copy.title}
+          hint={copy.hint}
+          accept={copy.accept}
+          multiple={copy.multiple}
+          onFiles={(picked) => setFiles((prev) => [...prev, ...picked].slice(0, copy.max))}
+        />
+      )}
+      {files.map((file, i) => (
+        <FileUploadItem
+          key={`${file.name}-${i}`}
+          icon={<Icon size={24} aria-hidden />}
+          name={file.name}
+          size={formatSize(file.size)}
+          status="complete"
+          onRemove={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+        />
+      ))}
+      {copy.multiple && files.length > 0 && <p className="text-ui-caption text-secondary-muted-foreground">{files.length}/{copy.max} images uploaded</p>}
+    </div>
   )
 }
