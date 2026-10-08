@@ -137,7 +137,8 @@ const liveInterviewActivity = (): Activity => ({
   name: 'Subscriber Interview Guide',
   projectName: 'Meal kit retention',
   welcomeTitle: 'Welcome',
-  welcome: 'Thanks for joining. We will talk for about 30 minutes and, with your permission, record the session.',
+  welcome:
+    'Thank you for taking the time to join us today.\n\nThe purpose of this session is to understand why people stay with or leave a meal kit.\n\nWith your permission, we would like to record this session. Is that okay with you?',
   goodbyeTitle: 'Thank you',
   goodbye: 'Thank you for your time. We will send your thank-you gift within a week.',
   goal: 'Understand in depth why subscribers stay or cancel, in a moderated conversation.',
@@ -147,12 +148,9 @@ const liveInterviewActivity = (): Activity => ({
   status: 'draft',
   method: 'live-interview',
   questions: [
-    q({ id: 'l0', kind: 'open-end', text: 'Thank the participant for their time.', label: 'Opening', minutes: 2 }),
-    q({ id: 'l1', kind: 'open-end', text: 'Explain the purpose: understand why people stay with or leave a meal kit.', label: 'Purpose', minutes: 3 }),
-    q({ id: 'l2', kind: 'open-end', text: 'Confirm recording consent.', label: 'Consent', minutes: 2 }),
-    q({ id: 'l3', kind: 'open-end', text: 'Walk me through the last time you used your meal kit.', label: 'Last use', minutes: 8 }),
-    q({ id: 'l4', kind: 'open-end', text: 'Tell me about a time you thought about cancelling.', label: 'Cancelling', minutes: 8 }),
-    q({ id: 'l5', kind: 'open-end', text: 'Ask them to share their screen and show how they pick recipes.', label: 'Screen share', minutes: 7 }),
+    q({ id: 'l0', kind: 'open-end', text: 'Walk me through the last time you used your meal kit.', label: 'Last use', minutes: 8 }),
+    q({ id: 'l1', kind: 'open-end', text: 'Tell me about a time you thought about cancelling.', label: 'Cancelling', minutes: 8 }),
+    q({ id: 'l2', kind: 'open-end', text: 'Ask them to share their screen and show how they pick recipes.', label: 'Screen share', minutes: 7 }),
   ],
 })
 
