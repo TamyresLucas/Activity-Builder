@@ -57,7 +57,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">Question Settings</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">General</h3>
           <div>
             <Input
               label={<span className="flex items-center gap-2">Label (not seen by respondents){inferred.has('label') && <InferredTag />}</span>}
