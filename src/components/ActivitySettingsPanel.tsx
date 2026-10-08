@@ -61,7 +61,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
         <section className="flex flex-col gap-4">
           {heading('General')}
-          <Field label="Default language">
+          <Field label="Written in" description="Required for text and transcript processing.">
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, translateTo: options.translateTo === language ? 'none' : options.translateTo })}>
                 <SelectTrigger {...control}>
