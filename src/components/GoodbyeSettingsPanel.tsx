@@ -54,7 +54,7 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
               after the activity. <span className="text-accent-foreground">Learn more</span>.
             </p>
             <p className="rounded-md bg-secondary p-4 text-body-small text-surface-foreground">
-              Recommended: Enable <span className="text-accent-foreground">Candidate Availability Collection</span>. This will let you determine which of
+              Enable <span className="text-accent-foreground">Candidate Availability Collection</span>. This will let you determine which of
               your upcoming scheduled interview dates &amp; times work for each respondent.
             </p>
           </section>
