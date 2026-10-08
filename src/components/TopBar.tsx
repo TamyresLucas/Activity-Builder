@@ -20,13 +20,18 @@ interface Props {
   /** Every activity (one per research method) the breadcrumb menu can switch to. */
   activities: ActivityListItem[]
   onSwitchActivity: (id: string) => void
+  /** The "New activity" start screen is showing instead of an activity. */
+  creating: boolean
   leftPanel: 'outline' | 'chat'
   onToggleLeftPanel: () => void
   onExport: () => void
   onPreview: () => void
 }
 
-export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onToggleLeftPanel, onExport, onPreview }: Props) {
+/** The breadcrumb menu's id for the "New activity" start screen. */
+export const NEW_ACTIVITY = 'new'
+
+export function TopBar({ activity, activities, onSwitchActivity, creating, leftPanel, onToggleLeftPanel, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -54,7 +59,7 @@ export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onTo
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
           <span className="text-muted-foreground">{activity.projectName}</span>
           <span className="text-muted-foreground">/</span>
-          <span className="font-semibold text-foreground">{activity.name || 'Untitled activity'}</span>
+          <span className="font-semibold text-foreground">{creating ? 'New activity' : activity.name || 'Untitled activity'}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Switch activity">
@@ -62,7 +67,7 @@ export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onTo
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup value={activity.id} onValueChange={onSwitchActivity}>
+              <DropdownMenuRadioGroup value={creating ? NEW_ACTIVITY : activity.id} onValueChange={onSwitchActivity}>
                 {activities.map((a) => (
                   <DropdownMenuRadioItem key={a.id} value={a.id}>
                     <span className="flex flex-col">
@@ -71,6 +76,7 @@ export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onTo
                     </span>
                   </DropdownMenuRadioItem>
                 ))}
+                <DropdownMenuRadioItem value={NEW_ACTIVITY}>New activity</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -78,11 +84,11 @@ export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onTo
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
-        <Button variant="outline" onClick={onExport}>
+        {!creating && <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>}
+        <Button variant="outline" disabled={creating} onClick={onExport}>
           <DownloadSimple size={16} /> Export
         </Button>
-        <Button onClick={onPreview}>
+        <Button disabled={creating} onClick={onPreview}>
           <Eye size={16} /> Preview
         </Button>
       </div>

@@ -3,7 +3,8 @@ import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { Activity, Question } from './types'
 import { useGeminiChat } from './ai/useGeminiChat'
-import { TopBar } from './components/TopBar'
+import { NewActivityScreen } from './components/NewActivityScreen'
+import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -48,6 +49,8 @@ export default function App() {
   const [askAiIds, setAskAiIds] = useState<string[]>([])
   const scroller = useRef<HTMLDivElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  // The "New activity" start screen shows instead of the activity until another activity is picked.
+  const [creating, setCreating] = useState(false)
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
@@ -100,16 +103,21 @@ export default function App() {
           <TopBar
             activity={activity}
             activities={activities}
+            creating={creating}
             onSwitchActivity={(id) => {
               setSelectedId(null)
               setAskAiIds([])
-              switchTo(id)
+              setCreating(id === NEW_ACTIVITY)
+              if (id !== NEW_ACTIVITY) switchTo(id)
             }}
             leftPanel={leftPanel}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
+          {creating ? (
+            <NewActivityScreen projects={[activity.projectName]} />
+          ) : (
           <div className="flex min-h-0 flex-1">
             {leftPanel === 'chat' ? (
               <ChatPanel messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
@@ -185,6 +193,7 @@ export default function App() {
               />
             )}
           </div>
+          )}
         </div>
         <PreviewDialog activity={activity} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
