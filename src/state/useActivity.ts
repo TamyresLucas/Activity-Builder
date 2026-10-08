@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useReducer } from 'react'
-import { seedActivity } from '../data/seed'
+import { useCallback, useEffect, useReducer, useState } from 'react'
+import { seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
-const STORAGE_KEY = 'activity-builder:activity:v1'
+/** v1 held a single activity; v2 holds one activity per research method. */
+const LEGACY_KEY = 'activity-builder:activity:v1'
+const STORAGE_KEY = 'activity-builder:activities:v2'
 
 /** Stimuli saved before they carried a file get a kind from their name; a video's object URL doesn't outlive the session. */
 function restoreStimulus(q: Question): Question {
@@ -16,53 +18,102 @@ function restoreStimulus(q: Question): Question {
   return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
-function load(): ActivityState {
+/** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
+function restore(saved: Activity): Activity {
+  const seed = seedActivityFor(saved.method ?? 'ai-interview')
+  return {
+    ...saved,
+    questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
+    goodbye: saved.goodbye ?? seed.goodbye,
+    method: saved.method ?? seed.method,
+    welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
+    goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
+  }
+}
+
+interface Store {
+  currentId: string
+  activities: Record<string, Activity>
+}
+
+/** The prototype has one activity per research method; this is their display order. */
+const ORDER = seedActivities().map((a) => a.id)
+
+function load(): Store {
+  const activities: Record<string, Activity> = Object.fromEntries(seedActivities().map((a) => [a.id, a]))
+  let currentId = ORDER[0]
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const saved = JSON.parse(raw) as Activity
-      // Activities saved before the goodbye message or the message headers existed get the defaults.
-      const seed = seedActivity()
-      return {
-        activity: {
-          ...saved,
-          questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
-          goodbye: saved.goodbye ?? seed.goodbye,
-          method: saved.method ?? seed.method,
-          welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
-          goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
-        },
-        past: [],
+      const saved = JSON.parse(raw) as { currentId?: string; activities?: Activity[] }
+      for (const a of saved.activities ?? []) if (a.id in activities) activities[a.id] = restore(a)
+      if (saved.currentId && saved.currentId in activities) currentId = saved.currentId
+    } else {
+      const legacy = localStorage.getItem(LEGACY_KEY)
+      if (legacy) {
+        // The single activity saved before there were several becomes the one for its method.
+        const migrated = restore(JSON.parse(legacy) as Activity)
+        migrated.id = migrated.method
+        activities[migrated.id] = migrated
+        currentId = migrated.id
       }
     }
   } catch {
-    /* storage unavailable or corrupt — fall back to seed */
+    /* storage unavailable or corrupt — fall back to the samples */
   }
-  return { activity: seedActivity(), past: [] }
+  return { currentId, activities }
+}
+
+export interface ActivityListItem {
+  id: string
+  name: string
+  method: Activity['method']
 }
 
 export function useActivity() {
-  const [state, dispatch] = useReducer(activityReducer, undefined, load)
+  const [store] = useState(load)
+  const [state, dispatch] = useReducer(activityReducer, store, (s): ActivityState => ({ activity: s.activities[s.currentId], past: [] }))
+  // The other activities, kept beside the one being edited (which lives in the reducer).
+  const [others, setOthers] = useState(store.activities)
 
   useEffect(() => {
+    const all = { ...others, [state.activity.id]: state.activity }
+    setOthers((prev) => (prev[state.activity.id] === state.activity ? prev : { ...prev, [state.activity.id]: state.activity }))
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.activity))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: state.activity.id, activities: ORDER.map((id) => all[id]) }))
     } catch {
       /* ignore quota / private-mode errors */
     }
+    // `others` is only read to fill in the activities that aren't being edited.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activity])
+
+  const switchTo = useCallback(
+    (id: string) => {
+      const target = others[id]
+      if (target && id !== state.activity.id) dispatch({ type: 'LOAD_ACTIVITY', activity: target })
+    },
+    [others, state.activity.id],
+  )
 
   const reset = useCallback(() => {
     try {
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(LEGACY_KEY)
     } catch {
       /* ignore */
     }
     window.location.reload()
   }, [])
 
+  const activities: ActivityListItem[] = ORDER.map((id) => (id === state.activity.id ? state.activity : others[id])).map(
+    (a) => ({ id: a.id, name: a.name, method: a.method }),
+  )
+
   return {
     activity: state.activity,
+    activities,
+    switchTo,
     canUndo: state.past.length > 0,
     dispatch: dispatch as (action: ActivityAction) => void,
     reset,

@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { Eye, Sidebar } from '@phosphor-icons/react'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@discuss-ds/ui'
+import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
-import type { Activity } from '../types'
+import type { ActivityListItem } from '../state/useActivity'
+import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 interface Props {
   activity: Activity
+  /** Every activity (one per research method) the breadcrumb menu can switch to. */
+  activities: ActivityListItem[]
+  onSwitchActivity: (id: string) => void
   leftPanel: 'outline' | 'chat'
   onToggleLeftPanel: () => void
   onPreview: () => void
 }
 
-export function TopBar({ activity, leftPanel, onToggleLeftPanel, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, leftPanel, onToggleLeftPanel, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -40,6 +54,25 @@ export function TopBar({ activity, leftPanel, onToggleLeftPanel, onPreview }: Pr
           <span className="text-muted-foreground">{activity.projectName}</span>
           <span className="text-muted-foreground">/</span>
           <span className="font-semibold text-foreground">{activity.name || 'Untitled activity'}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Switch activity">
+                <CaretDown size={16} aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup value={activity.id} onValueChange={onSwitchActivity}>
+                {activities.map((a) => (
+                  <DropdownMenuRadioItem key={a.id} value={a.id}>
+                    <span className="flex flex-col">
+                      <span>{a.name || 'Untitled activity'}</span>
+                      <span className="text-ui-caption text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
+                    </span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
       </div>
 

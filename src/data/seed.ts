@@ -20,8 +20,8 @@ const q = (p: Partial<Question> & Pick<Question, 'id' | 'kind' | 'text'>): Quest
   ...p,
 })
 
-export const seedActivity = (): Activity => ({
-  id: 'activity-1',
+const aiInterviewActivity = (): Activity => ({
+  id: 'ai-interview',
   name: 'Decision Drivers',
   projectName: 'Meal kit retention',
   welcomeTitle: 'Welcome',
@@ -61,9 +61,9 @@ export const seedActivity = (): Activity => ({
     }),
     q({
       id: 'q3',
-      kind: 'ranking',
-      text: 'Rank the following in order of importance to you when choosing a meal kit.',
-      label: 'Importance ranking',
+      kind: 'select-multiple',
+      text: 'Which of the following matter most to you when choosing a meal kit?',
+      label: 'Importance',
       options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'],
     }),
     q({
@@ -94,3 +94,73 @@ export const seedActivity = (): Activity => ({
   ],
 })
 
+
+const selfPacedActivity = (): Activity => ({
+  id: 'self-paced',
+  name: 'Weeknight Dinner Survey',
+  projectName: 'Meal kit retention',
+  welcomeTitle: 'Welcome',
+  welcome: 'Thanks for taking a few minutes to tell us about your weeknight dinners.\n\nThere are no right or wrong answers.',
+  goodbyeTitle: 'Thank you',
+  goodbye: 'Thank you for your answers! They help us make our meal kits better.',
+  goal: 'Learn how subscribers plan, cook and share weeknight dinners, and where meal kits fit in.',
+  audience: ['United States', 'Adult', 'Meal kit subscriber'],
+  audienceDescription: 'Adults in the United States who currently subscribe to a meal kit service.',
+  updatedAt: new Date().toISOString(),
+  status: 'draft',
+  method: 'self-paced',
+  questions: [
+    q({ id: 's0', kind: 'open-end', text: 'What does a typical weeknight dinner look like for you?', label: 'Typical dinner' }),
+    q({
+      id: 's1',
+      kind: 'select-multiple',
+      text: 'Which of these do you usually do on a weeknight?',
+      label: 'Weeknight habits',
+      options: ['Cook from scratch', 'Use a meal kit', 'Order takeout', 'Eat leftovers'],
+    }),
+    q({ id: 's2', kind: 'rating', text: 'How easy is it to get dinner on the table on a weeknight?', label: 'Ease of dinner' }),
+    q({ id: 's3', kind: 'upload-photo', text: 'Share a photo of a recent meal you made with a meal kit.', label: 'Meal photo' }),
+    q({ id: 's4', kind: 'upload-video', text: 'Show us how you unpack and store your delivery.', label: 'Unboxing video' }),
+    q({
+      id: 's5',
+      kind: 'ranking',
+      text: 'Rank these by how much they matter to you when choosing a meal kit.',
+      label: 'Meal kit priorities',
+      options: ['Price', 'Recipe variety', 'Ingredient quality', 'Prep time'],
+    }),
+    q({ id: 's6', kind: 'upload-document', text: 'Upload your weekly meal plan, if you keep one.', label: 'Meal plan' }),
+  ],
+})
+
+const liveInterviewActivity = (): Activity => ({
+  id: 'live-interview',
+  name: 'Subscriber Interview Guide',
+  projectName: 'Meal kit retention',
+  welcomeTitle: 'Welcome',
+  welcome: 'Thanks for joining. We will talk for about 30 minutes and, with your permission, record the session.',
+  goodbyeTitle: 'Thank you',
+  goodbye: 'Thank you for your time. We will send your thank-you gift within a week.',
+  goal: 'Understand in depth why subscribers stay or cancel, in a moderated conversation.',
+  audience: ['United States', 'Canada', 'Adult'],
+  audienceDescription: 'Adults in the United States and Canada who subscribed to a meal kit service in the last year.',
+  updatedAt: new Date().toISOString(),
+  status: 'draft',
+  method: 'live-interview',
+  questions: [
+    q({ id: 'l0', kind: 'open-end', text: 'Thank the participant for their time.', label: 'Opening', minutes: 2 }),
+    q({ id: 'l1', kind: 'open-end', text: 'Explain the purpose: understand why people stay with or leave a meal kit.', label: 'Purpose', minutes: 3 }),
+    q({ id: 'l2', kind: 'open-end', text: 'Confirm recording consent.', label: 'Consent', minutes: 2 }),
+    q({ id: 'l3', kind: 'open-end', text: 'Walk me through the last time you used your meal kit.', label: 'Last use', minutes: 8 }),
+    q({ id: 'l4', kind: 'open-end', text: 'Tell me about a time you thought about cancelling.', label: 'Cancelling', minutes: 8 }),
+    q({ id: 'l5', kind: 'open-end', text: 'Ask them to share their screen and show how they pick recipes.', label: 'Screen share', minutes: 7 }),
+  ],
+})
+
+/** The sample activity for a research method (one activity per method in this prototype). */
+export const seedActivityFor = (method: Activity['method']): Activity =>
+  method === 'self-paced' ? selfPacedActivity() : method === 'live-interview' ? liveInterviewActivity() : aiInterviewActivity()
+
+/** The AI interview sample, the default activity. */
+export const seedActivity = (): Activity => aiInterviewActivity()
+
+export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPacedActivity(), liveInterviewActivity()]

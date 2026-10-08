@@ -27,7 +27,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 }
 
 export default function App() {
-  const { activity, dispatch } = useActivity()
+  const { activity, activities, switchTo, dispatch } = useActivity()
   const chat = useGeminiChat(activity, dispatch)
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -84,6 +84,12 @@ export default function App() {
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
           <TopBar
             activity={activity}
+            activities={activities}
+            onSwitchActivity={(id) => {
+              setSelectedId(null)
+              setAskAiIds([])
+              switchTo(id)
+            }}
             leftPanel={leftPanel}
             onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
             onPreview={() => setPreviewOpen(true)}

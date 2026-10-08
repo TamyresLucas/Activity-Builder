@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createToolRunner } from '../ai/tools'
-import { seedActivity } from '../data/seed'
+import { seedActivities, seedActivity, seedActivityFor } from '../data/seed'
+import { isKindAvailable } from '../methods'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
 
 const fresh = (): ActivityState => ({ activity: seedActivity(), past: [] })
@@ -99,5 +100,23 @@ describe('Gemini tool runner', () => {
     const first = get().questions[0].id
     run('move_question', { number: 1, to: 3 })
     expect(get().questions[2].id).toBe(first)
+  })
+})
+
+describe('switching activities', () => {
+  it('loads another activity and clears undo history', () => {
+    let state = fresh()
+    state = activityReducer(state, { type: 'DELETE_QUESTION', id: state.activity.questions[0].id })
+    expect(state.past.length).toBe(1)
+    const other = seedActivityFor('self-paced')
+    state = activityReducer(state, { type: 'LOAD_ACTIVITY', activity: other })
+    expect(state.activity).toBe(other)
+    expect(state.past).toEqual([])
+  })
+
+  it('has one sample activity per research method, each valid for its method', () => {
+    const all = seedActivities()
+    expect(all.map((a) => a.method)).toEqual(['ai-interview', 'self-paced', 'live-interview'])
+    for (const a of all) for (const q of a.questions) expect(isKindAvailable(a.method, q.kind)).toBe(true)
   })
 })

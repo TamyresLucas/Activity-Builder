@@ -13,6 +13,8 @@ export type ActivityAction =
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
   | { type: 'SET_STATUS'; status: Activity['status'] }
   | { type: 'UNDO' }
+  /** Replaces the whole activity (switching activities); clears undo history. */
+  | { type: 'LOAD_ACTIVITY'; activity: Activity }
 
 export interface ActivityState {
   activity: Activity
@@ -89,6 +91,7 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     const previous = state.past[state.past.length - 1]
     return previous ? { activity: previous, past: state.past.slice(0, -1) } : state
   }
+  if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
   const applied = applyAction(state.activity, action)
   if (applied === state.activity) return state
   const next = touch(applied)
