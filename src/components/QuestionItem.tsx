@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 import { Plus, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
@@ -52,14 +52,6 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
           canAddChoice && choices < MAX_CHOICES
             ? () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: [...question.options, `Option ${choices + 1}`] } })
             : undefined
-        }
-        note={
-          question.note ? (
-            <div className="flex flex-col items-start gap-1 px-2">
-              <Badge type="secondary" className="bg-none">Inferred</Badge>
-              <p>{question.note}</p>
-            </div>
-          ) : undefined
         }
       >
         {question.stimulus && (

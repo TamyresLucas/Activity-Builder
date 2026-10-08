@@ -43,7 +43,6 @@ export const seedActivity = (): Activity => ({
       text: 'Which of the following best describes your primary role?',
       label: 'Subscriber introduction',
       aiContext: 'Understand their background and any personal context around their subscription.',
-      note: 'Assumes the respondent is subscribed to the meal kit.',
     }),
     q({
       id: 'q1',
