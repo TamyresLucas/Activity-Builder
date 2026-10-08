@@ -72,6 +72,15 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
               ))}
             </SelectContent>
           </Select>
+          {question.kind === 'screen-recording' && (
+            <Input
+              label="URL (Optional)"
+              type="url"
+              placeholder="https://"
+              value={question.url ?? ''}
+              onChange={(e) => onChange({ url: e.target.value.trim() || undefined })}
+            />
+          )}
           {question.kind === 'rating' && (
             <Select
               value={String(question.rating.max)}

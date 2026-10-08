@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
+import { Button, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
+import { Check, Link } from '@phosphor-icons/react'
 import { MAX_CHOICES, type Question } from '../../types'
 
 interface Props {
@@ -13,6 +14,15 @@ interface Props {
 export function QuestionBody({ question, onChange, preview }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const { kind, options } = question
+
+  if (kind === 'screen-recording') {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        {question.url && <CopyLinkButton url={question.url} />}
+        <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />
+      </div>
+    )
+  }
 
   if (kind === 'open-end') {
     return <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />
@@ -91,5 +101,26 @@ export function QuestionBody({ question, onChange, preview }: Props) {
         <QuestionOption key={i} value={String(i)} label={label} />
       ))}
     </RadioGroup>
+  )
+}
+
+/** Copies the question's URL; the label flips to "Copied" for a moment. */
+function CopyLinkButton({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={(e) => {
+        e.stopPropagation()
+        void navigator.clipboard?.writeText(url).then(() => {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        })
+      }}
+    >
+      {copied ? <Check size={16} aria-hidden /> : <Link size={16} aria-hidden />}
+      {copied ? 'Copied' : 'Copy link'}
+    </Button>
   )
 }

@@ -8,9 +8,9 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   kind,
   text: '',
   label: '',
-  options: kind === 'open-end' || kind === 'rating' ? [] : ['Option 1', 'Option 2'],
+  options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' ? [] : ['Option 1', 'Option 2'],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
-  followUps: kind === 'open-end' ? 3 : 1,
+  followUps: kind === 'open-end' || kind === 'screen-recording' ? 3 : 1,
   aiContext: '',
 })
 
@@ -99,7 +99,7 @@ export const estimateMinutes = (questions: Question[]): number =>
     Math.round(
       questions.reduce(
         (sum, item) =>
-          sum + (item.kind === 'open-end' ? 2 : 0.5) + item.followUps * 1.25,
+          sum + (item.kind === 'open-end' || item.kind === 'screen-recording' ? 2 : 0.5) + item.followUps * 1.25,
         0,
       ),
     ),

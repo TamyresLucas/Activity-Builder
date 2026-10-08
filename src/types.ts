@@ -5,6 +5,7 @@ export type QuestionKind =
   | 'select-multiple'
   | 'ranking'
   | 'rating'
+  | 'screen-recording'
 
 export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
@@ -12,6 +13,7 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'select-multiple': 'Multiple choice',
   ranking: 'Ranking',
   rating: 'Rating scale',
+  'screen-recording': 'Screen recording',
 }
 
 export interface RatingConfig {
@@ -35,6 +37,8 @@ export interface Question {
   /** Briefing for the AI moderator. */
   aiContext: string
   stimulus?: Stimulus
+  /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
+  url?: string
 }
 
 /** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
