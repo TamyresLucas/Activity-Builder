@@ -54,7 +54,7 @@ export function ActivitySettingsPanel({ activity, onProjectChange, onChange, onC
 
         {config.interviewer && (
           <section className="flex flex-col gap-3">
-            {heading('AI interviewer')}
+            {heading('AI moderator')}
             <div className="flex flex-col gap-1">
               <span className="text-sm font-medium text-surface-foreground">Voice</span>
               <span className="text-body-small text-surface-foreground">{voice.name}</span>
@@ -131,7 +131,7 @@ export function ActivitySettingsPanel({ activity, onProjectChange, onChange, onC
             </p>
             {options.limitRespondents && (
               <NumberInput
-                label="Number of respondents"
+                aria-label="Number of respondents"
                 min={1}
                 max={100000}
                 step={1}
@@ -166,23 +166,19 @@ export function ActivitySettingsPanel({ activity, onProjectChange, onChange, onC
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents must complete the first question before seeing the next.</p>
               </div>
             )}
-            {config.randomizeOrder &&
-              (aiInterview ? (
-                <RadioGroup
-                  aria-label="Question order"
-                  value={options.randomizeOrder ? 'random' : 'written'}
-                  onValueChange={(v) => set({ randomizeOrder: v === 'random' })}
-                >
-                  <span className="text-sm font-medium text-surface-foreground">Question order</span>
-                  <RadioGroupFieldItem value="written" label="Ask questions in the order written" />
-                  <RadioGroupFieldItem value="random" label="Randomize question order" />
-                </RadioGroup>
-              ) : (
+            {config.randomizeOrder && (
+              <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span id="random-title" className="text-sm font-medium text-surface-foreground">Randomize question order</span>
+                  <span id="random-title" className="text-sm font-medium text-surface-foreground">Randomize questions</span>
                   <Switch aria-labelledby="random-title" checked={options.randomizeOrder} onCheckedChange={(randomizeOrder) => set({ randomizeOrder })} />
                 </div>
-              ))}
+                <p className="text-ui-caption text-secondary-muted-foreground">
+                  {aiInterview
+                    ? 'When off, the AI moderator asks the questions in the order they are written. When on, each respondent gets them in a random order.'
+                    : 'When off, respondents see the questions in the order they are written. When on, each respondent sees them in a random order.'}
+                </p>
+              </div>
+            )}
             {config.devices && (
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
