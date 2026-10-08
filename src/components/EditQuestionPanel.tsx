@@ -12,6 +12,7 @@ import {
 } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { StimulusSection } from './StimulusSection'
+import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -19,10 +20,12 @@ import {
   QUESTION_KIND_LABELS,
   type Question,
   type QuestionKind,
+  type ResearchMethod,
 } from '../types'
 
 interface Props {
   question: Question
+  method: ResearchMethod
   number: number
   onChange: (updates: Partial<Question>) => void
   onChangeKind: (kind: QuestionKind) => void
@@ -31,7 +34,11 @@ interface Props {
 
 const SCALE_SIZES = [3, 5, 7, 10]
 
-export function EditQuestionPanel({ question, number, onChange, onChangeKind, onClose }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onClose }: Props) {
+  const config = METHODS[method]
+  const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
+  // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
+  const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
   const counter = (n: number, max: number) => (
     <p className="mt-1 text-right text-xs text-secondary-foreground">{n} / {max.toLocaleString()} characters</p>
   )
@@ -57,21 +64,37 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
             />
             {counter(question.label.length, MAX_LABEL_LENGTH)}
           </div>
-          <Select value={question.kind} onValueChange={(v) => onChangeKind(v as QuestionKind)}>
-            <SelectTrigger aria-label="Question type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]).map((k) => (
-                <SelectItem key={k} value={k}>
-                  <span className="flex items-center gap-2">
-                    <QuestionTypeIcon type={k} size={16} aria-hidden />
-                    {QUESTION_KIND_LABELS[k]}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {kinds.length > 1 && (
+            <Select value={question.kind} onValueChange={(v) => onChangeKind(v as QuestionKind)}>
+              <SelectTrigger aria-label="Question type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {kinds.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    <span className="flex items-center gap-2">
+                      <QuestionTypeIcon type={k} size={16} aria-hidden />
+                      {kindLabel(k)}
+                      {!isKindAvailable(method, k) && <span className="text-secondary-muted-foreground">(not available in this method)</span>}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {config.perQuestionTime && (
+            <div className="flex items-center gap-3 text-sm text-surface-foreground">
+              <span>Time</span>
+              <NumberInput
+                aria-label="Minutes for this question"
+                value={question.minutes}
+                min={1}
+                max={120}
+                unit={question.minutes === 1 ? 'minute' : 'minutes'}
+                onValueChange={(minutes) => onChange({ minutes })}
+              />
+            </div>
+          )}
           {question.kind === 'screen-recording' && (
             <Input
               label="URL (Optional)"
@@ -94,8 +117,10 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
           )}
         </section>
 
+        {config.aiModerator && (
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
+          {hasFollowUps(method, question.kind) && (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium text-surface-foreground">Follow-up Questions</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
@@ -110,6 +135,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
               />
             </div>
           </div>
+          )}
           <div>
             <Textarea
               label="Context for AI"
@@ -121,6 +147,7 @@ export function EditQuestionPanel({ question, number, onChange, onChangeKind, on
             {counter(question.aiContext.length, MAX_CONTEXT_LENGTH)}
           </div>
         </section>
+        )}
 
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>

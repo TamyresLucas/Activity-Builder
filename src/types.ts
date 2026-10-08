@@ -41,6 +41,8 @@ export interface Question {
   /** Choices for select-one / select-multiple / ranking. */
   options: string[]
   rating: RatingConfig
+  /** Live interview: minutes allotted to this question. */
+  minutes: number
   /** Max AI follow-up questions. */
   followUps: number
   /** Briefing for the AI moderator. */

@@ -10,7 +10,8 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   label: '',
   options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' ? [] : ['Option 1', 'Option 2'],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
-  followUps: kind === 'open-end' || kind === 'screen-recording' ? 3 : 1,
+  minutes: 2,
+  followUps: kind === 'open-end' || kind === 'screen-recording' ? 3 : 0,
   aiContext: '',
 })
 
@@ -93,15 +94,3 @@ export const seedActivity = (): Activity => ({
   ],
 })
 
-/** Rough completion estimate in minutes: open ends and follow-ups take longest. */
-export const estimateMinutes = (questions: Question[]): number =>
-  Math.max(
-    1,
-    Math.round(
-      questions.reduce(
-        (sum, item) =>
-          sum + (item.kind === 'open-end' || item.kind === 'screen-recording' ? 2 : 0.5) + item.followUps * 1.25,
-        0,
-      ),
-    ),
-  )

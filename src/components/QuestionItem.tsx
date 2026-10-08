@@ -4,9 +4,11 @@ import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
+import type { ResearchMethod } from '../types'
 
 interface Props {
   question: Question
+  method: ResearchMethod
   /** 0-based position, shown as the question number. */
   index: number
   active: boolean
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay }: Props) {
   const choices = question.options.length
   const canAddChoice = choices > 0 && question.kind !== 'rating'
   return (
@@ -68,6 +70,7 @@ export function QuestionItem({ question, index, active, askAiPressed, dispatch, 
         )}
         <QuestionBody
           question={question}
+          method={method}
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
         />
       </QuestionEditorCard>

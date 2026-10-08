@@ -1,0 +1,58 @@
+import type { Question, QuestionKind, ResearchMethod } from './types'
+
+/** What a research method supports and how its questions look. The only place that knows about methods. */
+export interface MethodConfig {
+  /** Question types offered for this method (in menu order). */
+  kinds: QuestionKind[]
+  /** Method-specific names for question types. */
+  labels: Partial<Record<QuestionKind, string>>
+  /** Whether the answer field (text box) is shown in the editor for open-ended types. */
+  responseField: boolean
+  /** Types whose answers the AI moderator can follow up on. Empty when no AI moderates. */
+  followUpKinds: QuestionKind[]
+  /** AI moderator settings (context for AI, follow-ups) apply. */
+  aiModerator: boolean
+  /** Every question has its own time allowance (a moderator's script). */
+  perQuestionTime: boolean
+}
+
+export const METHODS: Record<ResearchMethod, MethodConfig> = {
+  'ai-interview': {
+    kinds: ['open-end', 'screen-recording', 'rating', 'select-multiple', 'select-one'],
+    labels: { 'open-end': 'Open ended response', 'screen-recording': 'Screen recorded activity', rating: 'Rate', 'select-multiple': 'Select all that apply', 'select-one': 'Select one' },
+    responseField: false,
+    followUpKinds: ['open-end', 'screen-recording'],
+    aiModerator: true,
+    perQuestionTime: false,
+  },
+  'live-interview': {
+    kinds: ['open-end'],
+    labels: { 'open-end': 'Question' },
+    responseField: false,
+    followUpKinds: [],
+    aiModerator: false,
+    perQuestionTime: true,
+  },
+  'self-paced': {
+    kinds: ['open-end', 'select-multiple', 'select-one', 'rating', 'ranking'],
+    labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select all that apply', 'select-one': 'Select one', ranking: 'Rank' },
+    responseField: true,
+    followUpKinds: [],
+    aiModerator: false,
+    perQuestionTime: false,
+  },
+}
+
+export const DEFAULT_QUESTION_MINUTES = 2
+
+export const isKindAvailable = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].kinds.includes(kind)
+export const hasFollowUps = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].followUpKinds.includes(kind)
+
+/** Rough completion estimate in minutes. Live interviews add up each question's own time. */
+export function estimateMinutes(questions: Question[], method: ResearchMethod): number {
+  const total = questions.reduce((sum, q) => {
+    if (METHODS[method].perQuestionTime) return sum + q.minutes
+    return sum + (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0.5) + (hasFollowUps(method, q.kind) ? q.followUps * 1.25 : 0)
+  }, 0)
+  return Math.max(1, Math.round(total))
+}

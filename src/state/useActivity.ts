@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from 'react'
 import { seedActivity } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
+import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
@@ -25,7 +26,7 @@ function load(): ActivityState {
       return {
         activity: {
           ...saved,
-          questions: saved.questions.map(restoreStimulus),
+          questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
           goodbye: saved.goodbye ?? seed.goodbye,
           method: saved.method ?? seed.method,
           welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,

@@ -138,6 +138,7 @@ export default function App() {
             {selected && (
               <EditQuestionPanel
                 question={selected}
+                method={activity.method}
                 number={selectedIndex + 1}
                 onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}

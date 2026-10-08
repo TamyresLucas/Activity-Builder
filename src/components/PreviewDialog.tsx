@@ -36,7 +36,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
                   <Stimulus stimulus={question.stimulus} />
                 </>
               )}
-              <QuestionBody question={question} onChange={noop} preview />
+              <QuestionBody question={question} method={activity.method} onChange={noop} preview />
             </section>
           ))}
           {(activity.goodbyeTitle || activity.goodbye) && (

@@ -17,7 +17,7 @@ import { Button, InlineEdit } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
 import { MessageCard } from './MessageCard'
 import { QuestionItem } from './QuestionItem'
-import type { Activity, Question } from '../types'
+import type { Activity, Question, ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -37,6 +37,7 @@ interface Props {
 
 interface SortableProps {
   question: Question
+  method: ResearchMethod
   index: number
   active: boolean
   askAiPressed: boolean
@@ -142,6 +143,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
               <SortableQuestion
                 key={question.id}
                 question={question}
+                method={activity.method}
                 index={index}
                 active={question.id === selectedId}
                 askAiPressed={askAiIds.includes(question.id)}
@@ -159,6 +161,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
             <QuestionItem
               overlay
               question={dragged}
+              method={activity.method}
               index={draggedIndex}
               active
               askAiPressed={false}

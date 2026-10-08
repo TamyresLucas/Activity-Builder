@@ -1,18 +1,15 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
 import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
-import type { Activity, Question, QuestionKind } from '../types'
+import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
-const KINDS: QuestionKind[] = ['open-end', 'select-one', 'select-multiple', 'ranking', 'rating', 'screen-recording']
-
-const kindProp = {
-  type: Type.STRING,
-  enum: KINDS,
-  description: 'Question type.',
-}
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
-export const toolDeclarations: FunctionDeclaration[] = [
+/** Tool declarations for a method: question types are limited to what the method supports. */
+export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration[] => {
+  const kindProp = { type: Type.STRING, enum: METHODS[method].kinds, description: 'Question type.' }
+  return [
   {
     name: 'add_question',
     description: 'Add a new question to the activity.',
@@ -26,6 +23,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
         follow_ups: { type: Type.INTEGER, description: 'Max AI follow-up questions (0-5).' },
         ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator.' },
         url: { type: Type.STRING, description: 'Screen recording type only: optional link shown to respondents via a Copy link button.' },
+        minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
         position: { ...numberProp, description: 'Insert at this question number. Omit to append.' },
       },
       required: ['kind', 'text'],
@@ -44,6 +42,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
         follow_ups: { type: Type.INTEGER },
         ai_context: { type: Type.STRING },
         url: { type: Type.STRING, description: 'Screen recording type only: link for the Copy link button. Empty string clears it.' },
+        minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
       },
       required: ['number'],
     },
@@ -85,7 +84,8 @@ export const toolDeclarations: FunctionDeclaration[] = [
       },
     },
   },
-]
+  ]
+}
 
 type Args = Record<string, unknown>
 
@@ -96,6 +96,7 @@ type Args = Record<string, unknown>
  */
 export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void) {
   let working = getActivity()
+  const method = () => working.method
   const apply = (action: ActivityAction) => {
     working = activityReducer({ activity: working, past: [] }, action).activity
     dispatch(action)
@@ -108,7 +109,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
   return (name: string, args: Args): Record<string, unknown> => {
     switch (name) {
       case 'add_question': {
-        const kind = KINDS.includes(args.kind as QuestionKind) ? (args.kind as QuestionKind) : 'open-end'
+        const kind = isKindAvailable(method(), args.kind as QuestionKind) ? (args.kind as QuestionKind) : METHODS[method()].kinds[0]
         const base = blankQuestion(kind)
         const question: Question = {
           ...base,
@@ -117,6 +118,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           options: strs(args.options) ?? base.options,
           followUps: clampFollowUps(args.follow_ups) ?? base.followUps,
           aiContext: typeof args.ai_context === 'string' ? args.ai_context : '',
+          minutes: typeof args.minutes === 'number' ? Math.max(1, Math.min(120, Math.round(args.minutes))) : DEFAULT_QUESTION_MINUTES,
           url: kind === 'screen-recording' && typeof args.url === 'string' && args.url ? args.url : undefined,
         }
         const index = typeof args.position === 'number' ? Math.max(0, args.position - 1) : undefined
@@ -133,12 +135,13 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (clampFollowUps(args.follow_ups) !== undefined) updates.followUps = clampFollowUps(args.follow_ups)
         if (typeof args.ai_context === 'string') updates.aiContext = args.ai_context
         if (typeof args.url === 'string') updates.url = args.url || undefined
+        if (typeof args.minutes === 'number') updates.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
         apply({ type: 'UPDATE_QUESTION', id: target.id, updates })
         return { ok: true }
       }
       case 'change_question_type': {
         const target = byNumber(args.number)
-        if (!target || !KINDS.includes(args.kind as QuestionKind)) return { ok: false, error: 'Invalid question or type' }
+        if (!target || !isKindAvailable(method(), args.kind as QuestionKind)) return { ok: false, error: 'Invalid question or type' }
         apply({ type: 'CHANGE_KIND', id: target.id, kind: args.kind as QuestionKind })
         return { ok: true }
       }
@@ -179,12 +182,14 @@ export function serializeActivity(a: Activity): string {
     .map((q, i) => {
       const parts = [`${i + 1}. [${q.kind}] ${q.text || '(empty)'}`]
       if (q.options.length && q.kind !== 'open-end' && q.kind !== 'rating' && q.kind !== 'screen-recording') parts.push(`   options: ${q.options.join(' | ')}`)
-      parts.push(`   follow-ups: ${q.followUps}`)
+      if (hasFollowUps(a.method, q.kind)) parts.push(`   follow-ups: ${q.followUps}`)
+      if (METHODS[a.method].perQuestionTime) parts.push(`   minutes: ${q.minutes}`)
       return parts.join('\n')
     })
     .join('\n')
   return [
     `Name: ${a.name}`,
+    `Research method: ${RESEARCH_METHOD_LABELS[a.method]}`,
     `Research goal: ${a.goal}`,
     `Target audience: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
     `Welcome header: ${a.welcomeTitle}`,
@@ -196,8 +201,18 @@ export function serializeActivity(a: Activity): string {
   ].join('\n')
 }
 
-export const systemInstruction = `You are the AI assistant inside Activity Builder, a tool where researchers design AI-moderated research activities (a welcome message, a sequence of questions and a goodbye message, each of which the AI moderator can follow up on).
-Help the user create and improve the activity. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
-Question types: open-end, select-one, select-multiple, ranking, rating, screen-recording (answered like an open end; may carry an optional link). Follow-ups apply to every type (0-5).
-Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.
-The activity has no logic, blocks or pages — decline requests for those and suggest a simpler alternative.`
+export const systemInstructionFor = (method: ResearchMethod): string => {
+  const { kinds, aiModerator, perQuestionTime, followUpKinds } = METHODS[method]
+  const lines = [
+    `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is ${RESEARCH_METHOD_LABELS[method]}.`,
+    'Help the user create and improve the activity. Use the provided tools to make changes — don\'t just describe them. Refer to questions by their number.',
+    `Question types available for this method: ${kinds.join(', ')}. Do not use other types.`,
+  ]
+  if (kinds.includes('screen-recording')) lines.push('screen-recording is answered like an open end and may carry an optional link (url).')
+  if (followUpKinds.length) lines.push(`The AI moderator can ask follow-ups (0-5) on: ${followUpKinds.join(', ')}. Other types get none.`)
+  else if (!aiModerator) lines.push('No AI moderator follows up in this method; do not set follow-ups or AI context.')
+  if (perQuestionTime) lines.push('Each question has its own time in minutes; the activity time is their sum.')
+  lines.push('Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.')
+  lines.push('The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.')
+  return lines.join('\n')
+}

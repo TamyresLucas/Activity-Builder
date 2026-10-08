@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
-import { createToolRunner, serializeActivity, systemInstruction, toolDeclarations } from './tools'
+import { createToolRunner, serializeActivity, systemInstructionFor, toolDeclarationsFor } from './tools'
 
 export interface ChatMessage {
   id: string
@@ -29,11 +29,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
 }
 
-async function askGemini(contents: Content[]): Promise<ChatReply> {
+async function askGemini(contents: Content[], method: Activity['method']): Promise<ChatReply> {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents, systemInstruction, functionDeclarations: toolDeclarations }),
+    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method), functionDeclarations: toolDeclarationsFor(method) }),
   })
   const reply = (await response.json().catch(() => ({}))) as ChatReply
   if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
@@ -67,7 +67,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const reply = await askGemini(history.current)
+          const reply = await askGemini(history.current, activityRef.current.method)
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
 

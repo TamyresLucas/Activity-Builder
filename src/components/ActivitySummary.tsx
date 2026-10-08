@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityStructure, EditableTag, InlineEdit, Input } from '@discuss-ds/ui'
 import { ActivitySettings } from './ActivitySettings'
-import { estimateMinutes } from '../data/seed'
+import { estimateMinutes } from '../methods'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod } from '../types'
 
 /** Tag management (audience tags, add/remove) is hidden for now. Flip to bring it back; the state and actions are intact. */
@@ -39,7 +39,7 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
         action={<ActivitySettings activity={activity} onRename={onRename} />}
         stats={[
           { id: 'questions', label: 'Total questions', value: activity.questions.length },
-          { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions)} minutes` },
+          { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions, activity.method)} minutes` },
         ]}
       />
       <ActivityStructure title="Research Goal" stats={[]}>
