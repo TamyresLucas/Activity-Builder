@@ -110,7 +110,7 @@ export default function App() {
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
-        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && { goal: m.proposal.goal, audience: m.proposal.audience }, after: m.proposal?.outro },
+        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && !m.proposal.clarifications.length ? { goal: m.proposal.goal, audience: m.proposal.audience } : undefined, after: m.proposal?.outro },
     )
     addActivity(created)
     setCreating(false)

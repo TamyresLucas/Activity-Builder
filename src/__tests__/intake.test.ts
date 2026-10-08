@@ -9,6 +9,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
   audience: 'Adults in the US who subscribe.',
   intro: 'intro',
   outro: 'outro',
+  clarifications: [],
   settings: {},
   questions: [
     { text: 'Why did you subscribe?', kind: 'open-end', label: 'Why subscribe', context: 'Listen for the trigger.', followUps: 3, stated: ['aiContext'] },
@@ -42,6 +43,11 @@ describe('building an activity from the AI intake', () => {
     expect(ai.inferredOptions).toEqual(['translateTo', 'recordVideo'])
     const self = buildActivity(proposal({ settings }), 'self-paced', 'P')
     expect(self.inferredOptions).toEqual(['translateTo', 'oneAtATime'])
+  })
+
+  it('uses the scale the researcher gave for a rating question', () => {
+    const [q] = buildActivity(proposal({ questions: [{ text: 'How satisfied?', kind: 'rating', scale: { max: 7, lowLabel: 'Very unhappy', highLabel: 'Very happy' } }] }), 'self-paced', 'P').questions
+    expect(q.rating).toEqual({ max: 7, lowLabel: 'Very unhappy', highLabel: 'Very happy' })
   })
 
   it('leaves questions of an unavailable type in place so they can be flagged', () => {

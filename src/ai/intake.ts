@@ -31,6 +31,8 @@ export interface ProposedQuestion {
   /** Briefing for the AI moderator: what to listen for and probe. */
   context?: string
   followUps?: number
+  /** Rating questions: points on the scale and the labels at its ends, when the researcher gave them. */
+  scale?: { max: number; lowLabel?: string; highLabel?: string }
   /** Which of label, kind, followUps and context the researcher gave directly (everything else was inferred by the AI). */
   stated?: QuestionField[]
 }
@@ -43,6 +45,13 @@ export interface ProposedSetting<T> {
 
 export type ProposedSettings = Partial<{ [K in 'language' | 'translateTo' | 'recordVideo' | 'randomizeOrder' | 'oneAtATime']: ProposedSetting<ActivityOptions[K]> }>
 
+/** Something the AI needs from the researcher before it can confirm its understanding: a high-level detail about how questions are asked and answered. */
+export interface Clarification {
+  question: string
+  /** Likely answers, shown as hints. */
+  choices?: string[]
+}
+
 /** What the AI understood from the researcher: the goal, the audience and any questions they brought. */
 export interface Proposal {
   name: string
@@ -54,6 +63,8 @@ export interface Proposal {
   /** What the AI says around the goal and audience cards. */
   intro: string
   outro: string
+  /** Missing details about the questions' format. While any remain, the AI asks them before it confirms the goal and audience. */
+  clarifications: Clarification[]
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
@@ -71,9 +82,11 @@ From everything they give you, work out:
   - "followUps": how many follow-up questions the AI moderator may ask (0 to 5): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
   - "stated": the list of those fields (from "kind", "label", "followUps", "context") that the researcher gave DIRECTLY in their message or file (for example they wrote a moderator note, named the type, or asked for a number of follow-ups). Leave out anything you worked out yourself. Most questions will have an empty list.
 - "settings": options you can justify from what they wrote, each as {"value": ..., "stated": boolean}, where stated is true only if they asked for it directly (for example "in Spanish") and false if you inferred it. Only include options you have a reason for. Allowed: "language" (one of ${LANGUAGES.map((l) => l.value).join(', ')}: the language the activity is written in), "translateTo" (one of those codes, or "none"), "recordVideo" (boolean), "randomizeOrder" (boolean), "oneAtATime" (boolean).
-Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
+- "clarifications": ONLY when the researcher brought questions (typed, pasted or in a file): check each one for the high-level details about how it is asked and answered, which do not depend on the research method: whether it is open-ended or has answer options; for choice questions, whether respondents pick one or several and what the options are; for rating questions, how many points the scale has and what its ends mean; for ranking, what is ranked. If the wording or file makes a detail clear (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?"), do NOT ask about it. Ask only about what is missing or ambiguous and cannot be reliably told from the text, grouping questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"), at most 4 items, each short and answerable in a few words, with "choices" as optional likely answers. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide and drop it. Return an empty list when nothing is missing.
+- for "rating" questions, "scale": {"max": number of points (2 to 11), "lowLabel": string, "highLabel": string} only for details the researcher gave or answered; leave it out otherwise.
+Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
-Reply with JSON only: {"name": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "stated": string[]}]}`
+Reply with JSON only: {"name": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": string[]}]}`
 
 const asKind = (value: unknown): QuestionKind => (KINDS.includes(value as QuestionKind) ? (value as QuestionKind) : 'open-end')
 
@@ -105,6 +118,12 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     settings: normalizeSettings(raw.settings),
     intro: str(raw.intro, fallback.intro),
     outro: str(raw.outro, fallback.outro),
+    clarifications: Array.isArray(raw.clarifications)
+      ? raw.clarifications
+          .filter((c) => typeof c?.question === 'string' && c.question.trim())
+          .slice(0, 4)
+          .map((c) => ({ question: c.question.trim(), choices: Array.isArray(c.choices) ? c.choices.filter((o) => typeof o === 'string' && o.trim()) : undefined }))
+      : [],
     questions: Array.isArray(raw.questions)
       ? raw.questions
           .filter((q) => typeof q?.text === 'string' && q.text.trim())
@@ -115,6 +134,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
             label: typeof q.label === 'string' ? q.label.trim() : undefined,
             context: typeof q.context === 'string' ? q.context.trim() : undefined,
             followUps: typeof q.followUps === 'number' ? Math.max(0, Math.min(5, Math.round(q.followUps))) : undefined,
+            scale: q.scale && typeof q.scale.max === 'number' ? { max: Math.max(2, Math.min(11, Math.round(q.scale.max))), lowLabel: str(q.scale.lowLabel, ''), highLabel: str(q.scale.highLabel, '') } : undefined,
             // The model names the field "context"; the question stores it as aiContext.
             stated: Array.isArray(q.stated) ? (q.stated as string[]).map((f) => (f === 'context' ? 'aiContext' : f)).filter((f): f is QuestionField => FIELDS.includes(f as QuestionField)) : [],
           }))
@@ -136,6 +156,7 @@ export function fallbackProposal(text: string, previous: Proposal | null): Propo
     audience: previous?.audience ?? 'People who match your study criteria (an assumption: tell me who you want to hear from).',
     questions: previous?.questions.length ? previous.questions : questions,
     settings: previous?.settings ?? {},
+    clarifications: [],
     intro: 'From what you shared, here’s the bigger picture I think you’re after:',
     outro: 'Let me know if I understood correctly, or ask me to make adjustments.',
   }
@@ -186,6 +207,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       text: q.text,
       label,
       options: needsOptions ? (q.options?.length ? q.options : blank.options) : [],
+      rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
       aiContext: q.context?.trim() || defaultContext(proposal.goal),
       followUps: q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0,
       inferred,

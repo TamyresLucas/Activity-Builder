@@ -122,6 +122,8 @@ export function IntakeChat({ messages, status, onSend, onRegenerate, method, pro
     setDraft('')
   }
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai')
+  /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
+  const awaitingAnswers = (lastAi?.proposal?.clarifications.length ?? 0) > 0
 
   return (
     <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
@@ -147,7 +149,20 @@ export function IntakeChat({ messages, status, onSend, onRegenerate, method, pro
             ) : (
               <div key={m.id} className="flex flex-col gap-4">
                 <p className="text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
-                {m.proposal && (
+                {m.proposal && m.proposal.clarifications.length > 0 && (
+                  <ol className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+                    {m.proposal.clarifications.map((c, i) => (
+                      <li key={c.question} className="flex gap-2 text-body-base text-surface-foreground">
+                        <span className="text-muted-foreground">{i + 1}.</span>
+                        <span>
+                          {c.question}
+                          {c.choices && c.choices.length > 0 && <span className="block text-muted-foreground">e.g. {c.choices.join(' · ')}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {m.proposal && m.proposal.clarifications.length === 0 && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
                     <TopicCard icon={<Users size={24} aria-hidden />} title="Target Audience" description={m.proposal.audience} />
@@ -174,25 +189,29 @@ export function IntakeChat({ messages, status, onSend, onRegenerate, method, pro
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" />}
-          {method && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
+          {method && !awaitingAnswers && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
         </div>
 
         <div className="overflow-hidden rounded-[34px] border border-border bg-surface shadow-md">
-          <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">If everything is correct, please choose your research method.</p>
-          {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
-          <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
-            {METHOD_CHOICES.map((c) => (
-              <div key={c.value} className="border-b border-border px-6 pt-3 pb-4">
-                <RadioGroupFieldItem value={c.value} label={c.label} description={c.description} disabled={status !== 'idle'} />
-              </div>
-            ))}
-          </RadioGroup>
+          {!awaitingAnswers && (
+            <>
+              <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">If everything is correct, please choose your research method.</p>
+              {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
+              <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
+                {METHOD_CHOICES.map((c) => (
+                  <div key={c.value} className="border-b border-border px-6 pt-3 pb-4">
+                    <RadioGroupFieldItem value={c.value} label={c.label} description={c.description} disabled={status !== 'idle'} />
+                  </div>
+                ))}
+              </RadioGroup>
+            </>
+          )}
           <div className="flex flex-col gap-3 px-6 py-4">
             <textarea
               rows={1}
-              aria-label="Add context or ask for changes"
+              aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
               value={draft}
-              placeholder="Add context or ask for changes..."
+              placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
