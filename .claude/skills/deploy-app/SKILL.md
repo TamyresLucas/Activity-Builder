@@ -1,6 +1,6 @@
 ---
 name: deploy-app
-description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user asks to deploy / ship / push it live, and when a deploy trigger in the CLAUDE.md shipping policy fires (user says ship, 3+ undeployed commits or oldest over a day, a risky change, or wrap-up); otherwise commit locally and hold. Not for a mere question about whether something is live (that is ds-status).
+description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user asks to deploy / ship / push it live, and when a deploy trigger in the CLAUDE.md shipping policy fires (user says ship, deploy-backlog.sh says DEPLOY, or wrap-up); otherwise commit locally and hold. Not for a mere question about whether something is live (that is ds-status).
 ---
 
 # Deploy Activity Builder
