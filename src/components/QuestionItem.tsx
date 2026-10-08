@@ -3,6 +3,7 @@ import { Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
+import { questionError } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -42,6 +43,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         title={question.text}
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
+        error={questionError(method, question.kind)}
         maxLength={MAX_QUESTION_LENGTH}
         dragHandleProps={dragHandleProps}
         onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}

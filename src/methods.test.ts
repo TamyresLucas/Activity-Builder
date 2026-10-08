@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion } from './data/seed'
-import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable } from './methods'
+import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
 
 describe('research methods', () => {
   it('offers different question types per method', () => {
@@ -32,5 +32,11 @@ describe('research methods', () => {
   it('counts follow-ups in the estimate only where the AI asks them', () => {
     const q = { ...blankQuestion('open-end'), followUps: 4 }
     expect(estimateMinutes([q], 'ai-interview')).toBeGreaterThan(estimateMinutes([q], 'self-paced'))
+  })
+
+  it('flags a question whose type the method does not offer, in as few words as possible', () => {
+    expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-Paced')
+    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI Interview')
+    expect(questionError('ai-interview', 'open-end')).toBeUndefined()
   })
 })

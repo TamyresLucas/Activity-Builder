@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
 import { ChatCircleDots, Plus } from '@phosphor-icons/react'
+import { questionError } from '../methods'
 import type { Activity } from '../types'
 
 interface Props {
@@ -59,6 +60,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             >
               <QuestionNavItem
                 questionType={item.kind}
+                error={!!questionError(activity.method, item.kind)}
                 selected={item.id === selectedId}
                 onClick={() => onSelect(item.id)}
                 title={item.text}

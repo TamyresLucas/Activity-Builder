@@ -1,4 +1,4 @@
-import type { Question, QuestionKind, ResearchMethod } from './types'
+import { RESEARCH_METHOD_LABELS, type Question, type QuestionKind, type ResearchMethod } from './types'
 
 /** What a research method supports and how its questions look. The only place that knows about methods. */
 export interface MethodConfig {
@@ -46,6 +46,10 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
 export const DEFAULT_QUESTION_MINUTES = 2
 
 export const isKindAvailable = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].kinds.includes(kind)
+/** Shortest possible message when the question's type isn't offered by the method; undefined when it is fine. */
+export const questionError = (method: ResearchMethod, kind: QuestionKind): string | undefined =>
+  isKindAvailable(method, kind) ? undefined : `Not available in ${RESEARCH_METHOD_LABELS[method]}`
+
 export const hasFollowUps = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].followUpKinds.includes(kind)
 
 /** Rough completion estimate in minutes. Live interviews add up each question's own time. */
