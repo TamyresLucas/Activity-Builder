@@ -142,42 +142,36 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
   }
 }
 
-/** Used when the AI service can't be reached: questions are the lines that end in a question mark; the goal is the researcher's own words. */
-export function fallbackProposal(text: string, previous: Proposal | null): Proposal {
-  const questions = text
-    .split(/\n|(?<=\?)\s+/)
-    .map((l) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
-    .filter((l) => l.endsWith('?'))
-    .map((q) => ({ text: q, kind: 'open-end' as QuestionKind }))
-  const sentence = text.split(/(?<=[.!?])\s+/)[0]?.trim() ?? ''
-  return {
-    name: previous?.name ?? 'New research activity',
-    goal: previous?.goal ?? (sentence ? sentence.replace(/^I want to /i, 'Understand ').replace(/\?$/, '.') : 'Describe what you are trying to learn.'),
-    audience: previous?.audience ?? 'People who match your study criteria (an assumption: tell me who you want to hear from).',
-    questions: previous?.questions.length ? previous.questions : questions,
-    settings: previous?.settings ?? {},
-    clarifications: [],
-    intro: 'From what you shared, here’s the bigger picture I think you’re after:',
-    outro: 'Let me know if I understood correctly, or ask me to make adjustments.',
+const EMPTY: Proposal = { name: 'New research activity', goal: '', audience: '', questions: [], settings: {}, intro: '', outro: '', clarifications: [] }
+
+/** Why the AI could not answer, in words for the researcher. */
+export function intakeErrorMessage(err: unknown): string {
+  switch (err instanceof Error ? err.message : '') {
+    case 'rate_limited':
+      return 'The AI service is receiving too many requests right now.'
+    case 'busy':
+      return 'The AI service is overloaded at the moment.'
+    case 'not_configured':
+      return 'The AI service isn’t set up: no API key is configured.'
+    case 'key_rejected':
+    case 'model_unavailable':
+      return 'The AI service rejected the request.'
+    default:
+      return 'I couldn’t reach the AI service.'
   }
 }
 
-/** Asks the AI to turn the researcher's latest message (and file) into a proposal; falls back to a simple reading when it can't. */
+/** Asks the AI to turn the researcher's latest message (and file) into a proposal. Throws when the AI can't answer: nothing is made up in its place. */
 export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null): Promise<Proposal> {
-  const fallback = fallbackProposal(message, previous)
+  const base = previous ?? EMPTY
   const parts: Part[] = []
   if (previous) parts.push({ text: `Previous understanding:\n${JSON.stringify(previous)}\n\nThe researcher's latest message:` })
   parts.push({ text: message || '(no text, only a file)' })
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
-  try {
-    const raw = await askJson<Partial<Proposal>>(SYSTEM, [{ role: 'user', parts }] as Content[])
-    return normalize(raw, fallback)
-  } catch (err) {
-    console.error(err)
-    return fallback
-  }
+  const raw = await askJson<Partial<Proposal>>(SYSTEM, [{ role: 'user', parts }] as Content[])
+  return normalize(raw, base)
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */

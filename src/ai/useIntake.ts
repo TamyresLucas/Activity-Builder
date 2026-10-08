@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { proposeActivity, type IntakeFile, type IntakeMode, type Proposal } from './intake'
+import { intakeErrorMessage, proposeActivity, type IntakeFile, type IntakeMode, type Proposal } from './intake'
 import type { ResearchMethod } from '../types'
 
 export interface IntakeMessage {
@@ -18,6 +18,8 @@ export type IntakeStatus = 'idle' | 'thinking'
 export function useIntake() {
   const [messages, setMessages] = useState<IntakeMessage[]>([])
   const [status, setStatus] = useState<IntakeStatus>('idle')
+  /** Set when the AI could not answer the last message; cleared by the next attempt. */
+  const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
   /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
   const [method, setMethod] = useState<ResearchMethod | null>(null)
@@ -33,12 +35,16 @@ export function useIntake() {
 
   const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null) => {
     setStatus('thinking')
+    setError(null)
     try {
       priorRef.current = previous
       const next = await proposeActivity(text, file, previous)
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: next.intro, proposal: next })
+    } catch (err) {
+      console.error(err)
+      setError(intakeErrorMessage(err))
     } finally {
       setStatus('idle')
     }
@@ -71,8 +77,9 @@ export function useIntake() {
     proposalRef.current = null
     last.current = null
     priorRef.current = null
+    setError(null)
     setStatus('idle')
   }, [])
 
-  return { messages, status, proposal, method, setMethod, mode, send, regenerate, reset }
+  return { messages, status, error, proposal, method, setMethod, mode, send, regenerate, reset }
 }

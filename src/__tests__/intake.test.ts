@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivity, fallbackProposal, type Proposal } from '../ai/intake'
+import { buildActivity, type Proposal } from '../ai/intake'
 import { typeProblems } from '../ai/review'
 import { activityReducer } from '../state/activityReducer'
 
@@ -53,12 +53,6 @@ describe('building an activity from the AI intake', () => {
   it('leaves questions of an unavailable type in place so they can be flagged', () => {
     const a = buildActivity(proposal(), 'ai-interview', 'P')
     expect(typeProblems(a).map((p) => p.number)).toEqual([2])
-  })
-
-  it('falls back to the researcher’s own words when the AI is unavailable', () => {
-    const p = fallbackProposal('I want to understand churn.\n1. Why did you leave?\n2. What would bring you back?', null)
-    expect(p.questions.map((q) => q.text)).toEqual(['Why did you leave?', 'What would bring you back?'])
-    expect(p.goal.length).toBeGreaterThan(0)
   })
 })
 

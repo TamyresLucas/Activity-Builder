@@ -26,6 +26,8 @@ import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 interface Props {
   messages: IntakeMessage[]
   status: IntakeStatus
+  /** Why the AI couldn't answer the last message (nothing is made up in its place). */
+  error: string | null
   onSend: (text: string) => void
   onRegenerate: () => void
   /** The research method picked so far (the chat then asks to confirm settings). */
@@ -107,13 +109,13 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and target audience, ending in the choice of research method. */
-export function IntakeChat({ messages, status, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings }: Props) {
+export function IntakeChat({ messages, status, error, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
-  }, [messages, status, method])
+  }, [messages, status, method, error])
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const send = () => {
@@ -189,11 +191,20 @@ export function IntakeChat({ messages, status, onSend, onRegenerate, method, pro
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" />}
+          {error && status === 'idle' && (
+            <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
+              <p>{error} Nothing was changed. Please try again in a moment.</p>
+              <Button variant="outline" onClick={onRegenerate}>
+                <ArrowClockwise size={16} aria-hidden />
+                Try again
+              </Button>
+            </div>
+          )}
           {method && !awaitingAnswers && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
         </div>
 
         <div className="overflow-hidden rounded-[34px] border border-border bg-surface shadow-md">
-          {!awaitingAnswers && (
+          {proposal && !awaitingAnswers && (
             <>
               <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">If everything is correct, please choose your research method.</p>
               {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}

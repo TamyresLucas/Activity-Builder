@@ -177,6 +177,7 @@ export default function App() {
               <IntakeChat
                 messages={intake.messages}
                 status={intake.status}
+                error={intake.error}
                 onSend={(text) => void intake.send(text)}
                 onRegenerate={() => void intake.regenerate()}
                 method={intake.method}
