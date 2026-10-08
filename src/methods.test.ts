@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankQuestion } from './data/seed'
+import { blankQuestion, seedActivityFor } from './data/seed'
 import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
 
 describe('research methods', () => {
@@ -27,13 +27,16 @@ describe('research methods', () => {
   })
 
   it('adds up each question’s own time in a live interview', () => {
-    const qs = [{ ...blankQuestion('open-end'), minutes: 5 }, { ...blankQuestion('open-end'), minutes: 3 }]
-    expect(estimateMinutes(qs, 'live-interview')).toBe(8)
+    const questions = [{ ...blankQuestion('open-end'), minutes: 5 }, { ...blankQuestion('open-end'), minutes: 3 }]
+    const live = { ...seedActivityFor('live-interview'), questions, welcomeMinutes: 2, goodbyeMinutes: 1 }
+    // 5 + 3 for the questions, plus the welcome (2) and goodbye (1) messages.
+    expect(estimateMinutes(live)).toBe(11)
   })
 
   it('counts follow-ups in the estimate only where the AI asks them', () => {
     const q = { ...blankQuestion('open-end'), followUps: 4 }
-    expect(estimateMinutes([q], 'ai-interview')).toBeGreaterThan(estimateMinutes([q], 'self-paced'))
+    const base = seedActivityFor('ai-interview')
+    expect(estimateMinutes({ ...base, questions: [q] })).toBeGreaterThan(estimateMinutes({ ...base, method: 'self-paced', questions: [q] }))
   })
 
   it('flags a question whose type the method does not offer, in as few words as possible', () => {

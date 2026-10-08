@@ -1,4 +1,5 @@
 import { Eye, Plus } from '@phosphor-icons/react'
+import { MinutesEdit } from './MinutesEdit'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -16,12 +17,15 @@ interface Props {
   onToggleAskAi: (pressed: boolean) => void
   /** Shows a plus button under the Ask AI toggle that adds a question right below this card. */
   onAddBelow?: () => void
+  /** Live interview: minutes allotted to this message, shown beside the tag. */
+  minutes?: number
+  onMinutesChange?: (minutes: number) => void
   onTitleChange: (title: string) => void
   onChange: (value: string) => void
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, onTitleChange, onChange }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
   return (
     <section
       id={id}
@@ -34,9 +38,12 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       <QuestionCard className={`flex w-full flex-col gap-4 rounded-xl border p-6 ${selected ? 'border-accent' : 'border-border'}`}>
         <div className="group/header flex items-center justify-between">
           {/* The tag takes the same accent look as a selected question's number tag. */}
-          <Badge type="secondary" className={selected ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
-            {label}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge type="secondary" className={selected ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
+              {label}
+            </Badge>
+            {minutes !== undefined && onMinutesChange && <MinutesEdit value={minutes} onChange={onMinutesChange} label={label} />}
+          </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. */}
           <Button
             type="button"

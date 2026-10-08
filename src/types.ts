@@ -75,6 +75,9 @@ export interface Activity {
   name: string
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
+  /** Live interview: minutes allotted to the welcome and goodbye messages. */
+  welcomeMinutes: number
+  goodbyeMinutes: number
   welcomeTitle: string
   welcome: string
   /** Header of the goodbye card, shown after the last question; `goodbye` is its paragraph. */

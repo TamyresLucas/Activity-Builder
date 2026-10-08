@@ -16,6 +16,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, InlineEdit } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
 import { MessageCard } from './MessageCard'
+import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
 import type { Activity, Question, ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
@@ -107,6 +108,8 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       <MessageCard
         id="welcome"
         label="Welcome Message"
+        minutes={METHODS[activity.method].perQuestionTime ? activity.welcomeMinutes : undefined}
+        onMinutesChange={(welcomeMinutes) => dispatch({ type: 'UPDATE_META', updates: { welcomeMinutes } })}
         title={activity.welcomeTitle}
         titlePlaceholder="Click to write the welcome header"
         value={activity.welcome}
@@ -183,6 +186,8 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
       <MessageCard
         id="goodbye"
         label="Goodbye Message"
+        minutes={METHODS[activity.method].perQuestionTime ? activity.goodbyeMinutes : undefined}
+        onMinutesChange={(goodbyeMinutes) => dispatch({ type: 'UPDATE_META', updates: { goodbyeMinutes } })}
         title={activity.goodbyeTitle}
         titlePlaceholder="Click to write the goodbye header"
         value={activity.goodbye}

@@ -83,19 +83,6 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
               </SelectContent>
             </Select>
           )}
-          {config.perQuestionTime && (
-            <div className="flex items-center gap-3 text-sm text-surface-foreground">
-              <span>Time</span>
-              <NumberInput
-                aria-label="Minutes for this question"
-                value={question.minutes}
-                min={1}
-                max={120}
-                unit={question.minutes === 1 ? 'minute' : 'minutes'}
-                onValueChange={(minutes) => onChange({ minutes })}
-              />
-            </div>
-          )}
           {question.kind === 'screen-recording' && (
             <Input
               label="URL (Optional)"

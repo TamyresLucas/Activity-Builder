@@ -24,6 +24,8 @@ const aiInterviewActivity = (): Activity => ({
   id: 'ai-interview',
   name: 'Decision Drivers',
   projectName: 'Meal kit retention',
+  welcomeMinutes: 2,
+  goodbyeMinutes: 1,
   welcomeTitle: 'Welcome',
   welcome:
     'Thank you for joining this research activity! We will ask you questions about your experience using a budgeting or banking app.\n\nWe’re excited to hear your thoughts—have fun!',
@@ -99,6 +101,8 @@ const selfPacedActivity = (): Activity => ({
   id: 'self-paced',
   name: 'Weeknight Dinner Survey',
   projectName: 'Meal kit retention',
+  welcomeMinutes: 2,
+  goodbyeMinutes: 1,
   welcomeTitle: 'Welcome',
   welcome: 'Thanks for taking a few minutes to tell us about your weeknight dinners.\n\nThere are no right or wrong answers.',
   goodbyeTitle: 'Thank you',
@@ -136,6 +140,8 @@ const liveInterviewActivity = (): Activity => ({
   id: 'live-interview',
   name: 'Subscriber Interview Guide',
   projectName: 'Meal kit retention',
+  welcomeMinutes: 2,
+  goodbyeMinutes: 1,
   welcomeTitle: 'Welcome',
   welcome:
     'Thank you for taking the time to join us today.\n\nThe purpose of this session is to understand why people stay with or leave a meal kit.\n\nWith your permission, we would like to record this session. Is that okay with you?',

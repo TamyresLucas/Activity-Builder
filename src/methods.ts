@@ -1,4 +1,4 @@
-import { RESEARCH_METHOD_LABELS, type Question, type QuestionKind, type ResearchMethod } from './types'
+import { RESEARCH_METHOD_LABELS, type Activity, type QuestionKind, type ResearchMethod } from './types'
 
 /** What a research method supports and how its questions look. The only place that knows about methods. */
 export interface MethodConfig {
@@ -52,11 +52,14 @@ export const questionError = (method: ResearchMethod, kind: QuestionKind): strin
 
 export const hasFollowUps = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].followUpKinds.includes(kind)
 
-/** Rough completion estimate in minutes. Live interviews add up each question's own time. */
-export function estimateMinutes(questions: Question[], method: ResearchMethod): number {
+/** Rough completion estimate in minutes. Live interviews add up the time allotted to the welcome, each question and the goodbye. */
+export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): number {
+  const { questions, method } = activity
+  const config = METHODS[method]
+  const own = config.perQuestionTime ? activity.welcomeMinutes + activity.goodbyeMinutes : 0
   const total = questions.reduce((sum, q) => {
-    if (METHODS[method].perQuestionTime) return sum + q.minutes
+    if (config.perQuestionTime) return sum + q.minutes
     return sum + (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0.5) + (hasFollowUps(method, q.kind) ? q.followUps * 1.25 : 0)
-  }, 0)
+  }, own)
   return Math.max(1, Math.round(total))
 }

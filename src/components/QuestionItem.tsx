@@ -1,9 +1,10 @@
 import type { ComponentPropsWithRef } from 'react'
 import { Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
+import { MinutesEdit } from './MinutesEdit'
 import { QuestionBody } from './questions/QuestionBody'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
-import { questionError } from '../methods'
+import { METHODS, questionError } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -44,6 +45,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         error={questionError(method, question.kind)}
+        meta={
+          METHODS[method].perQuestionTime ? (
+            <MinutesEdit
+              value={question.minutes}
+              label={`Question ${index + 1}`}
+              onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
+            />
+          ) : undefined
+        }
         maxLength={MAX_QUESTION_LENGTH}
         dragHandleProps={dragHandleProps}
         onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}

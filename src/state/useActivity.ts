@@ -26,6 +26,8 @@ function restore(saved: Activity): Activity {
     questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
+    welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,
+    goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
     goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
   }

@@ -39,7 +39,7 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
         action={<ActivitySettings activity={activity} onRename={onRename} />}
         stats={[
           { id: 'questions', label: 'Total questions', value: activity.questions.length },
-          { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity.questions, activity.method)} minutes` },
+          { id: 'time', label: 'Completion time', value: `${estimateMinutes(activity)} minutes` },
         ]}
       />
       <ActivityStructure title="Research Goal" stats={[]}>
