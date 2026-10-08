@@ -19,13 +19,15 @@ interface Props {
   onAddBelow?: () => void
   /** Live interview: minutes allotted to this message, shown beside the tag. */
   minutes?: number
+  /** Muted line at the bottom of the card, e.g. to say the message isn't shown. */
+  note?: string
   onMinutesChange?: (minutes: number) => void
   onTitleChange: (title: string) => void
   onChange: (value: string) => void
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
   return (
     <section
       id={id}
@@ -77,6 +79,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
         />
+        {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
         <AskAiToggle

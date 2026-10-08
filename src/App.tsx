@@ -9,6 +9,7 @@ import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivitySummary } from './components/ActivitySummary'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
 
@@ -50,6 +51,8 @@ export default function App() {
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
   const selected = selectedIndex >= 0 ? activity.questions[selectedIndex] : null
+  // The settings sidebar replaces the summary column for a question or for the goodbye message.
+  const hasPanel = !!selected || selectedId === 'goodbye'
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
@@ -116,7 +119,7 @@ export default function App() {
 
             <div ref={scroller} className="flex min-w-0 flex-1 gap-6 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
               {leftPanel === 'outline' && (
-                <div className={`sticky top-0 self-start ${selected ? "hidden 2xl:block" : ""}`} onClick={(e) => e.stopPropagation()}>
+                <div className={`sticky top-0 self-start ${hasPanel ? "hidden 2xl:block" : ""}`} onClick={(e) => e.stopPropagation()}>
                   <OutlinePanel
                     activity={activity}
                     selectedId={selectedId}
@@ -139,7 +142,7 @@ export default function App() {
                   onPreview={() => setPreviewOpen(true)}
                 />
               </div>
-              {!selected && (
+              {!hasPanel && (
                 <div className="sticky top-0 hidden w-[385px] shrink-0 self-start xl:block" onClick={(e) => e.stopPropagation()}>
                   <ActivitySummary
                     activity={activity}
@@ -153,6 +156,13 @@ export default function App() {
               )}
             </div>
 
+            {selectedId === 'goodbye' && (
+              <GoodbyeSettingsPanel
+                activity={activity}
+                onChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
+                onClose={() => select(null)}
+              />
+            )}
             {selected && (
               <EditQuestionPanel
                 question={selected}

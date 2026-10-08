@@ -78,6 +78,11 @@ export interface Activity {
   /** Live interview: minutes allotted to the welcome and goodbye messages. */
   welcomeMinutes: number
   goodbyeMinutes: number
+  /** Goodbye settings: send respondents to `redirectUrl` instead of showing the goodbye message. */
+  redirectEnabled: boolean
+  redirectUrl: string
+  /** Goodbye settings (live interview): collect which scheduled dates and times work for each respondent. */
+  availabilityCollection: boolean
   welcomeTitle: string
   welcome: string
   /** Header of the goodbye card, shown after the last question; `goodbye` is its paragraph. */
