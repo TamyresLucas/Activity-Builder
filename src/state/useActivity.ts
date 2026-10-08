@@ -30,7 +30,7 @@ function restore(saved: Activity): Activity {
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectEnabled: saved.redirectEnabled ?? seed.redirectEnabled,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,
-    availabilityCollection: saved.availabilityCollection ?? seed.availabilityCollection,
+    collectInterest: saved.collectInterest ?? seed.collectInterest,
     welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
     goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
   }

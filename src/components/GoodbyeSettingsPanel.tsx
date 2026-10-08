@@ -5,15 +5,15 @@ import type { Activity } from '../types'
 
 interface Props {
   activity: Activity
-  onChange: (updates: Partial<Pick<Activity, 'redirectEnabled' | 'redirectUrl' | 'availabilityCollection'>>) => void
+  onChange: (updates: Partial<Pick<Activity, 'redirectEnabled' | 'redirectUrl' | 'collectInterest'>>) => void
   onClose: () => void
 }
 
 /** Settings for the goodbye message, in the same sidebar slot as a question's settings. */
 export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
-  const { redirectEnabled, redirectUrl, availabilityCollection } = activity
-  // Candidate availability only applies when sessions are scheduled with a moderator.
-  const showAvailability = METHODS[activity.method].perQuestionTime
+  const { redirectEnabled, redirectUrl, collectInterest } = activity
+  // Interest in a future live interview is only asked in an AI interview.
+  const showInterest = METHODS[activity.method].aiModerator
 
   return (
     <aside className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card" aria-label="Goodbye message settings">
@@ -43,26 +43,19 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
           />
         </section>
 
-        {showAvailability && (
+        {showInterest && (
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h3 id="availability-title" className="text-base font-semibold text-surface-foreground">Candidate availability collection</h3>
-              <Switch
-                aria-labelledby="availability-title"
-                checked={availabilityCollection}
-                onCheckedChange={(availabilityCollection) => onChange({ availabilityCollection })}
-              />
+              <h3 id="interest-title" className="text-base font-semibold text-surface-foreground">Collect interest</h3>
+              <Switch aria-labelledby="interest-title" checked={collectInterest} onCheckedChange={(collectInterest) => onChange({ collectInterest })} />
             </div>
+            <p className="text-ui-caption text-secondary-muted-foreground">
+              Respondents can indicate if they are interested in participating in a future Live Interview. If yes, they will be Tech Checked
+              after the activity. <span className="text-accent-foreground">Learn more</span>.
+            </p>
             <p className="rounded-md bg-secondary p-4 text-body-small text-surface-foreground">
-              Recommended: Enable{' '}
-              <button
-                type="button"
-                onClick={() => onChange({ availabilityCollection: true })}
-                className="rounded-sm text-accent-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Candidate Availability Collection
-              </button>
-              . This will let you determine which of your upcoming scheduled interview dates &amp; times work for each respondent.
+              Recommended: Enable <span className="text-accent-foreground">Candidate Availability Collection</span>. This will let you determine which of
+              your upcoming scheduled interview dates &amp; times work for each respondent.
             </p>
           </section>
         )}
