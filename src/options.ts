@@ -26,7 +26,14 @@ export const LANGUAGES = [
   { value: 'pt-BR', label: 'Portuguese (Brazil)' },
 ]
 
-export const VOICES = [
+export interface Voice {
+  value: string
+  name: string
+  traits: string
+  gender: 'Female' | 'Male'
+}
+
+export const VOICES: Voice[] = [
   { value: 'astra', name: 'Astra', traits: 'Gentle, Approachable', gender: 'Female' },
   { value: 'coda', name: 'Coda', traits: 'Expressive, clear', gender: 'Male' },
   { value: 'haze', name: 'Haze', traits: 'Calm, neutral', gender: 'Male' },
