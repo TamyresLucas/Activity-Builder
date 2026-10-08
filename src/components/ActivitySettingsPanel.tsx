@@ -33,6 +33,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
   const set = (patch: Partial<ActivityOptions>) => onChange({ ...options, ...patch })
   const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
   const aiInterview = METHODS[method].aiModerator
+  const translating = options.translateTo !== 'none'
   const title = `${RESEARCH_METHOD_LABELS[method]} Settings`
 
   const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
@@ -71,9 +72,9 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
 
         <section className="flex flex-col gap-4">
           {heading('General')}
-          <Field label="Written in" description="Required for text and transcript processing.">
+          <Field label="Default language">
             {(control) => (
-              <Select value={options.language} onValueChange={(language) => set({ language })}>
+              <Select value={options.language} onValueChange={(language) => set({ language, translateTo: options.translateTo === language ? 'none' : options.translateTo })}>
                 <SelectTrigger {...control}>
                   <SelectValue />
                 </SelectTrigger>
@@ -85,21 +86,32 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
               </Select>
             )}
           </Field>
-          <Field label="Translate into" description="Generates an AI translation of all respondent facing text. Respondent only sees translated text.">
-            {(control) => (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span id="translate-title" className="text-sm font-medium text-surface-foreground">Translate into</span>
+              <Switch
+                aria-labelledby="translate-title"
+                checked={translating}
+                // Turning it on picks the first other language, so there is always something to show in the dropdown.
+                onCheckedChange={(on) => set({ translateTo: on ? (LANGUAGES.find((l) => l.value !== options.language)?.value ?? 'none') : 'none' })}
+              />
+            </div>
+            <p className="text-ui-caption text-secondary-muted-foreground">
+              Generates an AI translation of all respondent facing text. Respondent only sees translated text.
+            </p>
+            {translating && (
               <Select value={options.translateTo} onValueChange={(translateTo) => set({ translateTo })}>
-                <SelectTrigger {...control}>
+                <SelectTrigger aria-label="Language to translate into">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None (no translation)</SelectItem>
                   {LANGUAGES.filter((l) => l.value !== options.language).map((l) => (
                     <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
-          </Field>
+          </div>
           {config.activityLabel && (
             <Field label="Activity label" description="Select a label for this activity that best indicates its use case to appear next to this activity's name.">
               {(control) => (
