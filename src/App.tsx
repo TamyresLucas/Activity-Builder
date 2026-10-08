@@ -196,13 +196,14 @@ export default function App() {
 
             <div ref={scroller} className="flex min-w-0 flex-1 gap-6 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
               {leftPanel === 'outline' && (
-                <div className={`sticky top-0 self-start ${hasPanel ? "hidden 2xl:block" : ""}`} onClick={(e) => e.stopPropagation()}>
+                <div className="sticky top-0 self-start" onClick={(e) => e.stopPropagation()}>
                   <OutlinePanel
                     activity={activity}
                     selectedId={selectedId}
                     onSelect={scrollTo}
                     onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                     onAddQuestion={addQuestion}
+                    compact={hasPanel}
                   />
                 </div>
               )}
