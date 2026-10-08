@@ -5,13 +5,13 @@ import type { Activity } from '../types'
 
 interface Props {
   activity: Activity
-  onChange: (updates: Partial<Pick<Activity, 'redirectEnabled' | 'redirectUrl' | 'collectInterest'>>) => void
+  onChange: (updates: Partial<Pick<Activity, 'redirectUrl' | 'collectInterest'>>) => void
   onClose: () => void
 }
 
 /** Settings for the goodbye message, in the same sidebar slot as a question's settings. */
 export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
-  const { redirectEnabled, redirectUrl, collectInterest } = activity
+  const { redirectUrl, collectInterest } = activity
   // Interest in a future live interview is only asked in an AI interview.
   const showInterest = METHODS[activity.method].aiModerator
 
@@ -25,19 +25,13 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
       </div>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h3 id="redirect-title" className="text-base font-semibold text-surface-foreground">Redirect to URL</h3>
-            <Switch aria-labelledby="redirect-title" checked={redirectEnabled} onCheckedChange={(redirectEnabled) => onChange({ redirectEnabled })} />
-          </div>
-          <p className="text-ui-caption text-secondary-muted-foreground">
-            If redirect is chosen, no goodbye message is displayed. The respondent is automatically redirected to the URL specified below.
-          </p>
+        {/* Typing a URL is what turns the redirect on; there is no separate switch. */}
+        <section>
           <Input
-            label="URL"
+            label="Redirect to URL"
+            description="If redirect is chosen, no goodbye message is displayed. The respondent is automatically redirected to the URL specified below."
             type="url"
             placeholder="https://"
-            disabled={!redirectEnabled}
             value={redirectUrl}
             onChange={(e) => onChange({ redirectUrl: e.target.value.trim() })}
           />

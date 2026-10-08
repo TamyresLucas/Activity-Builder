@@ -79,7 +79,6 @@ export interface Activity {
   welcomeMinutes: number
   goodbyeMinutes: number
   /** Goodbye settings: send respondents to `redirectUrl` instead of showing the goodbye message. */
-  redirectEnabled: boolean
   redirectUrl: string
   /** Goodbye settings (AI interview): ask respondents whether they would join a future live interview. */
   collectInterest: boolean

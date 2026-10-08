@@ -188,7 +188,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         label="Goodbye Message"
         minutes={METHODS[activity.method].perQuestionTime ? activity.goodbyeMinutes : undefined}
         onMinutesChange={(goodbyeMinutes) => dispatch({ type: 'UPDATE_META', updates: { goodbyeMinutes } })}
-        note={activity.redirectEnabled ? `Not shown: respondents are redirected to ${activity.redirectUrl || 'the URL set in this message’s settings'}.` : undefined}
+        note={activity.redirectUrl ? `Not shown: respondents are redirected to ${activity.redirectUrl}.` : undefined}
         title={activity.goodbyeTitle}
         titlePlaceholder="Click to write the goodbye header"
         value={activity.goodbye}
