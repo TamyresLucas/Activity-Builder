@@ -70,7 +70,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
         )}
 
         <section className="flex flex-col gap-4">
-          {heading('Language')}
+          {heading('General')}
           <Field label="Written in" description="Required for text and transcript processing.">
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language })}>
@@ -100,6 +100,22 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
               </Select>
             )}
           </Field>
+          {config.activityLabel && (
+            <Field label="Activity label" description="Select a label for this activity that best indicates its use case to appear next to this activity's name.">
+              {(control) => (
+                <Select value={options.label} onValueChange={(label) => set({ label })}>
+                  <SelectTrigger {...control}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACTIVITY_LABELS.map((l) => (
+                      <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+          )}
         </section>
 
         <section className="flex flex-col gap-4">
@@ -185,24 +201,6 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
           </section>
         )}
 
-        {config.activityLabel && (
-          <section className="flex flex-col gap-4">
-            <Field label="Activity label" description="Select a label for this activity that best indicates its use case to appear next to this activity's name.">
-              {(control) => (
-                <Select value={options.label} onValueChange={(label) => set({ label })}>
-                  <SelectTrigger {...control}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ACTIVITY_LABELS.map((l) => (
-                      <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
-          </section>
-        )}
       </div>
     </aside>
   )
