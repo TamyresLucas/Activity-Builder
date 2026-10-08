@@ -3,11 +3,6 @@ import {
   Button,
   CheckboxField,
   DatePicker,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
   Field,
   NumberInput,
   RadioGroup,
@@ -19,7 +14,7 @@ import {
   SelectValue,
   Switch,
 } from '@discuss-ds/ui'
-import { CaretDown, Play, Stop, X } from '@phosphor-icons/react'
+import { Play, Stop, X } from '@phosphor-icons/react'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
@@ -127,31 +122,31 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
         {config.interviewer && (
           <section className="flex flex-col gap-3">
             {heading('AI moderator')}
-            <VoiceProfile voice={voice} playing={playingId === voice.value} onPlay={() => togglePlay(voice)} />
-            <div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost">
-                    Change interviewer <CaretDown size={16} aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-80">
-                  <DropdownMenuRadioGroup value={options.voice} onValueChange={(v) => set({ voice: v })}>
-                    {VOICES.map((v) => (
-                      <DropdownMenuRadioItem key={v.value} value={v.value} className="group/voice">
-                        <span className="flex flex-1 items-center justify-between gap-3">
-                          <span className="flex flex-col">
-                            <span>{v.name}</span>
-                            <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
-                          </span>
-                          <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} />
-                        </span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>
+              {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
+              <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">
+                <SelectValue>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
+                      <span className="truncate text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
+                    </span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {VOICES.map((v) => (
+                  // The checkmark sits on the right; on hover the play button takes its place.
+                  <SelectItem key={v.value} value={v.value} className="group/voice pr-10 pl-3 [&>span:first-child]:right-2 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
+                    <span className="flex flex-col">
+                      <span>{v.name}</span>
+                      <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
+                    </span>
+                    <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} inMenu />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </section>
         )}
 
@@ -261,36 +256,27 @@ function playPreview(voice: Voice, onEnd: () => void) {
   window.speechSynthesis.speak(utterance)
 }
 
-/** Round play button, revealed when its voice profile is hovered or focused. */
-function PlayButton({ voice, playing, onPlay }: { voice: Voice; playing: boolean; onPlay: () => void }) {
+/** Small outline play button, revealed when its voice is hovered or focused. A span so it can sit inside the select's buttons. */
+function PlayButton({ voice, playing, onPlay, inMenu }: { voice: Voice; playing: boolean; onPlay: () => void; inMenu?: boolean }) {
   if (!canSpeak) return null
+  // It previews the voice; it must not open the select or choose the option it sits in.
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon-sm"
-      aria-label={`${playing ? 'Stop' : 'Play'} ${voice.name} preview`}
-      onClick={(e) => {
-        // Inside the voice menu this must preview the voice, not choose it.
-        e.stopPropagation()
-        onPlay()
-      }}
-      className={`shrink-0 transition-opacity focus-visible:opacity-100 group-focus-within/voice:opacity-100 group-hover/voice:opacity-100 ${playing ? 'opacity-100' : 'opacity-0'}`}
-    >
-      {playing ? <Stop size={14} weight="fill" aria-hidden /> : <Play size={14} weight="fill" aria-hidden />}
+    <Button asChild variant="outline" size="icon-sm">
+      <span
+        role="button"
+        tabIndex={-1}
+        aria-label={`${playing ? 'Stop' : 'Play'} ${voice.name} preview`}
+        onPointerDown={stop}
+        onPointerUp={stop}
+        onClick={(e) => {
+          e.stopPropagation()
+          onPlay()
+        }}
+        className={`pointer-events-auto shrink-0 transition-opacity group-hover/voice:opacity-100 ${playing ? 'opacity-100' : 'opacity-0'} ${inMenu ? 'absolute top-1/2 right-0 -translate-y-1/2' : ''}`}
+      >
+        {playing ? <Stop size={14} weight="fill" aria-hidden /> : <Play size={14} weight="fill" aria-hidden />}
+      </span>
     </Button>
-  )
-}
-
-/** A voice profile: its name with the characteristics beneath, and a play button on hover. */
-function VoiceProfile({ voice, playing, onPlay }: { voice: Voice; playing: boolean; onPlay: () => void }) {
-  return (
-    <div className="group/voice flex items-center justify-between gap-2">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
-        <span className="text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
-      </div>
-      <PlayButton voice={voice} playing={playing} onPlay={onPlay} />
-    </div>
   )
 }
