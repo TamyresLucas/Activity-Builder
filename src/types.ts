@@ -70,11 +70,19 @@ export interface Stimulus {
   caption?: string
 }
 
+/** The consent form attached to an activity: its file name and, for an image, a thumbnail data URL. */
+export interface ConsentForm {
+  name: string
+  url?: string
+}
+
 export interface Activity {
   id: string
   name: string
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
+  /** Shown above the welcome message once attached; not movable. */
+  consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */
   welcomeMinutes: number
   goodbyeMinutes: number

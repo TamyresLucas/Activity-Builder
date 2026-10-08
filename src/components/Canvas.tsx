@@ -15,6 +15,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { Button, InlineEdit } from '@discuss-ds/ui'
 import { Plus } from '@phosphor-icons/react'
+import { ConsentFormSection } from './ConsentFormSection'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
@@ -104,6 +105,13 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         />
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
+
+      <ConsentFormSection
+        consentForm={activity.consentForm}
+        selected={selectedId === 'consent'}
+        onSelect={() => onSelect('consent')}
+        onChange={(consentForm) => dispatch({ type: 'UPDATE_META', updates: { consentForm } })}
+      />
 
       <MessageCard
         id="welcome"

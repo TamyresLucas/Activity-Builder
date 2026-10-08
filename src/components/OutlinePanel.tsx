@@ -18,7 +18,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const q = query.trim().toLowerCase()
   const visible = activity.questions.filter((x) => !q || x.text.toLowerCase().includes(q) || x.label.toLowerCase().includes(q))
 
-  const messageRow = (id: 'welcome' | 'goodbye', text: string) => (
+  const messageRow = (id: 'consent' | 'welcome' | 'goodbye', text: string) => (
     <li>
       <button
         type="button"
@@ -42,6 +42,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       </div>
       <SearchBar placeholder="Search questions" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
+        {activity.consentForm && messageRow('consent', 'Consent form')}
         {messageRow('welcome', 'Welcome message')}
         {visible.map((item) => {
           const index = activity.questions.indexOf(item)

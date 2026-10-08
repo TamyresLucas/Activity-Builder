@@ -1,4 +1,4 @@
-import type { Stimulus } from './types'
+import type { ConsentForm, Stimulus } from './types'
 
 export function timeAgo(iso: string, now = Date.now()): string {
   const mins = Math.floor((now - new Date(iso).getTime()) / 60000)
@@ -55,4 +55,10 @@ export async function readStimulus(file: File): Promise<Stimulus> {
   const base = { name: file.name, size: formatBytes(file.size) }
   if (file.type.startsWith('video/')) return { ...base, kind: 'video', url: URL.createObjectURL(file), caption: DEFAULT_CAPTION.video }
   return { ...base, kind: 'image', url: await shrinkImage(await readAsDataUrl(file)), caption: DEFAULT_CAPTION.image }
+}
+
+/** A consent form file: images get a thumbnail; other files (e.g. PDFs) are shown by name. */
+export async function readConsentForm(file: File): Promise<ConsentForm> {
+  if (!file.type.startsWith('image/')) return { name: file.name }
+  return { name: file.name, url: await shrinkImage(await readAsDataUrl(file)) }
 }
