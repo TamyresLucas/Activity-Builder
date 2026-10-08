@@ -25,9 +25,16 @@ Blocks, logic/branching, diagram, blueprint, print, pagination, respondent previ
 
 ## Shipping policy (standing rules, so you don't have to ask each time)
 - **One request = one batch.** Do every change in a request together: all app changes, plus all design-system changes on **one** branch / PR / changeset, verified in **one** local install, released **once**, adopted **once**, deployed **once**. Never release or deploy per tweak inside a request.
-- **Ship at the end of the request, without being asked**, once everything is verified (typecheck, tests and build pass, and the visual/behavioural changes were measured in the browser). That means: merge the low-risk design-system PR and its release PR, wait for the package, adopt it, commit, push and deploy to production, then report the live URL and what was verified.
+- **Commit every verified request locally; deploy only on a trigger.** Commits are cheap, deploys are the slow part, so don't deploy after every request. Deploy (and push) when **any** of these is true:
+  1. the user says "ship it" / "deploy";
+  2. **3 or more** undeployed commits have accumulated, or the oldest undeployed commit is **more than a day old**;
+  3. the change is **risky or hard to review in bulk** (design-system adoption, dependency bump, `api/` or config change, data-model/reducer change): ship it **alone**, right away, so a failure is easy to pin down;
+  4. the user is wrapping up ("that's all", "done for today") or asks if something is live.
+  Before deploying a batch: typecheck, tests and build pass and the visual/behavioural changes were measured in the browser. Then merge the low-risk design-system PR and its release PR (if any), adopt, push, deploy, and report the live URL, the commits included and what was verified.
+  Check the backlog with `git log origin/main..HEAD --oneline` and `git log -1 --format=%cr <last deployed commit>` (or `/ds-status`); mention it in one line when you hold ("2 undeployed commits, holding").
+- **Purely cosmetic / copy tweaks** (spacing, labels, moving a control) always wait for a trigger. Never deploy them on their own.
 - **Don't ship** when: the user says to hold ("don't deploy", "locally only", "I want to review first"), the request was only a question or exploration, anything failed or couldn't be verified, or the design-system change is not low risk (breaking change, removals/renames, token changes, major version) — then ask first. Additive, backward-compatible **minor** releases the user asked for (a new optional prop) are low risk and ship automatically (approved by the user on 2026-10-06).
-- **Quick iteration mode:** if the user is sending a rapid series of small tweaks and says "batch" or "hold", accumulate changes locally and ship only on "ship it" / "deploy".
+- **User override:** "hold" / "locally only" disables triggers 2 and 4 until they say "ship it"; "ship each one" deploys per request.
 - Always say plainly what was and wasn't shipped. Merged ≠ published ≠ installed ≠ deployed.
 
 ## Workflows (project skills in `.claude/skills/`)
