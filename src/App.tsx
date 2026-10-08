@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { Activity, Question } from './types'
-import { useGeminiChat } from './ai/useGeminiChat'
+import { useGeminiChat, type ChatBlock, type ChatMessage } from './ai/useGeminiChat'
+import { defaultContext } from './ai/intake'
+import { buildActivity, type ConfirmedSettings } from './ai/intake'
+import { useIntake } from './ai/useIntake'
+import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
@@ -41,8 +45,9 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 }
 
 export default function App() {
-  const { activity, activities, switchTo, dispatch } = useActivity()
+  const { activity, activities, switchTo, addActivity, dispatch } = useActivity()
   const chat = useGeminiChat(activity, dispatch)
+  const intake = useIntake()
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -96,6 +101,54 @@ export default function App() {
     setPendingScroll(null)
   }, [pendingScroll, activity.questions])
 
+  // Once the researcher confirms the high-impact settings for their chosen method, the conversation becomes an activity: the chat moves to the sidebar and the AI reports on it.
+  const finishIntake = (confirmed: ConfirmedSettings) => {
+    const method = intake.method
+    if (!intake.proposal || !method) return
+    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed)
+    const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
+    const history: ChatMessage[] = intake.messages.map((m) =>
+      m.role === 'user'
+        ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
+        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && { goal: m.proposal.goal, audience: m.proposal.audience }, after: m.proposal?.outro },
+    )
+    addActivity(created)
+    setCreating(false)
+    setSelectedId(null)
+    setAskAiIds([])
+    setLeftPanel('chat')
+    chat.seed(history)
+    intake.reset()
+    void chat.announce(created, attached ? 'the content of your attached file' : 'your message', intake.mode)
+  }
+
+  // The AI's rewording is only used when the researcher presses Apply.
+  const applySuggestion = (messageId: string, number: number) => {
+    const question = activity.questions[number - 1]
+    if (!question?.qualitySuggestion) return
+    dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: question.qualitySuggestion } })
+    chat.markApplied(messageId, number)
+  }
+
+  const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => {
+    const question = blankQuestion(item.kind)
+    const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple' || item.kind === 'ranking'
+    // A question the AI wrote is Inferred end to end, and its moderator context is always filled.
+    dispatch({
+      type: 'ADD_QUESTION',
+      question: {
+        ...question,
+        text: item.text,
+        label: item.label ?? '',
+        options: needsOptions ? (item.options?.length ? item.options : question.options) : [],
+        aiContext: item.context?.trim() || defaultContext(activity.goal),
+        followUps: item.followUps ?? question.followUps,
+        inferred: item.label ? ['label', 'kind', 'followUps', 'aiContext'] : ['kind', 'followUps', 'aiContext'],
+      },
+    })
+    chat.markAdded(messageId, item.id)
+  }
+
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -108,6 +161,8 @@ export default function App() {
               setSelectedId(null)
               setAskAiIds([])
               setCreating(id === NEW_ACTIVITY)
+              // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
+              intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
             }}
             leftPanel={leftPanel}
@@ -116,14 +171,27 @@ export default function App() {
             onPreview={() => setPreviewOpen(true)}
           />
           {creating ? (
-            <NewActivityScreen projects={[activity.projectName]} />
+            intake.messages.length === 0 ? (
+              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} />
+            ) : (
+              <IntakeChat
+                messages={intake.messages}
+                status={intake.status}
+                onSend={(text) => void intake.send(text)}
+                onRegenerate={() => void intake.regenerate()}
+                method={intake.method}
+                proposal={intake.proposal}
+                onChooseMethod={intake.setMethod}
+                onConfirmSettings={finishIntake}
+              />
+            )
           ) : (
           <div className="flex min-h-0 flex-1">
             {leftPanel === 'chat' ? (
-              <ChatPanel messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
+              <ChatPanel compact={hasPanel} messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
                   setAskAiIds([])
                   void chat.send(text)
-                }} />
+                }} onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)} onApplySuggestion={applySuggestion} onCreateRecommendation={createRecommendation} />
             ) : null}
 
             <div ref={scroller} className="flex min-w-0 flex-1 gap-6 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
@@ -138,7 +206,7 @@ export default function App() {
                   />
                 </div>
               )}
-              <div className="min-w-[420px] flex-1">
+              <div className={`flex-1 ${hasPanel ? "min-w-0" : "min-w-[420px]"}`}>
                 <Canvas
                   activity={activity}
                   selectedId={selectedId}
@@ -171,7 +239,7 @@ export default function App() {
             {selectedId === 'settings' && (
               <ActivitySettingsPanel
                 activity={activity}
-                onChange={(options) => dispatch({ type: 'UPDATE_META', updates: { options } })}
+                onChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onClose={() => select(null)}
               />
             )}

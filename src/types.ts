@@ -39,6 +39,9 @@ export interface RatingConfig {
   highLabel: string
 }
 
+/** Question settings the AI can fill in from its own understanding (and tag as Inferred). */
+export type QuestionField = 'label' | 'kind' | 'followUps' | 'aiContext'
+
 export interface Question {
   id: string
   kind: QuestionKind
@@ -56,6 +59,12 @@ export interface Question {
   /** Briefing for the AI moderator. */
   aiContext: string
   stimulus?: Stimulus
+  /** Settings the AI set without being asked directly; each tag goes away once the researcher changes that setting. */
+  inferred?: QuestionField[]
+  /** An AI note about the question's quality (not an error); cleared when the question text is edited. */
+  qualityNote?: string
+  /** The AI's suggested rewording, offered with the note; the researcher decides whether to apply it. */
+  qualitySuggestion?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
 }
@@ -107,6 +116,8 @@ export interface Activity {
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
   options: ActivityOptions
+  /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
+  inferredOptions?: (keyof ActivityOptions)[]
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */

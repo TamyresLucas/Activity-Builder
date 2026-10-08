@@ -1,14 +1,30 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
-import type { Activity } from '../types'
+import type { Activity, QuestionKind } from '../types'
+import { QUESTION_KIND_LABELS } from '../types'
+import { METHODS } from '../methods'
+import { reviewActivity, typeProblems } from './review'
+import type { IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { createToolRunner, serializeActivity, systemInstructionFor, toolDeclarationsFor } from './tools'
+
+/** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
+export type ChatBlock =
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; applied?: boolean }[] }
+  | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; added?: boolean }[] }
 
 export interface ChatMessage {
   id: string
   role: 'user' | 'ai'
   text: string
   at: Date
+  /** A file attached to a user message. */
+  file?: { name: string; type: string }
+  /** The research goal and target audience the AI proposed, shown under its text. */
+  proposal?: { goal: string; audience: string }
+  /** Text shown after the goal and audience cards. */
+  after?: string
+  blocks?: ChatBlock[]
 }
 
 const MAX_TOOL_ROUNDS = 6
@@ -96,5 +112,97 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [dispatch, status],
   )
 
-  return { messages, status, send }
+  /** Replaces the conversation, e.g. with the one that led to creating the activity. */
+  const seed = useCallback((next: ChatMessage[]) => {
+    history.current = []
+    setMessages(next)
+  }, [])
+
+  /** Marks a suggested rewording as applied. */
+  const markApplied = useCallback((messageId: string, number: number) => {
+    setMessages((all) =>
+      all.map((m) =>
+        m.id !== messageId
+          ? m
+          : { ...m, blocks: m.blocks?.map((b) => (b.type === 'issues' ? { ...b, items: b.items.map((i) => (i.number === number ? { ...i, applied: true } : i)) } : b)) },
+      ),
+    )
+  }, [])
+
+  /** Marks a suggested question as created. */
+  const markAdded = useCallback((messageId: string, itemId: string) => {
+    setMessages((all) =>
+      all.map((m) =>
+        m.id !== messageId
+          ? m
+          : { ...m, blocks: m.blocks?.map((b) => (b.type === 'recommendations' ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, added: true } : i)) } : b)) },
+      ),
+    )
+  }, [])
+
+  /**
+   * After an activity is created from the New activity flow: says what was built, flags questions whose type the method
+   * doesn't offer, then reviews the questions (quality notes on the cards, suggestions for missing ones).
+   */
+  const announce = useCallback(
+    async (created: Activity, source: string, mode: IntakeMode = 'as-written') => {
+      const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
+      const problems = typeProblems(created)
+      const method = METHODS[created.method]
+      const count = created.questions.length
+      add({
+        text:
+          `I have created your ${created.name} activity from ${source}` +
+          (count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.') +
+          (problems.length
+            ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
+            : '') +
+          // Approved wording is never changed without the researcher's say-so.
+          (mode === 'as-written' ? `\n\n${problems.length ? 'Apart from that, your' : 'Your'} questions are programmed exactly as you wrote them. I didn’t reword, reorder or critique anything.` : ''),
+        blocks: problems.length
+          ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
+          : undefined,
+      })
+      if (mode === 'as-written') return
+      setStatus('thinking')
+      try {
+        const review = await reviewActivity(created)
+        for (const issue of review.issues) {
+          const question = created.questions[issue.number - 1]
+          if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { qualityNote: issue.note, qualitySuggestion: issue.suggestion } })
+        }
+        const parts: string[] = []
+        if (review.issues.length) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
+        const blocks: ChatBlock[] = []
+        if (review.issues.length)
+          blocks.push({
+            type: 'issues',
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: i.suggestion })),
+          })
+        if (review.recommendations.length) {
+          blocks.push({
+            type: 'recommendations',
+            items: review.recommendations.map((r, i) => ({ id: `rec-${i}`, text: r.text, kind: r.kind, options: r.options, label: r.label, context: r.context, followUps: r.followUps })),
+          })
+        }
+        add({
+          text: review.recommendations.length
+            ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Based on your research goal and target audience, I noticed some questions are missing. Would you like me to create these for you?`
+            : parts.length
+              ? parts.join(' ')
+              : 'I reviewed your questions against your research goal and target audience and didn’t find anything to fix or add.',
+          blocks: blocks.length ? blocks : undefined,
+        })
+      } catch (err) {
+        console.error(err)
+        add({ text: 'I couldn’t review your questions for quality and missing topics right now. You can ask me to try again.' })
+      } finally {
+        setStatus('idle')
+      }
+    },
+    [dispatch],
+  )
+
+  return { messages, status, send, seed, markAdded, markApplied, announce }
 }

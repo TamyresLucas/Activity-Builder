@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 import { Plus, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
+import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
@@ -46,6 +46,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         error={questionError(method, question.kind)}
+        note={
+          question.qualityNote ? (
+            <div className="flex flex-col items-start gap-1 px-2">
+              <Badge type="secondary" className="bg-none">Quality suggestion</Badge>
+              <p>{question.qualityNote}</p>
+            </div>
+          ) : undefined
+        }
         meta={
           METHODS[method].perQuestionTime ? (
             <MinutesEdit

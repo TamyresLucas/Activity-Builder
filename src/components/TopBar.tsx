@@ -83,15 +83,17 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, leftP
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
-        {!creating && <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>}
-        <Button variant="outline" disabled={creating} onClick={onExport}>
-          <DownloadSimple size={16} /> Export
-        </Button>
-        <Button disabled={creating} onClick={onPreview}>
-          <Eye size={16} /> Preview
-        </Button>
-      </div>
+      {!creating && (
+        <div className="flex items-center gap-3">
+          <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
+          <Button variant="outline" onClick={onExport}>
+            <DownloadSimple size={16} /> Export
+          </Button>
+          <Button onClick={onPreview}>
+            <Eye size={16} /> Preview
+          </Button>
+        </div>
+      )}
 
     </header>
   )

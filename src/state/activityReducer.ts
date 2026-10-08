@@ -2,7 +2,7 @@ import { blankQuestion, newId } from '../data/seed'
 import type { Activity, Question, QuestionKind } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -46,7 +46,18 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
     case 'UPDATE_QUESTION':
       return {
         ...a,
-        questions: a.questions.map((x) => (x.id === action.id ? { ...x, ...action.updates } : x)),
+        // Editing a setting makes it the researcher's own: its Inferred tag goes, and rewording a question answers the AI's quality note.
+        questions: a.questions.map((x) => {
+          if (x.id !== action.id) return x
+          const touched = Object.keys(action.updates)
+          const inferred = x.inferred?.filter((f) => !touched.includes(f))
+          return {
+            ...x,
+            ...action.updates,
+            ...(action.updates.inferred === undefined ? { inferred: inferred?.length ? inferred : undefined } : {}),
+            ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined } : {}),
+          }
+        }),
       }
     case 'CHANGE_KIND':
       return {
@@ -58,6 +69,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
             ...x,
             kind: action.kind,
             options: needsOptions && x.options.length < 2 ? ['Option 1', 'Option 2'] : x.options,
+            // Choosing a type is the researcher's own decision.
+            inferred: x.inferred?.filter((f) => f !== 'kind').length ? x.inferred.filter((f) => f !== 'kind') : undefined,
           }
         }),
       }

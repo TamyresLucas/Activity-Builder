@@ -15,13 +15,15 @@ import {
   Switch,
 } from '@discuss-ds/ui'
 import { Play, Stop, X } from '@phosphor-icons/react'
+import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
 
 interface Props {
   activity: Activity
-  onChange: (options: ActivityOptions) => void
+  /** The new options, and which of them are still Inferred (the ones the researcher just changed are no longer). */
+  onChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onClose: () => void
 }
 
@@ -41,7 +43,13 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
       playPreview(v, () => setPlayingId((id) => (id === v.value ? null : id)))
     }
   }
-  const set = (patch: Partial<ActivityOptions>) => onChange({ ...options, ...patch })
+  const inferred = new Set(activity.inferredOptions)
+  // Changing an option makes it the researcher's own, so its Inferred tag goes.
+  const set = (patch: Partial<ActivityOptions>) => {
+    const left = activity.inferredOptions?.filter((k) => !(k in patch))
+    onChange({ ...options, ...patch }, left?.length ? left : undefined)
+  }
+  const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag /> : null)
   const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
   const aiInterview = METHODS[method].aiModerator
   const translating = options.translateTo !== 'none'
@@ -61,7 +69,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
         <section className="flex flex-col gap-4">
           {heading('General')}
-          <Field label="Written in" description="Required for text and transcript processing.">
+          <Field label={<span className="flex items-center gap-2">Written in{tag('language')}</span>} description="Required for text and transcript processing.">
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, translateTo: options.translateTo === language ? 'none' : options.translateTo })}>
                 <SelectTrigger {...control}>
@@ -77,7 +85,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
           </Field>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <span id="translate-title" className="text-sm font-medium text-surface-foreground">Translate into</span>
+              <span id="translate-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Translate into{tag('translateTo')}</span>
               <Switch
                 aria-labelledby="translate-title"
                 checked={translating}
@@ -195,7 +203,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
                 value={options.recordVideo ? 'video' : 'audio'}
                 onValueChange={(v) => set({ recordVideo: v === 'video' })}
               >
-                <span className="text-sm font-medium text-surface-foreground">Record video</span>
+                <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Record video{tag('recordVideo')}</span>
                 <RadioGroupFieldItem value="video" label="Yes, the respondent will be visible on video" />
                 <RadioGroupFieldItem value="audio" label="No, record audio-only" />
               </RadioGroup>
@@ -203,7 +211,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
             {config.oneAtATime && (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span id="one-title" className="text-sm font-medium text-surface-foreground">Restrict to one question at a time</span>
+                  <span id="one-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Restrict to one question at a time{tag('oneAtATime')}</span>
                   <Switch aria-labelledby="one-title" checked={options.oneAtATime} onCheckedChange={(oneAtATime) => set({ oneAtATime })} />
                 </div>
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents must complete the first question before seeing the next.</p>
@@ -212,7 +220,7 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
             {config.randomizeOrder && (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span id="random-title" className="text-sm font-medium text-surface-foreground">Randomize questions</span>
+                  <span id="random-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Randomize questions{tag('randomizeOrder')}</span>
                   <Switch aria-labelledby="random-title" checked={options.randomizeOrder} onCheckedChange={(randomizeOrder) => set({ randomizeOrder })} />
                 </div>
                 <p className="text-ui-caption text-secondary-muted-foreground">

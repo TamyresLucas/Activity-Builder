@@ -1,3 +1,4 @@
+import type { IntakeFile } from './ai/intake'
 import type { ConsentForm, Stimulus } from './types'
 
 export function timeAgo(iso: string, now = Date.now()): string {
@@ -61,4 +62,16 @@ export async function readStimulus(file: File): Promise<Stimulus> {
 export async function readConsentForm(file: File): Promise<ConsentForm> {
   if (!file.type.startsWith('image/')) return { name: file.name }
   return { name: file.name, url: await shrinkImage(await readAsDataUrl(file)) }
+}
+
+/** Reads what the AI can use of an attached file: text files as text, small PDFs as base64; anything else by name only. */
+export async function readIntakeFile(file: File): Promise<IntakeFile> {
+  const type = (file.name.split('.').pop() ?? 'file').toUpperCase()
+  const base = { name: file.name, type }
+  if (file.type.startsWith('text/') || /\.(txt|md|csv)$/i.test(file.name)) return { ...base, text: await file.text() }
+  if (file.type === 'application/pdf' && file.size <= 120_000) {
+    const data = (await readAsDataUrl(file)).split(',')[1] ?? ''
+    return { ...base, inline: { mimeType: 'application/pdf', data } }
+  }
+  return base
 }

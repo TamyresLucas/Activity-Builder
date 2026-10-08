@@ -1,0 +1,78 @@
+import { useCallback, useRef, useState } from 'react'
+import { proposeActivity, type IntakeFile, type IntakeMode, type Proposal } from './intake'
+import type { ResearchMethod } from '../types'
+
+export interface IntakeMessage {
+  id: string
+  role: 'user' | 'ai'
+  text: string
+  at: Date
+  file?: { name: string; type: string }
+  /** The goal and audience the AI proposed (AI messages). */
+  proposal?: Proposal
+}
+
+export type IntakeStatus = 'idle' | 'thinking'
+
+/** The conversation on the New activity screen, up to the moment the researcher picks a research method. */
+export function useIntake() {
+  const [messages, setMessages] = useState<IntakeMessage[]>([])
+  const [status, setStatus] = useState<IntakeStatus>('idle')
+  const [proposal, setProposal] = useState<Proposal | null>(null)
+  /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
+  const [method, setMethod] = useState<ResearchMethod | null>(null)
+  /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
+  const [mode, setMode] = useState<IntakeMode>('as-written')
+  const last = useRef<{ text: string; file: IntakeFile | null } | null>(null)
+  const proposalRef = useRef<Proposal | null>(null)
+  /** The understanding before the latest AI reply, so "ask again" starts from the same place. */
+  const priorRef = useRef<Proposal | null>(null)
+
+  const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }])
+
+  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null) => {
+    setStatus('thinking')
+    try {
+      priorRef.current = previous
+      const next = await proposeActivity(text, file, previous)
+      proposalRef.current = next
+      setProposal(next)
+      push({ role: 'ai', text: next.intro, proposal: next })
+    } finally {
+      setStatus('idle')
+    }
+  }, [])
+
+  /** The researcher sends a message: their first one (with an optional file) or a later request for changes. */
+  const send = useCallback(
+    async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode) => {
+      if (status !== 'idle' || (!text.trim() && !file)) return
+      if (startMode) setMode(startMode)
+      last.current = { text, file }
+      push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
+      await ask(text, file, proposalRef.current)
+    },
+    [ask, status],
+  )
+
+  /** Asks again for the last message, starting from the same understanding as before it. */
+  const regenerate = useCallback(async () => {
+    if (status !== 'idle' || !last.current) return
+    setMessages((m) => (m[m.length - 1]?.role === 'ai' ? m.slice(0, -1) : m))
+    await ask(last.current.text, last.current.file, priorRef.current)
+  }, [ask, status])
+
+  const reset = useCallback(() => {
+    setMessages([])
+    setProposal(null)
+    setMethod(null)
+    setMode('as-written')
+    proposalRef.current = null
+    last.current = null
+    priorRef.current = null
+    setStatus('idle')
+  }, [])
+
+  return { messages, status, proposal, method, setMethod, mode, send, regenerate, reset }
+}

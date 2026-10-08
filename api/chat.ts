@@ -25,16 +25,18 @@ interface ChatRequest {
   contents: Content[]
   systemInstruction: string
   functionDeclarations: FunctionDeclaration[]
+  /** Ask for a JSON reply (the caller parses it). */
+  json: boolean
 }
 
 function parse(input: unknown): ChatRequest | null {
   if (typeof input !== 'object' || input === null) return null
-  const { contents, systemInstruction, functionDeclarations } = input as Record<string, unknown>
+  const { contents, systemInstruction, functionDeclarations, json } = input as Record<string, unknown>
   if (!Array.isArray(contents) || contents.length === 0 || contents.length > MAX_CONTENTS) return null
   if (typeof systemInstruction !== 'string' || systemInstruction.length > MAX_INSTRUCTION_CHARS) return null
   if (!Array.isArray(functionDeclarations) || functionDeclarations.length > MAX_TOOLS) return null
   if (JSON.stringify(input).length > MAX_BODY_CHARS) return null
-  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[] }
+  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true }
 }
 
 /** Pure request handler, shared by the Vercel function and the dev server. */
@@ -48,7 +50,12 @@ export async function handleChat(input: unknown, apiKey: string | undefined): Pr
       const response = await ai.models.generateContent({
         model: MODEL,
         contents: request.contents,
-        config: { systemInstruction: request.systemInstruction, tools: [{ functionDeclarations: request.functionDeclarations }] },
+        config: {
+          systemInstruction: request.systemInstruction,
+          ...(request.functionDeclarations.length ? { tools: [{ functionDeclarations: request.functionDeclarations }] } : {}),
+          // Structured replies don't need the model to think at length first: that only makes the researcher wait.
+          ...(request.json ? { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
       })
       return {
         status: 200,

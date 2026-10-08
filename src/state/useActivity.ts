@@ -40,19 +40,25 @@ function restore(saved: Activity): Activity {
 interface Store {
   currentId: string
   activities: Record<string, Activity>
+  /** Activity ids in display order: the samples first, then the ones created from the New activity flow. */
+  order: string[]
 }
 
-/** The prototype has one activity per research method; this is their display order. */
-const ORDER = seedActivities().map((a) => a.id)
+/** The sample activities (one per research method) every store starts with, in display order. */
+const SEED_IDS = seedActivities().map((a) => a.id)
 
 function load(): Store {
   const activities: Record<string, Activity> = Object.fromEntries(seedActivities().map((a) => [a.id, a]))
-  let currentId = ORDER[0]
+  let currentId = SEED_IDS[0]
+  const order = [...SEED_IDS]
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const saved = JSON.parse(raw) as { currentId?: string; activities?: Activity[] }
-      for (const a of saved.activities ?? []) if (a.id in activities) activities[a.id] = restore(a)
+      for (const a of saved.activities ?? []) {
+        activities[a.id] = restore(a)
+        if (!order.includes(a.id)) order.push(a.id)
+      }
       if (saved.currentId && saved.currentId in activities) currentId = saved.currentId
     } else {
       const legacy = localStorage.getItem(LEGACY_KEY)
@@ -67,7 +73,7 @@ function load(): Store {
   } catch {
     /* storage unavailable or corrupt — fall back to the samples */
   }
-  return { currentId, activities }
+  return { currentId, activities, order }
 }
 
 export interface ActivityListItem {
@@ -81,12 +87,13 @@ export function useActivity() {
   const [state, dispatch] = useReducer(activityReducer, store, (s): ActivityState => ({ activity: s.activities[s.currentId], past: [] }))
   // The other activities, kept beside the one being edited (which lives in the reducer).
   const [others, setOthers] = useState(store.activities)
+  const [order, setOrder] = useState(store.order)
 
   useEffect(() => {
     const all = { ...others, [state.activity.id]: state.activity }
     setOthers((prev) => (prev[state.activity.id] === state.activity ? prev : { ...prev, [state.activity.id]: state.activity }))
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: state.activity.id, activities: ORDER.map((id) => all[id]) }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: state.activity.id, activities: order.map((id) => all[id]) }))
     } catch {
       /* ignore quota / private-mode errors */
     }
@@ -102,6 +109,13 @@ export function useActivity() {
     [others, state.activity.id],
   )
 
+  /** Adds a newly created activity and opens it. */
+  const addActivity = useCallback((activity: Activity) => {
+    setOthers((prev) => ({ ...prev, [activity.id]: activity }))
+    setOrder((prev) => (prev.includes(activity.id) ? prev : [...prev, activity.id]))
+    dispatch({ type: 'LOAD_ACTIVITY', activity })
+  }, [])
+
   const reset = useCallback(() => {
     try {
       localStorage.removeItem(STORAGE_KEY)
@@ -112,7 +126,7 @@ export function useActivity() {
     window.location.reload()
   }, [])
 
-  const activities: ActivityListItem[] = ORDER.map((id) => (id === state.activity.id ? state.activity : others[id])).map(
+  const activities: ActivityListItem[] = order.map((id) => (id === state.activity.id ? state.activity : others[id])).map(
     (a) => ({ id: a.id, name: a.name, method: a.method }),
   )
 
@@ -120,6 +134,7 @@ export function useActivity() {
     activity: state.activity,
     activities,
     switchTo,
+    addActivity,
     canUndo: state.past.length > 0,
     dispatch: dispatch as (action: ActivityAction) => void,
     reset,

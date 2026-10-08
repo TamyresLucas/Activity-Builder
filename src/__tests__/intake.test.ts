@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { buildActivity, fallbackProposal, type Proposal } from '../ai/intake'
+import { typeProblems } from '../ai/review'
+import { activityReducer } from '../state/activityReducer'
+
+const proposal = (over: Partial<Proposal> = {}): Proposal => ({
+  name: 'Subscriber retention',
+  goal: 'Understand why subscribers stay.',
+  audience: 'Adults in the US who subscribe.',
+  intro: 'intro',
+  outro: 'outro',
+  settings: {},
+  questions: [
+    { text: 'Why did you subscribe?', kind: 'open-end', label: 'Why subscribe', context: 'Listen for the trigger.', followUps: 3, stated: ['aiContext'] },
+    { text: 'Rank these.', kind: 'ranking', options: ['A', 'B'] },
+  ],
+  ...over,
+})
+
+describe('building an activity from the AI intake', () => {
+  it('always fills the context for the AI moderator, and tags it Inferred unless the researcher wrote it', () => {
+    const a = buildActivity(proposal(), 'ai-interview', 'Project')
+    expect(a.questions.every((q) => q.aiContext.trim().length > 0)).toBe(true)
+    expect(a.questions[0].inferred).not.toContain('aiContext')
+    expect(a.questions[1].inferred).toContain('aiContext')
+  })
+
+  it('tags what the AI chose (type, label, follow-ups) but not what the researcher stated', () => {
+    const [first] = buildActivity(proposal({ questions: [{ text: 'Q?', kind: 'open-end', label: 'L', context: 'c', followUps: 2, stated: ['kind', 'followUps'] }] }), 'ai-interview', 'P').questions
+    expect(first.inferred).toEqual(['label', 'aiContext'])
+  })
+
+  it('tags only the options the AI inferred, and only those that apply to the method', () => {
+    const settings: Proposal['settings'] = {
+      language: { value: 'es-ES', stated: true },
+      translateTo: { value: 'en-US', stated: false },
+      recordVideo: { value: true, stated: false },
+      oneAtATime: { value: true, stated: false },
+    }
+    const ai = buildActivity(proposal({ settings }), 'ai-interview', 'P')
+    expect(ai.options.language).toBe('es-ES')
+    expect(ai.inferredOptions).toEqual(['translateTo', 'recordVideo'])
+    const self = buildActivity(proposal({ settings }), 'self-paced', 'P')
+    expect(self.inferredOptions).toEqual(['translateTo', 'oneAtATime'])
+  })
+
+  it('leaves questions of an unavailable type in place so they can be flagged', () => {
+    const a = buildActivity(proposal(), 'ai-interview', 'P')
+    expect(typeProblems(a).map((p) => p.number)).toEqual([2])
+  })
+
+  it('falls back to the researcher’s own words when the AI is unavailable', () => {
+    const p = fallbackProposal('I want to understand churn.\n1. Why did you leave?\n2. What would bring you back?', null)
+    expect(p.questions.map((q) => q.text)).toEqual(['Why did you leave?', 'What would bring you back?'])
+    expect(p.goal.length).toBeGreaterThan(0)
+  })
+})
+
+describe('Inferred tags are cleared by the researcher’s own edits', () => {
+  const a = buildActivity(proposal(), 'ai-interview', 'P')
+  const state = { activity: a, past: [] }
+
+  it('clears the tag of an edited setting and keeps the others', () => {
+    const q = a.questions[1]
+    const next = activityReducer(state, { type: 'UPDATE_QUESTION', id: q.id, updates: { aiContext: 'My own note' } })
+    expect(next.activity.questions[1].inferred).not.toContain('aiContext')
+    expect(next.activity.questions[1].inferred).toContain('kind')
+  })
+
+  it('clears the type tag when the researcher changes the type', () => {
+    const q = a.questions[1]
+    const next = activityReducer(state, { type: 'CHANGE_KIND', id: q.id, kind: 'select-one' })
+    expect(next.activity.questions[1].inferred).not.toContain('kind')
+  })
+})

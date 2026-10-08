@@ -11,6 +11,7 @@ import {
   Textarea,
 } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
+import { InferredTag } from './InferredTag'
 import { StimulusSection } from './StimulusSection'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import {
@@ -37,6 +38,7 @@ const SCALE_SIZES = [3, 5, 7, 10]
 
 export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onClose }: Props) {
   const config = METHODS[method]
+  const inferred = new Set(question.inferred)
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
@@ -58,7 +60,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           <h3 className="text-base font-semibold text-surface-foreground">Question Settings</h3>
           <div>
             <Input
-              label="Label (not seen by respondents)"
+              label={<span className="flex items-center gap-2">Label (not seen by respondents){inferred.has('label') && <InferredTag />}</span>}
               value={question.label}
               maxLength={MAX_LABEL_LENGTH}
               onChange={(e) => onChange({ label: e.target.value })}
@@ -66,6 +68,12 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
             {counter(question.label.length, MAX_LABEL_LENGTH)}
           </div>
           {kinds.length > 1 && (
+            <div className="flex flex-col gap-2">
+            {inferred.has('kind') && (
+              <div className="flex items-center gap-2 text-ui-label text-surface-foreground">
+                Question type <InferredTag />
+              </div>
+            )}
             <Select value={question.kind} onValueChange={(v) => onChangeKind(v as QuestionKind)}>
               <SelectTrigger aria-label="Question type">
                 <SelectValue />
@@ -82,6 +90,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
                 ))}
               </SelectContent>
             </Select>
+            </div>
           )}
           {question.kind === 'screen-recording' && (
             <Input
@@ -110,7 +119,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
           {hasFollowUps(method, question.kind) && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-surface-foreground">Follow-up Questions</span>
+            <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && <InferredTag />}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
               <span>Ask up to</span>
               <NumberInput
@@ -126,7 +135,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           )}
           <div>
             <Textarea
-              label="Context for AI"
+              label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && <InferredTag />}</span>}
               rows={4}
               value={question.aiContext}
               maxLength={MAX_CONTEXT_LENGTH}

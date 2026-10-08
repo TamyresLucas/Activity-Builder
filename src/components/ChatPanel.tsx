@@ -1,7 +1,18 @@
 import { useEffect, useRef } from 'react'
-import { AIMiniAvatar, AIResponseContainer, Button, ChatInput, Timestamp, UserMessageBubble } from '@discuss-ds/ui'
-import { Copy } from '@phosphor-icons/react'
-import type { ChatMessage, ChatStatus } from '../ai/useGeminiChat'
+import {
+  AIMiniAvatar,
+  AIResponseContainer,
+  Button,
+  ChatInput,
+  FileAttachment,
+  QuestionTypeIcon,
+  Timestamp,
+  TopicCard,
+  UserMessageBubble,
+} from '@discuss-ds/ui'
+import { Copy, Lightbulb, Target, Users, Warning } from '@phosphor-icons/react'
+import type { ChatBlock, ChatMessage, ChatStatus } from '../ai/useGeminiChat'
+import { iconType } from '../types'
 
 interface Props {
   messages: ChatMessage[]
@@ -9,11 +20,86 @@ interface Props {
   draft: string
   onDraftChange: (v: string) => void
   onSend: (text: string) => void
+  /** A settings panel is open beside it: the sidebar narrows so both fit, and stays open. */
+  compact?: boolean
+  /** Scrolls to and selects a question (by its 1-based number). */
+  onSelectQuestion?: (number: number) => void
+  /** Creates a suggested question in the activity. */
+  /** Replaces a question's wording with the AI's suggestion (only when the researcher asks). */
+  onApplySuggestion?: (messageId: string, number: number) => void
+  onCreateRecommendation?: (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => void
+}
+
+/** A row under an AI reply, styled like the question navigation rows: type icon, text and an optional action. */
+function Row({ icon, text, note, onClick, action, tone }: { icon: React.ReactNode; text: string; note?: string; onClick?: () => void; action?: React.ReactNode; tone?: 'error' | 'quality' }) {
+  return (
+    <div className={`flex items-center gap-2 rounded-md border bg-surface py-2 pr-1 pl-2 ${tone === 'error' ? 'border-destructive-soft-border' : 'border-border'}`}>
+      <button type="button" onClick={onClick} disabled={!onClick} className="flex min-w-0 flex-1 items-start gap-2 text-left text-body-small text-surface-foreground">
+        <span className="mt-0.5 shrink-0">{icon}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className={onClick ? 'line-clamp-2' : ''}>{text}</span>
+          {note && <span className={`whitespace-pre-line text-ui-caption ${tone === 'error' ? 'text-destructive-foreground' : 'text-secondary-muted-foreground'}`}>{note}</span>}
+        </span>
+      </button>
+      {action}
+    </div>
+  )
 }
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend }: Props) {
+function Blocks({
+  message,
+  onSelectQuestion,
+  onCreate,
+  onApply,
+}: {
+  message: ChatMessage
+  onSelectQuestion?: Props['onSelectQuestion']
+  onCreate?: Props['onCreateRecommendation']
+  onApply?: Props['onApplySuggestion']
+}) {
+  const render = (block: ChatBlock, index: number) =>
+    block.type === 'issues' ? (
+      <div key={index} className="flex flex-col gap-2">
+        {block.items.map((i) => (
+          <Row
+            key={i.number}
+            tone={i.tone}
+            icon={i.tone === 'error' ? <Warning size={16} className="text-destructive-foreground" aria-hidden /> : <Lightbulb size={16} weight="duotone" className="text-accent-foreground" aria-hidden />}
+            text={`Question ${i.number}: ${i.text}`}
+            note={i.suggestion ? `${i.note}\nSuggested wording: “${i.suggestion}”` : i.note}
+            onClick={onSelectQuestion ? () => onSelectQuestion(i.number) : undefined}
+            action={
+              i.suggestion ? (
+                <Button size="sm" variant="outline" disabled={i.applied} onClick={() => onApply?.(message.id, i.number)}>
+                  {i.applied ? 'Applied' : 'Apply'}
+                </Button>
+              ) : undefined
+            }
+          />
+        ))}
+      </div>
+    ) : (
+      <div key={index} className="flex flex-col gap-2">
+        {block.items.map((r) => (
+          <Row
+            key={r.id}
+            icon={<QuestionTypeIcon type={iconType(r.kind)} size={16} aria-hidden />}
+            text={r.text}
+            action={
+              <Button size="sm" disabled={r.added} onClick={() => onCreate?.(message.id, r)}>
+                {r.added ? 'Added' : 'Create'}
+              </Button>
+            }
+          />
+        ))}
+      </div>
+    )
+  return <>{message.blocks?.map(render)}</>
+}
+
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, compact, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = log.current
@@ -23,7 +109,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend }: Pr
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className="flex w-[580px] shrink-0 flex-col border-r border-border bg-background" aria-label="AI assistant">
+    <aside className={`flex shrink-0 flex-col border-r border-border bg-background transition-[width] ${compact ? 'w-[420px]' : 'w-[580px]'}`} aria-label="AI assistant">
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
         {messages.length === 0 && (
           <AIResponseContainer title="What would you like to change?">
@@ -36,6 +122,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend }: Pr
           m.role === 'user' ? (
             <UserMessageBubble
               key={m.id}
+              attachments={m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
               footer={
                 <Timestamp time={time(m.at)} timePosition="before">
                   <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}><Copy size={14} /></Button>
@@ -54,6 +141,18 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend }: Pr
               }
             >
               <p className="whitespace-pre-line">{m.text}</p>
+              {m.proposal && (
+                <div className="mt-4 flex flex-col gap-3">
+                  <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
+                  <TopicCard icon={<Users size={24} aria-hidden />} title="Target Audience" description={m.proposal.audience} />
+                  {m.after && <p>{m.after}</p>}
+                </div>
+              )}
+              {m.blocks && (
+                <div className="mt-4 flex flex-col gap-3">
+                  <Blocks message={m} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} />
+                </div>
+              )}
             </AIResponseContainer>
           ),
         )}
