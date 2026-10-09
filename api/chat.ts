@@ -8,13 +8,14 @@ import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/gen
  * production and inside the Vite dev server locally (see vite.config.ts).
  */
 
-const MODEL = 'gemini-3.8-flash'
+/** Best model first. Google's newest models are the first to be overloaded (503, or minutes-long answers), so a slow or busy model is given up on and the next one answers instead. */
+const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']
+/** How long one model gets to answer before the next is tried. */
+const MODEL_TIMEOUT_MS = 15_000
 const MAX_BODY_CHARS = 200_000
 const MAX_CONTENTS = 100
 const MAX_TOOLS = 20
 const MAX_INSTRUCTION_CHARS = 20_000
-/** Google answers 500/503 "high demand" in short spikes: try again a couple of times before giving up. */
-const RETRY_DELAYS_MS = [500, 1500]
 
 export interface ChatResult {
   status: number
@@ -45,13 +46,15 @@ export async function handleChat(input: unknown, apiKey: string | undefined): Pr
   const request = parse(input)
   if (!request) return { status: 400, body: { error: 'bad_request' } }
   const ai = new GoogleGenAI({ apiKey })
-  for (let attempt = 0; ; attempt++) {
+  let failure: ChatResult = { status: 502, body: { error: 'upstream_failed' } }
+  for (const model of MODELS) {
     try {
       const response = await ai.models.generateContent({
-        model: MODEL,
+        model,
         contents: request.contents,
         config: {
           systemInstruction: request.systemInstruction,
+          abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
           ...(request.functionDeclarations.length ? { tools: [{ functionDeclarations: request.functionDeclarations }] } : {}),
           // Structured replies don't need the model to think at length first: that only makes the researcher wait.
           ...(request.json ? { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } : {}),
@@ -63,20 +66,17 @@ export async function handleChat(input: unknown, apiKey: string | undefined): Pr
       }
     } catch (err) {
       const upstream = typeof (err as { status?: unknown }).status === 'number' ? (err as { status: number }).status : 0
-      const temporary = upstream === 500 || upstream === 503
-      if (temporary && attempt < RETRY_DELAYS_MS.length) {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]))
-        continue
-      }
       // Log the failure for the server logs, but only ever tell the browser a coarse reason (never the key or Google's raw error).
-      console.error('Gemini request failed:', err instanceof Error ? err.message : err)
+      console.error(`Gemini request failed (${model}):`, err instanceof Error ? err.message : err)
       if (upstream === 400 || upstream === 401 || upstream === 403) return { status: 502, body: { error: 'key_rejected' } }
-      if (upstream === 404) return { status: 502, body: { error: 'model_unavailable' } }
-      if (upstream === 429) return { status: 429, body: { error: 'rate_limited' } }
-      if (temporary) return { status: 503, body: { error: 'busy' } }
-      return { status: 502, body: { error: 'upstream_failed' } }
+      // A timeout, an overloaded model (500/503), a rate limit or a model that is gone: try the next model.
+      if (upstream === 404) failure = { status: 502, body: { error: 'model_unavailable' } }
+      else if (upstream === 429) failure = { status: 429, body: { error: 'rate_limited' } }
+      else if (upstream === 500 || upstream === 503 || (err as { name?: string }).name === 'TimeoutError' || (err as { name?: string }).name === 'AbortError') failure = { status: 503, body: { error: 'busy' } }
+      else return { status: 502, body: { error: 'upstream_failed' } }
     }
   }
+  return failure
 }
 
 function send(res: ServerResponse, { status, body }: ChatResult) {

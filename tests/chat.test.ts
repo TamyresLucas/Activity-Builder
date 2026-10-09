@@ -50,22 +50,22 @@ describe('handleChat talking to Google', () => {
     expect(generateContent.mock.calls[0][0].model).toBe('gemini-3.8-flash')
   })
 
-  it('retries a temporary 503 and then succeeds', async () => {
-    generateContent.mockRejectedValueOnce(upstream(503)).mockRejectedValueOnce(upstream(503)).mockResolvedValue({ candidates: [], text: 'ok' })
-    const pending = handleChat(valid, 'test-key')
-    await vi.advanceTimersByTimeAsync(3000)
-    expect((await pending).status).toBe(200)
-    expect(generateContent).toHaveBeenCalledTimes(3)
+  it('moves to the next model when one is overloaded or too slow, and then succeeds', async () => {
+    generateContent.mockRejectedValueOnce(upstream(503)).mockRejectedValueOnce(Object.assign(new Error('timed out'), { name: 'TimeoutError' })).mockResolvedValue({ candidates: [], text: 'ok' })
+    expect((await handleChat(valid, 'test-key')).status).toBe(200)
+    expect(generateContent.mock.calls.map((c) => c[0].model)).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'])
   })
 
-  it('gives up with "busy" after the retries, and maps other failures to coarse reasons without retrying', async () => {
+  it('gives up with a coarse reason when every model is busy, and stops at once for a rejected key or an unknown failure', async () => {
     generateContent.mockRejectedValue(upstream(503))
-    const busy = handleChat(valid, 'test-key')
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(await busy).toEqual({ status: 503, body: { error: 'busy' } })
+    expect(await handleChat(valid, 'test-key')).toEqual({ status: 503, body: { error: 'busy' } })
     expect(generateContent).toHaveBeenCalledTimes(3)
 
-    for (const [status, error] of [[403, 'key_rejected'], [404, 'model_unavailable'], [429, 'rate_limited'], [418, 'upstream_failed']] as const) {
+    generateContent.mockReset().mockRejectedValue(upstream(429))
+    expect((await handleChat(valid, 'test-key')).body).toEqual({ error: 'rate_limited' })
+    expect(generateContent).toHaveBeenCalledTimes(3)
+
+    for (const [status, error] of [[403, 'key_rejected'], [418, 'upstream_failed']] as const) {
       generateContent.mockReset().mockRejectedValue(upstream(status))
       expect((await handleChat(valid, 'test-key')).body).toEqual({ error })
       expect(generateContent).toHaveBeenCalledTimes(1)
