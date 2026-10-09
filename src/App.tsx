@@ -285,7 +285,7 @@ export default function App() {
               ))}
             {/* The AI assistant: opens the chat in place of the outline. */}
             {!(sideOpen && sidePanel === 'chat') && (
-              <Button variant="secondary" size="icon" className="absolute bottom-4 left-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
+              <Button variant="secondary" size="icon" className="absolute right-4 bottom-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
                 <AIMiniAvatar />
               </Button>
             )}
