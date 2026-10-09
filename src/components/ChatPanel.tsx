@@ -10,7 +10,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Target, Users, Warning } from '@phosphor-icons/react'
+import { Copy, Lightbulb, Target, Users, Warning, X } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus } from '../ai/useGeminiChat'
 import { iconType } from '../types'
 
@@ -20,8 +20,8 @@ interface Props {
   draft: string
   onDraftChange: (v: string) => void
   onSend: (text: string) => void
-  /** A settings panel is open beside it: the sidebar narrows so both fit, and stays open. */
-  compact?: boolean
+  /** Closes the chat and shows the outline again. */
+  onClose?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Creates a suggested question in the activity. */
@@ -99,7 +99,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, compact, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onClose, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = log.current
@@ -109,7 +109,14 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, comp
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className={`flex shrink-0 flex-col border-r border-border bg-background transition-[width] ${compact ? 'w-[420px]' : 'w-[580px]'}`} aria-label="AI assistant">
+    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-background" aria-label="AI assistant">
+      {onClose && (
+        <div className="flex justify-end px-4 pt-3">
+          <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
+            <X size={18} aria-hidden />
+          </Button>
+        </div>
+      )}
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
         {messages.length === 0 && (
           <AIResponseContainer title="What would you like to change?">

@@ -47,7 +47,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
   )
 
   return (
-    <aside className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card" aria-label={`Edit question ${number}`}>
+    <aside className="flex w-[419px] shrink-0 flex-col border-r border-border bg-surface" aria-label={`Edit question ${number}`}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h2 className="text-base font-semibold">Edit Question {number}</h2>
         <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>

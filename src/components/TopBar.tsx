@@ -9,6 +9,9 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  TabItem,
+  TabNavigation,
+  Tabs,
 } from '@discuss-ds/ui'
 import { CaretDown, DownloadSimple, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
@@ -22,7 +25,8 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
-  leftPanel: 'outline' | 'chat'
+  /** The left panel (summary, settings, AI moderator) is showing. */
+  leftPanelOpen: boolean
   onToggleLeftPanel: () => void
   onExport: () => void
   onPreview: () => void
@@ -31,7 +35,7 @@ interface Props {
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, leftPanel, onToggleLeftPanel, onExport, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, leftPanelOpen, onToggleLeftPanel, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -41,20 +45,21 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, leftP
   }, [])
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
+    <header className="relative flex h-16 shrink-0 items-center justify-between border-b border-border bg-surface px-6">
       <div className="flex items-center gap-4">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              aria-label={leftPanel === 'outline' ? 'Open AI chat' : 'Open outline'}
+              aria-label={leftPanelOpen ? 'Hide side panel' : 'Show side panel'}
+              aria-pressed={leftPanelOpen}
               onClick={onToggleLeftPanel}
             >
               <Sidebar size={20} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{leftPanel === 'outline' ? 'Open AI chat' : 'Open outline'}</TooltipContent>
+          <TooltipContent>{leftPanelOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
         </Tooltip>
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
           <span className="text-muted-foreground">{activity.projectName}</span>
@@ -82,6 +87,18 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, leftP
           </DropdownMenu>
         </nav>
       </div>
+
+      {!creating && (
+        // Design is where the activity is built; Launch is not part of this prototype yet.
+        <Tabs value="design" className="absolute inset-y-0 left-1/2 -translate-x-1/2">
+          <TabNavigation variant="underline" aria-label="Activity stages" className="h-16">
+            <TabItem value="design">Design</TabItem>
+            <TabItem value="launch" disabled>
+              Launch
+            </TabItem>
+          </TabNavigation>
+        </Tabs>
+      )}
 
       {!creating && (
         <div className="flex items-center gap-3">

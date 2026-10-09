@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
 import type { Activity, Question } from './types'
@@ -13,9 +13,8 @@ import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
-import { ActivitySummary } from './components/ActivitySummary'
+import { LeftPanel } from './components/LeftPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
-import { ActivitySettingsPanel } from './components/ActivitySettingsPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
@@ -52,7 +51,9 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 export default function App() {
   const { activity, activities, switchTo, addActivity, dispatch } = useActivity()
   const intake = useIntake()
-  const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
+  // The left panel (summary, settings, AI moderator) can be hidden; the right panel shows the outline, or the AI chat.
+  const [leftOpen, setLeftOpen] = useState(true)
+  const [rightPanel, setRightPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [askAiIds, setAskAiIds] = useState<string[]>([])
@@ -111,7 +112,8 @@ export default function App() {
   const locked = view !== activity
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
-  const hasPanel = !!selected || selectedId === 'goodbye' || selectedId === 'settings'
+  // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
+  const hasSettings = !!selected || selectedId === 'goodbye'
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
@@ -131,7 +133,7 @@ export default function App() {
     const rest = draft.startsWith(oldPrefix) ? draft.slice(oldPrefix.length) : draft
     setDraft(askAiPrefix(activity, next) + rest)
     setAskAiIds(next)
-    if (pressed) setLeftPanel('chat')
+    if (pressed) setRightPanel('chat')
   }
 
   // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
@@ -176,7 +178,7 @@ export default function App() {
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])
-    setLeftPanel('chat')
+    setRightPanel('chat')
     chat.seed(history)
     intake.reset()
     void chat.announce(created, attached ? 'the content of your attached file' : 'your message', intake.mode)
@@ -227,8 +229,8 @@ export default function App() {
               intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
             }}
-            leftPanel={leftPanel}
-            onToggleLeftPanel={() => setLeftPanel((p) => (p === 'outline' ? 'chat' : 'outline'))}
+            leftPanelOpen={leftOpen}
+            onToggleLeftPanel={() => setLeftOpen((o) => !o)}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
@@ -250,65 +252,17 @@ export default function App() {
               />
             )
           ) : (
-          <div className="flex min-h-0 flex-1">
-            {leftPanel === 'chat' ? (
-              <ChatPanel compact={hasPanel} messages={chat.messages} status={chat.status} draft={draft} onDraftChange={setDraft} onSend={(text) => {
-                  setAskAiIds([])
-                  void chat.send(text)
-                }} onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)} onApplySuggestion={applySuggestion} onCreateRecommendation={createRecommendation} />
-            ) : null}
-
-            <div ref={scroller} className="flex min-w-0 flex-1 gap-6 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
-              {leftPanel === 'outline' && (
-                <div className="sticky top-0 self-start" onClick={(e) => e.stopPropagation()}>
-                  <OutlinePanel
-                    activity={view}
-                    locked={locked}
-                    selectedId={selectedId}
-                    onSelect={scrollTo}
-                    onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
-                    onAddQuestion={addQuestion}
-                    compact={hasPanel}
-                  />
-                </div>
-              )}
-              <div className={`flex-1 ${hasPanel ? "min-w-0" : "min-w-[420px]"}`}>
-                <Canvas
-                  activity={view}
-                  locked={locked}
-                  selectedId={selectedId}
-                  onSelect={select}
-                  dispatch={viewDispatch}
-                  onAddQuestion={addQuestion}
-                  askAiIds={askAiIds}
-                  onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
-                  onToggleAskAiMessage={toggleAskAi}
-                  onPreview={() => setPreviewOpen(true)}
-                />
-              </div>
-              {!hasPanel && (
-                <div className="sticky top-0 hidden w-[385px] shrink-0 self-start xl:block" onClick={(e) => e.stopPropagation()}>
-                  <ActivitySummary
-                    activity={activity}
-                    onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
-                    onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
-                    onAddTag={(tag) => dispatch({ type: 'ADD_TAG', tag })}
-                    onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
-                    onOpenSettings={() => setSelectedId('settings')}
-                    viewLanguage={translatingTo ?? viewLanguage ?? activity.options.language}
-                    translatingTo={translatingTo}
-                    translateError={translateError}
-                    onViewLanguageChange={(language) => void changeViewLanguage(language)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {selectedId === 'settings' && (
-              <ActivitySettingsPanel
+          <div className="relative flex min-h-0 flex-1">
+            {leftOpen && !hasSettings && (
+              <LeftPanel
                 activity={activity}
-                onChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
-                onClose={() => select(null)}
+                onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
+                onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
+                onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
+                viewLanguage={translatingTo ?? viewLanguage ?? activity.options.language}
+                translatingTo={translatingTo}
+                translateError={translateError}
+                onViewLanguageChange={(language) => void changeViewLanguage(language)}
               />
             )}
             {selectedId === 'goodbye' && (
@@ -327,6 +281,61 @@ export default function App() {
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
                 onClose={() => select(null)}
               />
+            )}
+
+            <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
+              <div className="min-w-[420px]">
+                <Canvas
+                  activity={view}
+                  locked={locked}
+                  selectedId={selectedId}
+                  onSelect={select}
+                  dispatch={viewDispatch}
+                  onAddQuestion={addQuestion}
+                  askAiIds={askAiIds}
+                  onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
+                  onToggleAskAiMessage={toggleAskAi}
+                  onPreview={() => setPreviewOpen(true)}
+                />
+              </div>
+            </div>
+
+            {rightPanel === 'chat' ? (
+              <ChatPanel
+                messages={chat.messages}
+                status={chat.status}
+                draft={draft}
+                onDraftChange={setDraft}
+                onClose={() => setRightPanel('outline')}
+                onSend={(text) => {
+                  setAskAiIds([])
+                  void chat.send(text)
+                }}
+                onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
+                onApplySuggestion={applySuggestion}
+                onCreateRecommendation={createRecommendation}
+              />
+            ) : (
+              <>
+                <OutlinePanel
+                  activity={view}
+                  locked={locked}
+                  selectedId={selectedId}
+                  onSelect={scrollTo}
+                  onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
+                  onAddQuestion={addQuestion}
+                />
+                {/* The AI assistant: opens the chat in place of the outline. */}
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="absolute right-4 bottom-4 size-12 rounded-full"
+                  aria-label="Open AI chat"
+                  onClick={() => setRightPanel('chat')}
+                >
+                  <AIMiniAvatar />
+                </Button>
+              </>
             )}
           </div>
           )}

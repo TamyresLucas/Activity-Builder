@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
+import { ActivitySummary } from './ActivitySummary'
+import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
+import { METHODS } from '../methods'
+import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
+
+type Tab = 'summary' | 'settings' | 'moderator'
+
+interface Props {
+  activity: Activity
+  onGoalChange: (goal: string) => void
+  onAudienceChange: (text: string) => void
+  onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
+  viewLanguage: string
+  translatingTo: string | null
+  translateError: string | null
+  onViewLanguageChange: (language: string) => void
+}
+
+/**
+ * The left panel: the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
+ * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
+ */
+export function LeftPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+  const [tab, setTab] = useState<Tab>('summary')
+  const hasModerator = METHODS[activity.method].options.interviewer
+  // Falls back to the summary when the activity switches to a method without an AI moderator.
+  const shown: Tab = tab === 'moderator' && !hasModerator ? 'summary' : tab
+
+  return (
+    <aside className="flex w-[419px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-surface p-4" aria-label="Activity">
+      <div className="flex flex-col gap-4">
+        <h2 className="font-display text-xl font-semibold text-primary">
+          {/* Sentence case, as in the design: "AI interview". */}
+          {RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
+        </h2>
+        <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
+          <TabNavigation aria-label="Activity sections">
+            <TabItem value="summary">Summary</TabItem>
+            <TabItem value="settings">Settings</TabItem>
+            {hasModerator && <TabItem value="moderator">AI Moderator</TabItem>}
+          </TabNavigation>
+        </Tabs>
+      </div>
+      {shown === 'summary' && (
+        <ActivitySummary
+          activity={activity}
+          onGoalChange={onGoalChange}
+          onAudienceChange={onAudienceChange}
+          viewLanguage={viewLanguage}
+          translatingTo={translatingTo}
+          translateError={translateError}
+          onViewLanguageChange={onViewLanguageChange}
+        />
+      )}
+      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} />}
+      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
+    </aside>
+  )
+}

@@ -14,59 +14,43 @@ import {
   SelectValue,
   Switch,
 } from '@discuss-ds/ui'
-import { Play, Stop, X } from '@phosphor-icons/react'
+import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
-import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
+import type { Activity, ActivityOptions } from '../types'
 
 interface Props {
   activity: Activity
   /** The new options, and which of them are still Inferred (the ones the researcher just changed are no longer). */
   onChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
-  onClose: () => void
 }
 
-/** The activity-level settings sidebar (opened from the summary's Settings button). Which sections show depends on the research method. */
-export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
-  const { options, method } = activity
-  const config = METHODS[method].options
-  const [playingId, setPlayingId] = useState<string | null>(null)
-  // Leaving the panel stops any preview that is still speaking.
-  useEffect(() => () => stopPreview(), [])
-  const togglePlay = (v: Voice) => {
-    if (playingId === v.value) {
-      stopPreview()
-      setPlayingId(null)
-    } else {
-      setPlayingId(v.value)
-      playPreview(v, () => setPlayingId((id) => (id === v.value ? null : id)))
-    }
-  }
+/** Changing an option makes it the researcher's own, so its Inferred tag goes. */
+function useOptionEditing({ activity, onChange }: Props) {
+  const { options } = activity
   const inferred = new Set(activity.inferredOptions)
-  // Changing an option makes it the researcher's own, so its Inferred tag goes.
   const set = (patch: Partial<ActivityOptions>) => {
     const left = activity.inferredOptions?.filter((k) => !(k in patch))
     onChange({ ...options, ...patch }, left?.length ? left : undefined)
   }
   const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag /> : null)
-  const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
+  return { options, set, tag }
+}
+
+const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
+
+/** The activity-level settings (the Settings tab of the left panel). Which sections show depends on the research method. */
+export function ActivitySettings(props: Props) {
+  const { activity } = props
+  const { method } = activity
+  const config = METHODS[method].options
+  const { options, set, tag } = useOptionEditing(props)
   const aiInterview = METHODS[method].aiModerator
   const translating = options.translateTo !== 'none'
-  const title = `${RESEARCH_METHOD_LABELS[method]} Settings`
-
-  const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
 
   return (
-    <aside className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card" aria-label={title}>
-      <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
-          <X size={18} />
-        </Button>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
+    <div className="flex flex-col gap-8" aria-label="Activity settings" role="group">
         <section className="flex flex-col gap-4">
           {heading('General')}
           <Field label={<span className="flex items-center gap-2">Written in{tag('language')}</span>} description="Required for text and transcript processing.">
@@ -126,37 +110,6 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
             </Field>
           )}
         </section>
-
-        {config.interviewer && (
-          <section className="flex flex-col gap-3">
-            {heading('AI moderator')}
-            <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>
-              {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
-              <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">
-                <SelectValue>
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
-                      <span className="truncate text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
-                    </span>
-                  </span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {VOICES.map((v) => (
-                  // The checkmark sits on the right; on hover the play button takes its place.
-                  <SelectItem key={v.value} value={v.value} className="group/voice pr-14 pl-3 [&>span:first-child]:right-4 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
-                    <span className="flex flex-col">
-                      <span>{v.name}</span>
-                      <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
-                    </span>
-                    <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} inMenu />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </section>
-        )}
 
         <section className="flex flex-col gap-4">
           {heading(aiInterview ? 'Interview end' : 'Activity end')}
@@ -241,8 +194,61 @@ export function ActivitySettingsPanel({ activity, onChange, onClose }: Props) {
           </section>
         )}
 
-      </div>
-    </aside>
+    </div>
+  )
+}
+
+/** The AI moderator settings (the AI Moderator tab of the left panel): the voice. */
+export function AiModeratorSettings(props: Props) {
+  const { options, set } = useOptionEditing(props)
+  const config = METHODS[props.activity.method].options
+  const [playingId, setPlayingId] = useState<string | null>(null)
+  // Leaving the tab stops any preview that is still speaking.
+  useEffect(() => () => stopPreview(), [])
+  const togglePlay = (v: Voice) => {
+    if (playingId === v.value) {
+      stopPreview()
+      setPlayingId(null)
+    } else {
+      setPlayingId(v.value)
+      playPreview(v, () => setPlayingId((id) => (id === v.value ? null : id)))
+    }
+  }
+  const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
+  return (
+    <div className="flex flex-col gap-8" aria-label="AI moderator settings" role="group">
+        {config.interviewer && (
+          <section className="flex flex-col gap-3">
+            {heading('Voice')}
+            <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>
+              {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
+              <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">
+                <SelectValue>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
+                      <span className="truncate text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
+                    </span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {VOICES.map((v) => (
+                  // The checkmark sits on the right; on hover the play button takes its place.
+                  <SelectItem key={v.value} value={v.value} className="group/voice pr-14 pl-3 [&>span:first-child]:right-4 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
+                    <span className="flex flex-col">
+                      <span>{v.name}</span>
+                      <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
+                    </span>
+                    <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} inMenu />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </section>
+        )}
+
+    </div>
   )
 }
 

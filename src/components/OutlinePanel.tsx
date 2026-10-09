@@ -14,8 +14,6 @@ interface Props {
   onSelect: (id: string) => void
   onMove: (id: string, toIndex: number) => void
   onAddQuestion: () => void
-  /** A settings panel is open beside it: the outline narrows so everything fits, and stays visible. */
-  compact?: boolean
   /** A translation is being edited: rows can't be reordered and questions can't be added. */
   locked?: boolean
 }
@@ -30,7 +28,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
   )
 }
 
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, compact, locked }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked }: Props) {
   const [query, setQuery] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
@@ -77,16 +75,16 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   )
 
   return (
-    <aside className={`flex max-h-[calc(100vh-8rem)] shrink-0 flex-col gap-4 overflow-hidden rounded-xl bg-card p-4 transition-[width] ${compact ? "w-[300px]" : "w-[370px]"}`} aria-label="Outline">
+    <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-l border-border bg-surface p-4" aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-body-section text-surface-foreground">Outline</h2>
         {!locked && (
           <Button variant="outline" onClick={() => onAddQuestion()}>
-            <Plus size={16} aria-hidden /> Add question
+            <Plus size={16} aria-hidden /> Add Question
           </Button>
         )}
       </div>
-      <SearchBar placeholder="Search questions" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
+      <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
         {activity.consentForm && messageRow('consent', 'Consent form')}
         {messageRow('welcome', 'Welcome message')}
