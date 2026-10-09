@@ -6,7 +6,7 @@ import { METHODS } from '../methods'
 import { reviewActivity, typeProblems } from './review'
 import type { IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
-import { createToolRunner, serializeActivity, systemInstructionFor, toolDeclarationsFor } from './tools'
+import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
 
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
@@ -45,11 +45,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
 }
 
-async function askGemini(contents: Content[], method: Activity['method'], translation: string | null): Promise<ChatReply> {
+async function askGemini(contents: Content[], method: Activity['method'], languages: LanguageInfo | null): Promise<ChatReply> {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, translation), functionDeclarations: toolDeclarationsFor(method, translation) }),
+    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method) }),
   })
   const reply = (await response.json().catch(() => ({}))) as ChatReply
   if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
@@ -59,17 +59,21 @@ async function askGemini(contents: Content[], method: Activity['method'], transl
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
 
 /**
- * `activity` is what the researcher is looking at. While a translation is shown (`translation` is the language's name) the assistant
- * can only reword text: the structure and question settings are locked, as in the editor, both for the model and in the tool runner.
+ * The chat works on the activity itself (its default language version), whichever language the researcher is looking at. While a
+ * translation is shown (`translated`), only wording changes are made there; anything the editor locks in a translation is made in the
+ * default language version. `languages` is set when the activity exists in more than one language, so the assistant says which
+ * version each change was made in.
  */
-export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translation: string | null = null) {
+export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>('idle')
   const history = useRef<Content[]>([])
   const activityRef = useRef(activity)
   activityRef.current = activity
-  const translationRef = useRef(translation)
-  translationRef.current = translation
+  const translatedRef = useRef(translated)
+  translatedRef.current = translated
+  const languagesRef = useRef(languages)
+  languagesRef.current = languages
 
   const push = (role: ChatMessage['role'], text: string) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
@@ -82,14 +86,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
       setStatus('thinking')
       try {
-        const run = createToolRunner(() => activityRef.current, dispatch, translationRef.current)
+        const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
         history.current.push({
           role: 'user',
-          parts: [{ text: `Current activity:\n${serializeActivity(activityRef.current)}\n\nRequest: ${prompt}` }],
+          parts: [{ text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt}` }],
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const reply = await askGemini(history.current, activityRef.current.method, translationRef.current)
+          const reply = await askGemini(history.current, activityRef.current.method, languagesRef.current)
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
 

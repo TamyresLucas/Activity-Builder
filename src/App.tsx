@@ -20,7 +20,7 @@ import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
 import { translateActivity } from './ai/translate'
-import { LANGUAGES } from './options'
+import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { intakeErrorMessage } from './ai/intake'
 
@@ -75,9 +75,20 @@ export default function App() {
     (action: ActivityAction) => routeAction(activity, viewLanguage, action).forEach(dispatch),
     [activity, viewLanguage, dispatch],
   )
-  // The assistant sees what the researcher sees; in a translation it can only reword text (structure and settings are locked).
-  const translatedInto = view !== activity ? (LANGUAGES.find((l) => l.value === viewLanguage)?.label ?? viewLanguage) : null
-  const chat = useGeminiChat(view, viewDispatch, translatedInto)
+  // The chat works on the default language version whichever language is shown. In a translation, wording edits it makes land there;
+  // everything the editor locks in a translation is made in the default language, and it says which version each change was made in.
+  const languageName = (code: string) => LANGUAGES.find((l) => l.value === code)?.label ?? code
+  const translatedInto = view !== activity && viewLanguage ? languageName(viewLanguage) : null
+  const defaultName = languageName(activity.options.language)
+  const otherNames = availableLanguages(activity.options).filter((l) => l !== activity.options.language).map(languageName)
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const chat = useGeminiChat(
+    activity,
+    dispatch,
+    translatedInto ? { getView: () => viewRef.current, dispatch: viewDispatch, name: translatedInto } : null,
+    otherNames.length ? { defaultName, others: otherNames, shown: translatedInto } : null,
+  )
   const changeViewLanguage = async (language: string) => {
     setTranslateError(null)
     if (language === activity.options.language) return setViewLanguage(null)
@@ -173,15 +184,14 @@ export default function App() {
 
   // The AI's rewording is only used when the researcher presses Apply.
   const applySuggestion = (messageId: string, number: number) => {
-    if (translatedInto) return chat.say(`Suggested rewording applies to the written language. It is locked while the ${translatedInto} translation is shown: switch back to apply it.`)
     const question = activity.questions[number - 1]
     if (!question?.qualitySuggestion) return
     dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: question.qualitySuggestion } })
     chat.markApplied(messageId, number)
+    if (otherNames.length) chat.say(`I applied the suggested rewording to question ${number} in ${defaultName} (the default language). The ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions are' : 'version is'} not changed yet: the new wording is translated when you switch to ${otherNames.length > 1 ? 'them' : 'it'}.`)
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => {
-    if (translatedInto) return chat.say(`Adding questions is locked while the ${translatedInto} translation is shown: switch back to the written language to add this one.`)
     const question = blankQuestion(item.kind)
     const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple' || item.kind === 'ranking'
     // A question the AI wrote is Inferred end to end, and its moderator context is always filled.
@@ -198,6 +208,7 @@ export default function App() {
       },
     })
     chat.markAdded(messageId, item.id)
+    if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the default language). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
   }
 
   return (

@@ -1,5 +1,5 @@
 import { blankQuestion, newId } from '../data/seed'
-import type { Activity, Question, QuestionKind, Translation } from '../types'
+import type { Activity, Question, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
   | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest'>> }
@@ -12,11 +12,19 @@ export type ActivityAction =
   | { type: 'DUPLICATE_QUESTION'; id: string }
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
   | { type: 'SET_STATUS'; status: Activity['status'] }
+  /** Merges edits into the translation as it is now: top-level text, parts of questions, and which parts the researcher edited by hand. */
+  | { type: 'PATCH_TRANSLATION'; language: string; patch: TranslationPatch }
   /** Stores the text of the activity in another language (replacing that language's earlier text). */
   | { type: 'SET_TRANSLATION'; language: string; translation: Translation }
   | { type: 'UNDO' }
   /** Replaces the whole activity (switching activities); clears undo history. */
   | { type: 'LOAD_ACTIVITY'; activity: Activity }
+
+export interface TranslationPatch {
+  fields?: Partial<Pick<Translation, 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'consentForm'>>
+  questions?: Record<string, QuestionTranslation>
+  edited?: string[]
+}
 
 export interface ActivityState {
   activity: Activity
@@ -96,6 +104,17 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
     }
     case 'SET_TRANSLATION':
       return { ...a, translations: { ...a.translations, [action.language]: action.translation } }
+    case 'PATCH_TRANSLATION': {
+      const t: Translation = a.translations?.[action.language] ?? { questions: {} }
+      const { fields, questions, edited } = action.patch
+      const merged: Translation = {
+        ...t,
+        ...fields,
+        questions: { ...t.questions, ...Object.fromEntries(Object.entries(questions ?? {}).map(([id, part]) => [id, { ...t.questions[id], ...part }])) },
+        edited: edited?.length ? [...new Set([...(t.edited ?? []), ...edited])] : t.edited,
+      }
+      return { ...a, translations: { ...a.translations, [action.language]: merged } }
+    }
     case 'SET_STATUS':
       return { ...a, status: action.status }
     default:

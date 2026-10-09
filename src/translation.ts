@@ -1,8 +1,7 @@
-import type { ActivityAction } from './state/activityReducer'
+import type { ActivityAction, TranslationPatch } from './state/activityReducer'
 import { sourceKey } from './ai/translate'
-import type { Activity, Question, QuestionTranslation, Translation } from './types'
+import type { Activity, Question, QuestionTranslation } from './types'
 
-const withEdited = (t: Translation, keys: string[]): Translation => (keys.length ? { ...t, edited: [...new Set([...(t.edited ?? []), ...keys])] } : t)
 
 const META_TEXT = ['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye', 'consentForm'] as const
 
@@ -53,8 +52,11 @@ export function routeAction(a: Activity, language: string | null, action: Activi
     const mine = Object.keys(action.updates).filter((k) => (META_TEXT as readonly string[]).includes(k))
     if (!mine.length) return [action]
     const rest = Object.fromEntries(Object.entries(action.updates).filter(([k]) => !mine.includes(k)))
-    const translation: Translation = withEdited({ ...t, ...Object.fromEntries(mine.map((k) => [k, (action.updates as Record<string, unknown>)[k]])) }, mine.filter((k) => k !== 'consentForm'))
-    return [{ type: 'SET_TRANSLATION', language, translation }, ...(Object.keys(rest).length ? [{ type: 'UPDATE_META', updates: rest } as ActivityAction] : [])]
+    const patch: TranslationPatch = {
+      fields: Object.fromEntries(mine.map((k) => [k, (action.updates as Record<string, unknown>)[k]])),
+      edited: mine.filter((k) => k !== 'consentForm'),
+    }
+    return [{ type: 'PATCH_TRANSLATION', language, patch }, ...(Object.keys(rest).length ? [{ type: 'UPDATE_META', updates: rest } as ActivityAction] : [])]
   }
 
   if (action.type === 'UPDATE_QUESTION') {
@@ -62,7 +64,7 @@ export function routeAction(a: Activity, language: string | null, action: Activi
     const { text, options, rating, ...own } = action.updates
     if (!question || (text === undefined && options === undefined && rating === undefined)) return [action]
     const view = viewQuestion(question, t.questions[question.id])
-    const tq: QuestionTranslation = { ...t.questions[question.id] }
+    const tq: QuestionTranslation = {}
     const source: Partial<Question> = { ...own }
     const edits: string[] = []
     if (text !== undefined) {
@@ -85,8 +87,8 @@ export function routeAction(a: Activity, language: string | null, action: Activi
       if (options.length !== view.options.length || options.filter((o, i) => o !== view.options[i]).length > 1) return []
       tq.options = options
     }
-    const translation: Translation = withEdited({ ...t, questions: { ...t.questions, [question.id]: tq } }, edits)
-    return [...(Object.keys(source).length ? [{ type: 'UPDATE_QUESTION', id: action.id, updates: source } as ActivityAction] : []), { type: 'SET_TRANSLATION', language, translation }]
+    const patch: TranslationPatch = { questions: { [question.id]: tq }, edited: edits }
+    return [...(Object.keys(source).length ? [{ type: 'UPDATE_QUESTION', id: action.id, updates: source } as ActivityAction] : []), { type: 'PATCH_TRANSLATION', language, patch }]
   }
 
   return [action]

@@ -6,14 +6,8 @@ import { RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
-/** Tools that change the structure of the activity: not available while a translation is being viewed (they are locked there, as in the editor). */
-export const STRUCTURE_TOOLS = ['add_question', 'delete_question', 'move_question', 'change_question_type']
-
-/** Tool declarations for a method: question types are limited to what the method supports. In a translation the structure tools are left out. */
-export const toolDeclarationsFor = (method: ResearchMethod, translation?: string | null): FunctionDeclaration[] =>
-  allToolDeclarations(method).filter((t) => !translation || !STRUCTURE_TOOLS.includes(t.name ?? ''))
-
-const allToolDeclarations = (method: ResearchMethod): FunctionDeclaration[] => {
+/** Tool declarations for a method: question types are limited to what the method supports. */
+export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration[] => {
   const kindProp = { type: Type.STRING, enum: METHODS[method].kinds, description: 'Question type.' }
   return [
   {
@@ -96,27 +90,52 @@ const allToolDeclarations = (method: ResearchMethod): FunctionDeclaration[] => {
 type Args = Record<string, unknown>
 
 /**
+ * The translation the researcher is looking at while they use the chat. Wording edits made then go to the translation, as they would
+ * in the editor; everything the editor locks in a translation is made in the default language version instead.
+ */
+export interface TranslatedView {
+  /** The activity as shown (translated). */
+  getView: () => Activity
+  /** Applies an action to what is shown (edits to wording land in the translation). */
+  dispatch: (a: ActivityAction) => void
+  /** The translation's language name, e.g. "Spanish". */
+  name: string
+}
+
+/**
  * Applies a tool call through the same reducer the UI uses. `working` is the
  * latest activity (so later calls in one turn see earlier ones); each action is
- * also dispatched to React state.
+ * also dispatched to React state. `activity` is always the default language version.
+ * While a translation is shown (`translated`), wording changes (question text, one choice's wording, the welcome and goodbye
+ * messages) are made in the translation, and anything the editor locks there (adding, deleting, moving or retyping questions,
+ * choices added, removed or reordered, question settings) is made in the default language version only. `defaultLanguage` is
+ * set when the activity exists in more than one language: every result then says which version it was made in.
  */
-export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void, translation?: string | null) {
+export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void, translated?: TranslatedView | null, defaultLanguage?: string | null) {
   let working = getActivity()
+  let shown = translated?.getView()
   const method = () => working.method
   const apply = (action: ActivityAction) => {
     working = activityReducer({ activity: working, past: [] }, action).activity
     dispatch(action)
   }
+  // Wording edits while a translation is shown.
+  const applyShown = (action: ActivityAction) => {
+    if (!translated || !shown) return apply(action)
+    shown = activityReducer({ activity: shown, past: [] }, action).activity
+    translated.dispatch(action)
+  }
   const byNumber = (n: unknown): Question | undefined =>
     typeof n === 'number' ? working.questions[n - 1] : undefined
   const clampFollowUps = (v: unknown) => (typeof v === 'number' ? Math.max(0, Math.min(5, Math.round(v))) : undefined)
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
-
-  /** In a translation only wording can change: the same limits as the editor. */
-  const locked = `This activity is being viewed in its ${translation} translation. Only wording can be changed here (question text, the text of an existing choice, rating labels, the welcome and goodbye messages). Adding, deleting, moving or retyping questions, adding, removing or reordering choices, and question settings are locked: ask the user to switch to the written language to do that.`
+  const where = (version: 'default' | 'translation') => (version === 'translation' ? `the ${translated?.name} translation` : defaultLanguage ? `the ${defaultLanguage} (default language) version` : undefined)
 
   return (name: string, args: Args): Record<string, unknown> => {
-    if (translation && STRUCTURE_TOOLS.includes(name)) return { ok: false, error: locked }
+    const note = (done: ('default' | 'translation')[]) => {
+      const places = [...new Set(done.map(where).filter(Boolean))]
+      return places.length ? { appliedTo: places.join(' and ') } : {}
+    }
     switch (name) {
       case 'add_question': {
         const kind = isKindAvailable(method(), args.kind as QuestionKind) ? (args.kind as QuestionKind) : METHODS[method()].kinds[0]
@@ -133,67 +152,81 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         }
         const index = typeof args.position === 'number' ? Math.max(0, args.position - 1) : undefined
         apply({ type: 'ADD_QUESTION', question, index })
-        return { ok: true, number: (index ?? working.questions.length - 1) + 1, total: working.questions.length }
+        return { ok: true, number: (index ?? working.questions.length - 1) + 1, total: working.questions.length, ...note(['default']) }
       }
       case 'update_question': {
         const target = byNumber(args.number)
         if (!target) return { ok: false, error: `No question ${String(args.number)}` }
-        const updates: Partial<Question> = {}
-        const ignored: string[] = []
-        if (typeof args.text === 'string') updates.text = args.text
+        const shownQuestion = shown?.questions[(args.number as number) - 1]
+        const wording: Partial<Question> = {}
+        const defaults: Partial<Question> = {}
         const options = strs(args.options)
+        if (typeof args.text === 'string') (translated ? wording : defaults).text = args.text
         if (options) {
-          // In a translation one choice's wording at a time can change; the choices themselves can't.
-          if (translation && (options.length !== target.options.length || options.filter((o, i) => o !== target.options[i]).length > 1)) ignored.push('options')
-          else updates.options = options
+          // While a translation is shown, one choice's wording is the translation's; any other change to the choices is the default version's.
+          const isWording = !!translated && !!shownQuestion && options.length === shownQuestion.options.length && options.filter((o, i) => o !== shownQuestion.options[i]).length <= 1
+          ;(isWording ? wording : defaults).options = options
         }
-        const settings: [string, Partial<Question> | undefined][] = [
-          ['label', typeof args.label === 'string' ? { label: args.label } : undefined],
-          ['follow_ups', clampFollowUps(args.follow_ups) !== undefined ? { followUps: clampFollowUps(args.follow_ups) } : undefined],
-          ['ai_context', typeof args.ai_context === 'string' ? { aiContext: args.ai_context } : undefined],
-          ['url', typeof args.url === 'string' ? { url: args.url || undefined } : undefined],
-          ['minutes', typeof args.minutes === 'number' ? { minutes: Math.max(1, Math.min(120, Math.round(args.minutes))) } : undefined],
-        ]
-        for (const [key, change] of settings) {
-          if (!change) continue
-          if (translation) ignored.push(key)
-          else Object.assign(updates, change)
+        if (typeof args.label === 'string') defaults.label = args.label
+        if (clampFollowUps(args.follow_ups) !== undefined) defaults.followUps = clampFollowUps(args.follow_ups)
+        if (typeof args.ai_context === 'string') defaults.aiContext = args.ai_context
+        if (typeof args.url === 'string') defaults.url = args.url || undefined
+        if (typeof args.minutes === 'number') defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
+        const done: ('default' | 'translation')[] = []
+        if (Object.keys(defaults).length) {
+          apply({ type: 'UPDATE_QUESTION', id: target.id, updates: defaults })
+          done.push('default')
         }
-        if (translation && !Object.keys(updates).length) return { ok: false, error: locked, ignored }
-        apply({ type: 'UPDATE_QUESTION', id: target.id, updates })
-        return { ok: true, ...(ignored.length ? { ignored, note: 'These were not changed: they are locked in a translation.' } : {}) }
+        if (Object.keys(wording).length) {
+          applyShown({ type: 'UPDATE_QUESTION', id: target.id, updates: wording })
+          done.push('translation')
+        }
+        return { ok: true, ...note(done) }
       }
       case 'change_question_type': {
         const target = byNumber(args.number)
         if (!target || !isKindAvailable(method(), args.kind as QuestionKind)) return { ok: false, error: 'Invalid question or type' }
         apply({ type: 'CHANGE_KIND', id: target.id, kind: args.kind as QuestionKind })
-        return { ok: true }
+        return { ok: true, ...note(['default']) }
       }
       case 'delete_question': {
         const target = byNumber(args.number)
         if (!target) return { ok: false, error: `No question ${String(args.number)}` }
         apply({ type: 'DELETE_QUESTION', id: target.id })
-        return { ok: true, total: working.questions.length }
+        return { ok: true, total: working.questions.length, ...note(['default']) }
       }
       case 'move_question': {
         const target = byNumber(args.number)
         if (!target || typeof args.to !== 'number') return { ok: false, error: 'Invalid move' }
         apply({ type: 'MOVE_QUESTION', id: target.id, toIndex: args.to - 1 })
-        return { ok: true }
+        return { ok: true, ...note(['default']) }
       }
       case 'update_summary': {
-        const updates: Record<string, string> = {}
-        if (typeof args.name === 'string') updates.name = args.name
-        if (typeof args.goal === 'string') updates.goal = args.goal
-        if (typeof args.audience_description === 'string') updates.audienceDescription = args.audience_description
-        if (typeof args.welcome_title === 'string') updates.welcomeTitle = args.welcome_title
-        if (typeof args.welcome === 'string') updates.welcome = args.welcome
-        if (typeof args.goodbye_title === 'string') updates.goodbyeTitle = args.goodbye_title
-        if (typeof args.goodbye === 'string') updates.goodbye = args.goodbye
-        if (Object.keys(updates).length) apply({ type: 'UPDATE_META', updates })
+        const messages: Record<string, string> = {}
+        const summary: Record<string, string> = {}
+        // The welcome and goodbye wording is what a translation holds; the name, goal and audience are shared.
+        const into = translated ? messages : summary
+        if (typeof args.name === 'string') summary.name = args.name
+        if (typeof args.goal === 'string') summary.goal = args.goal
+        if (typeof args.audience_description === 'string') summary.audienceDescription = args.audience_description
+        if (typeof args.welcome_title === 'string') into.welcomeTitle = args.welcome_title
+        if (typeof args.welcome === 'string') into.welcome = args.welcome
+        if (typeof args.goodbye_title === 'string') into.goodbyeTitle = args.goodbye_title
+        if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
+        const done: ('default' | 'translation')[] = []
+        if (Object.keys(summary).length) {
+          apply({ type: 'UPDATE_META', updates: summary })
+          done.push('default')
+        }
+        if (Object.keys(messages).length) {
+          applyShown({ type: 'UPDATE_META', updates: messages })
+          done.push('translation')
+        }
+        const tags = [...(strs(args.add_tags) ?? []), ...(strs(args.remove_tags) ?? [])]
         strs(args.add_tags)?.forEach((tag) => apply({ type: 'ADD_TAG', tag }))
         strs(args.remove_tags)?.forEach((tag) => apply({ type: 'REMOVE_TAG', tag }))
-        return { ok: true }
+        if (tags.length && !done.includes('default')) done.push('default')
+        return { ok: true, ...note(done) }
       }
       default:
         return { ok: false, error: `Unknown tool ${name}` }
@@ -225,7 +258,25 @@ export function serializeActivity(a: Activity): string {
   ].join('\n')
 }
 
-export const systemInstructionFor = (method: ResearchMethod, translation?: string | null): string => {
+/**
+ * What the model is shown. Always the default language version (the one structure and settings changes are made in); while a
+ * translation is shown, its wording follows so the model can answer about what the researcher sees.
+ */
+export function serializeForChat(source: Activity, shown?: Activity | null, translationName?: string | null): string {
+  if (!shown || shown === source || !translationName) return serializeActivity(source)
+  return `${serializeActivity(source)}\n\nThe ${translationName} translation the researcher is looking at right now (wording only; same questions in the same order):\n${serializeActivity(shown)}`
+}
+
+export interface LanguageInfo {
+  /** The default (written) language, e.g. "English". */
+  defaultName: string
+  /** The languages the activity is also available in. */
+  others: string[]
+  /** The translation shown right now, if any. */
+  shown: string | null
+}
+
+export const systemInstructionFor = (method: ResearchMethod, languages?: LanguageInfo | null): string => {
   const { kinds, aiModerator, perQuestionTime, followUpKinds } = METHODS[method]
   const lines = [
     `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is ${RESEARCH_METHOD_LABELS[method]}.`,
@@ -238,9 +289,13 @@ export const systemInstructionFor = (method: ResearchMethod, translation?: strin
   if (perQuestionTime) lines.push('Each question has its own time in minutes; the activity time is their sum.')
   lines.push('Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.')
   lines.push('The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.')
-  if (translation)
+  if (languages?.others.length) {
+    const { defaultName, others, shown } = languages
     lines.push(
-      `IMPORTANT: the activity is being viewed in its ${translation} translation, and what you see is the ${translation} text. You may only reword text in ${translation}: question text, the wording of an existing choice, rating labels, and the welcome and goodbye messages. You must NOT add, delete, move or retype questions, add, remove or reorder choices, or change question settings (label, follow-ups, AI context, link, minutes). Those are locked here; if asked, say they are locked in a translation and ask the user to switch to the written language first. Never change anything else.`,
+      `This activity is available in more than one language: ${defaultName} (the default language) and ${others.join(', ')}. Always tell the user which language version each change was made in. Changes to structure and settings (adding, deleting, moving or retyping questions, adding, removing or reordering choices, follow-ups, AI context, label, link, minutes) are ALWAYS made in the ${defaultName} version only, so write any new question or choice text in ${defaultName}; say so in your reply, and that the other language${others.length > 1 ? 's get' : ' gets'} the new text when the user switches to ${others.length > 1 ? 'them' : 'it'}.`,
     )
+    if (shown) lines.push(`The user is looking at the ${shown} translation right now. Rewording text they can see (question text, the wording of an existing choice, the welcome and goodbye messages) is made in ${shown}: say so. The tool results tell you where each change was applied (appliedTo): repeat that in your reply.`)
+    else lines.push(`The user is looking at the ${defaultName} version, so wording changes are made there: say so. The tool results tell you where each change was applied (appliedTo).`)
+  }
   return lines.join('\n')
 }

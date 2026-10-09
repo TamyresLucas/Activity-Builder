@@ -42,19 +42,19 @@ describe('edits made while viewing a translation', () => {
   it('go to the translation, not the written text', () => {
     const [set, ...more] = edit({ text: '¿Cuál prefieres?' })
     expect(more).toEqual([])
-    expect(set).toMatchObject({ type: 'SET_TRANSLATION', language: 'es-ES' })
-    expect((set as { translation: { questions: Record<string, { text: string }> } }).translation.questions[choice.id].text).toBe('¿Cuál prefieres?')
+    expect(set).toMatchObject({ type: 'PATCH_TRANSLATION', language: 'es-ES' })
+    expect((set as { patch: { questions: Record<string, { text: string }> } }).patch.questions[choice.id].text).toBe('¿Cuál prefieres?')
   })
 
   it('send welcome edits to the translation and other settings to the activity', () => {
     const actions = routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { welcome: 'Hola', welcomeMinutes: 3 } })
-    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION', 'UPDATE_META'])
+    expect(actions.map((a) => a.type)).toEqual(['PATCH_TRANSLATION', 'UPDATE_META'])
     expect(actions[1]).toEqual({ type: 'UPDATE_META', updates: { welcomeMinutes: 3 } })
   })
 
   it('editing an option label changes only the translation', () => {
     const actions = edit({ options: ['Uno', 'Dos!', 'Tres'] })
-    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION'])
+    expect(actions.map((a) => a.type)).toEqual(['PATCH_TRANSLATION'])
   })
 
   it('drops changes to which options exist or their order: the structure is locked', () => {
@@ -66,7 +66,7 @@ describe('edits made while viewing a translation', () => {
   it('keeps a separate consent form for each language', () => {
     const consent = { name: 'consentimiento.pdf' }
     const actions = routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { consentForm: consent } })
-    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION'])
+    expect(actions.map((a) => a.type)).toEqual(['PATCH_TRANSLATION'])
     const withForm = { ...activity, consentForm: { name: 'consent.pdf' }, translations: { 'es-ES': { ...activity.translations!['es-ES'], consentForm: consent } } }
     expect(translatedView(withForm, 'es-ES').consentForm).toEqual(consent)
     expect(translatedView(withForm, null).consentForm).toEqual({ name: 'consent.pdf' })
@@ -80,5 +80,21 @@ describe('edits made while viewing a translation', () => {
     const move = { type: 'MOVE_QUESTION', id: choice.id, toIndex: 0 } as const
     expect(routeAction(activity, 'es-ES', move)).toEqual([move])
     expect(edit({ followUps: 3 })).toEqual([{ type: 'UPDATE_QUESTION', id: choice.id, updates: { followUps: 3 } }])
+  })
+})
+
+describe('several translation edits in a row', () => {
+  it('merge into the translation instead of overwriting each other', async () => {
+    const { activityReducer } = await import('../state/activityReducer')
+    let state: import('../state/activityReducer').ActivityState = { activity, past: [] }
+    // Two edits routed from the same (now stale) activity, as when the chat makes several changes in one turn.
+    for (const action of [
+      ...routeAction(activity, 'es-ES', { type: 'UPDATE_QUESTION', id: choice.id, updates: { text: 'Uno' } }),
+      ...routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { welcome: 'Hola' } }),
+      ...routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { goodbye: 'Adiós' } }),
+    ]) state = activityReducer(state, action)
+    const t = state.activity.translations!['es-ES']
+    expect([t.questions[choice.id].text, t.questions[choice.id].options, t.welcome, t.goodbye, t.welcomeTitle]).toEqual(['Uno', ['Uno', 'Dos', 'Tres'], 'Hola', 'Adiós', 'Bienvenido'])
+    expect(t.edited).toEqual(expect.arrayContaining(['welcome', 'goodbye']))
   })
 })
