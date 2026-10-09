@@ -76,14 +76,15 @@ From everything they give you, work out:
 - the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "kind": the closest type from: ${KINDS.join(', ')},
-  - "options": the answer options for choice, ranking and rating-less kinds (empty otherwise),
+  - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
   - "label": a short internal label (2 to 4 words),
   - "context": ALWAYS provide this: one or two sentences briefing the AI moderator on what to listen for and probe in this question, tied to the research goal,
   - "followUps": how many follow-up questions the AI moderator may ask (0 to 5): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
   - "stated": the list of those fields (from "kind", "label", "followUps", "context") that the researcher gave DIRECTLY in their message or file (for example they wrote a moderator note, named the type, or asked for a number of follow-ups). Leave out anything you worked out yourself. Most questions will have an empty list.
 - "settings": options you can justify from what they wrote, each as {"value": ..., "stated": boolean}, where stated is true only if they asked for it directly (for example "in Spanish") and false if you inferred it. Only include options you have a reason for. Allowed: "language" (one of ${LANGUAGES.map((l) => l.value).join(', ')}: the language the activity is written in), "translateTo" (one of those codes, or "none"), "recordVideo" (boolean), "randomizeOrder" (boolean), "oneAtATime" (boolean).
-- "clarifications": ONLY when the researcher brought questions (typed, pasted or in a file): check each one for the high-level details about how it is asked and answered, which do not depend on the research method: whether it is open-ended or has answer options; for choice questions, whether respondents pick one or several and what the options are; for rating questions, how many points the scale has and what its ends mean; for ranking, what is ranked. If the wording or file makes a detail clear (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?"), do NOT ask about it. Ask only about what is missing or ambiguous and cannot be reliably told from the text, grouping questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"), at most 4 items, each short and answerable in a few words, with "choices" as optional likely answers. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide and drop it. Return an empty list when nothing is missing.
+- "clarifications": ONLY when the researcher brought questions (typed, pasted, or inside an attached file): go through EVERY question and check the high-level details about how it is asked and answered, which do not depend on the research method: (a) the question type is clearly defined (open-ended text, single choice, multiple choice, ranking, rating, upload); (b) every choice, multiple-choice and ranking question lists its answer options, and says whether respondents pick one or several; (c) every rating question says how many points the scale has (for example 3, 5 or 7) and what its ends mean. Do not guess these: when the wording or file does not state a detail, ask. Do NOT ask when it is stated or beyond reasonable doubt (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?" or "Describe..."). Group questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"), at most 4 items, each short and answerable in a few words, with "choices" as optional likely answers. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide and drop it. Return an empty list when nothing is missing.
 - for "rating" questions, "scale": {"max": number of points (2 to 11), "lowLabel": string, "highLabel": string} only for details the researcher gave or answered; leave it out otherwise.
+- The attached file is as important as the typed message. When the message is short or generic (for example "create an activity from this", "here is my file"), still read the whole attached file: take the goal, audience, questions and settings from it. When a file is attached but its content can't be read, and the message does not itself contain the questions, make "clarifications" a single item asking the researcher to paste the questions (or the key content) here, and do not invent a goal from the file name.
 Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
 Reply with JSON only: {"name": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": string[]}]}`
@@ -109,21 +110,36 @@ function normalizeSettings(raw: unknown): ProposedSettings {
   return out
 }
 
-function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal): Proposal {
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+
+/** What the AI must still ask about the questions' format, whatever the model said: ratings without a scale, choices without options. */
+export function missingFormatClarifications(questions: ProposedQuestion[]): Clarification[] {
+  const numbers = (pick: (q: ProposedQuestion) => boolean) => questions.flatMap((q, i) => (pick(q) ? [i + 1] : []))
+  const list = (ns: number[]) => (ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`)
+  const out: Clarification[] = []
+  const noScale = numbers((q) => q.kind === 'rating' && !q.scale)
+  if (noScale.length) out.push({ question: `${list(noScale)} ${noScale.length === 1 ? 'is a rating question' : 'are rating questions'}: how many points should the scale have, and what do its ends mean?`, choices: ['3 points', '5 points', '7 points', '10 points'] })
+  const noOptions = numbers((q) => CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2)
+  if (noOptions.length) out.push({ question: `${list(noOptions)} ${noOptions.length === 1 ? 'asks' : 'ask'} respondents to choose or rank, but I can’t find the answer options. What are they?` })
+  return out
+}
+
+function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, firstReading: boolean): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
-  return {
+  const asked: Clarification[] = Array.isArray(raw.clarifications)
+    ? raw.clarifications
+        .filter((c) => typeof c?.question === 'string' && c.question.trim())
+        .slice(0, 4)
+        .map((c) => ({ question: c.question.trim(), choices: Array.isArray(c.choices) ? c.choices.filter((o) => typeof o === 'string' && o.trim()) : undefined }))
+    : []
+  const proposal: Proposal = {
     name: str(raw.name, fallback.name),
     goal: str(raw.goal, fallback.goal),
     audience: str(raw.audience, fallback.audience),
     settings: normalizeSettings(raw.settings),
     intro: str(raw.intro, fallback.intro),
     outro: str(raw.outro, fallback.outro),
-    clarifications: Array.isArray(raw.clarifications)
-      ? raw.clarifications
-          .filter((c) => typeof c?.question === 'string' && c.question.trim())
-          .slice(0, 4)
-          .map((c) => ({ question: c.question.trim(), choices: Array.isArray(c.choices) ? c.choices.filter((o) => typeof o === 'string' && o.trim()) : undefined }))
-      : [],
+    clarifications: asked,
     questions: Array.isArray(raw.questions)
       ? raw.questions
           .filter((q) => typeof q?.text === 'string' && q.text.trim())
@@ -140,6 +156,12 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
           }))
       : fallback.questions,
   }
+  // The format check does not rest on the model alone: on the first reading, a rating without a scale or a choice without options is always asked about.
+  if (firstReading && !asked.length) {
+    proposal.clarifications = missingFormatClarifications(proposal.questions)
+    if (proposal.clarifications.length) proposal.intro = 'I read your questions and need a few details about how they are answered before I can confirm the bigger picture.'
+  }
+  return proposal
 }
 
 const EMPTY: Proposal = { name: 'New research activity', goal: '', audience: '', questions: [], settings: {}, intro: '', outro: '', clarifications: [] }
@@ -171,7 +193,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
   const raw = await askJson<Partial<Proposal>>(SYSTEM, [{ role: 'user', parts }] as Content[])
-  return normalize(raw, base)
+  return normalize(raw, base, previous === null)
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */

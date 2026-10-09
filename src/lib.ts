@@ -64,12 +64,66 @@ export async function readConsentForm(file: File): Promise<ConsentForm> {
   return { name: file.name, url: await shrinkImage(await readAsDataUrl(file)) }
 }
 
-/** Reads what the AI can use of an attached file: text files as text, small PDFs as base64; anything else by name only. */
+/** Biggest PDF sent to the AI: the request (base64) must stay under the server function's 4.5 MB body limit. */
+const MAX_INLINE_PDF = 2_500_000
+
+/** The plain text of a .docx (a zip whose word/document.xml holds the paragraphs), or undefined when it can't be read. */
+async function readDocxText(file: File): Promise<string | undefined> {
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer())
+    const view = new DataView(buf.buffer)
+    let end = -1
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) return undefined
+    let at = view.getUint32(end + 16, true)
+    for (let n = view.getUint16(end + 10, true); n > 0; n--) {
+      if (view.getUint32(at, true) !== 0x02014b50) return undefined
+      const method = view.getUint16(at + 10, true)
+      const size = view.getUint32(at + 20, true)
+      const nameLength = view.getUint16(at + 28, true)
+      const extraLength = view.getUint16(at + 30, true)
+      const commentLength = view.getUint16(at + 32, true)
+      const local = view.getUint32(at + 42, true)
+      if (new TextDecoder().decode(buf.subarray(at + 46, at + 46 + nameLength)) === 'word/document.xml') {
+        const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+        const data = buf.subarray(start, start + size)
+        const bytes = method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+        return new TextDecoder()
+          .decode(bytes)
+          .replace(/<\/w:p>|<w:br\/>/g, '\n')
+          .replace(/<w:tab\/>/g, '\t')
+          .replace(/<[^>]+>/g, '')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&apos;/g, "'")
+          .replace(/&amp;/g, '&')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim()
+      }
+      at += 46 + nameLength + extraLength + commentLength
+    }
+  } catch {
+    // Falls through: the AI is told the file can't be read.
+  }
+  return undefined
+}
+
+/** Reads what the AI can use of an attached file: text, Word (.docx) and PDF content; anything else by name only. */
 export async function readIntakeFile(file: File): Promise<IntakeFile> {
   const type = (file.name.split('.').pop() ?? 'file').toUpperCase()
   const base = { name: file.name, type }
   if (file.type.startsWith('text/') || /\.(txt|md|csv)$/i.test(file.name)) return { ...base, text: await file.text() }
-  if (file.type === 'application/pdf' && file.size <= 120_000) {
+  if (/\.docx$/i.test(file.name)) {
+    const text = await readDocxText(file)
+    return text ? { ...base, text } : base
+  }
+  if (file.type === 'application/pdf' && file.size <= MAX_INLINE_PDF) {
     const data = (await readAsDataUrl(file)).split(',')[1] ?? ''
     return { ...base, inline: { mimeType: 'application/pdf', data } }
   }

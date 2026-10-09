@@ -28,7 +28,7 @@ describe('handleChat', () => {
       { ...valid, systemInstruction: 'x'.repeat(20_001) },
       { ...valid, functionDeclarations: new Array(21).fill({}) },
       { ...valid, contents: new Array(101).fill({ role: 'user', parts: [] }) },
-      { ...valid, contents: [{ role: 'user', parts: [{ text: 'x'.repeat(250_000) }] }] },
+      { ...valid, contents: [{ role: 'user', parts: [{ text: 'x'.repeat(4_300_000) }] }] },
     ]) {
       expect(await handleChat(bad, 'test-key')).toEqual({ status: 400, body: { error: 'bad_request' } })
     }

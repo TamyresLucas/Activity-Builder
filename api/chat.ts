@@ -12,7 +12,8 @@ import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/gen
 const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']
 /** How long one model gets to answer before the next is tried. */
 const MODEL_TIMEOUT_MS = 15_000
-const MAX_BODY_CHARS = 200_000
+/** Just under Vercel's 4.5 MB request limit: room for a PDF (base64) sent with the conversation. */
+const MAX_BODY_CHARS = 4_200_000
 const MAX_CONTENTS = 100
 const MAX_TOOLS = 20
 const MAX_INSTRUCTION_CHARS = 20_000

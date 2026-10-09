@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivity, confirmedSettingsText, type Proposal } from '../ai/intake'
+import { buildActivity, confirmedSettingsText, missingFormatClarifications, type Proposal } from '../ai/intake'
 import { typeProblems } from '../ai/review'
 import { activityReducer } from '../state/activityReducer'
 
@@ -53,6 +53,28 @@ describe('building an activity from the AI intake', () => {
   it('leaves questions of an unavailable type in place so they can be flagged', () => {
     const a = buildActivity(proposal(), 'ai-interview', 'P')
     expect(typeProblems(a).map((p) => p.number)).toEqual([2])
+  })
+})
+
+describe('the question format check', () => {
+  it('always asks about a rating without a scale and a choice without options', () => {
+    const asks = missingFormatClarifications([
+      { text: 'How satisfied are you?', kind: 'rating' },
+      { text: 'Why?', kind: 'open-end' },
+      { text: 'Which do you prefer?', kind: 'select-one' },
+      { text: 'Rate the app', kind: 'rating' },
+    ])
+    expect(asks).toHaveLength(2)
+    expect(asks[0].question).toMatch(/^Questions 1 and 4 are rating questions/)
+    expect(asks[1].question).toMatch(/^Question 3 asks/)
+  })
+
+  it('asks nothing when the scale and the options are given', () => {
+    expect(missingFormatClarifications([
+      { text: 'How satisfied?', kind: 'rating', scale: { max: 5 } },
+      { text: 'Which?', kind: 'select-one', options: ['A', 'B'] },
+      { text: 'Why?', kind: 'open-end' },
+    ])).toEqual([])
   })
 })
 
