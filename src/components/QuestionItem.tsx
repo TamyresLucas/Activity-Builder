@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react'
-import { Plus, VideoCamera } from '@phosphor-icons/react'
+import { Eye, Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { QuestionBody } from './questions/QuestionBody'
@@ -25,12 +25,14 @@ interface Props {
   dragHandleProps?: ComponentPropsWithRef<'span'>
   /** Rendered inside the drag preview: same card, not interactive, no duplicate id. */
   overlay?: boolean
+  /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
+  locked?: boolean
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked }: Props) {
   const choices = question.options.length
-  const canAddChoice = choices > 0 && question.kind !== 'rating'
+  const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
@@ -54,8 +56,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             </div>
           ) : undefined
         }
+        actions={
+          locked ? (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Preview question">
+              <Eye size={16} aria-hidden />
+            </Button>
+          ) : undefined
+        }
         meta={
-          METHODS[method].perQuestionTime ? (
+          METHODS[method].perQuestionTime && !locked ? (
             <MinutesEdit
               value={question.minutes}
               label={`Question ${index + 1}`}
@@ -92,14 +101,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             caption={question.stimulus.caption}
             maxLength={MAX_CAPTION_LENGTH}
             showCounter={active}
-            onCaptionChange={(caption) => question.stimulus && dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: { ...question.stimulus, caption } } })}
-            onRemove={() => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
+            onCaptionChange={locked ? undefined : (caption) => question.stimulus && dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: { ...question.stimulus, caption } } })}
+            onRemove={locked ? undefined : () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
           />
         )}
         <QuestionBody
           question={question}
           method={method}
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
+          locked={locked}
         />
       </QuestionEditorCard>
       {!overlay && (
@@ -111,6 +121,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             onClick={(e) => e.stopPropagation()}
             className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
           />
+          {!locked && (
           <Button
             type="button"
             variant="ghost"
@@ -124,6 +135,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           >
             <Plus size={16} aria-hidden />
           </Button>
+          )}
         </div>
       )}
     </section>

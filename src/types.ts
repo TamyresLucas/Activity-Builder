@@ -125,6 +125,8 @@ export interface Translation {
   welcome?: string
   goodbyeTitle?: string
   goodbye?: string
+  /** The consent form for this language: each language has its own (none until one is attached). */
+  consentForm?: ConsentForm
   /** By question id. */
   questions: Record<string, QuestionTranslation>
 }

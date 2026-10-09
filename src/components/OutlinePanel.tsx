@@ -16,19 +16,21 @@ interface Props {
   onAddQuestion: () => void
   /** A settings panel is open beside it: the outline narrows so everything fits, and stays visible. */
   compact?: boolean
+  /** A translation is being edited: rows can't be reordered and questions can't be added. */
+  locked?: boolean
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
-function SortableOutlineItem({ id, children }: { id: string; children: ReactNode }) {
+function SortableOutlineItem({ id, locked, children }: { id: string; locked?: boolean; children: ReactNode }) {
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={isDragging ? 'opacity-40' : undefined} {...listeners}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={isDragging ? 'opacity-40' : undefined} {...(locked ? {} : listeners)}>
       {children}
     </li>
   )
 }
 
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, compact }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, compact, locked }: Props) {
   const [query, setQuery] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
@@ -77,9 +79,11 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
     <aside className={`flex max-h-[calc(100vh-8rem)] shrink-0 flex-col gap-4 overflow-hidden rounded-xl bg-card p-4 transition-[width] ${compact ? "w-[300px]" : "w-[370px]"}`} aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-body-section text-surface-foreground">Outline</h2>
-        <Button variant="outline" onClick={() => onAddQuestion()}>
-          <Plus size={16} aria-hidden /> Add question
-        </Button>
+        {!locked && (
+          <Button variant="outline" onClick={() => onAddQuestion()}>
+            <Plus size={16} aria-hidden /> Add question
+          </Button>
+        )}
       </div>
       <SearchBar placeholder="Search questions" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
@@ -88,7 +92,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={visible.map((x) => x.id)} strategy={verticalListSortingStrategy}>
             {visible.map((item) => (
-              <SortableOutlineItem key={item.id} id={item.id}>
+              <SortableOutlineItem key={item.id} id={item.id} locked={locked}>
                 {navItem(item)}
               </SortableOutlineItem>
             ))}

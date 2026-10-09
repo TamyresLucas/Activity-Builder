@@ -57,14 +57,20 @@ describe('edits made while viewing a translation', () => {
     expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION'])
   })
 
-  it('adding, removing and reordering options change the written language too', () => {
-    const added = edit({ options: ['Uno', 'Nuevo', 'Dos', 'Tres'] })
-    expect(added[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['A', 'Option 4', 'B', 'C'] } })
-    const removed = edit({ options: ['Uno', 'Tres'] })
-    expect(removed[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['A', 'C'] } })
-    const moved = edit({ options: ['Tres', 'Uno', 'Dos'] })
-    expect(moved[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['C', 'A', 'B'] } })
-    expect((moved[1] as { translation: { questions: Record<string, { options: string[] }> } }).translation.questions[choice.id].options).toEqual(['Tres', 'Uno', 'Dos'])
+  it('drops changes to which options exist or their order: the structure is locked', () => {
+    expect(edit({ options: ['Uno', 'Nuevo', 'Dos', 'Tres'] })).toEqual([])
+    expect(edit({ options: ['Uno', 'Tres'] })).toEqual([])
+    expect(edit({ options: ['Tres', 'Uno', 'Dos'] })).toEqual([])
+  })
+
+  it('keeps a separate consent form for each language', () => {
+    const consent = { name: 'consentimiento.pdf' }
+    const actions = routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { consentForm: consent } })
+    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION'])
+    const withForm = { ...activity, consentForm: { name: 'consent.pdf' }, translations: { 'es-ES': { ...activity.translations!['es-ES'], consentForm: consent } } }
+    expect(translatedView(withForm, 'es-ES').consentForm).toEqual(consent)
+    expect(translatedView(withForm, null).consentForm).toEqual({ name: 'consent.pdf' })
+    expect(translatedView(activity, 'es-ES').consentForm).toBeUndefined()
   })
 
   it('pass through unchanged without a translation in view, and for structure and settings', () => {

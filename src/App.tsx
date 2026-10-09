@@ -93,7 +93,9 @@ export default function App() {
   }
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
-  const selected = selectedIndex >= 0 ? view.questions[selectedIndex] : null
+  // A translation can only have its text edited: the question settings panel is not offered there.
+  const locked = view !== activity
+  const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   const hasPanel = !!selected || selectedId === 'goodbye' || selectedId === 'settings'
 
@@ -245,6 +247,7 @@ export default function App() {
                 <div className="sticky top-0 self-start" onClick={(e) => e.stopPropagation()}>
                   <OutlinePanel
                     activity={view}
+                    locked={locked}
                     selectedId={selectedId}
                     onSelect={scrollTo}
                     onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
@@ -256,6 +259,7 @@ export default function App() {
               <div className={`flex-1 ${hasPanel ? "min-w-0" : "min-w-[420px]"}`}>
                 <Canvas
                   activity={view}
+                  locked={locked}
                   selectedId={selectedId}
                   onSelect={select}
                   dispatch={viewDispatch}

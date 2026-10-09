@@ -15,10 +15,12 @@ interface Props {
   onChange: (updates: Partial<Question>) => void
   /** Respondent preview: answers can be typed into. */
   preview?: boolean
+  /** The structure can't change (a translation is being edited): option text is editable, but options can't be added, removed or reordered. */
+  locked?: boolean
 }
 
 /** Renders the respondent-facing answer area for each question kind. */
-export function QuestionBody({ question, method, onChange, preview }: Props) {
+export function QuestionBody({ question, method, onChange, preview, locked }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const { kind, options } = question
 
@@ -69,6 +71,22 @@ export function QuestionBody({ question, method, onChange, preview }: Props) {
   // Choice and ranking questions on the canvas: quiet rows (radio/checkbox indicator, or handle and position for ranking)
   // that become the editor on hover.
   if (!preview && (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking')) {
+    if (locked) {
+      return (
+        <div className="flex flex-col gap-2">
+          {options.map((text, i) => (
+            <QuestionOptionEditor
+              key={i}
+              kind={OPTION_KIND[kind]}
+              rank={i + 1}
+              label={text}
+              locked
+              onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
+            />
+          ))}
+        </div>
+      )
+    }
     return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} />
   }
 

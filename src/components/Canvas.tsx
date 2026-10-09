@@ -35,6 +35,8 @@ interface Props {
   onPreview: () => void
   dispatch: (a: ActivityAction) => void
   onAddQuestion: (index?: number) => void
+  /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
+  locked?: boolean
 }
 
 interface SortableProps {
@@ -47,6 +49,7 @@ interface SortableProps {
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
   onAddBelow: (index: number) => void
+  locked?: boolean
 }
 
 /** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
@@ -59,12 +62,12 @@ function SortableQuestion(props: SortableProps) {
       // The original slot becomes the placeholder: it moves to where the card will land while the preview follows the pointer.
       className={isDragging ? 'opacity-40' : undefined}
     >
-      <QuestionItem {...props} dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }} />
+      <QuestionItem {...props} dragHandleProps={props.locked ? undefined : { ref: setActivatorNodeRef, ...attributes, ...listeners }} />
     </div>
   )
 }
 
-export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion }: Props) {
+export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -126,7 +129,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         askAiPressed={askAiIds.includes('welcome')}
         onPreview={onPreview}
         onToggleAskAi={(pressed) => onToggleAskAiMessage('welcome', pressed)}
-        onAddBelow={() => onAddQuestion(0)}
+        onAddBelow={locked ? undefined : () => onAddQuestion(0)}
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
@@ -162,6 +165,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
                 onSelect={onSelect}
                 onToggleAskAi={onToggleAskAi}
                 onAddBelow={(i) => onAddQuestion(i + 1)}
+                locked={locked}
               />
             ))}
           </div>
@@ -176,6 +180,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
               index={draggedIndex}
               active
               askAiPressed={false}
+              locked={locked}
               dispatch={dispatch}
               onSelect={onSelect}
               onToggleAskAi={onToggleAskAi}
@@ -185,11 +190,13 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         </DragOverlay>
       </DndContext>
 
-      <div onClick={(e) => e.stopPropagation()}>
-        <Button variant="outline" onClick={() => onAddQuestion()}>
-          <Plus size={16} /> Add question
-        </Button>
-      </div>
+      {!locked && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <Button variant="outline" onClick={() => onAddQuestion()}>
+            <Plus size={16} /> Add question
+          </Button>
+        </div>
+      )}
 
       <MessageCard
         id="goodbye"
