@@ -103,18 +103,20 @@ export function QuestionBody({ question, method, onChange, preview }: Props) {
 }
 
 const OPTION_KIND = { ranking: 'rank', 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
-const optionId = (i: number) => `option-${i}`
 
 interface OptionRowProps {
+  id: string
   kind: keyof typeof OPTION_KIND
-  options: string[]
-  index: number
-  onChange: (options: string[]) => void
+  label: string
+  position: number
+  onLabelChange: (label: string) => void
+  onRemove?: () => void
+  onAdd: () => void
 }
 
 /** One answer option of a choice or ranking question, reorderable by its grip with the mouse or the keyboard. */
-function SortableOption({ kind, options, index, onChange }: OptionRowProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: optionId(index) })
+function SortableOption({ id, kind, label, position, onLabelChange, onRemove, onAdd }: OptionRowProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
       ref={setNodeRef}
@@ -124,39 +126,60 @@ function SortableOption({ kind, options, index, onChange }: OptionRowProps) {
     >
       <QuestionOptionEditor
         kind={OPTION_KIND[kind]}
-        rank={index + 1}
-        label={options[index]}
+        rank={position}
+        label={label}
         dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
-        onLabelChange={(next) => onChange(options.map((o, j) => (j === index ? next : o)))}
-        onRemove={options.length > 1 ? () => onChange(options.filter((_, j) => j !== index)) : undefined}
-        onAdd={() => options.length < MAX_CHOICES && onChange([...options.slice(0, index + 1), `Option ${options.length + 1}`, ...options.slice(index + 1)])}
+        onLabelChange={onLabelChange}
+        onRemove={onRemove}
+        onAdd={onAdd}
       />
     </div>
   )
 }
 
-/** The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys. */
+let nextOptionId = 0
+const newOptionId = () => `option-${nextOptionId++}`
+
+/**
+ * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
+ * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
+ */
 function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void }) {
-  const [dragging, setDragging] = useState<number | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [stored, setStored] = useState<string[]>(() => options.map(newOptionId))
+  // Options changed from outside (another panel, the AI): give any rows that no longer line up fresh ids.
+  const ids = stored.length === options.length ? stored : options.map((_, i) => stored[i] ?? newOptionId())
+  if (ids !== stored) setStored(ids)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the grip from starting a drag.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  const ids = options.map((_, i) => optionId(i))
-  const handleDragStart = (event: DragStartEvent) => setDragging(ids.indexOf(String(event.active.id)))
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null)
     if (!over || active.id === over.id) return
-    onChange(arrayMove(options, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    setStored(arrayMove(ids, from, to))
+    onChange(arrayMove(options, from, to))
+  }
+  const remove = (i: number) => {
+    setStored(ids.filter((_, j) => j !== i))
+    onChange(options.filter((_, j) => j !== i))
+  }
+  const add = (i: number) => {
+    if (options.length >= MAX_CHOICES) return
+    setStored([...ids.slice(0, i + 1), newOptionId(), ...ids.slice(i + 1)])
+    onChange([...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)])
   }
   const label = (id: unknown) => `option ${ids.indexOf(String(id)) + 1}`
+  const draggedIndex = dragging === null ? -1 : ids.indexOf(dragging)
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={[restrictToVerticalAxis]}
-      onDragStart={handleDragStart}
+      onDragStart={(event: DragStartEvent) => setDragging(String(event.active.id))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDragging(null)}
       accessibility={{
@@ -170,16 +193,25 @@ function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTIO
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="flex flex-col gap-2">
-          {options.map((_, i) => (
-            <SortableOption key={optionId(i)} kind={kind} options={options} index={i} onChange={onChange} />
+          {options.map((text, i) => (
+            <SortableOption
+              key={ids[i]}
+              id={ids[i]}
+              kind={kind}
+              label={text}
+              position={i + 1}
+              onLabelChange={(next) => onChange(options.map((o, j) => (j === i ? next : o)))}
+              onRemove={options.length > 1 ? () => remove(i) : undefined}
+              onAdd={() => add(i)}
+            />
           ))}
         </div>
       </SortableContext>
       {/* The whole row follows the pointer while dragging. */}
       <DragOverlay>
-        {dragging !== null ? (
+        {draggedIndex >= 0 ? (
           <div className="pointer-events-none cursor-grabbing">
-            <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={dragging + 1} label={options[dragging]} lifted />
+            <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={draggedIndex + 1} label={options[draggedIndex]} lifted />
           </div>
         ) : null}
       </DragOverlay>
