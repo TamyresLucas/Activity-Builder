@@ -41,7 +41,7 @@ export function useIntake() {
       const next = await proposeActivity(text, file, previous)
       proposalRef.current = next
       setProposal(next)
-      push({ role: 'ai', text: next.intro, proposal: next })
+      push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
     } catch (err) {
       console.error(err)
       setError(intakeErrorMessage(err))

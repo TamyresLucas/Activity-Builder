@@ -125,7 +125,8 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
   }
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai')
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
-  const awaitingAnswers = (lastAi?.proposal?.clarifications.length ?? 0) > 0
+  const pending = lastAi?.proposal?.clarifications[0]
+  const awaitingAnswers = !!pending
 
   return (
     <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
@@ -151,19 +152,6 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
             ) : (
               <div key={m.id} className="flex flex-col gap-4">
                 <p className="text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
-                {m.proposal && m.proposal.clarifications.length > 0 && (
-                  <ol className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-                    {m.proposal.clarifications.map((c, i) => (
-                      <li key={c.question} className="flex gap-2 text-body-base text-surface-foreground">
-                        <span className="text-muted-foreground">{i + 1}.</span>
-                        <span>
-                          {c.question}
-                          {c.choices && c.choices.length > 0 && <span className="block text-muted-foreground">e.g. {c.choices.join(' · ')}</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
                 {m.proposal && m.proposal.clarifications.length === 0 && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
@@ -204,6 +192,24 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
         </div>
 
         <div className="overflow-hidden rounded-[34px] border border-border bg-surface shadow-md">
+          {pending && (
+            <>
+              <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">{pending.question}</p>
+              {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
+              {pending.choices?.map((c) => (
+                <button
+                  key={`${c.label}-${c.description ?? ''}`}
+                  type="button"
+                  disabled={status !== 'idle'}
+                  onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label)}
+                  className="flex w-full flex-col gap-1 border-b border-border px-6 pt-3 pb-4 text-left transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <span className="text-ui-label text-surface-foreground">{c.label}</span>
+                  {c.description && <span className="text-body-small text-secondary-muted-foreground">{c.description}</span>}
+                </button>
+              ))}
+            </>
+          )}
           {proposal && !awaitingAnswers && (
             <>
               <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">If everything is correct, please choose your research method.</p>

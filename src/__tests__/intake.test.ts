@@ -64,9 +64,11 @@ describe('the question format check', () => {
       { text: 'Which do you prefer?', kind: 'select-one' },
       { text: 'Rate the app', kind: 'rating' },
     ])
-    expect(asks).toHaveLength(2)
+    // One missing input at a time: the first gap now, the next after the researcher answers.
+    expect(asks).toHaveLength(1)
     expect(asks[0].question).toMatch(/^Questions 1 and 4 are rating questions/)
-    expect(asks[1].question).toMatch(/^Question 3 asks/)
+    expect(asks[0].choices?.[1]).toEqual({ label: '5 points', description: '1 = Poor, 5 = Excellent' })
+    expect(missingFormatClarifications([{ text: 'Which do you prefer?', kind: 'select-one' }])[0].question).toMatch(/^Question 1 asks/)
   })
 
   it('asks nothing when the scale and the options are given', () => {
