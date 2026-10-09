@@ -102,7 +102,15 @@ export default function App() {
   }, [pendingScroll, activity.questions])
 
   // Once the researcher confirms the high-impact settings for their chosen method, the conversation becomes an activity: the chat moves to the sidebar and the AI reports on it.
+  const [building, setBuilding] = useState(false)
   const finishIntake = (confirmed: ConfirmedSettings) => {
+    if (building || !intake.proposal || !intake.method) return
+    // A short, visible pause (the AI "building") before the builder opens.
+    setBuilding(true)
+    window.setTimeout(() => buildFromIntake(confirmed), 2000)
+  }
+  const buildFromIntake = (confirmed: ConfirmedSettings) => {
+    setBuilding(false)
     const method = intake.method
     if (!intake.proposal || !method) return
     const created = buildActivity(intake.proposal, method, activity.projectName, confirmed)
@@ -180,6 +188,7 @@ export default function App() {
                 messages={intake.messages}
                 status={intake.status}
                 error={intake.error}
+                building={building}
                 onSend={(text) => void intake.send(text)}
                 onRegenerate={() => void intake.regenerate()}
                 method={intake.method}

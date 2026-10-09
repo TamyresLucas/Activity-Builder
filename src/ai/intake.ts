@@ -89,6 +89,10 @@ Also write "intro": one sentence introducing your understanding (for example "Fr
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
 Reply with JSON only: {"name": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
 
+/** Appended when the researcher chose "Review and improve": the AI fills in what is missing instead of asking. */
+const REVIEW_RULES = `
+The researcher chose "Review and improve": you may infer what is missing. Do NOT ask about question types, answer options or scale points: decide them yourself from the wording and the research goal. Set "kind" for every question; for every choice or ranking question without listed options, propose 3 to 6 sensible options (keep any the researcher listed); for every rating question without a scale, set "scale" with a fitting number of points (usually 5) and end labels. "clarifications" must be an empty list, with one exception: when an attached file can't be read and the message does not contain the questions, ask for them as described above.`
+
 const asKind = (value: unknown): QuestionKind => (KINDS.includes(value as QuestionKind) ? (value as QuestionKind) : 'open-end')
 
 const FIELDS: QuestionField[] = ['label', 'kind', 'followUps', 'aiContext']
@@ -136,7 +140,7 @@ function asChoices(raw: unknown): Clarification['choices'] {
   return choices.length ? choices : undefined
 }
 
-function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal): Proposal {
+function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
   const asked: Clarification[] = Array.isArray(raw.clarifications)
     ? raw.clarifications
@@ -168,11 +172,16 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
           }))
       : fallback.questions,
   }
-  // The format check does not rest on the model alone: a rating without a scale or a choice without options is always asked about.
-  if (!asked.length) {
+  // "Program as written" never infers: the format check does not rest on the model alone, so a rating without a scale or a choice without options is always asked about.
+  // "Review and improve" infers them instead and goes on to the goal and audience.
+  if (mode === 'review') proposal.clarifications = proposal.clarifications.filter((c) => /can.?t be read|couldn.?t read|paste/i.test(c.question))
+  else if (!asked.length) {
     proposal.clarifications = missingFormatClarifications(proposal.questions)
     if (proposal.clarifications.length) proposal.intro = 'I read your questions and need a detail about how one of them is answered before I can confirm the bigger picture.'
   }
+  // Say how many questions were found, so the researcher can see they were all picked up.
+  const found = proposal.questions.length
+  if (found && !proposal.clarifications.length) proposal.intro = `Based on your ${found === 1 ? 'question' : `${found} questions`}, here’s the bigger picture I think you’re after:`
   return proposal
 }
 
@@ -196,7 +205,7 @@ export function intakeErrorMessage(err: unknown): string {
 }
 
 /** Asks the AI to turn the researcher's latest message (and file) into a proposal. Throws when the AI can't answer: nothing is made up in its place. */
-export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null): Promise<Proposal> {
+export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null, mode: IntakeMode = 'as-written'): Promise<Proposal> {
   const base = previous ?? EMPTY
   const parts: Part[] = []
   if (previous) parts.push({ text: `Previous understanding:\n${JSON.stringify(previous)}\n\nThe researcher's latest message:` })
@@ -204,8 +213,8 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
-  const raw = await askJson<Partial<Proposal>>(SYSTEM, [{ role: 'user', parts }] as Content[])
-  return normalize(raw, base)
+  const raw = await askJson<Partial<Proposal>>(mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM, [{ role: 'user', parts }] as Content[])
+  return normalize(raw, base, mode)
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */

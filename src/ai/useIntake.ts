@@ -25,6 +25,7 @@ export function useIntake() {
   const [method, setMethod] = useState<ResearchMethod | null>(null)
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
+  const modeRef = useRef<IntakeMode>('as-written')
   const last = useRef<{ text: string; file: IntakeFile | null } | null>(null)
   const proposalRef = useRef<Proposal | null>(null)
   /** The understanding before the latest AI reply, so "ask again" starts from the same place. */
@@ -38,7 +39,7 @@ export function useIntake() {
     setError(null)
     try {
       priorRef.current = previous
-      const next = await proposeActivity(text, file, previous)
+      const next = await proposeActivity(text, file, previous, modeRef.current)
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
@@ -54,7 +55,10 @@ export function useIntake() {
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
-      if (startMode) setMode(startMode)
+      if (startMode) {
+        setMode(startMode)
+        modeRef.current = startMode
+      }
       last.current = { text, file }
       push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current)
@@ -74,6 +78,7 @@ export function useIntake() {
     setProposal(null)
     setMethod(null)
     setMode('as-written')
+    modeRef.current = 'as-written'
     proposalRef.current = null
     last.current = null
     priorRef.current = null

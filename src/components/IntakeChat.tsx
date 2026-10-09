@@ -36,6 +36,8 @@ interface Props {
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
+  /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
+  building: boolean
 }
 
 /**
@@ -109,13 +111,13 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and target audience, ending in the choice of research method. */
-export function IntakeChat({ messages, status, error, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings }: Props) {
+export function IntakeChat({ messages, status, error, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
-  }, [messages, status, method, error])
+  }, [messages, status, method, error, building])
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const send = () => {
@@ -170,7 +172,7 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
                     <ThumbsDown size={14} weight={rating[m.id] === 'down' ? 'fill' : 'regular'} />
                   </Button>
                   {m.id === lastAi?.id && (
-                    <Button variant="ghost" size="icon-sm" aria-label="Ask again" disabled={status !== 'idle'} onClick={onRegenerate}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Ask again" disabled={status !== 'idle' || building} onClick={onRegenerate}>
                       <ArrowClockwise size={14} />
                     </Button>
                   )}
@@ -179,6 +181,7 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" />}
+          {building && <AIMiniAvatar status="thinking" label="Building your activity..." />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed. Please try again in a moment.</p>
@@ -188,7 +191,7 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
               </Button>
             </div>
           )}
-          {method && !awaitingAnswers && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
+          {method && !awaitingAnswers && !building && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
         </div>
 
         <div className="overflow-hidden rounded-[34px] border border-border bg-surface shadow-md">
@@ -200,7 +203,7 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
                 <button
                   key={`${c.label}-${c.description ?? ''}`}
                   type="button"
-                  disabled={status !== 'idle'}
+                  disabled={status !== 'idle' || building}
                   onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label)}
                   className="flex w-full flex-col gap-1 border-b border-border px-6 pt-3 pb-4 text-left transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-50"
                 >
@@ -217,7 +220,7 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
               <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
                 {METHOD_CHOICES.map((c) => (
                   <div key={c.value} className="border-b border-border px-6 pt-3 pb-4">
-                    <RadioGroupFieldItem value={c.value} label={c.label} description={c.description} disabled={status !== 'idle'} />
+                    <RadioGroupFieldItem value={c.value} label={c.label} description={c.description} disabled={status !== 'idle' || building} />
                   </div>
                 ))}
               </RadioGroup>
