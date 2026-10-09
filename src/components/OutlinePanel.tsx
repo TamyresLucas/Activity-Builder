@@ -75,7 +75,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   )
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-l border-border bg-surface p-4" aria-label="Outline">
+    <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-body-section text-surface-foreground">Outline</h2>
         {!locked && (

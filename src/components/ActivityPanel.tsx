@@ -19,17 +19,17 @@ interface Props {
 }
 
 /**
- * The left panel: the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
+ * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function LeftPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
   const shown: Tab = tab === 'moderator' && !hasModerator ? 'summary' : tab
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-surface p-4" aria-label="Activity">
+    <aside className="flex w-[419px] shrink-0 flex-col gap-6 overflow-y-auto border-l border-border bg-surface p-4" aria-label="Activity">
       <div className="flex flex-col gap-4">
         <h2 className="font-display text-xl font-semibold text-primary">
           {/* Sentence case, as in the design: "AI interview". */}

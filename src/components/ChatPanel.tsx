@@ -109,7 +109,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onCl
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-background" aria-label="AI assistant">
+    <aside className="flex w-[419px] shrink-0 flex-col border-r border-border bg-background" aria-label="AI assistant">
       {onClose && (
         <div className="flex justify-end px-4 pt-3">
           <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>

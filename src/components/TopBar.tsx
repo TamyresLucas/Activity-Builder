@@ -25,9 +25,9 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
-  /** The left panel (summary, settings, AI moderator) is showing. */
-  leftPanelOpen: boolean
-  onToggleLeftPanel: () => void
+  /** The side panel on the left (outline or AI chat) is showing. */
+  sidePanelOpen: boolean
+  onToggleSidePanel: () => void
   onExport: () => void
   onPreview: () => void
 }
@@ -35,7 +35,7 @@ interface Props {
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, leftPanelOpen, onToggleLeftPanel, onExport, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, sidePanelOpen, onToggleSidePanel, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -52,14 +52,14 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, leftP
             <Button
               variant="ghost"
               size="icon"
-              aria-label={leftPanelOpen ? 'Hide side panel' : 'Show side panel'}
-              aria-pressed={leftPanelOpen}
-              onClick={onToggleLeftPanel}
+              aria-label={sidePanelOpen ? 'Hide side panel' : 'Show side panel'}
+              aria-pressed={sidePanelOpen}
+              onClick={onToggleSidePanel}
             >
               <Sidebar size={20} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{leftPanelOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
+          <TooltipContent>{sidePanelOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
         </Tooltip>
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
           <span className="text-muted-foreground">{activity.projectName}</span>
