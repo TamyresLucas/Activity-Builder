@@ -14,6 +14,7 @@ import { OutlinePanel } from './components/OutlinePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
+import { PanelRail } from './components/PanelRail'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
@@ -53,6 +54,7 @@ export default function App() {
   const intake = useIntake()
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
+  const [activityOpen, setActivityOpen] = useState(true)
   const [sidePanel, setSidePanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const openChat = () => {
@@ -233,8 +235,6 @@ export default function App() {
               intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
             }}
-            sidePanelOpen={sideOpen}
-            onToggleSidePanel={() => setSideOpen((o) => !o)}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
@@ -257,6 +257,7 @@ export default function App() {
             )
           ) : (
           <div className="relative flex min-h-0 flex-1">
+            {!sideOpen && <PanelRail side="left" label="Side panel" onExpand={() => setSideOpen(true)} />}
             {sideOpen &&
               (sidePanel === 'chat' ? (
                 <ChatPanel
@@ -265,6 +266,7 @@ export default function App() {
                   draft={draft}
                   onDraftChange={setDraft}
                   onClose={() => setSidePanel('outline')}
+                  onCollapse={() => setSideOpen(false)}
                   onSend={(text) => {
                     setAskAiIds([])
                     void chat.send(text)
@@ -281,6 +283,7 @@ export default function App() {
                   onSelect={scrollTo}
                   onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                   onAddQuestion={addQuestion}
+                  onCollapse={() => setSideOpen(false)}
                 />
               ))}
             {/* The AI assistant: opens the chat in place of the outline. */}
@@ -308,7 +311,8 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs, until a question's or the goodbye message's settings replace them. */}
-            {!hasSettings && (
+            {!hasSettings && !activityOpen && <PanelRail side="right" label="Activity panel" onExpand={() => setActivityOpen(true)} />}
+            {!hasSettings && activityOpen && (
               <ActivityPanel
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
@@ -318,6 +322,7 @@ export default function App() {
                 translatingTo={translatingTo}
                 translateError={translateError}
                 onViewLanguageChange={(language) => void changeViewLanguage(language)}
+                onCollapse={() => setActivityOpen(false)}
               />
             )}
             {selectedId === 'goodbye' && (

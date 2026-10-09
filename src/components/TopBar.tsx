@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, DownloadSimple, Eye, Sidebar } from '@phosphor-icons/react'
+import { ArrowLeft, CaretDown, DownloadSimple, Eye } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -25,9 +25,8 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
-  /** The side panel on the left (outline or AI chat) is showing. */
-  sidePanelOpen: boolean
-  onToggleSidePanel: () => void
+  /** Goes back (to the project the activity belongs to). */
+  onBack?: () => void
   onExport: () => void
   onPreview: () => void
 }
@@ -35,7 +34,7 @@ interface Props {
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, sidePanelOpen, onToggleSidePanel, onExport, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, onBack, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -52,14 +51,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideP
             <Button
               variant="ghost"
               size="icon"
-              aria-label={sidePanelOpen ? 'Hide side panel' : 'Show side panel'}
-              aria-pressed={sidePanelOpen}
-              onClick={onToggleSidePanel}
+              aria-label="Back"
+              onClick={onBack}
             >
-              <Sidebar size={20} />
+              <ArrowLeft size={20} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{sidePanelOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
+          <TooltipContent>Back</TooltipContent>
         </Tooltip>
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
           <span className="text-muted-foreground">{activity.projectName}</span>

@@ -10,7 +10,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Target, Users, Warning, X } from '@phosphor-icons/react'
+import { Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus } from '../ai/useGeminiChat'
 import { iconType } from '../types'
 
@@ -22,6 +22,8 @@ interface Props {
   onSend: (text: string) => void
   /** Closes the chat and shows the outline again. */
   onClose?: () => void
+  /** Collapses the left panel. */
+  onCollapse?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Creates a suggested question in the activity. */
@@ -99,7 +101,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onClose, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onClose, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = log.current
@@ -110,11 +112,20 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onCl
 
   return (
     <aside className="flex w-[419px] shrink-0 flex-col border-r border-border bg-background" aria-label="AI assistant">
-      {onClose && (
-        <div className="flex justify-end px-4 pt-3">
-          <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
-            <X size={18} aria-hidden />
-          </Button>
+      {(onClose || onCollapse) && (
+        <div className="flex items-center justify-between px-4 pt-3">
+          {onCollapse ? (
+            <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
+              <Sidebar size={20} aria-hidden />
+            </Button>
+          ) : (
+            <span />
+          )}
+          {onClose && (
+            <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
+              <X size={18} aria-hidden />
+            </Button>
+          )}
         </div>
       )}
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
