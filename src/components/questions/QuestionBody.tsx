@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
@@ -65,21 +69,7 @@ export function QuestionBody({ question, method, onChange, preview }: Props) {
   // Choice and ranking questions on the canvas: quiet rows (radio/checkbox indicator, or handle and position for ranking)
   // that become the editor on hover.
   if (!preview && (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking')) {
-    return (
-      <div className="flex flex-col gap-2">
-        {options.map((label, i) => (
-          <QuestionOptionEditor
-            key={i}
-            kind={kind === 'ranking' ? 'rank' : kind === 'select-one' ? 'radio' : 'checkbox'}
-            rank={i + 1}
-            label={label}
-            onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
-            onRemove={options.length > 1 ? () => onChange({ options: options.filter((_, j) => j !== i) }) : undefined}
-            onAdd={() => options.length < MAX_CHOICES && onChange({ options: [...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)] })}
-          />
-        ))}
-      </div>
-    )
+    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} />
   }
 
   if (kind === 'ranking') {
@@ -109,6 +99,91 @@ export function QuestionBody({ question, method, onChange, preview }: Props) {
         <QuestionOption key={i} value={String(i)} label={label} />
       ))}
     </RadioGroup>
+  )
+}
+
+const OPTION_KIND = { ranking: 'rank', 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
+const optionId = (i: number) => `option-${i}`
+
+interface OptionRowProps {
+  kind: keyof typeof OPTION_KIND
+  options: string[]
+  index: number
+  onChange: (options: string[]) => void
+}
+
+/** One answer option of a choice or ranking question, reorderable by its grip with the mouse or the keyboard. */
+function SortableOption({ kind, options, index, onChange }: OptionRowProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: optionId(index) })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      // Same ghost as a dragged question card: the original slot becomes the placeholder while a copy follows the pointer.
+      className={isDragging ? 'opacity-40' : undefined}
+    >
+      <QuestionOptionEditor
+        kind={OPTION_KIND[kind]}
+        rank={index + 1}
+        label={options[index]}
+        dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
+        onLabelChange={(next) => onChange(options.map((o, j) => (j === index ? next : o)))}
+        onRemove={options.length > 1 ? () => onChange(options.filter((_, j) => j !== index)) : undefined}
+        onAdd={() => options.length < MAX_CHOICES && onChange([...options.slice(0, index + 1), `Option ${options.length + 1}`, ...options.slice(index + 1)])}
+      />
+    </div>
+  )
+}
+
+/** The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys. */
+function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void }) {
+  const [dragging, setDragging] = useState<number | null>(null)
+  const sensors = useSensors(
+    // A short drag distance keeps a plain click on the grip from starting a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const ids = options.map((_, i) => optionId(i))
+  const handleDragStart = (event: DragStartEvent) => setDragging(ids.indexOf(String(event.active.id)))
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(null)
+    if (!over || active.id === over.id) return
+    onChange(arrayMove(options, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
+  }
+  const label = (id: unknown) => `option ${ids.indexOf(String(id)) + 1}`
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[restrictToVerticalAxis]}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setDragging(null)}
+      accessibility={{
+        announcements: {
+          onDragStart: ({ active }) => `Picked up ${label(active.id)}. Use the up and down arrow keys to move it, space to drop, escape to cancel.`,
+          onDragOver: ({ active, over }) => (over ? `${label(active.id)} is over ${label(over.id)}.` : undefined),
+          onDragEnd: ({ active, over }) => (over ? `Dropped ${label(active.id)} at the position of ${label(over.id)}.` : `Dropped ${label(active.id)}.`),
+          onDragCancel: ({ active }) => `Cancelled. ${label(active.id)} was not moved.`,
+        },
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <div className="flex flex-col gap-2">
+          {options.map((_, i) => (
+            <SortableOption key={optionId(i)} kind={kind} options={options} index={i} onChange={onChange} />
+          ))}
+        </div>
+      </SortableContext>
+      {/* The whole row follows the pointer while dragging. */}
+      <DragOverlay>
+        {dragging !== null ? (
+          <div className="pointer-events-none cursor-grabbing">
+            <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={dragging + 1} label={options[dragging]} lifted />
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   )
 }
 

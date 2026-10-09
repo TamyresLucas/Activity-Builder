@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { DndContext, DragOverlay, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { questionError } from '../methods'
@@ -14,11 +18,42 @@ interface Props {
   compact?: boolean
 }
 
+/** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
+function SortableOutlineItem({ id, children }: { id: string; children: ReactNode }) {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={isDragging ? 'opacity-40' : undefined} {...listeners}>
+      {children}
+    </li>
+  )
+}
+
 export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, compact }: Props) {
   const [query, setQuery] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
+  // A short drag distance keeps a plain click on a row from starting a drag.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const q = query.trim().toLowerCase()
   const visible = activity.questions.filter((x) => !q || x.text.toLowerCase().includes(q) || x.label.toLowerCase().includes(q))
+
+  const dragged = activity.questions.find((x) => x.id === dragId)
+  const handleDragStart = (event: DragStartEvent) => setDragId(String(event.active.id))
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragId(null)
+    if (!over || active.id === over.id) return
+    onMove(String(active.id), activity.questions.findIndex((x) => x.id === over.id))
+  }
+  const navItem = (item: (typeof activity.questions)[number]) => (
+    <QuestionNavItem
+      questionType={iconType(item.kind)}
+      error={!!questionError(activity.method, item.kind)}
+      selected={item.id === selectedId}
+      onClick={() => onSelect(item.id)}
+      title={item.text}
+    >
+      {item.text || 'Untitled question'}
+    </QuestionNavItem>
+  )
 
   const messageRow = (id: 'consent' | 'welcome' | 'goodbye', text: string) => (
     <li>
@@ -50,33 +85,17 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       <ul className="flex flex-col gap-2 overflow-y-auto">
         {activity.consentForm && messageRow('consent', 'Consent form')}
         {messageRow('welcome', 'Welcome message')}
-        {visible.map((item) => {
-          const index = activity.questions.indexOf(item)
-          return (
-            <li
-              key={item.id}
-              draggable
-              onDragStart={() => setDragId(item.id)}
-              onDragEnd={() => setDragId(null)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (dragId && dragId !== item.id) onMove(dragId, index)
-                setDragId(null)
-              }}
-              className={dragId === item.id ? 'opacity-50' : undefined}
-            >
-              <QuestionNavItem
-                questionType={iconType(item.kind)}
-                error={!!questionError(activity.method, item.kind)}
-                selected={item.id === selectedId}
-                onClick={() => onSelect(item.id)}
-                title={item.text}
-              >
-                {item.text || 'Untitled question'}
-              </QuestionNavItem>
-            </li>
-          )
-        })}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDragId(null)}>
+          <SortableContext items={visible.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+            {visible.map((item) => (
+              <SortableOutlineItem key={item.id} id={item.id}>
+                {navItem(item)}
+              </SortableOutlineItem>
+            ))}
+          </SortableContext>
+          {/* The whole row follows the pointer while dragging. */}
+          <DragOverlay>{dragged ? <div className="pointer-events-none cursor-grabbing">{navItem(dragged)}</div> : null}</DragOverlay>
+        </DndContext>
         {messageRow('goodbye', 'Goodbye message')}
         {visible.length === 0 && <li className="px-1 text-sm text-muted-foreground">No questions match “{query}”.</li>}
       </ul>
