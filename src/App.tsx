@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Sidebar } from '@phosphor-icons/react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
@@ -14,7 +15,6 @@ import { OutlinePanel } from './components/OutlinePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
-import { PanelRail } from './components/PanelRail'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
@@ -257,7 +257,6 @@ export default function App() {
             )
           ) : (
           <div className="relative flex min-h-0 flex-1">
-            {!sideOpen && <PanelRail side="left" label="Side panel" onExpand={() => setSideOpen(true)} />}
             {sideOpen &&
               (sidePanel === 'chat' ? (
                 <ChatPanel
@@ -293,8 +292,25 @@ export default function App() {
               </Button>
             )}
 
-            <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto px-8 pt-16" onClick={() => select(null)}>
-              <div className="min-w-[420px]">
+            <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
+              {/* A collapsed panel leaves no strip: its button floats at the canvas's edge (inside the scroll area, so the scrollbar is beyond it) and opens it again. */}
+              {(!sideOpen || (!hasSettings && !activityOpen)) && (
+                <div className="sticky top-4 z-10 flex h-0 items-start justify-between px-4">
+                  {!sideOpen ? (
+                    <Button variant="outline" size="icon" className="bg-surface" aria-label="Show side panel" onClick={(e) => { e.stopPropagation(); setSideOpen(true) }}>
+                      <Sidebar size={20} aria-hidden />
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  {!hasSettings && !activityOpen && (
+                    <Button variant="outline" size="icon" className="bg-surface" aria-label="Show activity panel" onClick={(e) => { e.stopPropagation(); setActivityOpen(true) }}>
+                      <Sidebar size={20} mirrored aria-hidden />
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className="min-w-[420px] px-8 pt-16">
                 <Canvas
                   activity={view}
                   locked={locked}
@@ -311,7 +327,6 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs, until a question's or the goodbye message's settings replace them. */}
-            {!hasSettings && !activityOpen && <PanelRail side="right" label="Activity panel" onExpand={() => setActivityOpen(true)} />}
             {!hasSettings && activityOpen && (
               <ActivityPanel
                 activity={activity}
