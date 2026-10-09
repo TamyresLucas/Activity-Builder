@@ -110,6 +110,25 @@ export interface ConsentForm {
   url?: string
 }
 
+/** The respondent-facing text of one question in another language. Anything missing falls back to the written language. */
+export interface QuestionTranslation {
+  text?: string
+  /** Same number of options, in the same order, as the question itself. */
+  options?: string[]
+  lowLabel?: string
+  highLabel?: string
+}
+
+/** The respondent-facing text of an activity in another language (AI-translated, then edited by the researcher). Structure and settings are never translated: they are shared. */
+export interface Translation {
+  welcomeTitle?: string
+  welcome?: string
+  goodbyeTitle?: string
+  goodbye?: string
+  /** By question id. */
+  questions: Record<string, QuestionTranslation>
+}
+
 export interface Activity {
   id: string
   name: string
@@ -136,6 +155,8 @@ export interface Activity {
   audience: string[]
   audienceDescription: string
   questions: Question[]
+  /** The respondent-facing text in other languages, by language code (see `Translation`). */
+  translations?: Record<string, Translation>
   /** ISO timestamp of the last edit. */
   updatedAt: string
   status: 'draft' | 'published'

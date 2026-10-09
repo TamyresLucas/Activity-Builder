@@ -1,5 +1,5 @@
 import { blankQuestion, newId } from '../data/seed'
-import type { Activity, Question, QuestionKind } from '../types'
+import type { Activity, Question, QuestionKind, Translation } from '../types'
 
 export type ActivityAction =
   | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest'>> }
@@ -12,6 +12,8 @@ export type ActivityAction =
   | { type: 'DUPLICATE_QUESTION'; id: string }
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
   | { type: 'SET_STATUS'; status: Activity['status'] }
+  /** Stores the text of the activity in another language (replacing that language's earlier text). */
+  | { type: 'SET_TRANSLATION'; language: string; translation: Translation }
   | { type: 'UNDO' }
   /** Replaces the whole activity (switching activities); clears undo history. */
   | { type: 'LOAD_ACTIVITY'; activity: Activity }
@@ -92,6 +94,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       questions.splice(Math.max(0, Math.min(action.toIndex, questions.length)), 0, item)
       return { ...a, questions }
     }
+    case 'SET_TRANSLATION':
+      return { ...a, translations: { ...a.translations, [action.language]: action.translation } }
     case 'SET_STATUS':
       return { ...a, status: action.status }
     default:

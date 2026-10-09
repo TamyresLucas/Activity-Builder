@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  AIMiniAvatar,
   ActivityStructure,
   Button,
   EditableTag,
@@ -15,7 +16,7 @@ import {
 } from '@discuss-ds/ui'
 import { Gear } from '@phosphor-icons/react'
 import { estimateMinutes } from '../methods'
-import { LANGUAGES, effectiveDefaultLanguage } from '../options'
+import { LANGUAGES } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 /** Tag management (audience tags, add/remove) is hidden for now. Flip to bring it back; the state and actions are intact. */
@@ -28,15 +29,19 @@ interface Props {
   onAddTag: (tag: string) => void
   onRemoveTag: (tag: string) => void
   onOpenSettings: () => void
-  onDefaultLanguageChange: (language: string) => void
+  /** The language being viewed: the written one, or one the content is shown translated into. */
+  viewLanguage: string
+  /** Set while the AI is translating into this language. */
+  translatingTo: string | null
+  translateError: string | null
+  onViewLanguageChange: (language: string) => void
 }
 
 /** Three separate widgets with the same card, title style and colour: the summary stats, the research goal and the target audience. */
-export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange, onOpenSettings, onDefaultLanguageChange }: Props) {
+export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange, onAudienceChange, onOpenSettings, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
 
-  const defaultLanguage = effectiveDefaultLanguage(activity.options)
 
   const commitTag = () => {
     if (draft.trim()) onAddTag(draft)
@@ -60,9 +65,9 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
         }
         stats={[]}
       >
-        <Field label="Default language">
+        <Field label="Language" description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
           {(control) => (
-            <Select value={defaultLanguage} onValueChange={onDefaultLanguageChange}>
+            <Select value={viewLanguage} onValueChange={onViewLanguageChange} disabled={!!translatingTo}>
               <SelectTrigger {...control}>
                 <SelectValue />
               </SelectTrigger>
@@ -76,6 +81,7 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
             </Select>
           )}
         </Field>
+        {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
         <div className="grid grid-cols-2 gap-3">
           <StatCard label="Total questions" value={activity.questions.length} />
           <StatCard label="Completion time" value={`${estimateMinutes(activity)} minutes`} />

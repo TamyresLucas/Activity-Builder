@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
+import type { ActivityAction } from './state/activityReducer'
 import type { Activity, Question } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage } from './ai/useGeminiChat'
 import { defaultContext } from './ai/intake'
@@ -18,7 +19,9 @@ import { ActivitySettingsPanel } from './components/ActivitySettingsPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
-import { availableLanguages } from './options'
+import { translateActivity } from './ai/translate'
+import { routeAction, translatedView } from './translation'
+import { intakeErrorMessage } from './ai/intake'
 
 /** Downloads the activity as a JSON file named after it. */
 function exportActivity(activity: Activity) {
@@ -58,9 +61,39 @@ export default function App() {
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
+  // The language being viewed (and edited): null is the one the activity is written in. Another language shows the AI translation of the respondent-facing text.
+  const [viewLanguage, setViewLanguage] = useState<string | null>(null)
+  const [translatingTo, setTranslatingTo] = useState<string | null>(null)
+  const [translateError, setTranslateError] = useState<string | null>(null)
+  useEffect(() => {
+    setViewLanguage(null)
+    setTranslateError(null)
+  }, [activity.id])
+  const view = useMemo(() => translatedView(activity, viewLanguage), [activity, viewLanguage])
+  // Edits made in a translated view go to the translation; structure and settings are shared with the written language.
+  const viewDispatch = useCallback(
+    (action: ActivityAction) => routeAction(activity, viewLanguage, action).forEach(dispatch),
+    [activity, viewLanguage, dispatch],
+  )
+  const changeViewLanguage = async (language: string) => {
+    setTranslateError(null)
+    if (language === activity.options.language) return setViewLanguage(null)
+    if (activity.options.translateTo !== language) dispatch({ type: 'UPDATE_META', updates: { options: { ...activity.options, translateTo: language } } })
+    setTranslatingTo(language)
+    try {
+      const translation = await translateActivity(activity, language)
+      if (translation) dispatch({ type: 'SET_TRANSLATION', language, translation })
+      setViewLanguage(language)
+    } catch (err) {
+      console.error(err)
+      setTranslateError(`${intakeErrorMessage(err)} The activity is still shown in its written language.`)
+    } finally {
+      setTranslatingTo(null)
+    }
+  }
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
-  const selected = selectedIndex >= 0 ? activity.questions[selectedIndex] : null
+  const selected = selectedIndex >= 0 ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   const hasPanel = !!selected || selectedId === 'goodbye' || selectedId === 'settings'
 
@@ -211,7 +244,7 @@ export default function App() {
               {leftPanel === 'outline' && (
                 <div className="sticky top-0 self-start" onClick={(e) => e.stopPropagation()}>
                   <OutlinePanel
-                    activity={activity}
+                    activity={view}
                     selectedId={selectedId}
                     onSelect={scrollTo}
                     onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
@@ -222,10 +255,10 @@ export default function App() {
               )}
               <div className={`flex-1 ${hasPanel ? "min-w-0" : "min-w-[420px]"}`}>
                 <Canvas
-                  activity={activity}
+                  activity={view}
                   selectedId={selectedId}
                   onSelect={select}
-                  dispatch={dispatch}
+                  dispatch={viewDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
                   onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
@@ -242,17 +275,10 @@ export default function App() {
                     onAddTag={(tag) => dispatch({ type: 'ADD_TAG', tag })}
                     onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
                     onOpenSettings={() => setSelectedId('settings')}
-                    onDefaultLanguageChange={(defaultLanguage) =>
-                      // A language the activity doesn't exist in yet becomes the one it is written in (the translation, if it was that language, is dropped).
-                      dispatch({
-                        type: 'UPDATE_META',
-                        updates: {
-                          options: availableLanguages(activity.options).includes(defaultLanguage)
-                            ? { ...activity.options, defaultLanguage }
-                            : { ...activity.options, language: defaultLanguage, defaultLanguage, translateTo: activity.options.translateTo === defaultLanguage ? 'none' : activity.options.translateTo },
-                        },
-                      })
-                    }
+                    viewLanguage={translatingTo ?? viewLanguage ?? activity.options.language}
+                    translatingTo={translatingTo}
+                    translateError={translateError}
+                    onViewLanguageChange={(language) => void changeViewLanguage(language)}
                   />
                 </div>
               )}
@@ -277,7 +303,7 @@ export default function App() {
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}
-                onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
+                onChange={(updates) => viewDispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
                 onClose={() => select(null)}
               />
@@ -285,7 +311,7 @@ export default function App() {
           </div>
           )}
         </div>
-        <PreviewDialog activity={activity} open={previewOpen} onOpenChange={setPreviewOpen} />
+        <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
       </ToastProvider>
     </TooltipProvider>

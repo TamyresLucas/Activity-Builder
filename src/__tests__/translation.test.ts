@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { seedActivityFor } from '../data/seed'
+import { routeAction, translatedView } from '../translation'
+import type { Activity } from '../types'
+
+const base = seedActivityFor('ai-interview')
+const choice = base.questions.find((q) => q.kind === 'select-one') ?? base.questions[0]
+const activity: Activity = {
+  ...base,
+  options: { ...base.options, language: 'en-US', translateTo: 'es-ES' },
+  welcomeTitle: 'Welcome',
+  questions: base.questions.map((q) => (q.id === choice.id ? { ...q, text: 'Which one?', options: ['A', 'B', 'C'] } : q)),
+  translations: { 'es-ES': { welcomeTitle: 'Bienvenido', questions: { [choice.id]: { text: '¿Cuál?', options: ['Uno', 'Dos', 'Tres'] } } } },
+}
+
+describe('the translated view', () => {
+  it('swaps in the respondent-facing text and leaves structure and settings alone', () => {
+    const view = translatedView(activity, 'es-ES')
+    expect(view.welcomeTitle).toBe('Bienvenido')
+    expect(view.welcome).toBe(activity.welcome)
+    const q = view.questions.find((x) => x.id === choice.id)!
+    expect([q.text, q.options]).toEqual(['¿Cuál?', ['Uno', 'Dos', 'Tres']])
+    expect(view.questions.map((x) => x.id)).toEqual(activity.questions.map((x) => x.id))
+    expect(view.options).toBe(activity.options)
+  })
+
+  it('shows the written language for the source language, for no language, and when there is no translation yet', () => {
+    expect(translatedView(activity, 'en-US')).toBe(activity)
+    expect(translatedView(activity, null)).toBe(activity)
+    expect(translatedView(activity, 'fr-FR')).toBe(activity)
+  })
+
+  it('ignores translated options that no longer line up with the question', () => {
+    const drifted = { ...activity, translations: { 'es-ES': { questions: { [choice.id]: { options: ['Uno'] } } } } }
+    expect(translatedView(drifted, 'es-ES').questions.find((x) => x.id === choice.id)!.options).toEqual(['A', 'B', 'C'])
+  })
+})
+
+describe('edits made while viewing a translation', () => {
+  const edit = (updates: object) => routeAction(activity, 'es-ES', { type: 'UPDATE_QUESTION', id: choice.id, updates })
+
+  it('go to the translation, not the written text', () => {
+    const [set, ...more] = edit({ text: '¿Cuál prefieres?' })
+    expect(more).toEqual([])
+    expect(set).toMatchObject({ type: 'SET_TRANSLATION', language: 'es-ES' })
+    expect((set as { translation: { questions: Record<string, { text: string }> } }).translation.questions[choice.id].text).toBe('¿Cuál prefieres?')
+  })
+
+  it('send welcome edits to the translation and other settings to the activity', () => {
+    const actions = routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { welcome: 'Hola', welcomeMinutes: 3 } })
+    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION', 'UPDATE_META'])
+    expect(actions[1]).toEqual({ type: 'UPDATE_META', updates: { welcomeMinutes: 3 } })
+  })
+
+  it('editing an option label changes only the translation', () => {
+    const actions = edit({ options: ['Uno', 'Dos!', 'Tres'] })
+    expect(actions.map((a) => a.type)).toEqual(['SET_TRANSLATION'])
+  })
+
+  it('adding, removing and reordering options change the written language too', () => {
+    const added = edit({ options: ['Uno', 'Nuevo', 'Dos', 'Tres'] })
+    expect(added[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['A', 'Option 4', 'B', 'C'] } })
+    const removed = edit({ options: ['Uno', 'Tres'] })
+    expect(removed[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['A', 'C'] } })
+    const moved = edit({ options: ['Tres', 'Uno', 'Dos'] })
+    expect(moved[0]).toMatchObject({ type: 'UPDATE_QUESTION', updates: { options: ['C', 'A', 'B'] } })
+    expect((moved[1] as { translation: { questions: Record<string, { options: string[] }> } }).translation.questions[choice.id].options).toEqual(['Tres', 'Uno', 'Dos'])
+  })
+
+  it('pass through unchanged without a translation in view, and for structure and settings', () => {
+    const action = { type: 'UPDATE_QUESTION', id: choice.id, updates: { text: 'x' } } as const
+    expect(routeAction(activity, null, action)).toEqual([action])
+    expect(routeAction(activity, 'en-US', action)).toEqual([action])
+    const move = { type: 'MOVE_QUESTION', id: choice.id, toIndex: 0 } as const
+    expect(routeAction(activity, 'es-ES', move)).toEqual([move])
+    expect(edit({ followUps: 3 })).toEqual([{ type: 'UPDATE_QUESTION', id: choice.id, updates: { followUps: 3 } }])
+  })
+})
