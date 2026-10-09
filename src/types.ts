@@ -129,6 +129,10 @@ export interface Translation {
   consentForm?: ConsentForm
   /** By question id. */
   questions: Record<string, QuestionTranslation>
+  /** The written-language text each part was translated from, so only what has changed since is translated again. */
+  sources?: Record<string, string>
+  /** Parts the researcher edited by hand in this translation: never overwritten by a new AI translation. */
+  edited?: string[]
 }
 
 export interface Activity {

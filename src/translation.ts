@@ -1,5 +1,8 @@
 import type { ActivityAction } from './state/activityReducer'
+import { sourceKey } from './ai/translate'
 import type { Activity, Question, QuestionTranslation, Translation } from './types'
+
+const withEdited = (t: Translation, keys: string[]): Translation => (keys.length ? { ...t, edited: [...new Set([...(t.edited ?? []), ...keys])] } : t)
 
 const META_TEXT = ['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye', 'consentForm'] as const
 
@@ -50,7 +53,7 @@ export function routeAction(a: Activity, language: string | null, action: Activi
     const mine = Object.keys(action.updates).filter((k) => (META_TEXT as readonly string[]).includes(k))
     if (!mine.length) return [action]
     const rest = Object.fromEntries(Object.entries(action.updates).filter(([k]) => !mine.includes(k)))
-    const translation: Translation = { ...t, ...Object.fromEntries(mine.map((k) => [k, (action.updates as Record<string, unknown>)[k]])) }
+    const translation: Translation = withEdited({ ...t, ...Object.fromEntries(mine.map((k) => [k, (action.updates as Record<string, unknown>)[k]])) }, mine.filter((k) => k !== 'consentForm'))
     return [{ type: 'SET_TRANSLATION', language, translation }, ...(Object.keys(rest).length ? [{ type: 'UPDATE_META', updates: rest } as ActivityAction] : [])]
   }
 
@@ -61,10 +64,20 @@ export function routeAction(a: Activity, language: string | null, action: Activi
     const view = viewQuestion(question, t.questions[question.id])
     const tq: QuestionTranslation = { ...t.questions[question.id] }
     const source: Partial<Question> = { ...own }
-    if (text !== undefined) tq.text = text
+    const edits: string[] = []
+    if (text !== undefined) {
+      tq.text = text
+      edits.push(sourceKey.text(question.id))
+    }
     if (rating !== undefined) {
-      if (rating.lowLabel !== view.rating.lowLabel) tq.lowLabel = rating.lowLabel
-      if (rating.highLabel !== view.rating.highLabel) tq.highLabel = rating.highLabel
+      if (rating.lowLabel !== view.rating.lowLabel) {
+        tq.lowLabel = rating.lowLabel
+        edits.push(sourceKey.low(question.id))
+      }
+      if (rating.highLabel !== view.rating.highLabel) {
+        tq.highLabel = rating.highLabel
+        edits.push(sourceKey.high(question.id))
+      }
       if (rating.max !== view.rating.max) source.rating = { ...question.rating, max: rating.max }
     }
     if (options !== undefined) {
@@ -72,7 +85,7 @@ export function routeAction(a: Activity, language: string | null, action: Activi
       if (options.length !== view.options.length || options.filter((o, i) => o !== view.options[i]).length > 1) return []
       tq.options = options
     }
-    const translation: Translation = { ...t, questions: { ...t.questions, [question.id]: tq } }
+    const translation: Translation = withEdited({ ...t, questions: { ...t.questions, [question.id]: tq } }, edits)
     return [...(Object.keys(source).length ? [{ type: 'UPDATE_QUESTION', id: action.id, updates: source } as ActivityAction] : []), { type: 'SET_TRANSLATION', language, translation }]
   }
 
