@@ -22,7 +22,7 @@ interface Props {
   onSend: (text: string) => void
   /** Closes the chat and shows the outline again. */
   onClose?: () => void
-  /** Collapses the left panel. */
+  /** Collapses the right column. */
   onCollapse?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
@@ -111,19 +111,19 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onCl
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col border-r border-border bg-background" aria-label="AI assistant">
+    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-background" aria-label="AI assistant">
       {(onClose || onCollapse) && (
         <div className="flex items-center justify-between px-4 pt-3">
-          {onCollapse ? (
-            <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
-              <Sidebar size={20} aria-hidden />
+          {onClose ? (
+            <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
+              <X size={18} aria-hidden />
             </Button>
           ) : (
             <span />
           )}
-          {onClose && (
-            <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
-              <X size={18} aria-hidden />
+          {onCollapse && (
+            <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
+              <Sidebar size={20} mirrored aria-hidden />
             </Button>
           )}
         </div>

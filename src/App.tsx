@@ -55,11 +55,14 @@ export default function App() {
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
   const [activityOpen, setActivityOpen] = useState(true)
-  const [sidePanel, setSidePanel] = useState<'outline' | 'chat'>('outline')
+  // The right column shows the activity's tabs, or the AI chat in their place.
+  const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const openChat = () => {
-    setSideOpen(true)
-    setSidePanel('chat')
+    // The chat takes the place of the right column's content, so a question's settings are closed.
+    setSelectedId(null)
+    setActivityOpen(true)
+    setRightPanel('chat')
   }
   const [draft, setDraft] = useState('')
   const [askAiIds, setAskAiIds] = useState<string[]>([])
@@ -120,6 +123,10 @@ export default function App() {
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
   const hasSettings = !!selected || selectedId === 'goodbye'
+
+  useEffect(() => {
+    if (hasSettings) setRightPanel('activity')
+  }, [hasSettings])
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
@@ -257,36 +264,19 @@ export default function App() {
             )
           ) : (
           <div className="relative flex min-h-0 flex-1">
-            {sideOpen &&
-              (sidePanel === 'chat' ? (
-                <ChatPanel
-                  messages={chat.messages}
-                  status={chat.status}
-                  draft={draft}
-                  onDraftChange={setDraft}
-                  onClose={() => setSidePanel('outline')}
-                  onCollapse={() => setSideOpen(false)}
-                  onSend={(text) => {
-                    setAskAiIds([])
-                    void chat.send(text)
-                  }}
-                  onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
-                  onApplySuggestion={applySuggestion}
-                  onCreateRecommendation={createRecommendation}
-                />
-              ) : (
-                <OutlinePanel
-                  activity={view}
-                  locked={locked}
-                  selectedId={selectedId}
-                  onSelect={scrollTo}
-                  onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
-                  onAddQuestion={addQuestion}
-                  onCollapse={() => setSideOpen(false)}
-                />
-              ))}
-            {/* The AI assistant: opens the chat in place of the outline. */}
-            {!(sideOpen && sidePanel === 'chat') && (
+            {sideOpen && (
+              <OutlinePanel
+                activity={view}
+                locked={locked}
+                selectedId={selectedId}
+                onSelect={scrollTo}
+                onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
+                onAddQuestion={addQuestion}
+                onCollapse={() => setSideOpen(false)}
+              />
+            )}
+            {/* The AI assistant: opens the chat in the right column. */}
+            {!(activityOpen && rightPanel === 'chat' && !hasSettings) && (
               <Button variant="secondary" size="icon" className="absolute right-4 bottom-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
                 <AIMiniAvatar />
               </Button>
@@ -326,8 +316,25 @@ export default function App() {
               </div>
             </div>
 
-            {/* On the right: the activity's tabs, until a question's or the goodbye message's settings replace them. */}
-            {!hasSettings && activityOpen && (
+            {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
+            {!hasSettings && activityOpen && rightPanel === 'chat' && (
+              <ChatPanel
+                messages={chat.messages}
+                status={chat.status}
+                draft={draft}
+                onDraftChange={setDraft}
+                onClose={() => setRightPanel('activity')}
+                onCollapse={() => setActivityOpen(false)}
+                onSend={(text) => {
+                  setAskAiIds([])
+                  void chat.send(text)
+                }}
+                onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
+                onApplySuggestion={applySuggestion}
+                onCreateRecommendation={createRecommendation}
+              />
+            )}
+            {!hasSettings && activityOpen && rightPanel === 'activity' && (
               <ActivityPanel
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
