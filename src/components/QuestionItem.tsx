@@ -74,6 +74,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         }
         maxLength={MAX_QUESTION_LENGTH}
         dragHandleProps={dragHandleProps}
+        // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
+        showDragHandle={!locked}
         onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}
         onDelete={() => {
           dispatch({ type: 'DELETE_QUESTION', id: question.id })

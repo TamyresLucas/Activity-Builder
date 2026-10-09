@@ -50,6 +50,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       questionType={iconType(item.kind)}
       error={!!questionError(activity.method, item.kind)}
       selected={item.id === selectedId}
+      showDragHandle={!locked}
       onClick={() => onSelect(item.id)}
       title={item.text}
     >

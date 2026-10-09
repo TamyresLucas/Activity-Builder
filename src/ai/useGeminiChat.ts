@@ -45,11 +45,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
 }
 
-async function askGemini(contents: Content[], method: Activity['method']): Promise<ChatReply> {
+async function askGemini(contents: Content[], method: Activity['method'], translation: string | null): Promise<ChatReply> {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method), functionDeclarations: toolDeclarationsFor(method) }),
+    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, translation), functionDeclarations: toolDeclarationsFor(method, translation) }),
   })
   const reply = (await response.json().catch(() => ({}))) as ChatReply
   if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
@@ -58,12 +58,18 @@ async function askGemini(contents: Content[], method: Activity['method']): Promi
 
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
 
-export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void) {
+/**
+ * `activity` is what the researcher is looking at. While a translation is shown (`translation` is the language's name) the assistant
+ * can only reword text: the structure and question settings are locked, as in the editor, both for the model and in the tool runner.
+ */
+export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translation: string | null = null) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>('idle')
   const history = useRef<Content[]>([])
   const activityRef = useRef(activity)
   activityRef.current = activity
+  const translationRef = useRef(translation)
+  translationRef.current = translation
 
   const push = (role: ChatMessage['role'], text: string) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
@@ -76,14 +82,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
       setStatus('thinking')
       try {
-        const run = createToolRunner(() => activityRef.current, dispatch)
+        const run = createToolRunner(() => activityRef.current, dispatch, translationRef.current)
         history.current.push({
           role: 'user',
           parts: [{ text: `Current activity:\n${serializeActivity(activityRef.current)}\n\nRequest: ${prompt}` }],
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const reply = await askGemini(history.current, activityRef.current.method)
+          const reply = await askGemini(history.current, activityRef.current.method, translationRef.current)
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
 
@@ -111,6 +117,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     },
     [dispatch, status],
   )
+
+  /** Adds a reply from the assistant without asking the model (for example to say that something is locked). */
+  const say = useCallback((text: string) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text, at: new Date() }]), [])
 
   /** Replaces the conversation, e.g. with the one that led to creating the activity. */
   const seed = useCallback((next: ChatMessage[]) => {
@@ -204,5 +213,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [dispatch],
   )
 
-  return { messages, status, send, seed, markAdded, markApplied, announce }
+  return { messages, status, send, say, seed, markAdded, markApplied, announce }
 }

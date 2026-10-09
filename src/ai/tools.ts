@@ -6,8 +6,14 @@ import { RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
-/** Tool declarations for a method: question types are limited to what the method supports. */
-export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration[] => {
+/** Tools that change the structure of the activity: not available while a translation is being viewed (they are locked there, as in the editor). */
+export const STRUCTURE_TOOLS = ['add_question', 'delete_question', 'move_question', 'change_question_type']
+
+/** Tool declarations for a method: question types are limited to what the method supports. In a translation the structure tools are left out. */
+export const toolDeclarationsFor = (method: ResearchMethod, translation?: string | null): FunctionDeclaration[] =>
+  allToolDeclarations(method).filter((t) => !translation || !STRUCTURE_TOOLS.includes(t.name ?? ''))
+
+const allToolDeclarations = (method: ResearchMethod): FunctionDeclaration[] => {
   const kindProp = { type: Type.STRING, enum: METHODS[method].kinds, description: 'Question type.' }
   return [
   {
@@ -94,7 +100,7 @@ type Args = Record<string, unknown>
  * latest activity (so later calls in one turn see earlier ones); each action is
  * also dispatched to React state.
  */
-export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void) {
+export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void, translation?: string | null) {
   let working = getActivity()
   const method = () => working.method
   const apply = (action: ActivityAction) => {
@@ -106,7 +112,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
   const clampFollowUps = (v: unknown) => (typeof v === 'number' ? Math.max(0, Math.min(5, Math.round(v))) : undefined)
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
 
+  /** In a translation only wording can change: the same limits as the editor. */
+  const locked = `This activity is being viewed in its ${translation} translation. Only wording can be changed here (question text, the text of an existing choice, rating labels, the welcome and goodbye messages). Adding, deleting, moving or retyping questions, adding, removing or reordering choices, and question settings are locked: ask the user to switch to the written language to do that.`
+
   return (name: string, args: Args): Record<string, unknown> => {
+    if (translation && STRUCTURE_TOOLS.includes(name)) return { ok: false, error: locked }
     switch (name) {
       case 'add_question': {
         const kind = isKindAvailable(method(), args.kind as QuestionKind) ? (args.kind as QuestionKind) : METHODS[method()].kinds[0]
@@ -129,15 +139,29 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         const target = byNumber(args.number)
         if (!target) return { ok: false, error: `No question ${String(args.number)}` }
         const updates: Partial<Question> = {}
+        const ignored: string[] = []
         if (typeof args.text === 'string') updates.text = args.text
-        if (typeof args.label === 'string') updates.label = args.label
-        if (strs(args.options)) updates.options = strs(args.options)
-        if (clampFollowUps(args.follow_ups) !== undefined) updates.followUps = clampFollowUps(args.follow_ups)
-        if (typeof args.ai_context === 'string') updates.aiContext = args.ai_context
-        if (typeof args.url === 'string') updates.url = args.url || undefined
-        if (typeof args.minutes === 'number') updates.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
+        const options = strs(args.options)
+        if (options) {
+          // In a translation one choice's wording at a time can change; the choices themselves can't.
+          if (translation && (options.length !== target.options.length || options.filter((o, i) => o !== target.options[i]).length > 1)) ignored.push('options')
+          else updates.options = options
+        }
+        const settings: [string, Partial<Question> | undefined][] = [
+          ['label', typeof args.label === 'string' ? { label: args.label } : undefined],
+          ['follow_ups', clampFollowUps(args.follow_ups) !== undefined ? { followUps: clampFollowUps(args.follow_ups) } : undefined],
+          ['ai_context', typeof args.ai_context === 'string' ? { aiContext: args.ai_context } : undefined],
+          ['url', typeof args.url === 'string' ? { url: args.url || undefined } : undefined],
+          ['minutes', typeof args.minutes === 'number' ? { minutes: Math.max(1, Math.min(120, Math.round(args.minutes))) } : undefined],
+        ]
+        for (const [key, change] of settings) {
+          if (!change) continue
+          if (translation) ignored.push(key)
+          else Object.assign(updates, change)
+        }
+        if (translation && !Object.keys(updates).length) return { ok: false, error: locked, ignored }
         apply({ type: 'UPDATE_QUESTION', id: target.id, updates })
-        return { ok: true }
+        return { ok: true, ...(ignored.length ? { ignored, note: 'These were not changed: they are locked in a translation.' } : {}) }
       }
       case 'change_question_type': {
         const target = byNumber(args.number)
@@ -201,7 +225,7 @@ export function serializeActivity(a: Activity): string {
   ].join('\n')
 }
 
-export const systemInstructionFor = (method: ResearchMethod): string => {
+export const systemInstructionFor = (method: ResearchMethod, translation?: string | null): string => {
   const { kinds, aiModerator, perQuestionTime, followUpKinds } = METHODS[method]
   const lines = [
     `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is ${RESEARCH_METHOD_LABELS[method]}.`,
@@ -214,5 +238,9 @@ export const systemInstructionFor = (method: ResearchMethod): string => {
   if (perQuestionTime) lines.push('Each question has its own time in minutes; the activity time is their sum.')
   lines.push('Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.')
   lines.push('The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.')
+  if (translation)
+    lines.push(
+      `IMPORTANT: the activity is being viewed in its ${translation} translation, and what you see is the ${translation} text. You may only reword text in ${translation}: question text, the wording of an existing choice, rating labels, and the welcome and goodbye messages. You must NOT add, delete, move or retype questions, add, remove or reorder choices, or change question settings (label, follow-ups, AI context, link, minutes). Those are locked here; if asked, say they are locked in a translation and ask the user to switch to the written language first. Never change anything else.`,
+    )
   return lines.join('\n')
 }

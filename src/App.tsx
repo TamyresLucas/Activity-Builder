@@ -20,6 +20,7 @@ import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
 import { translateActivity } from './ai/translate'
+import { LANGUAGES } from './options'
 import { routeAction, translatedView } from './translation'
 import { intakeErrorMessage } from './ai/intake'
 
@@ -50,7 +51,6 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 
 export default function App() {
   const { activity, activities, switchTo, addActivity, dispatch } = useActivity()
-  const chat = useGeminiChat(activity, dispatch)
   const intake = useIntake()
   const [leftPanel, setLeftPanel] = useState<'outline' | 'chat'>('outline')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -75,6 +75,9 @@ export default function App() {
     (action: ActivityAction) => routeAction(activity, viewLanguage, action).forEach(dispatch),
     [activity, viewLanguage, dispatch],
   )
+  // The assistant sees what the researcher sees; in a translation it can only reword text (structure and settings are locked).
+  const translatedInto = view !== activity ? (LANGUAGES.find((l) => l.value === viewLanguage)?.label ?? viewLanguage) : null
+  const chat = useGeminiChat(view, viewDispatch, translatedInto)
   const changeViewLanguage = async (language: string) => {
     setTranslateError(null)
     if (language === activity.options.language) return setViewLanguage(null)
@@ -170,6 +173,7 @@ export default function App() {
 
   // The AI's rewording is only used when the researcher presses Apply.
   const applySuggestion = (messageId: string, number: number) => {
+    if (translatedInto) return chat.say(`Suggested rewording applies to the written language. It is locked while the ${translatedInto} translation is shown: switch back to apply it.`)
     const question = activity.questions[number - 1]
     if (!question?.qualitySuggestion) return
     dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: question.qualitySuggestion } })
@@ -177,6 +181,7 @@ export default function App() {
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => {
+    if (translatedInto) return chat.say(`Adding questions is locked while the ${translatedInto} translation is shown: switch back to the written language to add this one.`)
     const question = blankQuestion(item.kind)
     const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple' || item.kind === 'ranking'
     // A question the AI wrote is Inferred end to end, and its moderator context is always filled.
