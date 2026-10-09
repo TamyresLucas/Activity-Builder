@@ -38,13 +38,16 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
-      className={`group/ask relative pr-10 ${overlay ? 'pointer-events-none cursor-grabbing' : ''}`}
+      // At least as tall as the controls beside it (Ask AI, move up and down, add below: 152px), so they never spill out of a short card.
+      className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : ''}`}
       onClick={(e) => {
         e.stopPropagation()
         onSelect(question.id)
       }}
     >
       <QuestionEditorCard
+        // Stretches to the height of the section, which is never shorter than the controls beside it.
+        className="items-stretch"
         number={index + 1}
         title={question.text}
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
