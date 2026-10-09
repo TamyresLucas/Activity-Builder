@@ -16,14 +16,10 @@ export const DEFAULT_OPTIONS: ActivityOptions = {
   label: 'none',
 }
 
+/** The languages an activity can be written in (and translated to). */
 export const LANGUAGES = [
-  { value: 'en-US', label: 'English (United States)' },
-  { value: 'en-GB', label: 'English (United Kingdom)' },
-  { value: 'es-ES', label: 'Spanish (Spain)' },
-  { value: 'fr-FR', label: 'French (France)' },
-  { value: 'de-DE', label: 'German (Germany)' },
-  { value: 'it-IT', label: 'Italian (Italy)' },
-  { value: 'pt-BR', label: 'Portuguese (Brazil)' },
+  { value: 'en-US', label: 'English' },
+  { value: 'es-ES', label: 'Spanish' },
 ]
 
 export interface Voice {
