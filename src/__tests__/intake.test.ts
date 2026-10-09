@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivity, type Proposal } from '../ai/intake'
+import { buildActivity, confirmedSettingsText, type Proposal } from '../ai/intake'
 import { typeProblems } from '../ai/review'
 import { activityReducer } from '../state/activityReducer'
 
@@ -53,6 +53,14 @@ describe('building an activity from the AI intake', () => {
   it('leaves questions of an unavailable type in place so they can be flagged', () => {
     const a = buildActivity(proposal(), 'ai-interview', 'P')
     expect(typeProblems(a).map((p) => p.number)).toEqual([2])
+  })
+})
+
+describe('confirmed settings in the chat history', () => {
+  it('lists each confirmed setting on its own line', () => {
+    expect(confirmedSettingsText({ language: 'en-US', recordVideo: true })).toBe('* Default language: English (United States)\n* Record audio and video')
+    expect(confirmedSettingsText({ language: 'es-ES', recordVideo: false })).toBe('* Default language: Spanish (Spain)\n* Record audio only')
+    expect(confirmedSettingsText({ language: 'fr-FR' })).toBe('* Default language: French (France)')
   })
 })
 

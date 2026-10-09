@@ -4,7 +4,7 @@ import { useActivity } from './state/useActivity'
 import type { Activity, Question } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage } from './ai/useGeminiChat'
 import { defaultContext } from './ai/intake'
-import { buildActivity, type ConfirmedSettings } from './ai/intake'
+import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
@@ -112,6 +112,8 @@ export default function App() {
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
         : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && !m.proposal.clarifications.length ? { goal: m.proposal.goal, audience: m.proposal.audience } : undefined, after: m.proposal?.outro },
     )
+    // What was confirmed on the settings step reads as the researcher's own last message.
+    history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
     addActivity(created)
     setCreating(false)
     setSelectedId(null)

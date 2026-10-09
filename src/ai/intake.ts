@@ -187,6 +187,12 @@ export interface ConfirmedSettings {
   recordVideo?: boolean
 }
 
+/** The confirmed settings as the researcher's own message in the chat history, one bullet per setting. */
+export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
+  const language = LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language
+  return [`* Default language: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
+}
+
 export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings): Activity {
   const base = seedActivityFor(method)
   const questions: Question[] = proposal.questions.map((q) => {

@@ -129,7 +129,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, comp
                 </Timestamp>
               }
             >
-              {m.text}
+              <span className="whitespace-pre-line">{m.text}</span>
             </UserMessageBubble>
           ) : (
             <AIResponseContainer
