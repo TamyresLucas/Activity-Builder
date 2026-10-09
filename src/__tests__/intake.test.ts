@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivity, confirmedSettingsText, missingFormatClarifications, type Proposal } from '../ai/intake'
+import { buildActivity, confirmedSettingsText, dropInferred, missingFormatClarifications, type Proposal } from '../ai/intake'
 import { typeProblems } from '../ai/review'
 import { activityReducer } from '../state/activityReducer'
 
@@ -77,6 +77,29 @@ describe('the question format check', () => {
       { text: 'Which?', kind: 'select-one', options: ['A', 'B'] },
       { text: 'Why?', kind: 'open-end' },
     ])).toEqual([])
+  })
+})
+
+describe('Program as written takes back what the AI made up', () => {
+  const guess: Proposal['questions'] = [
+    { text: 'How satisfied are you?', kind: 'rating', scale: { max: 5, lowLabel: 'Bad', highLabel: 'Good' } },
+    { text: 'Which do you prefer?', kind: 'select-one', options: ['Price', 'Quality', 'Speed'] },
+    { text: 'How likely to recommend?', kind: 'rating', scale: { max: 11 } },
+  ]
+
+  it('removes a scale and options the researcher never wrote, so the format check asks about them', () => {
+    const kept = dropInferred(guess, { text: '1. How satisfied are you? 2. Which do you prefer? 3. How likely to recommend?', verifiable: true })
+    expect(kept.map((q) => q.scale)).toEqual([undefined, undefined, undefined])
+    expect(kept[1].options).toEqual([])
+    expect(missingFormatClarifications(kept)).toHaveLength(1)
+  })
+
+  it('keeps what the researcher did write', () => {
+    const kept = dropInferred(guess, { text: 'How satisfied are you? (1-5) Which do you prefer? Options: Price, Quality, Speed. How likely to recommend? 0 = not likely, 10 = very likely', verifiable: true })
+    expect(kept[0].scale?.max).toBe(5)
+    expect(kept[1].options).toEqual(['Price', 'Quality', 'Speed'])
+    expect(kept[2].scale?.max).toBe(11)
+    expect(missingFormatClarifications(kept)).toEqual([])
   })
 })
 

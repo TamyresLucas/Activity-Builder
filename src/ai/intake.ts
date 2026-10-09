@@ -116,6 +116,37 @@ function normalizeSettings(raw: unknown): ProposedSettings {
 
 const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
 
+/** Everything the researcher has given the AI so far (messages, and the text of attached files), to check the AI's answers against. */
+export interface IntakeSource {
+  text: string
+  /** False when a file's content reaches the AI in a form this app can't read (a PDF, or a file it couldn't open): nothing can be checked against it. */
+  verifiable: boolean
+}
+
+const squash = (v: string) => v.toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Does the researcher's own text state a scale of this many points (5-point, 1-5, 1 to 5, 0-10, 1 = …, 5 = …)? */
+function statesScale(text: string, max: number): boolean {
+  const ends = `(?:${max}|${max - 1})`
+  return new RegExp(`\\b${max}\\s*-?\\s*(?:point|pt|star|scale)|\\b[01]\\s*(?:-|–|—|to|=)\\s*${ends}\\b|\\b${ends}\\s*=`, 'i').test(text)
+}
+
+/**
+ * "Program as written" never infers: a scale or answer options the AI filled in that the researcher never wrote are taken back out,
+ * so the format check asks about them instead of building the activity on the AI's guess.
+ */
+export function dropInferred(questions: ProposedQuestion[], source: IntakeSource): ProposedQuestion[] {
+  const text = squash(source.text)
+  return questions.map((q) => {
+    const stated = q.options?.filter((o) => text.includes(squash(o))) ?? []
+    return {
+      ...q,
+      options: stated.length >= 2 ? stated : [],
+      scale: q.scale && statesScale(source.text, q.scale.max) ? q.scale : undefined,
+    }
+  })
+}
+
 /** What the AI must still ask about the questions' format, whatever the model said: ratings without a scale, choices without options. */
 export function missingFormatClarifications(questions: ProposedQuestion[]): Clarification[] {
   const numbers = (pick: (q: ProposedQuestion) => boolean) => questions.flatMap((q, i) => (pick(q) ? [i + 1] : []))
@@ -140,7 +171,7 @@ function asChoices(raw: unknown): Clarification['choices'] {
   return choices.length ? choices : undefined
 }
 
-function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode): Proposal {
+function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
   const asked: Clarification[] = Array.isArray(raw.clarifications)
     ? raw.clarifications
@@ -172,6 +203,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
           }))
       : fallback.questions,
   }
+  if (mode === 'as-written' && source?.verifiable) proposal.questions = dropInferred(proposal.questions, source)
   // "Program as written" never infers: the format check does not rest on the model alone, so a rating without a scale or a choice without options is always asked about.
   // "Review and improve" infers them instead and goes on to the goal and audience.
   if (mode === 'review') proposal.clarifications = proposal.clarifications.filter((c) => /can.?t be read|couldn.?t read|paste/i.test(c.question))
@@ -205,7 +237,7 @@ export function intakeErrorMessage(err: unknown): string {
 }
 
 /** Asks the AI to turn the researcher's latest message (and file) into a proposal. Throws when the AI can't answer: nothing is made up in its place. */
-export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null, mode: IntakeMode = 'as-written'): Promise<Proposal> {
+export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null, mode: IntakeMode = 'as-written', source?: IntakeSource): Promise<Proposal> {
   const base = previous ?? EMPTY
   const parts: Part[] = []
   if (previous) parts.push({ text: `Previous understanding:\n${JSON.stringify(previous)}\n\nThe researcher's latest message:` })
@@ -214,7 +246,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
   const raw = await askJson<Partial<Proposal>>(mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM, [{ role: 'user', parts }] as Content[])
-  return normalize(raw, base, mode)
+  return normalize(raw, base, mode, source)
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { intakeErrorMessage, proposeActivity, type IntakeFile, type IntakeMode, type Proposal } from './intake'
+import { intakeErrorMessage, proposeActivity, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import type { ResearchMethod } from '../types'
 
 export interface IntakeMessage {
@@ -26,6 +26,8 @@ export function useIntake() {
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
   const modeRef = useRef<IntakeMode>('as-written')
+  /** All the researcher has written or attached so far: what the AI's answers are checked against. */
+  const sourceRef = useRef<IntakeSource>({ text: '', verifiable: true })
   const last = useRef<{ text: string; file: IntakeFile | null } | null>(null)
   const proposalRef = useRef<Proposal | null>(null)
   /** The understanding before the latest AI reply, so "ask again" starts from the same place. */
@@ -39,7 +41,7 @@ export function useIntake() {
     setError(null)
     try {
       priorRef.current = previous
-      const next = await proposeActivity(text, file, previous, modeRef.current)
+      const next = await proposeActivity(text, file, previous, modeRef.current, sourceRef.current)
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
@@ -60,6 +62,10 @@ export function useIntake() {
         modeRef.current = startMode
       }
       last.current = { text, file }
+      sourceRef.current = {
+        text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,
+        verifiable: sourceRef.current.verifiable && (!file || file.text !== undefined),
+      }
       push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current)
     },
@@ -79,6 +85,7 @@ export function useIntake() {
     setMethod(null)
     setMode('as-written')
     modeRef.current = 'as-written'
+    sourceRef.current = { text: '', verifiable: true }
     proposalRef.current = null
     last.current = null
     priorRef.current = null
