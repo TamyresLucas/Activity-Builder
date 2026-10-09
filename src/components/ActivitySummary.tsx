@@ -15,7 +15,7 @@ import {
 } from '@discuss-ds/ui'
 import { Gear } from '@phosphor-icons/react'
 import { estimateMinutes } from '../methods'
-import { LANGUAGES, availableLanguages, effectiveDefaultLanguage } from '../options'
+import { LANGUAGES, effectiveDefaultLanguage } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 /** Tag management (audience tags, add/remove) is hidden for now. Flip to bring it back; the state and actions are intact. */
@@ -36,7 +36,6 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
 
-  const languages = availableLanguages(activity.options)
   const defaultLanguage = effectiveDefaultLanguage(activity.options)
 
   const commitTag = () => {
@@ -61,25 +60,22 @@ export function ActivitySummary({ activity, onAddTag, onRemoveTag, onGoalChange,
         }
         stats={[]}
       >
-        {/* Only offered when the activity exists in more than one language (a translation is set). */}
-        {languages.length > 1 && (
-          <Field label="Default language">
-            {(control) => (
-              <Select value={defaultLanguage} onValueChange={onDefaultLanguageChange}>
-                <SelectTrigger {...control}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {languages.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {LANGUAGES.find((l) => l.value === value)?.label ?? value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
-        )}
+        <Field label="Default language">
+          {(control) => (
+            <Select value={defaultLanguage} onValueChange={onDefaultLanguageChange}>
+              <SelectTrigger {...control}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.value} value={l.value}>
+                    {l.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <StatCard label="Total questions" value={activity.questions.length} />
           <StatCard label="Completion time" value={`${estimateMinutes(activity)} minutes`} />

@@ -18,6 +18,7 @@ import { ActivitySettingsPanel } from './components/ActivitySettingsPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
+import { availableLanguages } from './options'
 
 /** Downloads the activity as a JSON file named after it. */
 function exportActivity(activity: Activity) {
@@ -242,7 +243,15 @@ export default function App() {
                     onRemoveTag={(tag) => dispatch({ type: 'REMOVE_TAG', tag })}
                     onOpenSettings={() => setSelectedId('settings')}
                     onDefaultLanguageChange={(defaultLanguage) =>
-                      dispatch({ type: 'UPDATE_META', updates: { options: { ...activity.options, defaultLanguage } } })
+                      // A language the activity doesn't exist in yet becomes the one it is written in (the translation, if it was that language, is dropped).
+                      dispatch({
+                        type: 'UPDATE_META',
+                        updates: {
+                          options: availableLanguages(activity.options).includes(defaultLanguage)
+                            ? { ...activity.options, defaultLanguage }
+                            : { ...activity.options, language: defaultLanguage, defaultLanguage, translateTo: activity.options.translateTo === defaultLanguage ? 'none' : activity.options.translateTo },
+                        },
+                      })
                     }
                   />
                 </div>
