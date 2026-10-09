@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react'
-import { Eye, Plus, VideoCamera } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Eye, Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { QuestionBody } from './questions/QuestionBody'
@@ -25,12 +25,14 @@ interface Props {
   dragHandleProps?: ComponentPropsWithRef<'span'>
   /** Rendered inside the drag preview: same card, not interactive, no duplicate id. */
   overlay?: boolean
+  /** How many questions the activity has (the last one can't move down). */
+  count: number
   /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
   locked?: boolean
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const choices = question.options.length
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
@@ -123,6 +125,32 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             onClick={(e) => e.stopPropagation()}
             className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
           />
+          {/* Move the question up or down one place; the pair sits at the column's vertical centre. */}
+          {!locked && (
+            <div className="flex flex-col gap-2">
+              {([-1, 1] as const).map((direction) => {
+                const disabled = direction === -1 ? index === 0 : index === count - 1
+                const Arrow = direction === -1 ? ArrowUp : ArrowDown
+                return (
+                  <Button
+                    key={direction}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={disabled}
+                    aria-label={`Move question ${index + 1} ${direction === -1 ? 'up' : 'down'}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
+                    }}
+                    className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+                  >
+                    <Arrow size={16} aria-hidden />
+                  </Button>
+                )
+              })}
+            </div>
+          )}
           {!locked && (
           <Button
             type="button"

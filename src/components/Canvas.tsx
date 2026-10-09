@@ -49,6 +49,7 @@ interface SortableProps {
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
   onAddBelow: (index: number) => void
+  count: number
   locked?: boolean
 }
 
@@ -165,6 +166,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
                 onSelect={onSelect}
                 onToggleAskAi={onToggleAskAi}
                 onAddBelow={(i) => onAddQuestion(i + 1)}
+                count={activity.questions.length}
                 locked={locked}
               />
             ))}
@@ -181,6 +183,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
               active
               askAiPressed={false}
               locked={locked}
+              count={activity.questions.length}
               dispatch={dispatch}
               onSelect={onSelect}
               onToggleAskAi={onToggleAskAi}
