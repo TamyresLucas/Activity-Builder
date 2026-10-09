@@ -36,5 +36,9 @@ function geminiDevApi(key: string | undefined): Plugin {
 export default defineConfig(({ mode }) => {
   // The key is a server-side variable (GEMINI_API_KEY): no VITE_ prefix, so it is never bundled into the page.
   const env = loadEnv(mode, process.cwd(), '')
-  return { plugins: [react(), tailwindcss(), geminiDevApi(env.GEMINI_API_KEY)] }
+  return {
+    plugins: [react(), tailwindcss(), geminiDevApi(env.GEMINI_API_KEY)],
+    // The preview tool assigns a free port through PORT; a plain `pnpm dev` keeps Vite's default (5173).
+    server: process.env.PORT ? { port: Number(process.env.PORT) } : undefined,
+  }
 })
