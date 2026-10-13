@@ -113,12 +113,18 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
             variant="destructive"
             why={issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}
           />
-          <CountStat
-            label="Quality"
-            count={quality}
-            variant="warning"
-            why={quality === 1 ? 'One question is set up correctly but could be stronger by research best practice.' : `${quality} questions are set up correctly but could be stronger by research best practice.`}
-          />
+          {quality === 0 ? (
+            <StatCard variant="success" label="Quality" value="High" />
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <StatCard variant="warning" label="Quality" value="Low" tabIndex={0} />
+              </TooltipTrigger>
+              <TooltipContent>
+                {quality === 1 ? 'One question is set up correctly but could be stronger by research best practice.' : `${quality} questions are set up correctly but could be stronger by research best practice.`}
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
       </div>
       <div className="flex w-full flex-col gap-1.5">
