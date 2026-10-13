@@ -14,10 +14,13 @@ import {
   QuestionTypeIcon,
   Timestamp,
   Toggle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDoubleRight, CaretDown, Copy, Lightbulb, Minus, Plus, Target, Users, Warning } from '@phosphor-icons/react'
+import { CaretDown, Copy, Lightbulb, Minus, Plus, Target, Users, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
@@ -167,12 +170,17 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       <div className="flex items-center justify-between gap-2 px-4 pt-3">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="min-w-0 justify-start" aria-label="Switch conversation">
-              <span className="truncate">{conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'}</span>
-              <CaretDown size={16} className="shrink-0" aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="min-w-0 justify-start" aria-label="Switch conversation">
+                  <span className="truncate">{conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'}</span>
+                  <CaretDown size={16} className="shrink-0" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>Switch conversation</TooltipContent>
+          </Tooltip>
           <DropdownMenuContent align="start" className="w-72">
             <DropdownMenuLabel>Conversations</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={activeId} onValueChange={onSelectConversation}>
@@ -187,15 +195,20 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
         <div className="flex shrink-0 items-center">
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Toggle
-                pressed={false}
-                aria-label={`Chat layout: ${LAYOUTS.find((l) => l.value === layout)?.label}`}
-                className="mr-1 h-8 w-[45px] rounded-sm bg-secondary bg-linear-to-r from-overlay-dark-5 to-overlay-dark-5 hover:bg-accent-soft hover:text-accent-soft-foreground data-[state=open]:bg-accent-soft data-[state=open]:text-accent-soft-foreground"
-              >
-                <LayoutGlyph layout={layout} />
-              </Toggle>
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Toggle
+                    pressed={false}
+                    aria-label={`Chat layout: ${LAYOUTS.find((l) => l.value === layout)?.label}`}
+                    className="mr-1 h-8 w-[45px] rounded-sm bg-secondary bg-linear-to-r from-overlay-dark-5 to-overlay-dark-5 hover:bg-accent-soft hover:text-accent-soft-foreground data-[state=open]:bg-accent-soft data-[state=open]:text-accent-soft-foreground"
+                  >
+                    <LayoutGlyph layout={layout} />
+                  </Toggle>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Chat layout</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuLabel>Layout</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={layout} onValueChange={(v) => onLayoutChange(v as ChatLayout)}>
@@ -210,12 +223,22 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="ghost" size="icon" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
-            <Plus size={20} aria-hidden />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="Hide chat" onClick={onCollapse}>
-            {layout === 'sidebar' ? <CaretDoubleRight size={20} aria-hidden /> : <Minus size={20} aria-hidden />}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
+                <Plus size={16} aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>New chat</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Hide chat" onClick={onCollapse}>
+                <Minus size={16} aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Hide chat</TooltipContent>
+          </Tooltip>
         </div>
       </div>
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
