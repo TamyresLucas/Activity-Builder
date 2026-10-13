@@ -56,12 +56,12 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
   return reply
 }
 
-/** What the assistant does when a request leaves something out (a question's type, its options, a scale): fill it in, or ask. */
-export type MissingInputs = 'ask' | 'infer'
+/** What the assistant does when a request leaves something out (a question's type, its options, a scale): fill it in (auto), or ask (manual). */
+export type MissingInputs = 'manual' | 'auto'
 
 const MISSING_RULES: Record<MissingInputs, string> = {
-  ask: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), do not guess: make no change for it, and ask me one short question about it.',
-  infer: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), decide it yourself and carry on, and say in your reply what you assumed.',
+  manual: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), do not guess: make no change for it, and ask me one short question about it.',
+  auto: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), decide it yourself and carry on, and say in your reply what you assumed.',
 }
 
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
@@ -87,7 +87,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
 
   const send = useCallback(
-    async (text: string, missing: MissingInputs = 'ask') => {
+    async (text: string, missing: MissingInputs = 'manual') => {
       const prompt = text.trim()
       if (!prompt || status !== 'idle') return
       push('user', prompt)

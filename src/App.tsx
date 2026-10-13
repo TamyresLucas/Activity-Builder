@@ -58,7 +58,7 @@ export default function App() {
   // The right column shows the activity's tabs, or the AI chat in their place.
   const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
   // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
-  const [missing, setMissing] = useState<MissingInputs>('ask')
+  const [missing, setMissing] = useState<MissingInputs>('manual')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const openChat = () => {
     // The chat takes the place of the right column's content, so a question's settings are closed.

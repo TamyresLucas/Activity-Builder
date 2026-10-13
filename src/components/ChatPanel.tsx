@@ -4,20 +4,16 @@ import {
   AIResponseContainer,
   Button,
   ChatInput,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
   FileAttachment,
   QuestionTypeIcon,
   Timestamp,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
+import { Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import { iconType } from '../types'
+import { AutoManualSelect } from './AutoManualSelect'
 
 interface Props {
   messages: ChatMessage[]
@@ -53,37 +49,6 @@ function Row({ icon, text, note, onClick, action, tone }: { icon: React.ReactNod
       </button>
       {action}
     </div>
-  )
-}
-
-const MISSING: { value: MissingInputs; label: string; description: string }[] = [
-  { value: 'ask', label: 'Ask me', description: 'When a request leaves something out, the AI asks you to define it before changing anything.' },
-  { value: 'infer', label: 'Infer missing inputs', description: 'The AI fills in what is missing itself and tells you what it assumed.' },
-]
-
-/** The pill beside the send button: how the AI handles what a request leaves out. */
-function MissingSelect({ value, onChange }: { value: MissingInputs; onChange: (v: MissingInputs) => void }) {
-  const current = MISSING.find((m) => m.value === value) ?? MISSING[0]
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="rounded-full" aria-label={`Missing inputs: ${current.label}`}>
-          {current.label} <CaretDown size={16} aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-72">
-        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as MissingInputs)}>
-          {MISSING.map((m) => (
-            <DropdownMenuRadioItem key={m.value} value={m.value}>
-              <span className="flex flex-col">
-                <span>{m.label}</span>
-                <span className="text-ui-caption text-secondary-muted-foreground">{m.description}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
@@ -226,7 +191,16 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
-          trailing={<MissingSelect value={missing} onChange={onMissingChange} />}
+          trailing={
+            <AutoManualSelect
+              value={missing}
+              onChange={onMissingChange}
+              descriptions={{
+                manual: 'When a request leaves something out, the AI asks you to define it before changing anything.',
+                auto: 'The AI fills in what is missing itself and tells you what it assumed.',
+              }}
+            />
+          }
         />
       </div>
     </aside>

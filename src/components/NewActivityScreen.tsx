@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { Button, ChatInput, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, FileAttachment } from '@discuss-ds/ui'
-import { CaretDown } from '@phosphor-icons/react'
+import { ChatInput, FileAttachment } from '@discuss-ds/ui'
 import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
+import { AutoManualSelect, type AutoManual } from './AutoManualSelect'
 
 const SAMPLE_TEXT = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 const SAMPLE_FILE = { name: '_712020a30cd77748de4da1bbf42cf9fbf1d622-Design MD Research-110826-200546 (1).pdf', type: 'PDF' }
@@ -12,43 +12,14 @@ interface Props {
   onStart: (text: string, file: IntakeFile | null, mode: IntakeMode) => void
 }
 
-const MODES: { value: IntakeMode; label: string; description: string }[] = [
-  {
-    value: 'as-written',
-    label: 'Program as written',
-    description: 'Your questions are built exactly as you wrote them. Nothing is reworded, reordered or critiqued.',
-  },
-  {
-    value: 'review',
-    label: 'Review and improve',
-    description: 'I review your questions and suggest better wording and missing questions. Nothing changes until you approve it.',
-  },
-]
+const MODE_DESCRIPTIONS: Record<AutoManual, string> = {
+  manual: 'Your questions are built exactly as you wrote them, and I ask you to define anything missing. Nothing is reworded, reordered or critiqued.',
+  auto: 'I fill in what is missing, and suggest better wording and extra questions. Nothing changes until you approve it.',
+}
 
-/** The pill beside the send button: how the AI treats the researcher's wording. Approved wording is only ever changed with their say-so. */
+/** Manual = program as written and ask; Auto = infer and review. Approved wording is only ever changed with the researcher's say-so. */
 export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (mode: IntakeMode) => void }) {
-  const current = MODES.find((m) => m.value === value) ?? MODES[0]
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="rounded-full" aria-label={`How I treat your wording: ${current.label}`}>
-          {current.label} <CaretDown size={16} aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-80">
-        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as IntakeMode)}>
-          {MODES.map((m) => (
-            <DropdownMenuRadioItem key={m.value} value={m.value}>
-              <span className="flex flex-col">
-                <span>{m.label}</span>
-                <span className="text-ui-caption text-secondary-muted-foreground">{m.description}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+  return <AutoManualSelect value={value === 'review' ? 'auto' : 'manual'} onChange={(v) => onChange(v === 'auto' ? 'review' : 'as-written')} descriptions={MODE_DESCRIPTIONS} />
 }
 
 /** The "New activity" start screen: describe what you want to learn, or attach a file. */
