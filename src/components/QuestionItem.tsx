@@ -1,12 +1,15 @@
 import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Eye, Plus, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
+import { FeedbackList, WorstTag } from './FeedbackList'
+import { worstOf } from '../quality/evaluate'
+import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
-import { METHODS, questionError } from '../methods'
+import { METHODS } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -35,6 +38,7 @@ interface Props {
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const { hovered, hoverProps } = useHover(question.id)
+  const findings = useQuality().report.byTarget[question.id] ?? []
   const choices = question.options.length
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
@@ -57,15 +61,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         hovered={hovered && !overlay}
-        error={questionError(method, question.kind)}
-        note={
-          question.qualityNote ? (
-            <div className="flex flex-col items-start gap-1 px-2">
-              <Badge type="secondary" className="bg-none">Quality suggestion</Badge>
-              <p>{question.qualityNote}</p>
-            </div>
-          ) : undefined
-        }
+        note={findings.length ? <FeedbackList findings={findings} /> : undefined}
         actions={
           locked ? (
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Preview question">
@@ -74,13 +70,16 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           ) : undefined
         }
         meta={
-          METHODS[method].perQuestionTime && !locked ? (
-            <MinutesEdit
-              value={question.minutes}
-              label={`Question ${index + 1}`}
-              onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
-            />
-          ) : undefined
+          <>
+            {METHODS[method].perQuestionTime && !locked && (
+              <MinutesEdit
+                value={question.minutes}
+                label={`Question ${index + 1}`}
+                onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
+              />
+            )}
+            <WorstTag worst={worstOf(findings)} />
+          </>
         }
         maxLength={MAX_QUESTION_LENGTH}
         dragHandleProps={dragHandleProps}

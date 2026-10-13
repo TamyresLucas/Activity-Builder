@@ -5,7 +5,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
-import { questionError } from '../methods'
+import { useQuality } from '../quality/QualityContext'
 import { useHoverState } from '../hover'
 import { iconType, type Activity } from '../types'
 
@@ -32,6 +32,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
 export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked }: Props) {
   const [query, setQuery] = useState('')
   const { hoveredId, setHoveredId } = useHoverState()
+  const { report } = useQuality()
   const hoverHandlers = (id: string) => ({ onMouseEnter: () => setHoveredId(id), onMouseLeave: () => setHoveredId(null) })
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
@@ -49,7 +50,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const navItem = (item: (typeof activity.questions)[number]) => (
     <QuestionNavItem
       questionType={iconType(item.kind)}
-      error={!!questionError(activity.method, item.kind)}
+      error={(report.byTarget[item.id] ?? []).some((f) => f.category === 'error')}
       selected={item.id === selectedId}
       hovered={item.id === hoveredId}
       {...hoverHandlers(item.id)}

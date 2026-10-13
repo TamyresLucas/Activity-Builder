@@ -250,7 +250,8 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */
-export const defaultContext = (goal: string) => `Understand the respondent’s reasons and concrete examples behind their answer, in service of the research goal: ${goal}`
+/** What the AI moderator is told when nothing better exists: one short phrase (the quality checks flag Context for AI over 15 words). */
+export const defaultContext = () => 'Understand their reasons, with a concrete example, behind the answer.'
 
 const DEFAULT_FOLLOW_UPS: Partial<Record<QuestionKind, number>> = { 'open-end': 2, 'screen-recording': 2 }
 
@@ -283,7 +284,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       label,
       options: needsOptions ? (q.options?.length ? q.options : blank.options) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
-      aiContext: q.context?.trim() || defaultContext(proposal.goal),
+      aiContext: q.context?.trim() || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0),
       inferred,

@@ -1,6 +1,8 @@
 import { AIMiniAvatar, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Warning, WarningCircle } from '@phosphor-icons/react'
-import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes, questionError } from '../methods'
+import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
+import { useQuality } from '../quality/QualityContext'
+import { FeedbackList } from './FeedbackList'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
 
@@ -25,10 +27,11 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-function TextCard({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (text: string) => void }) {
+function TextCard({ label, value, max, onChange, target }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string }) {
+  const findings = useQuality().report.byTarget[target ?? ''] ?? []
   return (
     <QuestionCard
-      className="flex w-full cursor-text flex-col gap-2 rounded-xl border border-border p-4 transition-shadow focus-within:border-accent hover:shadow-lg"
+      className={`flex w-full cursor-text flex-col gap-2 rounded-xl border p-4 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.category === 'error') ? 'border-destructive' : 'border-border'}`}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
@@ -49,6 +52,7 @@ function TextCard({ label, value, max, onChange }: { label: string; value: strin
         onValueChange={onChange}
         textClassName="whitespace-pre-line"
       />
+      {findings.length > 0 && <FeedbackList findings={findings} />}
     </QuestionCard>
   )
 }
@@ -83,13 +87,35 @@ function CountStat({ label, count, variant, why }: { label: string; count: numbe
   )
 }
 
+const BAND_LABEL = { high: 'High', medium: 'Medium', low: 'Low' } as const
+
+/** The quality score (0 to 100) and its band; hovering lists the open issues by impact and what the band means. */
+function QualityStat() {
+  const { report } = useQuality()
+  const { band, score, byImpact, message } = report
+  const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
+  const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
+  const open = byImpact.high + byImpact.medium + byImpact.low
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <StatCard variant={variant} label="Quality" value={`${score} · ${BAND_LABEL[band]}`} icon={icon} tabIndex={0} />
+      </TooltipTrigger>
+      <TooltipContent>
+        <span className="flex flex-col gap-1">
+          <span>{message}</span>
+          <span>{open === 0 ? 'No open issues.' : `Open issues: ${byImpact.high} high, ${byImpact.medium} medium, ${byImpact.low} low impact.`}</span>
+          {report.errors > 0 && <span>Questions with errors aren’t scored until they are fixed.</span>}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const minutes = estimateMinutes(activity)
-  // Questions in the error state: the type is not available in this method.
-  const issues = activity.questions.filter((q) => questionError(activity.method, q.kind)).length
-  // Questions that work but the review flagged as not following best practice (they carry a quality suggestion).
-  const quality = activity.questions.filter((q) => !questionError(activity.method, q.kind) && q.qualityNote).length
+  const { report } = useQuality()
   return (
     <div className="flex flex-col gap-6">
       <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
@@ -127,26 +153,15 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
         </div>
         <div className="grid grid-cols-2 gap-3">
           <CountStat
-            label="Issues"
-            count={issues}
+            label="Errors"
+            count={report.errors}
             variant="destructive"
-            why={issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}
+            why={report.errors === 1 ? 'One error stops this activity from launching. Fix it first.' : `${report.errors} errors stop this activity from launching. Fix them first.`}
           />
-          {quality === 0 ? (
-            <StatCard variant="success" label="Quality" value="High" icon={GoodIcon} />
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <StatCard variant="warning" label="Quality" value="Low" icon={WarnIcon} tabIndex={0} />
-              </TooltipTrigger>
-              <TooltipContent>
-                {quality === 1 ? 'One question is set up correctly but could be stronger by research best practice.' : `${quality} questions are set up correctly but could be stronger by research best practice.`}
-              </TooltipContent>
-            </Tooltip>
-          )}
+          <QualityStat />
         </div>
       </div>
-      <TextCard label="Research Goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
+      <TextCard label="Research Goal" target="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
       <TextCard label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
     </div>
   )

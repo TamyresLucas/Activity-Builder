@@ -1,5 +1,7 @@
 import { Eye, Plus } from '@phosphor-icons/react'
 import { MinutesEdit } from './MinutesEdit'
+import { FeedbackList } from './FeedbackList'
+import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
@@ -30,6 +32,7 @@ interface Props {
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
 export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
   const { hovered, hoverProps } = useHover(id)
+  const findings = useQuality().report.byTarget[id] ?? []
   return (
     <section
       id={id}
@@ -83,6 +86,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
         />
+        {findings.length > 0 && <FeedbackList findings={findings} />}
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">

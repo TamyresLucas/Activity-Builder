@@ -12,6 +12,9 @@ import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
+import { evaluate } from './quality/evaluate'
+import { QualityContext, type QualityState } from './quality/QualityContext'
+import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -179,6 +182,49 @@ export default function App() {
     }
   }
 
+  // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
+  const report = useMemo(() => evaluate(activity), [activity])
+  /** Opens the control that fixes a finding: selects the card, then clicks into the text or focuses the field once it is on screen. */
+  const editFinding = (f: Finding) => {
+    const later = (find: () => HTMLElement | null | undefined) =>
+      window.setTimeout(() => {
+        const el = find()
+        if (!el) return
+        if (el.tagName === 'BUTTON' && (el.getAttribute('aria-label') ?? '').endsWith('Edit')) el.click()
+        else el.focus()
+      }, 400)
+    const q = (selector: string) => () => document.querySelector<HTMLElement>(selector)
+    if (f.target === 'goal') {
+      setSelectedId(null)
+      setActivityOpen(true)
+      setRightPanel('activity')
+      later(q('button[aria-label^="Research Goal:"]'))
+      return
+    }
+    scrollTo(f.target)
+    if (f.target === 'welcome') later(q('#welcome button[aria-label^="Welcome Message:"]'))
+    else if (f.target === 'goodbye') later(q('#goodbye button[aria-label^="Goodbye Message:"]'))
+    else if (f.fix === 'text') later(q(`#question-${f.target} button[aria-label^="Question title"]`))
+    else if (f.fix === 'options') later(q(`#question-${f.target} input[aria-label="Option label"]`))
+    else if (f.fix === 'scale') later(q('aside[aria-label^="Edit question"] [aria-label="Scale points"]'))
+    else if (f.fix === 'probes') later(q('aside[aria-label^="Edit question"] [aria-label="Number of follow-up questions"]'))
+    else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] textarea'))
+    else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
+  }
+  /** Applies a finding's suggestion, only ever from the researcher's click. */
+  const applyFinding = (f: Finding) => {
+    const { suggestion } = f
+    if (!suggestion) return
+    if (suggestion.field === 'welcome' || suggestion.field === 'goodbye') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
+    else dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: suggestion.field === 'followUps' ? { followUps: Number(suggestion.value) } : { text: String(suggestion.value) } })
+  }
+  const quality = useMemo<QualityState>(
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, edit: editFinding }),
+    // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [report, locked, dispatch],
+  )
+
   const toggleAskAi = (id: string, pressed: boolean) => {
     const next = pressed ? [...askAiIds, id] : askAiIds.filter((x) => x !== id)
     // Swap the context prefix, keeping anything the user has typed after it.
@@ -257,7 +303,7 @@ export default function App() {
         text: item.text,
         label: item.label ?? '',
         options: needsOptions ? (item.options?.length ? item.options : question.options) : [],
-        aiContext: item.context?.trim() || defaultContext(activity.goal),
+        aiContext: item.context?.trim() || defaultContext(),
         followUps: item.followUps ?? question.followUps,
         inferred: item.label ? ['label', 'kind', 'followUps', 'aiContext'] : ['kind', 'followUps', 'aiContext'],
       },
@@ -299,6 +345,7 @@ export default function App() {
     <TooltipProvider>
       <ToastProvider>
         <HoverProvider>
+        <QualityContext.Provider value={quality}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
           <TopBar
             activity={activity}
@@ -413,6 +460,7 @@ export default function App() {
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
+        </QualityContext.Provider>
         </HoverProvider>
       </ToastProvider>
     </TooltipProvider>

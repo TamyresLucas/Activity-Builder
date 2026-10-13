@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivities, seedActivity, seedActivityFor } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
+import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { allFindings, evaluate, worstOf } from './evaluate'
 import { BAND_MESSAGES, DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
@@ -20,6 +21,29 @@ describe('the sample activities', () => {
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
     expect(rules(seedActivityFor('live-interview'))).toEqual([])
     expect(rules(seedActivity())).toEqual(['QLT-7'])
+  })
+})
+
+describe('an activity built by the AI intake', () => {
+  const proposal: Proposal = {
+    name: 'Retention',
+    goal: 'Understand why subscribers stay or cancel and what would bring them back.',
+    audience: 'Adults who subscribe.',
+    intro: 'intro',
+    outro: 'outro',
+    clarifications: [],
+    settings: {},
+    questions: [
+      { text: 'Why did you subscribe?', kind: 'open-end', followUps: 3 },
+      { text: 'Which factor mattered most?', kind: 'select-one', options: ['Price', 'Variety'], followUps: 1 },
+      { text: 'How easy was it?', kind: 'rating', scale: { max: 5, lowLabel: 'Hard', highLabel: 'Easy' }, followUps: 2 },
+    ],
+  }
+  it('has no errors: closed questions are not probed and every question has Context for AI', () => {
+    const built = buildActivity(proposal, 'ai-interview', 'Project')
+    expect(built.questions.map((q) => q.followUps)).toEqual([3, 0, 0])
+    expect(evaluate(built).errors).toBe(0)
+    expect(defaultContext().split(/\s+/).length).toBeLessThanOrEqual(15)
   })
 })
 
