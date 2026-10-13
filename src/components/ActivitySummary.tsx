@@ -51,11 +51,26 @@ function LimitStat({ label, value, tooLong, why }: { label: string; value: strin
   )
 }
 
+/** A count of things to look at: a green "None" when there are none, otherwise the count in the given state with an explanation on hover or focus. */
+function CountStat({ label, count, variant, why }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string }) {
+  if (count === 0) return <StatCard variant="success" label={label} value="None" />
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <StatCard variant={variant} label={label} value={count} tabIndex={0} />
+      </TooltipTrigger>
+      <TooltipContent>{why}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const minutes = estimateMinutes(activity)
   // Questions in the error state: the type is not available in this method.
   const issues = activity.questions.filter((q) => questionError(activity.method, q.kind)).length
+  // Questions that work but the review flagged as not following best practice (they carry a quality suggestion).
+  const quality = activity.questions.filter((q) => !questionError(activity.method, q.kind) && q.qualityNote).length
   return (
     <div className="flex flex-col gap-6">
       <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
@@ -76,29 +91,35 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
         )}
       </Field>
       {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
-      <div className="grid grid-cols-[1.15fr_1.3fr_0.8fr] gap-3">
-        <LimitStat
-          label="Total questions"
-          value={activity.questions.length}
-          tooLong={activity.questions.length > RECOMMENDED_MAX_QUESTIONS}
-          why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
-        />
-        <LimitStat
-          label="Completion time"
-          value={`${minutes} minutes`}
-          tooLong={minutes > RECOMMENDED_MAX_MINUTES}
-          why={`Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
-        />
-        {issues === 0 ? (
-          <StatCard variant="success" label="Issues" value="None" />
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <StatCard variant="destructive" label="Issues" value={issues} tabIndex={0} />
-            </TooltipTrigger>
-            <TooltipContent>{issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}</TooltipContent>
-          </Tooltip>
-        )}
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <LimitStat
+            label="Total questions"
+            value={activity.questions.length}
+            tooLong={activity.questions.length > RECOMMENDED_MAX_QUESTIONS}
+            why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
+          />
+          <LimitStat
+            label="Completion time"
+            value={`${minutes} minutes`}
+            tooLong={minutes > RECOMMENDED_MAX_MINUTES}
+            why={`Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <CountStat
+            label="Issues"
+            count={issues}
+            variant="destructive"
+            why={issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}
+          />
+          <CountStat
+            label="Quality"
+            count={quality}
+            variant="warning"
+            why={quality === 1 ? 'One question is set up correctly but could be stronger by research best practice.' : `${quality} questions are set up correctly but could be stronger by research best practice.`}
+          />
+        </div>
       </div>
       <div className="flex w-full flex-col gap-1.5">
         <Label>Research Goal</Label>
