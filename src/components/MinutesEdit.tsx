@@ -24,7 +24,7 @@ export function MinutesEdit({ value, onChange, label }: Props) {
         }}
         // Same read state as the design system's InlineEdit (transparent border, grey fill and a pencil on hover), held to the
         // 24px height of the question tag beside it.
-        className="group inline-flex h-6 items-center gap-1 rounded-md border border-transparent px-2 text-ui-caption text-secondary-muted-foreground outline-none transition-colors hover:bg-secondary focus-visible:border-input-accent"
+        className="group inline-flex h-6 cursor-text items-center gap-1 rounded-md border border-transparent px-2 text-ui-caption text-secondary-muted-foreground outline-none transition-colors hover:bg-secondary focus-visible:border-input-accent"
       >
         <Clock size={14} aria-hidden />
         {value} min

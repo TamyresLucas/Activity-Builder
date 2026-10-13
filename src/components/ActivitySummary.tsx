@@ -28,7 +28,7 @@ const AUDIENCE_MAX_CHARS = 1000
 function TextCard({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (text: string) => void }) {
   return (
     <QuestionCard
-      className="flex w-full cursor-pointer flex-col gap-2 rounded-xl border border-border p-4 transition-shadow focus-within:border-accent hover:shadow-lg"
+      className="flex w-full cursor-text flex-col gap-2 rounded-xl border border-border p-4 transition-shadow focus-within:border-accent hover:shadow-lg"
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
