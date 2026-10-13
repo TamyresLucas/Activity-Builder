@@ -1,0 +1,54 @@
+/** The three kinds of feedback. Errors stop an activity from launching; content mistakes and quality issues only lower the score. */
+export type Category = 'error' | 'content' | 'quality'
+
+/** How much an open issue deducts from the quality score. Errors have no impact: they are not scored until fixed. */
+export type Impact = 'high' | 'medium' | 'low' | 'none'
+
+/** Which control fixes a finding: the "Edit" action opens it. */
+export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'kind' | 'goal' | 'welcome' | 'goodbye' | 'structure'
+
+/** A change the researcher can approve with one click; it is never applied without them. */
+export interface Suggestion {
+  field: 'text' | 'followUps' | 'welcome' | 'goodbye'
+  value: string | number
+  /** What applying it does, for the button: "Add a question mark", "Set probes to 0". */
+  label: string
+}
+
+export interface Finding {
+  /** The rule's id from the spec: ERR-2, CNT-6, QLT-9 … (ERR-K is the question type not offered by the method). */
+  rule: string
+  category: Category
+  impact: Impact
+  /** A question id, or 'welcome', 'goodbye', 'goal' or 'interview' (the activity as a whole). */
+  target: string
+  /** One short sentence naming the exact text at fault, in quotes. */
+  headline: string
+  detail?: string
+  suggestion?: Suggestion
+  fix: FixTarget
+  /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes. */
+  key: string
+}
+
+export type Band = 'high' | 'medium' | 'low'
+
+export interface Report {
+  /** Open findings (not dismissed), errors first, then by impact. */
+  findings: Finding[]
+  /** Findings the researcher dismissed, still matching their text. */
+  dismissed: Finding[]
+  /** Open findings of each target (a question id, 'welcome', 'goodbye', 'goal' or 'interview'). */
+  byTarget: Record<string, Finding[]>
+  /** The number of open errors. */
+  errors: number
+  /** Open content mistakes and quality issues by impact. */
+  byImpact: Record<'high' | 'medium' | 'low', number>
+  /** 0 to 100. */
+  score: number
+  band: Band
+  /** The message for the band. */
+  message: string
+  /** No open errors: the activity could launch. */
+  canLaunch: boolean
+}

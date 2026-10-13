@@ -35,10 +35,16 @@ describe('chat edits while a translation is shown', () => {
 
   it('send wording to the translation and settings to the default version, and report both', () => {
     const { raw, shown, run } = setup()
-    const result = run('update_question', { number: choiceNumber, text: 'Nuevo texto', follow_ups: 4, ai_context: 'probe' })
+    const result = run('update_question', { number: choiceNumber, text: 'Nuevo texto', label: 'Nueva etiqueta', ai_context: 'probe' })
     expect(result).toMatchObject({ ok: true, appliedTo: 'the English (default language) version and the Spanish translation' })
-    expect(raw).toHaveBeenCalledWith({ type: 'UPDATE_QUESTION', id: choice.id, updates: { followUps: 4, aiContext: 'probe' } })
+    expect(raw).toHaveBeenCalledWith({ type: 'UPDATE_QUESTION', id: choice.id, updates: { label: 'Nueva etiqueta', aiContext: 'probe' } })
     expect(shown).toHaveBeenCalledWith({ type: 'UPDATE_QUESTION', id: choice.id, updates: { text: 'Nuevo texto' } })
+  })
+
+  it('ignore probes on a closed question: only open questions can be probed where an AI moderator asks', () => {
+    const { raw, run } = setup()
+    run('update_question', { number: choiceNumber, follow_ups: 4 })
+    expect(raw).not.toHaveBeenCalled()
   })
 
   it('treat one choice reworded as wording, and any other change to the choices as structure', () => {

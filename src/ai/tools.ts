@@ -145,7 +145,8 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           text: String(args.text ?? ''),
           label: typeof args.label === 'string' ? args.label : '',
           options: strs(args.options) ?? base.options,
-          followUps: clampFollowUps(args.follow_ups) ?? base.followUps,
+          // Where an AI moderator probes, only open questions can be probed.
+          followUps: METHODS[method()].aiModerator && !hasFollowUps(method(), kind) ? 0 : (clampFollowUps(args.follow_ups) ?? base.followUps),
           aiContext: typeof args.ai_context === 'string' ? args.ai_context : '',
           minutes: typeof args.minutes === 'number' ? Math.max(1, Math.min(120, Math.round(args.minutes))) : DEFAULT_QUESTION_MINUTES,
           url: kind === 'screen-recording' && typeof args.url === 'string' && args.url ? args.url : undefined,
@@ -168,7 +169,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           ;(isWording ? wording : defaults).options = options
         }
         if (typeof args.label === 'string') defaults.label = args.label
-        if (clampFollowUps(args.follow_ups) !== undefined) defaults.followUps = clampFollowUps(args.follow_ups)
+        if (clampFollowUps(args.follow_ups) !== undefined && (!METHODS[method()].aiModerator || hasFollowUps(method(), target.kind))) defaults.followUps = clampFollowUps(args.follow_ups)
         if (typeof args.ai_context === 'string') defaults.aiContext = args.ai_context
         if (typeof args.url === 'string') defaults.url = args.url || undefined
         if (typeof args.minutes === 'number') defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))

@@ -1,0 +1,45 @@
+import type { Activity } from '../types'
+import { contentRules } from './rules/content'
+import { errorRules } from './rules/errors'
+import { makeCtx, type Rule } from './rules/helpers'
+import { qualityRules } from './rules/quality'
+import { BAND_MESSAGES, bandOf, scoreOf } from './score'
+import type { Finding, Impact, Report } from './types'
+
+const RULES: Rule[] = [...errorRules, ...contentRules, ...qualityRules]
+
+const IMPACT_ORDER: Record<Impact, number> = { high: 0, medium: 1, low: 2, none: 3 }
+const CATEGORY_ORDER = { error: 0, content: 1, quality: 2 } as const
+
+/** Errors first, then content mistakes and quality issues from the highest impact down. */
+export const bySeverity = (a: Finding, b: Finding) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] || IMPACT_ORDER[a.impact] - IMPACT_ORDER[b.impact]
+
+/** Every finding on the written-language activity, dismissed or not. Pass the activity as written, never a translated view. */
+export function allFindings(activity: Activity): Finding[] {
+  const ctx = makeCtx(activity)
+  return RULES.flatMap((rule) => rule(ctx)).sort(bySeverity)
+}
+
+/** Runs every check. Content mistakes and quality issues the researcher dismissed (for the text they are still about) stay out of the score; errors can't be dismissed. */
+export function evaluate(activity: Activity): Report {
+  const skip = new Set(activity.dismissed ?? [])
+  const all = allFindings(activity)
+  const findings = all.filter((f) => f.category === 'error' || !skip.has(f.key))
+  const dismissed = all.filter((f) => f.category !== 'error' && skip.has(f.key))
+  const byTarget: Record<string, Finding[]> = {}
+  for (const f of findings) (byTarget[f.target] ??= []).push(f)
+  const byImpact = { high: 0, medium: 0, low: 0 }
+  for (const f of findings) if (f.category !== 'error' && f.impact !== 'none') byImpact[f.impact] += 1
+  const errors = findings.filter((f) => f.category === 'error').length
+  const score = scoreOf(byTarget)
+  const band = bandOf(score)
+  return { findings, dismissed, byTarget, errors, byImpact, score, band, message: BAND_MESSAGES[band], canLaunch: errors === 0 }
+}
+
+/** The worst thing open on a target, for the tag on its card: an error, else the highest impact. */
+export function worstOf(findings: Finding[] | undefined): 'error' | Exclude<Impact, 'none'> | null {
+  if (!findings?.length) return null
+  if (findings.some((f) => f.category === 'error')) return 'error'
+  const top = findings.map((f) => f.impact).sort((a, b) => IMPACT_ORDER[a] - IMPACT_ORDER[b])[0]
+  return top === 'none' ? null : top
+}

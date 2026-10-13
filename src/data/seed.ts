@@ -84,18 +84,21 @@ const aiInterviewActivity = (): Activity => ({
       kind: 'open-end',
       text: 'Tell me about a specific order or delivery that stood out to you.',
       label: 'Standout order',
+      aiContext: 'Understand what made that order or delivery memorable, good or bad.',
     }),
     q({
       id: 'q6',
       kind: 'open-end',
       text: 'Walk me through a time you thought about cancelling your subscription.',
       label: 'Cancellation moment',
+      aiContext: 'Find the trigger and what stopped them from cancelling.',
     }),
     q({
       id: 'q7',
       kind: 'open-end',
       text: 'Has there been a point where you considered switching to a competitor?',
       label: 'Competitor consideration',
+      aiContext: 'Learn which competitors they weighed and why.',
     }),
   ],
 })

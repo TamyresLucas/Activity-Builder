@@ -161,6 +161,8 @@ export interface Activity {
   audience: string[]
   audienceDescription: string
   questions: Question[]
+  /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
+  dismissed?: string[]
   /** The respondent-facing text in other languages, by language code (see `Translation`). */
   translations?: Record<string, Translation>
   /** ISO timestamp of the last edit. */

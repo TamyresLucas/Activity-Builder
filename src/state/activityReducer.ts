@@ -1,4 +1,6 @@
 import { blankQuestion, newId } from '../data/seed'
+import { hasFollowUps, METHODS } from '../methods'
+import { allFindings } from '../quality/evaluate'
 import type { Activity, Question, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
@@ -12,6 +14,9 @@ export type ActivityAction =
   | { type: 'DUPLICATE_QUESTION'; id: string }
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
   | { type: 'SET_STATUS'; status: Activity['status'] }
+  /** Dismisses a content mistake or quality issue until the text it is about changes (errors can't be dismissed). */
+  | { type: 'DISMISS_FINDING'; key: string }
+  | { type: 'RESTORE_FINDING'; key: string }
   /** Merges edits into the translation as it is now: top-level text, parts of questions, and which parts the researcher edited by hand. */
   | { type: 'PATCH_TRANSLATION'; language: string; patch: TranslationPatch }
   /** Stores the text of the activity in another language (replacing that language's earlier text). */
@@ -78,6 +83,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
           return {
             ...x,
             kind: action.kind,
+            // Where an AI moderator probes, a closed question can't be probed: the probe setting goes with the type.
+            followUps: METHODS[a.method].aiModerator && !hasFollowUps(a.method, action.kind) ? 0 : x.followUps,
             options: needsOptions && x.options.length < 2 ? ['Option 1', 'Option 2'] : x.options,
             // Choosing a type is the researcher's own decision.
             inferred: x.inferred?.filter((f) => f !== 'kind').length ? x.inferred.filter((f) => f !== 'kind') : undefined,
@@ -115,6 +122,17 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       }
       return { ...a, translations: { ...a.translations, [action.language]: merged } }
     }
+    case 'DISMISS_FINDING': {
+      // Only a finding that exists and isn't an error can be dismissed; keys of findings that no longer exist are dropped, so the list stays short.
+      const all = allFindings(a)
+      const target = all.find((f) => f.key === action.key)
+      if (!target || target.category === 'error') return a
+      const live = new Set(all.map((f) => f.key))
+      const dismissed = [...new Set([...(a.dismissed ?? []), action.key])].filter((k) => live.has(k))
+      return { ...a, dismissed }
+    }
+    case 'RESTORE_FINDING':
+      return (a.dismissed ?? []).includes(action.key) ? { ...a, dismissed: (a.dismissed ?? []).filter((k) => k !== action.key) } : a
     case 'SET_STATUS':
       return { ...a, status: action.status }
     default:

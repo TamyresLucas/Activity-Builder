@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest'
+import { blankQuestion, seedActivities, seedActivity, seedActivityFor } from '../data/seed'
+import { activityReducer } from '../state/activityReducer'
+import type { Activity, Question } from '../types'
+import { allFindings, evaluate, worstOf } from './evaluate'
+import { BAND_MESSAGES, DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
+
+/** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
+const withQuestions = (...qs: Partial<Question>[]): Activity => ({
+  ...seedActivity(),
+  questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', ...p })),
+})
+const rules = (a: Activity) => allFindings(a).map((f) => f.rule)
+const has = (a: Activity, rule: string) => rules(a).includes(rule)
+const none = (a: Activity, rule: string) => !rules(a).includes(rule)
+
+describe('the sample activities', () => {
+  it('have no errors, and no findings but the yes/no phrasing in the AI interview sample', () => {
+    for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
+    expect(rules(seedActivityFor('self-paced'))).toEqual([])
+    expect(rules(seedActivityFor('live-interview'))).toEqual([])
+    expect(rules(seedActivity())).toEqual(['QLT-7'])
+  })
+})
+
+describe('errors', () => {
+  it('ERR-1 empty research goal', () => {
+    expect(has({ ...seedActivity(), goal: '  ' }, 'ERR-1')).toBe(true)
+    expect(none(seedActivity(), 'ERR-1')).toBe(true)
+  })
+  it('ERR-K a question type the method does not offer', () => {
+    expect(has(withQuestions({ kind: 'ranking', options: ['a', 'b'] }), 'ERR-K')).toBe(true)
+    expect(none(withQuestions({ kind: 'rating' }), 'ERR-K')).toBe(true)
+  })
+  it('ERR-2 empty question text', () => {
+    expect(has(withQuestions({ text: ' ' }), 'ERR-2')).toBe(true)
+    expect(none(withQuestions({}), 'ERR-2')).toBe(true)
+  })
+  it('ERR-3 fewer than 2 non-blank options', () => {
+    expect(has(withQuestions({ kind: 'select-one', options: ['Only', ' '] }), 'ERR-3')).toBe(true)
+    expect(none(withQuestions({ kind: 'select-one', options: ['A', 'B'] }), 'ERR-3')).toBe(true)
+  })
+  it('ERR-4 more than 20 options', () => {
+    const many = Array.from({ length: 21 }, (_, i) => `Option ${i + 1}`)
+    expect(has(withQuestions({ kind: 'select-multiple', options: many }), 'ERR-4')).toBe(true)
+    expect(none(withQuestions({ kind: 'select-multiple', options: many.slice(0, 20) }), 'ERR-4')).toBe(true)
+  })
+  it('ERR-5 blank or duplicate options, naming them', () => {
+    const f = allFindings(withQuestions({ kind: 'select-one', options: ['Price', 'Taste', 'price ', 'Cost', ' PRICE'] })).find((x) => x.rule === 'ERR-5')
+    expect(f?.headline).toContain('Options 1, 3 and 5')
+    expect(has(withQuestions({ kind: 'select-one', options: ['A', '', 'B'] }), 'ERR-5')).toBe(true)
+    expect(none(withQuestions({ kind: 'select-one', options: ['A', 'B'] }), 'ERR-5')).toBe(true)
+  })
+  it('ERR-6 rating scale other than 3 or 5', () => {
+    const rating = (max: number) => withQuestions({ kind: 'rating', rating: { max, lowLabel: 'Low', highLabel: 'High' } })
+    expect(has(rating(7), 'ERR-6')).toBe(true)
+    expect(none(rating(3), 'ERR-6') && none(rating(5), 'ERR-6')).toBe(true)
+  })
+  it('ERR-7 probes without Context for AI (AI-moderated open questions only)', () => {
+    expect(has(withQuestions({ followUps: 2, aiContext: '' }), 'ERR-7')).toBe(true)
+    expect(none(withQuestions({ followUps: 0, aiContext: '' }), 'ERR-7')).toBe(true)
+    expect(none({ ...seedActivityFor('live-interview'), questions: [{ ...blankQuestion(), id: 'x', text: 'Tell me.', followUps: 3, aiContext: '' }] }, 'ERR-7')).toBe(true)
+  })
+  it('ERR-8 probe depth out of range or on a closed question, with a one-click fix', () => {
+    const closed = allFindings(withQuestions({ kind: 'select-one', options: ['A', 'B'], followUps: 2 })).find((x) => x.rule === 'ERR-8')
+    expect(closed?.suggestion).toMatchObject({ field: 'followUps', value: 0 })
+    expect(has(withQuestions({ followUps: 9 }), 'ERR-8')).toBe(true)
+    expect(none(withQuestions({ followUps: 5 }), 'ERR-8')).toBe(true)
+    expect(none({ ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion('select-one'), id: 'x', text: 'Pick one.', options: ['A', 'B'], followUps: 3 }] }, 'ERR-8')).toBe(true)
+  })
+  it('ERR-9 "Other, please specify" options', () => {
+    for (const o of ['Other, please specify', 'Other (specify)', 'Other: ____', 'Please specify']) expect(has(withQuestions({ kind: 'select-one', options: ['A', o] }), 'ERR-9')).toBe(true)
+    expect(none(withQuestions({ kind: 'select-one', options: ['A', 'Other'] }), 'ERR-9')).toBe(true)
+  })
+  it('ERR-10 skip logic wording, quoting it', () => {
+    const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')
+    expect(f?.headline).toContain('‘If you answered’')
+    for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'ERR-10')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
+  })
+  it('ERR-12 above 40 questions', () => {
+    const forty = Array.from({ length: 40 }, () => ({}))
+    expect(none(withQuestions(...forty), 'ERR-12')).toBe(true)
+    const over = allFindings(withQuestions(...forty, {})).find((x) => x.rule === 'ERR-12')
+    expect(over?.headline).toBe('This is question 41. The maximum is 40.')
+  })
+})
+
+describe('content mistakes', () => {
+  it('CNT-2 placeholder text in questions, options, welcome and goodbye', () => {
+    expect(has(withQuestions({ text: 'How do you like [brand]?' }), 'CNT-2')).toBe(true)
+    expect(has(withQuestions({ kind: 'select-one', options: ['{name}', 'B'] }), 'CNT-2')).toBe(true)
+    expect(allFindings({ ...seedActivity(), welcome: 'Hello XXX, welcome.' }).some((f) => f.rule === 'CNT-2' && f.target === 'welcome')).toBe(true)
+    expect(allFindings({ ...seedActivity(), goodbye: 'Thanks. Lorem ipsum.' }).some((f) => f.rule === 'CNT-2' && f.target === 'goodbye')).toBe(true)
+    expect(none(withQuestions({}), 'CNT-2')).toBe(true)
+  })
+  it('CNT-6 scripted transitions (AI moderator only)', () => {
+    expect(has(withQuestions({ text: 'Now let’s move on to pricing. What matters most?' }), 'CNT-6')).toBe(true)
+    expect(none(withQuestions({ text: 'What matters most about pricing?' }), 'CNT-6')).toBe(true)
+    expect(none({ ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: 'Next, we’ll talk about price. What matters?' }] }, 'CNT-6')).toBe(true)
+  })
+  it('CNT-7 formatting slips, with fixes where text can be corrected', () => {
+    const fixes = (text: string) => allFindings(withQuestions({ text })).filter((f) => f.rule === 'CNT-7')
+    expect(fixes('Why did you leave')[0].suggestion?.value).toBe('Why did you leave?')
+    expect(fixes('Why did you leave.')[0].suggestion?.value).toBe('Why did you leave?')
+    expect(fixes('Why did you  leave?')[0].suggestion?.value).toBe('Why did you leave?')
+    expect(fixes('Tell me about it!!')).toHaveLength(1)
+    expect(fixes('TELL ME ABOUT YOUR ORDER')).toHaveLength(1)
+    expect(fixes('Why did you leave?')).toHaveLength(0)
+    expect(fixes('Tell me about a time you left.')).toHaveLength(0)
+  })
+})
+
+describe('quality issues', () => {
+  it('QLT-4 over 30 minutes at full probing (interview level)', () => {
+    const many = Array.from({ length: 12 }, () => ({ followUps: 5 })) // 12 × (2 + 6.25) ≈ 99 minutes
+    const f = allFindings(withQuestions(...many)).find((x) => x.rule === 'QLT-4')
+    expect(f?.target).toBe('interview')
+    expect(f?.impact).toBe('high')
+    expect(none(withQuestions({}), 'QLT-4')).toBe(true)
+  })
+  it('QLT-7 yes/no phrasing on a probed open-ended question', () => {
+    expect(has(withQuestions({ text: 'Has there been a time you considered switching?' }), 'QLT-7')).toBe(true)
+    expect(none(withQuestions({ text: 'Has there been a time you considered switching?', followUps: 0 }), 'QLT-7')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about a time you considered switching.' }), 'QLT-7')).toBe(true)
+  })
+  it('QLT-9 overlapping numeric options', () => {
+    const f = allFindings(withQuestions({ kind: 'select-one', options: ['18 to 25', '25-34', '35-44'] })).find((x) => x.rule === 'QLT-9')
+    expect(f?.headline).toBe('Options 1 and 2 overlap at 25.')
+    expect(none(withQuestions({ kind: 'select-one', options: ['18-24', '25-34', '35-44'] }), 'QLT-9')).toBe(true)
+  })
+  it('QLT-10 Context for AI over 15 words', () => {
+    const long = 'Understand why price influenced the sign-up decision and also probe delivery and packaging and brand and anything else they mention'
+    expect(has(withQuestions({ aiContext: long }), 'QLT-10')).toBe(true)
+    expect(none(withQuestions({ aiContext: 'Understand why price mattered at sign-up.' }), 'QLT-10')).toBe(true)
+  })
+  it('QLT-11 open-ended question 16 and beyond', () => {
+    const open = Array.from({ length: 16 }, (_, i) => ({ text: `Tell me about topic number ${i} in your own words`, followUps: 0 }))
+    const f = allFindings(withQuestions(...open)).filter((x) => x.rule === 'QLT-11')
+    expect(f).toHaveLength(1)
+    expect(f[0].headline).toBe('This is open-ended question 16. We recommend 15 or fewer.')
+  })
+  it('QLT-12 refers to an earlier answer', () => {
+    expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'QLT-12')).toBe(true)
+    expect(none(withQuestions({ text: 'Why does price matter to you?' }), 'QLT-12')).toBe(true)
+  })
+  it('QLT-13 near-duplicate of an earlier question', () => {
+    const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'QLT-13')
+    expect(f?.headline).toBe('Similar to Question 1.')
+    expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'QLT-13')).toBe(true)
+  })
+  it('QLT-14 over 35 words, only where questions are read aloud', () => {
+    const long = Array.from({ length: 40 }, (_, i) => `word${i}`).join(' ')
+    expect(has(withQuestions({ text: long }), 'QLT-14')).toBe(true)
+    expect(none({ ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: long }] }, 'QLT-14')).toBe(true)
+  })
+  it('QLT-AI carries the AI review note and its suggestion', () => {
+    const f = allFindings(withQuestions({ qualityNote: 'Leading wording.', qualitySuggestion: 'How do you feel about it?' })).find((x) => x.rule === 'QLT-AI')
+    expect(f?.suggestion).toMatchObject({ field: 'text', value: 'How do you feel about it?' })
+  })
+})
+
+describe('the quality score', () => {
+  it('starts at 100 and deducts by impact', () => {
+    expect(evaluate(withQuestions({})).score).toBe(100)
+    const high = withQuestions({ text: 'You mentioned it. Tell me more.' }) // QLT-12 medium
+    expect(evaluate(high).score).toBe(100 - DEDUCTION.medium)
+  })
+  it('deducts at most 20 points for one question', () => {
+    const a = withQuestions({ text: 'Do you mean it?? You mentioned [brand] earlier  and  more', followUps: 2 })
+    const report = evaluate(a)
+    expect(report.findings.filter((f) => f.target === 't0' && f.category !== 'error').length).toBeGreaterThan(3)
+    expect(report.score).toBeGreaterThanOrEqual(100 - MAX_DEDUCTION_PER_TARGET)
+  })
+  it('does not score a question that has an open error', () => {
+    const a = withQuestions({ text: 'You mentioned it earlier. Skip to question 5.' }) // ERR-10 + QLT-12
+    expect(evaluate(a).score).toBe(100)
+    expect(evaluate(a).errors).toBe(1)
+    expect(evaluate(a).canLaunch).toBe(false)
+  })
+  it('puts the band edges at 85 and 60 with the spec messages', () => {
+    expect([bandOf(100), bandOf(85), bandOf(84), bandOf(60), bandOf(59), bandOf(0)]).toEqual(['high', 'high', 'medium', 'medium', 'low', 'low'])
+    expect(BAND_MESSAGES.high).toBe('Ready to launch. Review the remaining suggestions if you have time.')
+  })
+  it('counts issues by impact and ranks errors first', () => {
+    const report = evaluate(withQuestions({ text: 'Has it been long?', followUps: 2 }, { text: '' }))
+    expect(report.byImpact.medium).toBe(1)
+    expect(report.findings[0].category).toBe('error')
+    expect(worstOf(report.byTarget.t1)).toBe('error')
+    expect(worstOf(report.byTarget.t0)).toBe('medium')
+    expect(worstOf(undefined)).toBeNull()
+  })
+})
+
+describe('dismissing', () => {
+  const quality = withQuestions({ text: 'Has there been a time you considered switching?' })
+  const key = (a: Activity) => allFindings(a).find((f) => f.rule === 'QLT-7')!.key
+
+  it('removes a quality issue from the report and the score until the text changes', () => {
+    const dismissed = activityReducer({ activity: quality, past: [] }, { type: 'DISMISS_FINDING', key: key(quality) }).activity
+    expect(evaluate(dismissed).findings.some((f) => f.rule === 'QLT-7')).toBe(false)
+    expect(evaluate(dismissed).score).toBe(100)
+    const edited = { ...dismissed, questions: [{ ...dismissed.questions[0], text: 'Has there been a moment you thought about switching?' }] }
+    expect(evaluate(edited).findings.some((f) => f.rule === 'QLT-7')).toBe(true)
+  })
+  it('never dismisses an error, and drops keys that no longer match anything', () => {
+    const broken = withQuestions({ text: '' })
+    const errKey = allFindings(broken)[0].key
+    expect(activityReducer({ activity: broken, past: [] }, { type: 'DISMISS_FINDING', key: errKey }).activity.dismissed).toBeUndefined()
+    const once = activityReducer({ activity: quality, past: [] }, { type: 'DISMISS_FINDING', key: key(quality) }).activity
+    const fixed = { ...once, questions: [{ ...once.questions[0], text: 'Tell me about it.' }] }
+    const again = activityReducer({ activity: fixed, past: [] }, { type: 'DISMISS_FINDING', key: 'QLT-7|t0|nope' }).activity
+    expect(again).toBe(fixed)
+  })
+  it('restores a dismissed issue', () => {
+    const once = activityReducer({ activity: quality, past: [] }, { type: 'DISMISS_FINDING', key: key(quality) }).activity
+    const back = activityReducer({ activity: once, past: [] }, { type: 'RESTORE_FINDING', key: key(quality) }).activity
+    expect(evaluate(back).findings.some((f) => f.rule === 'QLT-7')).toBe(true)
+  })
+})
+
+describe('messages', () => {
+  it('keep every headline under 20 words and name the text at fault in quotes where there is one', () => {
+    const noisy = withQuestions(
+      { text: 'If yes, tell me about [brand]  now!!' },
+      { kind: 'select-one', options: ['Price', 'price', '', 'Other, please specify', '18-25', '25-34'], followUps: 2 },
+      { kind: 'rating', rating: { max: 7, lowLabel: 'a', highLabel: 'b' } },
+      { text: 'Has it been good? You mentioned it earlier, and also Now let’s move on to the next thing which is about something else entirely.', aiContext: '' },
+    )
+    const all = allFindings({ ...noisy, goal: '', welcome: 'Hi [name]', goodbye: 'BYE FOR NOW FRIENDS' })
+    expect(all.length).toBeGreaterThan(10)
+    for (const f of all) expect(f.headline.split(/\s+/).length, f.headline).toBeLessThan(20)
+  })
+})

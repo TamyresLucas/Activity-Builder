@@ -3,7 +3,7 @@ import { askJson } from './askJson'
 import { blankQuestion } from '../data/seed'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { seedActivityFor } from '../data/seed'
-import { METHODS } from '../methods'
+import { METHODS, hasFollowUps } from '../methods'
 import { QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -78,7 +78,7 @@ From everything they give you, work out:
   - "kind": the closest type from: ${KINDS.join(', ')},
   - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
   - "label": a short internal label (2 to 4 words),
-  - "context": ALWAYS provide this: one or two sentences briefing the AI moderator on what to listen for and probe in this question, tied to the research goal,
+  - "context": ALWAYS provide this: one short phrase (at most 15 words) saying why the question is asked and what to listen for, tied to the research goal,
   - "followUps": how many follow-up questions the AI moderator may ask (0 to 5): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
   - "stated": the list of those fields (from "kind", "label", "followUps", "context") that the researcher gave DIRECTLY in their message or file (for example they wrote a moderator note, named the type, or asked for a number of follow-ups). Leave out anything you worked out yourself. Most questions will have an empty list.
 - "settings": options you can justify from what they wrote, each as {"value": ..., "stated": boolean}, where stated is true only if they asked for it directly (for example "in Spanish") and false if you inferred it. Only include options you have a reason for. Allowed: "language" (one of ${LANGUAGES.map((l) => l.value).join(', ')}: the language the activity is written in), "translateTo" (one of those codes, or "none"), "recordVideo" (boolean), "randomizeOrder" (boolean), "oneAtATime" (boolean).
@@ -284,7 +284,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       options: needsOptions ? (q.options?.length ? q.options : blank.options) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
       aiContext: q.context?.trim() || defaultContext(proposal.goal),
-      followUps: q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0,
+      // Where an AI moderator probes, only open questions can be probed.
+      followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0),
       inferred,
     }
   })
