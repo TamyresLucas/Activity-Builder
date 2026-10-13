@@ -1,4 +1,4 @@
-import { AIMiniAvatar, Field, InlineEdit, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { AIMiniAvatar, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes, questionError } from '../methods'
 import { LANGUAGES } from '../options'
@@ -21,22 +21,35 @@ const MIN_CHARS = 150
 const GOAL_MAX_CHARS = 500
 const AUDIENCE_MAX_CHARS = 1000
 
-/** The same inline editor the welcome message paragraph uses, here with the length range. */
-function TextSummary({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (text: string) => void }) {
+/**
+ * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
+ * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
+ */
+function TextCard({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (text: string) => void }) {
   return (
-    <InlineEdit
-      multiline
-      minLength={MIN_CHARS}
-      maxLength={max}
-      showLimits
-      submitOnEnter
-      className="-mx-3 w-auto"
-      aria-label={label}
-      value={value}
-      placeholder={`Add the ${label.toLowerCase()}`}
-      onValueChange={onChange}
-      textClassName="whitespace-pre-line"
-    />
+    <QuestionCard
+      className="flex w-full cursor-pointer flex-col gap-2 rounded-xl border border-border p-4 transition-shadow focus-within:border-accent hover:shadow-lg"
+      onClick={(e) => {
+        // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
+        if ((e.target as HTMLElement).closest('button, textarea')) return
+        e.currentTarget.querySelector<HTMLButtonElement>('button[aria-label$=". Edit"]')?.click()
+      }}
+    >
+      <p className="text-ui-label text-surface-foreground">{label}</p>
+      <InlineEdit
+        multiline
+        minLength={MIN_CHARS}
+        maxLength={max}
+        showLimits
+        submitOnEnter
+        className="-mx-3 w-auto"
+        aria-label={label}
+        value={value}
+        placeholder={`Add the ${label.toLowerCase()}`}
+        onValueChange={onChange}
+        textClassName="whitespace-pre-line"
+      />
+    </QuestionCard>
   )
 }
 
@@ -133,14 +146,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
           )}
         </div>
       </div>
-      <div className="flex w-full flex-col gap-1.5">
-        <Label>Research Goal</Label>
-        <TextSummary label="Research Goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
-      </div>
-      <div className="flex w-full flex-col gap-1.5">
-        <Label>Target Audience</Label>
-        <TextSummary label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
-      </div>
+      <TextCard label="Research Goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
+      <TextCard label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
     </div>
   )
 }
