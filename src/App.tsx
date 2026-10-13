@@ -12,6 +12,7 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
+import { SlidePanel } from './components/SlidePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -62,7 +63,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Whether the right column was open before the chat replaced it: closing the chat returns to that.
   const columnWasOpen = useRef(true)
+  const resetTimer = useRef<number>(undefined)
   const openChat = () => {
+    window.clearTimeout(resetTimer.current)
     // Only the first opening counts: asking again while the chat is showing must not overwrite where to return to.
     if (!(activityOpen && rightPanel === 'chat')) columnWasOpen.current = activityOpen
     // The chat takes the place of the right column's content, so a question's settings are closed.
@@ -271,7 +274,7 @@ export default function App() {
             )
           ) : (
           <div className="relative flex min-h-0 flex-1">
-            {sideOpen && (
+            <SlidePanel open={sideOpen} side="left">
               <OutlinePanel
                 activity={view}
                 locked={locked}
@@ -281,7 +284,7 @@ export default function App() {
                 onAddQuestion={addQuestion}
                 onCollapse={() => setSideOpen(false)}
               />
-            )}
+            </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
             {!(activityOpen && rightPanel === 'chat' && !hasSettings) && (
               <Button variant="secondary" size="icon" className="absolute right-4 bottom-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
@@ -324,7 +327,8 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            {!hasSettings && activityOpen && rightPanel === 'chat' && (
+            <SlidePanel open={hasSettings || activityOpen} side="right">
+            {!hasSettings && rightPanel === 'chat' && (
               <ChatPanel
                 messages={chat.messages}
                 status={chat.status}
@@ -340,8 +344,10 @@ export default function App() {
                 missing={missing}
                 onMissingChange={setMissing}
                 onCollapse={() => {
-                  setRightPanel('activity')
-                  setActivityOpen(columnWasOpen.current)
+                  if (columnWasOpen.current) return setRightPanel('activity')
+                  // The column was closed before the chat: it slides shut with the chat still in it, then goes back to the tabs.
+                  setActivityOpen(false)
+                  resetTimer.current = window.setTimeout(() => setRightPanel('activity'), 1000)
                 }}
                 onSend={(text, file) => {
                   setAskAiIds([])
@@ -352,7 +358,7 @@ export default function App() {
                 onCreateRecommendation={createRecommendation}
               />
             )}
-            {!hasSettings && activityOpen && rightPanel === 'activity' && (
+            {!hasSettings && rightPanel === 'activity' && (
               <ActivityPanel
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
@@ -382,6 +388,7 @@ export default function App() {
                 onClose={() => select(null)}
               />
             )}
+            </SlidePanel>
           </div>
           )}
         </div>
