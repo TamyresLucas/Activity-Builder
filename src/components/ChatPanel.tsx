@@ -158,7 +158,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
         layout === 'sidebar'
           ? 'flex shrink-0 flex-col border-l border-border bg-background'
           : layout === 'floating'
-            ? 'absolute right-4 bottom-4 z-20 flex h-[min(640px,calc(100%-2rem))] w-105 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-3xl border border-border bg-background shadow-lg'
+            ? 'absolute right-4 bottom-4 z-20 flex h-[min(640px,calc(100%-2rem))] w-105 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-lg'
             : 'absolute inset-0 z-20 flex flex-col bg-background'
       }
       style={layout === 'sidebar' ? { width: PANEL_WIDTH } : undefined}
