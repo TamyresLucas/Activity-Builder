@@ -12,7 +12,7 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
-import { SlidePanel } from './components/SlidePanel'
+import { SLIDE_MS, SlidePanel, useSlidHidden } from './components/SlidePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -132,6 +132,9 @@ export default function App() {
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
   const hasSettings = !!selected || selectedId === 'goodbye'
+  // A panel's "show" button appears only once the panel has finished sliding out.
+  const outlineGone = useSlidHidden(!sideOpen)
+  const columnGone = useSlidHidden(!hasSettings && !activityOpen)
 
   useEffect(() => {
     if (hasSettings) setRightPanel('activity')
@@ -294,16 +297,16 @@ export default function App() {
 
             <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
               {/* A collapsed panel leaves no strip: its button floats at the canvas's edge (inside the scroll area, so the scrollbar is beyond it) and opens it again. */}
-              {(!sideOpen || (!hasSettings && !activityOpen)) && (
+              {(outlineGone || columnGone) && (
                 <div className="sticky top-4 z-10 flex h-0 items-start justify-between px-4">
-                  {!sideOpen ? (
+                  {outlineGone ? (
                     <Button variant="outline" size="icon" className="bg-surface" aria-label="Show side panel" onClick={(e) => { e.stopPropagation(); setSideOpen(true) }}>
                       <Sidebar size={20} aria-hidden />
                     </Button>
                   ) : (
                     <span />
                   )}
-                  {!hasSettings && !activityOpen && (
+                  {columnGone && (
                     <Button variant="outline" size="icon" className="bg-surface" aria-label="Show activity panel" onClick={(e) => { e.stopPropagation(); setActivityOpen(true) }}>
                       <Sidebar size={20} mirrored aria-hidden />
                     </Button>
@@ -347,7 +350,7 @@ export default function App() {
                   if (columnWasOpen.current) return setRightPanel('activity')
                   // The column was closed before the chat: it slides shut with the chat still in it, then goes back to the tabs.
                   setActivityOpen(false)
-                  resetTimer.current = window.setTimeout(() => setRightPanel('activity'), 1000)
+                  resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
                 }}
                 onSend={(text, file) => {
                   setAskAiIds([])
