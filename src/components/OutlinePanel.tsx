@@ -4,7 +4,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
-import { ChatCircleDots, Clipboard, Plus, Sidebar } from '@phosphor-icons/react'
+import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { questionError } from '../methods'
 import { iconType, type Activity } from '../types'
 
@@ -16,8 +16,6 @@ interface Props {
   onAddQuestion: () => void
   /** A translation is being edited: rows can't be reordered and questions can't be added. */
   locked?: boolean
-  /** Collapses the left panel. */
-  onCollapse: () => void
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -30,7 +28,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
   )
 }
 
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onCollapse }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked }: Props) {
   const [query, setQuery] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
@@ -79,12 +77,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   return (
     <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
-            <Sidebar size={20} aria-hidden />
-          </Button>
-          <h2 className="text-body-section text-surface-foreground">Outline</h2>
-        </div>
+        <h2 className="text-body-section text-surface-foreground">Outline</h2>
         {!locked && (
           <Button variant="outline" onClick={() => onAddQuestion()}>
             <Plus size={16} aria-hidden /> Add Question

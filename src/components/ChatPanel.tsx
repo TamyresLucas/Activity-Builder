@@ -16,7 +16,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, Lightbulb, Plus, Sidebar, Target, Users, Warning } from '@phosphor-icons/react'
+import { CaretDown, Copy, Lightbulb, Plus, Target, Users, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { readIntakeFile } from '../lib'
@@ -37,8 +37,6 @@ interface Props {
   activeId: string
   onNewConversation: () => void
   onSelectConversation: (id: string) => void
-  /** Closes the chat: collapses the right column, which shows the activity panel when it is opened again. */
-  onCollapse?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Creates a suggested question in the activity. */
@@ -116,7 +114,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -154,11 +152,6 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
           <Button variant="ghost" size="icon" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
             <Plus size={20} aria-hidden />
           </Button>
-          {onCollapse && (
-            <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
-              <Sidebar size={20} mirrored aria-hidden />
-            </Button>
-          )}
         </div>
       </div>
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">

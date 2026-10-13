@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Sidebar } from '@phosphor-icons/react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
@@ -12,7 +11,7 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
-import { SLIDE_MS, SlidePanel, useSlidHidden } from './components/SlidePanel'
+import { SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -132,9 +131,19 @@ export default function App() {
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
   const hasSettings = !!selected || selectedId === 'goodbye'
-  // A panel's "show" button appears only once the panel has finished sliding out.
-  const outlineGone = useSlidHidden(!sideOpen)
-  const columnGone = useSlidHidden(!hasSettings && !activityOpen)
+  const rightOpen = hasSettings || activityOpen
+  /** The top bar's right toggle: hides the right column, or shows it again. Closing the chat returns to what the column showed before it. */
+  const toggleRight = () => {
+    if (!rightOpen) return setActivityOpen(true)
+    if (hasSettings) {
+      setSelectedId(null)
+      return setActivityOpen(false)
+    }
+    if (rightPanel === 'chat' && columnWasOpen.current) return setRightPanel('activity')
+    setActivityOpen(false)
+    // A chat that was opened over a closed column slides shut with the chat still in it, then goes back to the tabs.
+    if (rightPanel === 'chat') resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
+  }
 
   useEffect(() => {
     if (hasSettings) setRightPanel('activity')
@@ -254,6 +263,10 @@ export default function App() {
               intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
             }}
+            sideOpen={sideOpen}
+            onToggleSide={() => setSideOpen((v) => !v)}
+            rightOpen={rightOpen}
+            onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
@@ -285,7 +298,6 @@ export default function App() {
                 onSelect={scrollTo}
                 onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                 onAddQuestion={addQuestion}
-                onCollapse={() => setSideOpen(false)}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
@@ -296,23 +308,6 @@ export default function App() {
             )}
 
             <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
-              {/* A collapsed panel leaves no strip: its button floats at the canvas's edge (inside the scroll area, so the scrollbar is beyond it) and opens it again. */}
-              {(outlineGone || columnGone) && (
-                <div className="sticky top-4 z-10 flex h-0 items-start justify-between px-4">
-                  {outlineGone ? (
-                    <Button variant="outline" size="icon" className="bg-surface" aria-label="Show side panel" onClick={(e) => { e.stopPropagation(); setSideOpen(true) }}>
-                      <Sidebar size={20} aria-hidden />
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
-                  {columnGone && (
-                    <Button variant="outline" size="icon" className="bg-surface" aria-label="Show activity panel" onClick={(e) => { e.stopPropagation(); setActivityOpen(true) }}>
-                      <Sidebar size={20} mirrored aria-hidden />
-                    </Button>
-                  )}
-                </div>
-              )}
               <div className="min-w-[420px] px-8 pt-16">
                 <Canvas
                   activity={view}
@@ -330,7 +325,7 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel open={hasSettings || activityOpen} side="right">
+            <SlidePanel open={rightOpen} side="right">
             {!hasSettings && rightPanel === 'chat' && (
               <ChatPanel
                 messages={chat.messages}
@@ -346,12 +341,6 @@ export default function App() {
                 onSelectConversation={chat.selectConversation}
                 missing={missing}
                 onMissingChange={setMissing}
-                onCollapse={() => {
-                  if (columnWasOpen.current) return setRightPanel('activity')
-                  // The column was closed before the chat: it slides shut with the chat still in it, then goes back to the tabs.
-                  setActivityOpen(false)
-                  resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
-                }}
                 onSend={(text, file) => {
                   setAskAiIds([])
                   void chat.send(text, missing, file)
@@ -371,7 +360,6 @@ export default function App() {
                 translatingTo={translatingTo}
                 translateError={translateError}
                 onViewLanguageChange={(language) => void changeViewLanguage(language)}
-                onCollapse={() => setActivityOpen(false)}
               />
             )}
             {selectedId === 'goodbye' && (

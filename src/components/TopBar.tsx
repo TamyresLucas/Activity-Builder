@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { ArrowLeft, CaretDown, DownloadSimple, Eye } from '@phosphor-icons/react'
+import { CaretDown, DownloadSimple, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -25,6 +25,11 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
+  /** The outline (left) and the right column: whether each is showing, and how to hide or show it. */
+  sideOpen: boolean
+  onToggleSide: () => void
+  rightOpen: boolean
+  onToggleRight: () => void
   /** Goes back (to the project the activity belongs to). */
   onBack?: () => void
   onExport: () => void
@@ -34,7 +39,7 @@ interface Props {
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, onBack, onExport, onPreview }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -46,21 +51,25 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, onBac
   return (
     <header className="relative flex h-16 shrink-0 items-center justify-between border-b border-border bg-surface px-6">
       <div className="flex items-center gap-4">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Back"
-              onClick={onBack}
-            >
-              <ArrowLeft size={20} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Back</TooltipContent>
-        </Tooltip>
+        {!creating && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
+                <Sidebar size={20} aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
+          </Tooltip>
+        )}
         <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
-          <span className="text-muted-foreground">{activity.projectName}</span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className="rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
+                {activity.projectName}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Back to project</TooltipContent>
+          </Tooltip>
           <span className="text-muted-foreground">/</span>
           <span className="font-semibold text-foreground">{creating ? 'New activity' : activity.name || 'Untitled activity'}</span>
           <DropdownMenu>
@@ -107,6 +116,14 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, onBac
           <Button onClick={onPreview}>
             <Eye size={16} /> Preview
           </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
+                <Sidebar size={20} mirrored aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{rightOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
+          </Tooltip>
         </div>
       )}
 
