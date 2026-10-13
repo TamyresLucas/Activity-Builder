@@ -43,10 +43,11 @@ function TextSummary({ label, value, max, onChange }: { label: string; value: st
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   return (
     <div className="flex flex-col gap-6">
-      <Field label="Language" description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
+      <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
         {(control) => (
           <Select value={viewLanguage} onValueChange={onViewLanguageChange} disabled={!!translatingTo}>
-            <SelectTrigger {...control}>
+            {/* No visible label (the dropdown is self-explanatory); screen readers still hear it. */}
+            <SelectTrigger {...control} aria-label="Language">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
