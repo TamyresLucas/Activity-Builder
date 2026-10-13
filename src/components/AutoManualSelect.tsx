@@ -1,9 +1,8 @@
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@discuss-ds/ui'
-import { CaretDown } from '@phosphor-icons/react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Tag } from '@discuss-ds/ui'
 
 export type AutoManual = 'manual' | 'auto'
 
-/** The pill beside the send button: whether the AI fills in what the researcher left out (Auto) or asks them to define it (Manual). */
+/** The tag beside the send button (like Claude's mode picker): whether the AI fills in what the researcher left out (Auto) or asks them to define it (Manual). */
 export function AutoManualSelect({ value, onChange, descriptions }: { value: AutoManual; onChange: (v: AutoManual) => void; descriptions: Record<AutoManual, string> }) {
   const options: { value: AutoManual; label: string }[] = [
     { value: 'manual', label: 'Manual' },
@@ -13,11 +12,12 @@ export function AutoManualSelect({ value, onChange, descriptions }: { value: Aut
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="rounded-full" aria-label={`Missing inputs: ${current.label}`}>
-          {current.label} <CaretDown size={16} aria-hidden />
-        </Button>
+        <button type="button" className="rounded-sm outline-offset-2 hover:opacity-80" aria-label={`Mode: ${current.label}`}>
+          <Tag>{current.label}</Tag>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-80">
+        <DropdownMenuLabel>Mode</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as AutoManual)}>
           {options.map((o) => (
             <DropdownMenuRadioItem key={o.value} value={o.value}>
