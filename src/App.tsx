@@ -11,8 +11,8 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
-import { PANEL_WIDTH, SLIDE_MS, SlidePanel, WIDE_PANEL_WIDTH } from './components/SlidePanel'
-import { ChatPanel } from './components/ChatPanel'
+import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
+import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
@@ -62,17 +62,32 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Whether the right column was open before the chat replaced it: closing the chat returns to that.
   const columnWasOpen = useRef(true)
-  // The chat's layout: the side panel, or expanded (wider).
-  const [chatWide, setChatWide] = useState(false)
+  // How the chat is shown: floating over the page, as the right column's content (sidebar), or full screen.
+  const [chatLayout, setChatLayout] = useState<ChatLayout>('sidebar')
   const resetTimer = useRef<number>(undefined)
   const openChat = () => {
     window.clearTimeout(resetTimer.current)
-    // Only the first opening counts: reopening a chat that is already the column's content (e.g. hidden with the top toggle) must not overwrite where to return to.
-    if (rightPanel !== 'chat') columnWasOpen.current = activityOpen
-    // The chat takes the place of the right column's content, so a question's settings are closed.
-    setSelectedId(null)
-    setActivityOpen(true)
+    if (chatLayout === 'sidebar') {
+      // Only the first opening counts: reopening a chat that is already the column's content (e.g. hidden with the top toggle) must not overwrite where to return to.
+      if (rightPanel !== 'chat') columnWasOpen.current = activityOpen
+      // The chat takes the place of the right column's content, so a question's settings are closed.
+      setSelectedId(null)
+      setActivityOpen(true)
+    }
     setRightPanel('chat')
+  }
+  /** Moves the chat between floating, sidebar and full screen; the column gives the chat's place back, or takes it, as needed. */
+  const changeChatLayout = (next: ChatLayout) => {
+    if (next === chatLayout) return
+    window.clearTimeout(resetTimer.current)
+    if (rightPanel === 'chat') {
+      if (next === 'sidebar') {
+        columnWasOpen.current = activityOpen
+        setSelectedId(null)
+        setActivityOpen(true)
+      } else if (chatLayout === 'sidebar' && !columnWasOpen.current) setActivityOpen(false)
+    }
+    setChatLayout(next)
   }
   const [draft, setDraft] = useState('')
   const [askAiIds, setAskAiIds] = useState<string[]>([])
@@ -136,7 +151,7 @@ export default function App() {
   const rightOpen = hasSettings || activityOpen
   /** The chat's close (X) button: returns to what the column showed before: the tabs, or a closed column that slides shut with the chat still in it. */
   const closeChat = () => {
-    if (columnWasOpen.current) return setRightPanel('activity')
+    if (chatLayout !== 'sidebar' || columnWasOpen.current) return setRightPanel('activity')
     setActivityOpen(false)
     resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
   }
@@ -148,8 +163,9 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (hasSettings) setRightPanel('activity')
-  }, [hasSettings])
+    // Selecting a question swaps the sidebar chat for its settings; a floating or full-screen chat stays.
+    if (hasSettings && chatLayout === 'sidebar') setRightPanel('activity')
+  }, [hasSettings, chatLayout])
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   const scrollTo = (id: string) => {
@@ -249,6 +265,35 @@ export default function App() {
     if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the default language). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
   }
 
+  const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
+  const renderChat = () => (
+        <ChatPanel
+          messages={chat.messages}
+          status={chat.status}
+          draft={draft}
+          onDraftChange={setDraft}
+          conversations={chat.conversations}
+          activeId={chat.activeId}
+          onNewConversation={() => {
+            chat.newConversation()
+            setDraft('')
+          }}
+          onSelectConversation={chat.selectConversation}
+          missing={missing}
+          onMissingChange={setMissing}
+          layout={chatLayout}
+          onLayoutChange={changeChatLayout}
+          onCollapse={closeChat}
+          onSend={(text, file) => {
+            setAskAiIds([])
+            void chat.send(text, missing, file)
+          }}
+          onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
+          onApplySuggestion={applySuggestion}
+          onCreateRecommendation={createRecommendation}
+        />
+  )
+
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -303,7 +348,7 @@ export default function App() {
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
-            {!(activityOpen && rightPanel === 'chat' && !hasSettings) && (
+            {!(rightPanel === 'chat' && (chatLayout !== 'sidebar' || (activityOpen && !hasSettings))) && (
               <Button variant="secondary" size="icon" className="absolute right-4 bottom-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
                 <AIMiniAvatar />
               </Button>
@@ -327,35 +372,9 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel open={rightOpen} side="right" width={!hasSettings && rightPanel === 'chat' && chatWide ? WIDE_PANEL_WIDTH : PANEL_WIDTH}>
-            {!hasSettings && rightPanel === 'chat' && (
-              <ChatPanel
-                messages={chat.messages}
-                status={chat.status}
-                draft={draft}
-                onDraftChange={setDraft}
-                conversations={chat.conversations}
-                activeId={chat.activeId}
-                onNewConversation={() => {
-                  chat.newConversation()
-                  setDraft('')
-                }}
-                onSelectConversation={chat.selectConversation}
-                missing={missing}
-                onMissingChange={setMissing}
-                wide={chatWide}
-                onWideChange={setChatWide}
-                onCollapse={closeChat}
-                onSend={(text, file) => {
-                  setAskAiIds([])
-                  void chat.send(text, missing, file)
-                }}
-                onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
-                onApplySuggestion={applySuggestion}
-                onCreateRecommendation={createRecommendation}
-              />
-            )}
-            {!hasSettings && rightPanel === 'activity' && (
+            <SlidePanel open={rightOpen} side="right" width={PANEL_WIDTH}>
+            {!hasSettings && chatInColumn && renderChat()}
+            {!hasSettings && !chatInColumn && (
               <ActivityPanel
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
@@ -385,6 +404,8 @@ export default function App() {
               />
             )}
             </SlidePanel>
+            {/* A floating or full-screen chat sits over the page (the top bar stays); the sidebar chat is in the column above. */}
+            {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
         </div>

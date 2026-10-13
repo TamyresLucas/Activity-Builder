@@ -17,13 +17,31 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDoubleRight, CaretDown, Copy, Lightbulb, Plus, Target, Users, Warning } from '@phosphor-icons/react'
+import { CaretDoubleRight, CaretDown, Copy, Lightbulb, Minus, Plus, Target, Users, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
-import { PANEL_WIDTH, WIDE_PANEL_WIDTH } from './SlidePanel'
+import { PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
 import { iconType } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
+
+export type ChatLayout = 'floating' | 'sidebar' | 'full'
+
+const LAYOUTS: { value: ChatLayout; label: string }[] = [
+  { value: 'floating', label: 'Floating' },
+  { value: 'sidebar', label: 'Sidebar' },
+  { value: 'full', label: 'Full screen' },
+]
+
+/** The view-switcher glyph: a window with the chat's place filled in (a corner, the right half, or all of it). */
+function LayoutGlyph({ layout }: { layout: ChatLayout }) {
+  return (
+    <span className="flex h-4 w-[19px] shrink-0 gap-px rounded-[2px] border border-current p-px" aria-hidden>
+      {layout === 'sidebar' && <span className="h-full min-w-px flex-1" />}
+      <span className={layout === 'floating' ? 'mt-auto ml-auto h-1.5 w-2 rounded-[1px] bg-current' : layout === 'sidebar' ? 'h-full min-w-px flex-1 rounded-[1.5px] bg-current' : 'h-full w-full rounded-[1px] bg-current'} />
+    </span>
+  )
+}
 
 interface Props {
   messages: ChatMessage[]
@@ -39,10 +57,10 @@ interface Props {
   activeId: string
   onNewConversation: () => void
   onSelectConversation: (id: string) => void
-  /** The expanded layout (wider than the side panel) and how to switch to and from it. */
-  wide: boolean
-  onWideChange: (wide: boolean) => void
-  /** Closes the chat (the only way to): back to the tabs, or a closed column if it was closed before. */
+  /** How the chat is shown (floating over the page, as the right side panel, or full screen) and how to change it. */
+  layout: ChatLayout
+  onLayoutChange: (layout: ChatLayout) => void
+  /** Hides the chat (back to the tabs, or a closed column if it was closed before). */
   onCollapse: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
@@ -121,7 +139,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, wide, onWideChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -135,7 +153,18 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className="flex shrink-0 flex-col border-l border-border bg-background transition-[width] duration-500 ease-in-out motion-reduce:transition-none" style={{ width: wide ? WIDE_PANEL_WIDTH : PANEL_WIDTH }} aria-label="AI assistant">
+    <aside
+      className={
+        layout === 'sidebar'
+          ? 'flex shrink-0 flex-col border-l border-border bg-background'
+          : layout === 'floating'
+            ? 'absolute right-4 bottom-4 z-20 flex h-[min(640px,calc(100%-2rem))] w-105 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-3xl border border-border bg-background shadow-lg'
+            : 'absolute inset-0 z-20 flex flex-col bg-background'
+      }
+      style={layout === 'sidebar' ? { width: PANEL_WIDTH } : undefined}
+      aria-label="AI assistant"
+    >
+      <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       <div className="flex items-center justify-between gap-2 px-4 pt-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -156,24 +185,36 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex shrink-0 items-center">
-          {/* The design system's view-switcher tab: the chat's layout glyph (right half filled) in a pill; purple when the chat is expanded. */}
-          <Toggle
-            pressed={wide}
-            onPressedChange={onWideChange}
-            aria-label={wide ? 'Chat as side panel' : 'Expand chat'}
-            title={wide ? 'Chat as side panel' : 'Expand chat'}
-            className="mr-1 h-8 w-[45px] rounded-sm bg-secondary bg-linear-to-r from-overlay-dark-5 to-overlay-dark-5 hover:bg-accent-soft hover:text-accent-soft-foreground data-[state=on]:bg-accent-soft data-[state=on]:text-accent-soft-foreground"
-          >
-            <span className="flex h-4 w-[19px] gap-px rounded-[2px] border border-current p-px" aria-hidden>
-              <span className="h-full min-w-px flex-1" />
-              <span className="h-full min-w-px flex-1 rounded-[1.5px] bg-current" />
-            </span>
-          </Toggle>
+          {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Toggle
+                pressed={false}
+                aria-label={`Chat layout: ${LAYOUTS.find((l) => l.value === layout)?.label}`}
+                className="mr-1 h-8 w-[45px] rounded-sm bg-secondary bg-linear-to-r from-overlay-dark-5 to-overlay-dark-5 hover:bg-accent-soft hover:text-accent-soft-foreground data-[state=open]:bg-accent-soft data-[state=open]:text-accent-soft-foreground"
+              >
+                <LayoutGlyph layout={layout} />
+              </Toggle>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>Layout</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={layout} onValueChange={(v) => onLayoutChange(v as ChatLayout)}>
+                {LAYOUTS.map((l) => (
+                  <DropdownMenuRadioItem key={l.value} value={l.value}>
+                    <span className="flex items-center gap-2">
+                      <LayoutGlyph layout={l.value} />
+                      {l.label}
+                    </span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" size="icon" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
             <Plus size={20} aria-hidden />
           </Button>
           <Button variant="ghost" size="icon" aria-label="Hide chat" onClick={onCollapse}>
-            <CaretDoubleRight size={20} aria-hidden />
+            {layout === 'sidebar' ? <CaretDoubleRight size={20} aria-hidden /> : <Minus size={20} aria-hidden />}
           </Button>
         </div>
       </div>
@@ -264,6 +305,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
             />
           }
         />
+      </div>
       </div>
     </aside>
   )

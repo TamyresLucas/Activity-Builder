@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 
-/** The width of a side panel, and of the chat when it is expanded (half the screen, at most 720px). */
+/** The width of a side panel. */
 export const PANEL_WIDTH = '419px'
-export const WIDE_PANEL_WIDTH = 'min(720px, 50vw)'
 
 /** How long a panel takes to slide in or out (keep in step with `duration-500` below). */
 export const SLIDE_MS = 500
