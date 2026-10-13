@@ -11,7 +11,7 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
-import { SLIDE_MS, SlidePanel } from './components/SlidePanel'
+import { PANEL_WIDTH, SLIDE_MS, SlidePanel, WIDE_PANEL_WIDTH } from './components/SlidePanel'
 import { ChatPanel } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -62,6 +62,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Whether the right column was open before the chat replaced it: closing the chat returns to that.
   const columnWasOpen = useRef(true)
+  // The chat's layout: the side panel, or expanded (wider).
+  const [chatWide, setChatWide] = useState(false)
   const resetTimer = useRef<number>(undefined)
   const openChat = () => {
     window.clearTimeout(resetTimer.current)
@@ -325,7 +327,7 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel open={rightOpen} side="right">
+            <SlidePanel open={rightOpen} side="right" width={!hasSettings && rightPanel === 'chat' && chatWide ? WIDE_PANEL_WIDTH : PANEL_WIDTH}>
             {!hasSettings && rightPanel === 'chat' && (
               <ChatPanel
                 messages={chat.messages}
@@ -341,6 +343,8 @@ export default function App() {
                 onSelectConversation={chat.selectConversation}
                 missing={missing}
                 onMissingChange={setMissing}
+                wide={chatWide}
+                onWideChange={setChatWide}
                 onCollapse={closeChat}
                 onSend={(text, file) => {
                   setAskAiIds([])

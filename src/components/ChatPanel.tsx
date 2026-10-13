@@ -13,12 +13,14 @@ import {
   FileAttachment,
   QuestionTypeIcon,
   Timestamp,
+  Toggle,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
 import { CaretDoubleRight, CaretDown, Copy, Lightbulb, Plus, Target, Users, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
+import { PANEL_WIDTH, WIDE_PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
 import { iconType } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
@@ -37,6 +39,9 @@ interface Props {
   activeId: string
   onNewConversation: () => void
   onSelectConversation: (id: string) => void
+  /** The expanded layout (wider than the side panel) and how to switch to and from it. */
+  wide: boolean
+  onWideChange: (wide: boolean) => void
   /** Closes the chat (the only way to): back to the tabs, or a closed column if it was closed before. */
   onCollapse: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
@@ -116,7 +121,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, wide, onWideChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -130,7 +135,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-background" aria-label="AI assistant">
+    <aside className="flex shrink-0 flex-col border-l border-border bg-background transition-[width] duration-500 ease-in-out motion-reduce:transition-none" style={{ width: wide ? WIDE_PANEL_WIDTH : PANEL_WIDTH }} aria-label="AI assistant">
       <div className="flex items-center justify-between gap-2 px-4 pt-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -151,6 +156,19 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex shrink-0 items-center">
+          {/* The design system's view-switcher tab: the chat's layout glyph (right half filled) in a pill; purple when the chat is expanded. */}
+          <Toggle
+            pressed={wide}
+            onPressedChange={onWideChange}
+            aria-label={wide ? 'Chat as side panel' : 'Expand chat'}
+            title={wide ? 'Chat as side panel' : 'Expand chat'}
+            className="mr-1 h-8 w-[45px] rounded-sm bg-secondary bg-linear-to-r from-overlay-dark-5 to-overlay-dark-5 hover:bg-accent-soft hover:text-accent-soft-foreground data-[state=on]:bg-accent-soft data-[state=on]:text-accent-soft-foreground"
+          >
+            <span className="flex h-4 w-[19px] gap-px rounded-[2px] border border-current p-px" aria-hidden>
+              <span className="h-full min-w-px flex-1" />
+              <span className="h-full min-w-px flex-1 rounded-[1.5px] bg-current" />
+            </span>
+          </Toggle>
           <Button variant="ghost" size="icon" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
             <Plus size={20} aria-hidden />
           </Button>
