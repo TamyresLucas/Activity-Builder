@@ -11,6 +11,7 @@ import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
+import { HoverProvider } from './hover'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -297,6 +298,7 @@ export default function App() {
   return (
     <TooltipProvider>
       <ToastProvider>
+        <HoverProvider>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
           <TopBar
             activity={activity}
@@ -411,6 +413,7 @@ export default function App() {
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
+        </HoverProvider>
       </ToastProvider>
     </TooltipProvider>
   )

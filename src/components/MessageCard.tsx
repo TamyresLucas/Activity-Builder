@@ -1,5 +1,6 @@
 import { Eye, Plus } from '@phosphor-icons/react'
 import { MinutesEdit } from './MinutesEdit'
+import { useHover } from '../hover'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -28,9 +29,12 @@ interface Props {
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
 export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
+  const { hovered, hoverProps } = useHover(id)
   return (
     <section
       id={id}
+      data-hovered={hovered ? '' : undefined}
+      {...hoverProps}
       className="group/ask relative pr-10"
       onClick={(e) => {
         e.stopPropagation()
@@ -53,7 +57,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             size="icon-sm"
             aria-label={`Preview ${label.toLowerCase()}`}
             onClick={onPreview}
-            className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100"
+            className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100"
           >
             <Eye size={16} aria-hidden />
           </Button>
@@ -87,7 +91,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           pressed={askAiPressed}
           onPressedChange={onToggleAskAi}
           onClick={(e) => e.stopPropagation()}
-          className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+          className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
         />
         {onAddBelow && (
           <Button
@@ -99,7 +103,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
               e.stopPropagation()
               onAddBelow()
             }}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
           >
             <Plus size={16} aria-hidden />
           </Button>

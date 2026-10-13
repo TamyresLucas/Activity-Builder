@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { questionError } from '../methods'
+import { useHoverState } from '../hover'
 import { iconType, type Activity } from '../types'
 
 interface Props {
@@ -30,6 +31,8 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
 
 export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked }: Props) {
   const [query, setQuery] = useState('')
+  const { hoveredId, setHoveredId } = useHoverState()
+  const hoverHandlers = (id: string) => ({ onMouseEnter: () => setHoveredId(id), onMouseLeave: () => setHoveredId(null) })
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
@@ -48,6 +51,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       questionType={iconType(item.kind)}
       error={!!questionError(activity.method, item.kind)}
       selected={item.id === selectedId}
+      hovered={item.id === hoveredId}
+      {...hoverHandlers(item.id)}
       showDragHandle={!locked}
       onClick={() => onSelect(item.id)}
       title={item.text}
@@ -62,7 +67,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         type="button"
         aria-current={selectedId === id ? 'true' : undefined}
         onClick={() => onSelect(id)}
-        className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${selectedId === id ? 'border-input-accent' : 'border-border'}`}
+        {...hoverHandlers(id)}
+        className={`flex h-9.5 w-full items-center gap-2 rounded-sm border px-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${hoveredId === id ? 'bg-accent-soft' : ''} ${selectedId === id ? 'border-input-accent' : 'border-border'}`}
       >
         {id === 'consent' ? (
           <Clipboard size={16} weight="duotone" className={selectedId === id ? 'text-accent-foreground' : 'text-muted-foreground'} />

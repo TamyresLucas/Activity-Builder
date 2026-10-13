@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Badge, Button, QuestionCard, StimulusCard } from '@discuss-ds/ui'
 import { FileText, Plus } from '@phosphor-icons/react'
 import { readConsentForm } from '../lib'
+import { useHover } from '../hover'
 import type { ConsentForm } from '../types'
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
  * question order, so it can't be moved.
  */
 export function ConsentFormSection({ consentForm, selected, onSelect, onChange }: Props) {
+  const { hoverProps } = useHover('consent')
   const input = useRef<HTMLInputElement>(null)
 
   if (!consentForm) {
@@ -45,6 +47,7 @@ export function ConsentFormSection({ consentForm, selected, onSelect, onChange }
   return (
     <section
       id="consent"
+      {...hoverProps}
       onClick={(e) => {
         e.stopPropagation()
         onSelect()

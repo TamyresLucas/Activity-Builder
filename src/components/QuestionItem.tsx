@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Eye, Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Badge, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
+import { useHover } from '../hover'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
@@ -33,12 +34,15 @@ interface Props {
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
+  const { hovered, hoverProps } = useHover(question.id)
   const choices = question.options.length
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
       // At least as tall as the controls beside it (Ask AI, move up and down, add below: 152px), so they never spill out of a short card.
+      data-hovered={hovered && !overlay ? '' : undefined}
+      {...(overlay ? {} : hoverProps)}
       className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : ''}`}
       onClick={(e) => {
         e.stopPropagation()
@@ -52,6 +56,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         title={question.text}
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
+        hovered={hovered && !overlay}
         error={questionError(method, question.kind)}
         note={
           question.qualityNote ? (
@@ -126,7 +131,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             pressed={askAiPressed}
             onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
             onClick={(e) => e.stopPropagation()}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
           />
           {/* Move the question up or down one place; the pair sits at the column's vertical centre. */}
           {!locked && (
@@ -146,7 +151,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                       e.stopPropagation()
                       dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
                     }}
-                    className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+                    // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
+                    className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50"
                   >
                     <Arrow size={16} aria-hidden />
                   </Button>
@@ -164,7 +170,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               e.stopPropagation()
               onAddBelow(index)
             }}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
           >
             <Plus size={16} aria-hidden />
           </Button>
