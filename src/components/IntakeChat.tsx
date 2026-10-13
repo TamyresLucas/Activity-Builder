@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import {
   AIMiniAvatar,
   Button,
+  ChatChoices,
+  ChatInput,
+  ChatOption,
   Field,
   FileAttachment,
   RadioGroup,
@@ -15,8 +18,10 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, ArrowUp, Copy, Target, ThumbsDown, ThumbsUp, Users } from '@phosphor-icons/react'
-import type { ConfirmedSettings, Proposal } from '../ai/intake'
+import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp, Users } from '@phosphor-icons/react'
+import type { ConfirmedSettings, IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import { readIntakeFile } from '../lib'
+import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
@@ -28,7 +33,8 @@ interface Props {
   status: IntakeStatus
   /** Why the AI couldn't answer the last message (nothing is made up in its place). */
   error: string | null
-  onSend: (text: string) => void
+  mode: IntakeMode
+  onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode) => void
   onRegenerate: () => void
   /** The research method picked so far (the chat then asks to confirm settings). */
   method: ResearchMethod | null
@@ -111,7 +117,7 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and target audience, ending in the choice of research method. */
-export function IntakeChat({ messages, status, error, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings, building }: Props) {
+export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -120,10 +126,14 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
   }, [messages, status, method, error, building])
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
-  const send = () => {
-    if (!draft.trim() || status !== 'idle') return
-    onSend(draft)
+  const [file, setFile] = useState<IntakeFile | null>(null)
+  const [pickedMode, setPickedMode] = useState(mode)
+  const picker = useRef<HTMLInputElement>(null)
+  const send = (text: string) => {
+    if ((!text.trim() && !file) || status !== 'idle') return
+    onSend(text, file, pickedMode)
     setDraft('')
+    setFile(null)
   }
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai')
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
@@ -194,60 +204,56 @@ export function IntakeChat({ messages, status, error, onSend, onRegenerate, meth
           {method && !awaitingAnswers && !building && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
         </div>
 
-        <div className="overflow-hidden rounded-[34px] border border-border bg-surface shadow-md">
-          {pending && (
-            <>
-              <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">{pending.question}</p>
-              {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
-              {pending.choices?.map((c) => (
-                <button
-                  key={`${c.label}-${c.description ?? ''}`}
-                  type="button"
-                  disabled={status !== 'idle' || building}
-                  onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label)}
-                  className="flex w-full flex-col gap-1 border-b border-border px-6 pt-3 pb-4 text-left transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <span className="text-ui-label text-surface-foreground">{c.label}</span>
-                  {c.description && <span className="text-body-small text-secondary-muted-foreground">{c.description}</span>}
-                </button>
-              ))}
-            </>
-          )}
-          {proposal && !awaitingAnswers && (
-            <>
-              <p className="border-b border-border px-6 pt-5 pb-4 text-body-section text-surface-foreground">If everything is correct, please choose your research method.</p>
-              {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
-              <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
-                {METHOD_CHOICES.map((c) => (
-                  <div key={c.value} className="border-b border-border px-6 pt-3 pb-4">
-                    <RadioGroupFieldItem value={c.value} label={c.label} description={c.description} disabled={status !== 'idle' || building} />
-                  </div>
+        <input
+          ref={picker}
+          type="file"
+          accept=".pdf,.doc,.docx,.txt"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Attach a file"
+          onChange={(e) => {
+            const picked = e.target.files?.[0]
+            e.target.value = ''
+            if (picked) void readIntakeFile(picked).then(setFile)
+          }}
+        />
+        <ChatInput
+          value={draft}
+          onValueChange={setDraft}
+          onSubmit={send}
+          placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
+          aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
+          addLabel="Attach a file"
+          onAdd={() => picker.current?.click()}
+          disabled={status !== 'idle' || building}
+          attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+          trailing={<ModeSelect value={pickedMode} onChange={setPickedMode} />}
+          choices={
+            pending ? (
+              <ChatChoices title={pending.question}>
+                {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
+                {pending.choices?.map((c) => (
+                  <ChatOption
+                    key={`${c.label}-${c.description ?? ''}`}
+                    title={c.label}
+                    description={c.description}
+                    disabled={status !== 'idle' || building}
+                    onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode)}
+                  />
                 ))}
-              </RadioGroup>
-            </>
-          )}
-          <div className="flex flex-col gap-3 px-6 py-4">
-            <textarea
-              rows={1}
-              aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
-              value={draft}
-              placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  send()
-                }
-              }}
-              className="field-sizing-content max-h-40 w-full resize-none bg-transparent text-body-base text-surface-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <div className="flex justify-end">
-              <Button variant="outline" size="icon" className="rounded-full" aria-label="Send" disabled={!draft.trim() || status !== 'idle'} onClick={send}>
-                <ArrowUp size={16} aria-hidden />
-              </Button>
-            </div>
-          </div>
-        </div>
+              </ChatChoices>
+            ) : proposal ? (
+              <ChatChoices title="If everything is correct, please choose your research method.">
+                {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
+                <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
+                  {METHOD_CHOICES.map((c) => (
+                    <ChatOption key={c.value} kind="radio" value={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} />
+                  ))}
+                </RadioGroup>
+              </ChatChoices>
+            ) : undefined
+          }
+        />
       </div>
     </main>
   )

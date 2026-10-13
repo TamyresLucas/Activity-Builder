@@ -254,7 +254,8 @@ export default function App() {
                 status={intake.status}
                 error={intake.error}
                 building={building}
-                onSend={(text) => void intake.send(text)}
+                mode={intake.mode}
+                onSend={(text, file, mode) => void intake.send(text, file, mode)}
                 onRegenerate={() => void intake.regenerate()}
                 method={intake.method}
                 proposal={intake.proposal}

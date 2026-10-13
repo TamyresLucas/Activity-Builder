@@ -26,7 +26,7 @@ const MODES: { value: IntakeMode; label: string; description: string }[] = [
 ]
 
 /** The pill beside the send button: how the AI treats the researcher's wording. Approved wording is only ever changed with their say-so. */
-function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (mode: IntakeMode) => void }) {
+export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (mode: IntakeMode) => void }) {
   const current = MODES.find((m) => m.value === value) ?? MODES[0]
   return (
     <DropdownMenu>
