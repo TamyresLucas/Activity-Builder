@@ -13,8 +13,8 @@ interface Props {
 }
 
 const MODE_DESCRIPTIONS: Record<AutoManual, string> = {
-  manual: 'Your questions are built exactly as you wrote them, and I ask you to define anything missing. Nothing is reworded, reordered or critiqued.',
-  auto: 'I fill in what is missing, and suggest better wording and extra questions. Nothing changes until you approve it.',
+  manual: 'Builds your questions as written and asks about gaps',
+  auto: 'Fills in gaps and suggests better wording',
 }
 
 /** Manual = program as written and ask; Auto = infer and review. Approved wording is only ever changed with the researcher's say-so. */

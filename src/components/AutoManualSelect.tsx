@@ -22,7 +22,7 @@ export function AutoManualSelect({ value, onChange, descriptions }: { value: Aut
           </DropdownMenuTrigger>
         </TabNavigation>
       </Tabs>
-      <DropdownMenuContent side="top" align="end" className="w-80">
+      <DropdownMenuContent side="top" align="end" className="w-72">
         <DropdownMenuLabel>Mode</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as AutoManual)}>
           {options.map((o) => (

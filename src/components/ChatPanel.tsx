@@ -196,8 +196,8 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               value={missing}
               onChange={onMissingChange}
               descriptions={{
-                manual: 'When a request leaves something out, the AI asks you to define it before changing anything.',
-                auto: 'The AI fills in what is missing itself and tells you what it assumed.',
+                manual: 'Asks you about anything missing',
+                auto: 'Fills in what is missing and tells you',
               }}
             />
           }
