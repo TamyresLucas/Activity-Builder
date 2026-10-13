@@ -1,4 +1,4 @@
-import { AIMiniAvatar, Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Textarea } from '@discuss-ds/ui'
+import { AIMiniAvatar, Field, InlineEdit, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
 import { estimateMinutes } from '../methods'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
@@ -13,6 +13,28 @@ interface Props {
   translatingTo: string | null
   translateError: string | null
   onViewLanguageChange: (language: string) => void
+}
+
+/** The goal may be 150 to 500 characters and the audience 150 to 1000; the editor refuses to save anything outside that and says why. */
+const MIN_CHARS = 150
+const GOAL_MAX_CHARS = 500
+const AUDIENCE_MAX_CHARS = 1000
+
+/** The same inline editor the welcome message paragraph uses, here with the length range. */
+function TextSummary({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (text: string) => void }) {
+  return (
+    <InlineEdit
+      multiline
+      minLength={MIN_CHARS}
+      maxLength={max}
+      className="-mx-3 w-auto"
+      aria-label={label}
+      value={value}
+      placeholder={`Add the ${label.toLowerCase()}`}
+      onValueChange={onChange}
+      textClassName="whitespace-pre-line"
+    />
+  )
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
@@ -40,10 +62,14 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
         <StatCard variant="subtle" label="Total questions" value={activity.questions.length} />
         <StatCard variant="subtle" label="Completion time" value={`${estimateMinutes(activity)} minutes`} />
       </div>
-      <Field label="Research Goal">{(control) => <Textarea {...control} className="resize-none" value={activity.goal} onChange={(e) => onGoalChange(e.target.value)} />}</Field>
-      <Field label="Target Audience">
-        {(control) => <Textarea {...control} className="resize-none" value={activity.audienceDescription} onChange={(e) => onAudienceChange(e.target.value)} />}
-      </Field>
+      <div className="flex w-full flex-col gap-1.5">
+        <Label>Research Goal</Label>
+        <TextSummary label="Research Goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
+      </div>
+      <div className="flex w-full flex-col gap-1.5">
+        <Label>Target Audience</Label>
+        <TextSummary label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
+      </div>
     </div>
   )
 }
