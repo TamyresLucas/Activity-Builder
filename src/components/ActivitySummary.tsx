@@ -27,6 +27,8 @@ function TextSummary({ label, value, max, onChange }: { label: string; value: st
       multiline
       minLength={MIN_CHARS}
       maxLength={max}
+      showLimits
+      submitOnEnter
       className="-mx-3 w-auto"
       aria-label={label}
       value={value}
