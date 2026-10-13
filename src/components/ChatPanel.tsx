@@ -4,14 +4,19 @@ import {
   AIResponseContainer,
   Button,
   ChatInput,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   FileAttachment,
   QuestionTypeIcon,
   Timestamp,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
-import type { ChatBlock, ChatMessage, ChatStatus } from '../ai/useGeminiChat'
+import { CaretDown, Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
+import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import { iconType } from '../types'
 
 interface Props {
@@ -20,6 +25,9 @@ interface Props {
   draft: string
   onDraftChange: (v: string) => void
   onSend: (text: string) => void
+  /** What the AI does when a request leaves something out: ask the researcher, or fill it in. */
+  missing: MissingInputs
+  onMissingChange: (v: MissingInputs) => void
   /** Closes the chat and shows the outline again. */
   onClose?: () => void
   /** Collapses the right column. */
@@ -45,6 +53,37 @@ function Row({ icon, text, note, onClick, action, tone }: { icon: React.ReactNod
       </button>
       {action}
     </div>
+  )
+}
+
+const MISSING: { value: MissingInputs; label: string; description: string }[] = [
+  { value: 'ask', label: 'Ask me', description: 'When a request leaves something out, the AI asks you to define it before changing anything.' },
+  { value: 'infer', label: 'Infer missing inputs', description: 'The AI fills in what is missing itself and tells you what it assumed.' },
+]
+
+/** The pill beside the send button: how the AI handles what a request leaves out. */
+function MissingSelect({ value, onChange }: { value: MissingInputs; onChange: (v: MissingInputs) => void }) {
+  const current = MISSING.find((m) => m.value === value) ?? MISSING[0]
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="rounded-full" aria-label={`Missing inputs: ${current.label}`}>
+          {current.label} <CaretDown size={16} aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" className="w-72">
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as MissingInputs)}>
+          {MISSING.map((m) => (
+            <DropdownMenuRadioItem key={m.value} value={m.value}>
+              <span className="flex flex-col">
+                <span>{m.label}</span>
+                <span className="text-ui-caption text-secondary-muted-foreground">{m.description}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -101,7 +140,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onClose, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, onClose, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = log.current
@@ -187,6 +226,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, onCl
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
+          trailing={<MissingSelect value={missing} onChange={onMissingChange} />}
         />
       </div>
     </aside>

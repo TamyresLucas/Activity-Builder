@@ -56,6 +56,14 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
   return reply
 }
 
+/** What the assistant does when a request leaves something out (a question's type, its options, a scale): fill it in, or ask. */
+export type MissingInputs = 'ask' | 'infer'
+
+const MISSING_RULES: Record<MissingInputs, string> = {
+  ask: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), do not guess: make no change for it, and ask me one short question about it.',
+  infer: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), decide it yourself and carry on, and say in your reply what you assumed.',
+}
+
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
 
 /**
@@ -79,7 +87,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, missing: MissingInputs = 'ask') => {
       const prompt = text.trim()
       if (!prompt || status !== 'idle') return
       push('user', prompt)
@@ -89,7 +97,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
         history.current.push({
           role: 'user',
-          parts: [{ text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt}` }],
+          parts: [{ text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt}\n\n${MISSING_RULES[missing]}` }],
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {

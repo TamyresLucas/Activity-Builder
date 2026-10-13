@@ -4,7 +4,7 @@ import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } f
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
 import type { Activity, Question } from './types'
-import { useGeminiChat, type ChatBlock, type ChatMessage } from './ai/useGeminiChat'
+import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext } from './ai/intake'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
@@ -57,6 +57,8 @@ export default function App() {
   const [activityOpen, setActivityOpen] = useState(true)
   // The right column shows the activity's tabs, or the AI chat in their place.
   const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
+  // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
+  const [missing, setMissing] = useState<MissingInputs>('ask')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const openChat = () => {
     // The chat takes the place of the right column's content, so a question's settings are closed.
@@ -324,11 +326,13 @@ export default function App() {
                 status={chat.status}
                 draft={draft}
                 onDraftChange={setDraft}
+                missing={missing}
+                onMissingChange={setMissing}
                 onClose={() => setRightPanel('activity')}
                 onCollapse={() => setActivityOpen(false)}
                 onSend={(text) => {
                   setAskAiIds([])
-                  void chat.send(text)
+                  void chat.send(text, missing)
                 }}
                 onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
                 onApplySuggestion={applySuggestion}
