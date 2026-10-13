@@ -1,4 +1,5 @@
 import { AIMiniAvatar, Field, InlineEdit, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { CheckCircle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes, questionError } from '../methods'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
@@ -39,9 +40,14 @@ function TextSummary({ label, value, max, onChange }: { label: string; value: st
   )
 }
 
+// The state icons beside a stat's value: check (good), warning (worth a look), error (a problem).
+const GoodIcon = <CheckCircle size={20} weight="fill" className="text-success-foreground" aria-hidden />
+const WarnIcon = <Warning size={20} weight="fill" className="text-warning-foreground" aria-hidden />
+const ErrorIcon = <WarningCircle size={20} weight="fill" className="text-destructive-foreground" aria-hidden />
+
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
 function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
-  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={value} tabIndex={tooLong ? 0 : undefined} />
+  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
   if (!tooLong) return card
   return (
     <Tooltip>
@@ -53,11 +59,11 @@ function LimitStat({ label, value, tooLong, why }: { label: string; value: strin
 
 /** A count of things to look at: a green "None" when there are none, otherwise the count in the given state with an explanation on hover or focus. */
 function CountStat({ label, count, variant, why }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string }) {
-  if (count === 0) return <StatCard variant="success" label={label} value="None" />
+  if (count === 0) return <StatCard variant="success" label={label} value="None" icon={GoodIcon} />
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <StatCard variant={variant} label={label} value={count} tabIndex={0} />
+        <StatCard variant={variant} label={label} value={count} icon={variant === 'destructive' ? ErrorIcon : WarnIcon} tabIndex={0} />
       </TooltipTrigger>
       <TooltipContent>{why}</TooltipContent>
     </Tooltip>
@@ -114,11 +120,11 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
             why={issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}
           />
           {quality === 0 ? (
-            <StatCard variant="success" label="Quality" value="High" />
+            <StatCard variant="success" label="Quality" value="High" icon={GoodIcon} />
           ) : (
             <Tooltip>
               <TooltipTrigger asChild>
-                <StatCard variant="warning" label="Quality" value="Low" tabIndex={0} />
+                <StatCard variant="warning" label="Quality" value="Low" icon={WarnIcon} tabIndex={0} />
               </TooltipTrigger>
               <TooltipContent>
                 {quality === 1 ? 'One question is set up correctly but could be stronger by research best practice.' : `${quality} questions are set up correctly but could be stronger by research best practice.`}
