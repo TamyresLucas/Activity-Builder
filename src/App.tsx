@@ -65,8 +65,8 @@ export default function App() {
   const resetTimer = useRef<number>(undefined)
   const openChat = () => {
     window.clearTimeout(resetTimer.current)
-    // Only the first opening counts: asking again while the chat is showing must not overwrite where to return to.
-    if (!(activityOpen && rightPanel === 'chat')) columnWasOpen.current = activityOpen
+    // Only the first opening counts: reopening a chat that is already the column's content (e.g. hidden with the top toggle) must not overwrite where to return to.
+    if (rightPanel !== 'chat') columnWasOpen.current = activityOpen
     // The chat takes the place of the right column's content, so a question's settings are closed.
     setSelectedId(null)
     setActivityOpen(true)
@@ -132,17 +132,17 @@ export default function App() {
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
   const hasSettings = !!selected || selectedId === 'goodbye'
   const rightOpen = hasSettings || activityOpen
-  /** The top bar's right toggle: hides the right column, or shows it again. Closing the chat returns to what the column showed before it. */
+  /** The chat's close (X) button: returns to what the column showed before: the tabs, or a closed column that slides shut with the chat still in it. */
+  const closeChat = () => {
+    if (columnWasOpen.current) return setRightPanel('activity')
+    setActivityOpen(false)
+    resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
+  }
+  /** The top bar's right toggle: hides the right column, or shows it again with whatever it was showing (the chat stays the chat; only its own close button leaves it). */
   const toggleRight = () => {
     if (!rightOpen) return setActivityOpen(true)
-    if (hasSettings) {
-      setSelectedId(null)
-      return setActivityOpen(false)
-    }
-    if (rightPanel === 'chat' && columnWasOpen.current) return setRightPanel('activity')
+    if (hasSettings) setSelectedId(null)
     setActivityOpen(false)
-    // A chat that was opened over a closed column slides shut with the chat still in it, then goes back to the tabs.
-    if (rightPanel === 'chat') resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
   }
 
   useEffect(() => {
@@ -341,6 +341,7 @@ export default function App() {
                 onSelectConversation={chat.selectConversation}
                 missing={missing}
                 onMissingChange={setMissing}
+                onCollapse={closeChat}
                 onSend={(text, file) => {
                   setAskAiIds([])
                   void chat.send(text, missing, file)
