@@ -1,5 +1,5 @@
-import { AIMiniAvatar, Field, InlineEdit, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
-import { estimateMinutes } from '../methods'
+import { AIMiniAvatar, Field, InlineEdit, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes, questionError } from '../methods'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
 
@@ -39,8 +39,23 @@ function TextSummary({ label, value, max, onChange }: { label: string; value: st
   )
 }
 
+/** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
+function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
+  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={value} tabIndex={tooLong ? 0 : undefined} />
+  if (!tooLong) return card
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{card}</TooltipTrigger>
+      <TooltipContent>{why}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+  const minutes = estimateMinutes(activity)
+  // Questions in the error state: the type is not available in this method.
+  const issues = activity.questions.filter((q) => questionError(activity.method, q.kind)).length
   return (
     <div className="flex flex-col gap-6">
       <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
@@ -61,9 +76,29 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
         )}
       </Field>
       {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard variant="subtle" label="Total questions" value={activity.questions.length} />
-        <StatCard variant="subtle" label="Completion time" value={`${estimateMinutes(activity)} minutes`} />
+      <div className="grid grid-cols-[1.15fr_1.3fr_0.8fr] gap-3">
+        <LimitStat
+          label="Total questions"
+          value={activity.questions.length}
+          tooLong={activity.questions.length > RECOMMENDED_MAX_QUESTIONS}
+          why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
+        />
+        <LimitStat
+          label="Completion time"
+          value={`${minutes} minutes`}
+          tooLong={minutes > RECOMMENDED_MAX_MINUTES}
+          why={`Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+        />
+        {issues === 0 ? (
+          <StatCard variant="success" label="Issues" value="None" />
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <StatCard variant="destructive" label="Issues" value={issues} tabIndex={0} />
+            </TooltipTrigger>
+            <TooltipContent>{issues === 1 ? 'One question uses a type this method does not offer.' : `${issues} questions use a type this method does not offer.`}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
       <div className="flex w-full flex-col gap-1.5">
         <Label>Research Goal</Label>

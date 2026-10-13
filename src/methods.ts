@@ -65,6 +65,15 @@ export const questionError = (method: ResearchMethod, kind: QuestionKind): strin
 
 export const hasFollowUps = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].followUpKinds.includes(kind)
 
+/**
+ * Where the Summary starts to warn. Completion drops as surveys grow: abandonment rises past roughly 7-10 minutes and about a third of
+ * respondents have gone by 20; AI-moderated interviews are advised at 20-30 minutes at most, and 10-20 questions is the usual sweet spot.
+ */
+export const RECOMMENDED_MAX_QUESTIONS = 20
+export const RECOMMENDED_MAX_MINUTES = 20
+/** An activity can never have more questions than this. */
+export const MAX_QUESTIONS = 40
+
 /** Rough completion estimate in minutes. Live interviews add up the time allotted to the welcome, each question and the goodbye. */
 export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): number {
   const { questions, method } = activity
