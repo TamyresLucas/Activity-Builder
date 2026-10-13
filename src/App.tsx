@@ -60,7 +60,11 @@ export default function App() {
   // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
   const [missing, setMissing] = useState<MissingInputs>('manual')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Whether the right column was open before the chat replaced it: closing the chat returns to that.
+  const columnWasOpen = useRef(true)
   const openChat = () => {
+    // Only the first opening counts: asking again while the chat is showing must not overwrite where to return to.
+    if (!(activityOpen && rightPanel === 'chat')) columnWasOpen.current = activityOpen
     // The chat takes the place of the right column's content, so a question's settings are closed.
     setSelectedId(null)
     setActivityOpen(true)
@@ -326,10 +330,19 @@ export default function App() {
                 status={chat.status}
                 draft={draft}
                 onDraftChange={setDraft}
+                conversations={chat.conversations}
+                activeId={chat.activeId}
+                onNewConversation={() => {
+                  chat.newConversation()
+                  setDraft('')
+                }}
+                onSelectConversation={chat.selectConversation}
                 missing={missing}
                 onMissingChange={setMissing}
-                onClose={() => setRightPanel('activity')}
-                onCollapse={() => setActivityOpen(false)}
+                onCollapse={() => {
+                  setRightPanel('activity')
+                  setActivityOpen(columnWasOpen.current)
+                }}
                 onSend={(text, file) => {
                   setAskAiIds([])
                   void chat.send(text, missing, file)

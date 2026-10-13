@@ -4,13 +4,19 @@ import {
   AIResponseContainer,
   Button,
   ChatInput,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   FileAttachment,
   QuestionTypeIcon,
   Timestamp,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
+import { CaretDown, Copy, Lightbulb, Plus, Sidebar, Target, Users, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { readIntakeFile } from '../lib'
@@ -26,9 +32,12 @@ interface Props {
   /** What the AI does when a request leaves something out: ask the researcher, or fill it in. */
   missing: MissingInputs
   onMissingChange: (v: MissingInputs) => void
-  /** Closes the chat and shows the outline again. */
-  onClose?: () => void
-  /** Collapses the right column. */
+  /** The conversations (named after the first request), the one shown, and how to start or switch. */
+  conversations: { id: string; title: string }[]
+  activeId: string
+  onNewConversation: () => void
+  onSelectConversation: (id: string) => void
+  /** Closes the chat: collapses the right column, which shows the activity panel when it is opened again. */
   onCollapse?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
@@ -107,7 +116,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, onClose, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -116,26 +125,42 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, status])
 
+  // Switching or starting a conversation while the AI is working would send its reply to the wrong one.
+  const busy = status !== 'idle'
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
     <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-background" aria-label="AI assistant">
-      {(onClose || onCollapse) && (
-        <div className="flex items-center justify-between px-4 pt-3">
-          {onClose ? (
-            <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
-              <X size={18} aria-hidden />
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="min-w-0 justify-start" aria-label="Switch conversation">
+              <span className="truncate">{conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'}</span>
+              <CaretDown size={16} className="shrink-0" aria-hidden />
             </Button>
-          ) : (
-            <span />
-          )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-72">
+            <DropdownMenuLabel>Conversations</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={activeId} onValueChange={onSelectConversation}>
+              {conversations.map((c) => (
+                <DropdownMenuRadioItem key={c.id} value={c.id} disabled={busy}>
+                  <span className="truncate">{c.title}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="flex shrink-0 items-center">
+          <Button variant="ghost" size="icon" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
+            <Plus size={20} aria-hidden />
+          </Button>
           {onCollapse && (
             <Button variant="ghost" size="icon" aria-label="Hide side panel" onClick={onCollapse}>
               <Sidebar size={20} mirrored aria-hidden />
             </Button>
           )}
         </div>
-      )}
+      </div>
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
         {messages.length === 0 && (
           <AIResponseContainer title="What would you like to change?">

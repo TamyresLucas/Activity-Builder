@@ -64,6 +64,22 @@ const MISSING_RULES: Record<MissingInputs, string> = {
   auto: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), decide it yourself and carry on, and say in your reply what you assumed.',
 }
 
+interface Conversation {
+  id: string
+  messages: ChatMessage[]
+}
+
+let counter = 0
+const newId = () => `chat-${Date.now()}-${counter++}`
+
+/** A conversation is named after what the researcher first asked. */
+const conversationTitle = (messages: ChatMessage[]) => {
+  const first = messages.find((m) => m.role === 'user')
+  const text = first?.text.replace(/\s+/g, ' ').trim() || first?.file?.name
+  if (!text) return 'New AI chat'
+  return text.length > 40 ? `${text.slice(0, 40).trimEnd()}…` : text
+}
+
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
 
 /**
@@ -73,9 +89,18 @@ export type ChatStatus = 'idle' | 'thinking' | 'executing'
  * version each change was made in.
  */
 export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null) {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  // Conversations are kept for the session; the active one is what the panel shows. The model's history is kept per conversation.
+  const [convos, setConvos] = useState<Conversation[]>(() => [{ id: newId(), messages: [] }])
+  const [activeId, setActiveId] = useState(() => convos[0].id)
+  const activeRef = useRef(activeId)
+  activeRef.current = activeId
+  const histories = useRef<Record<string, Content[]>>({})
+  const messages = convos.find((c) => c.id === activeId)?.messages ?? []
+  const setMessages = useCallback((update: (all: ChatMessage[]) => ChatMessage[]) => {
+    const id = activeRef.current
+    setConvos((all) => all.map((c) => (c.id === id ? { ...c, messages: update(c.messages) } : c)))
+  }, [])
   const [status, setStatus] = useState<ChatStatus>('idle')
-  const history = useRef<Content[]>([])
   const activityRef = useRef(activity)
   activityRef.current = activity
   const translatedRef = useRef(translated)
@@ -93,6 +118,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined }])
 
       setStatus('thinking')
+      const history = { current: (histories.current[activeRef.current] ??= []) }
       try {
         const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
         history.current.push({
@@ -140,8 +166,28 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   /** Replaces the conversation, e.g. with the one that led to creating the activity. */
   const seed = useCallback((next: ChatMessage[]) => {
-    history.current = []
-    setMessages(next)
+    const id = newId()
+    histories.current = {}
+    activeRef.current = id
+    setActiveId(id)
+    setConvos([{ id, messages: next }])
+  }, [])
+
+  /** Starts a new conversation (an empty one is reused). */
+  const newConversation = useCallback(() => {
+    setConvos((all) => {
+      const empty = all.find((c) => c.id === activeRef.current && c.messages.length === 0)
+      if (empty) return all
+      const id = newId()
+      activeRef.current = id
+      setActiveId(id)
+      return [{ id, messages: [] }, ...all]
+    })
+  }, [])
+
+  const selectConversation = useCallback((id: string) => {
+    activeRef.current = id
+    setActiveId(id)
   }, [])
 
   /** Marks a suggested rewording as applied. */
@@ -230,5 +276,6 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [dispatch],
   )
 
-  return { messages, status, send, say, seed, markAdded, markApplied, announce }
+  const conversations = convos.map((c) => ({ id: c.id, title: conversationTitle(c.messages) }))
+  return { messages, status, send, say, seed, markAdded, markApplied, announce, conversations, activeId, newConversation, selectConversation }
 }
