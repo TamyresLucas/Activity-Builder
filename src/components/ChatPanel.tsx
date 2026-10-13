@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AIMiniAvatar,
   AIResponseContainer,
@@ -12,6 +12,8 @@ import {
 } from '@discuss-ds/ui'
 import { Copy, Lightbulb, Sidebar, Target, Users, Warning, X } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
+import type { IntakeFile } from '../ai/intake'
+import { readIntakeFile } from '../lib'
 import { iconType } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
 
@@ -20,7 +22,7 @@ interface Props {
   status: ChatStatus
   draft: string
   onDraftChange: (v: string) => void
-  onSend: (text: string) => void
+  onSend: (text: string, file?: IntakeFile | null) => void
   /** What the AI does when a request leaves something out: ask the researcher, or fill it in. */
   missing: MissingInputs
   onMissingChange: (v: MissingInputs) => void
@@ -107,6 +109,8 @@ function Blocks({
 
 export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, onClose, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
   const log = useRef<HTMLDivElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<IntakeFile | null>(null)
   useEffect(() => {
     const el = log.current
     if (el) el.scrollTop = el.scrollHeight
@@ -181,13 +185,30 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
         {status !== 'idle' && <AIMiniAvatar status={status} />}
       </div>
       <div className="p-6 pt-0">
+        <input
+          ref={picker}
+          type="file"
+          accept=".pdf,.doc,.docx,.txt"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Attach a file"
+          onChange={(e) => {
+            const picked = e.target.files?.[0]
+            e.target.value = ''
+            if (picked) void readIntakeFile(picked).then(setFile)
+          }}
+        />
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}
           onSubmit={(v) => {
-            onSend(v)
+            onSend(v, file)
             onDraftChange('')
+            setFile(null)
           }}
+          addLabel="Attach a file"
+          onAdd={() => picker.current?.click()}
+          attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}

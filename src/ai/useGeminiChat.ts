@@ -4,7 +4,7 @@ import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS } from '../methods'
 import { reviewActivity, typeProblems } from './review'
-import type { IntakeMode } from './intake'
+import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
 
@@ -87,17 +87,22 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
 
   const send = useCallback(
-    async (text: string, missing: MissingInputs = 'manual') => {
+    async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null) => {
       const prompt = text.trim()
-      if (!prompt || status !== 'idle') return
-      push('user', prompt)
+      if ((!prompt && !file) || status !== 'idle') return
+      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined }])
 
       setStatus('thinking')
       try {
         const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
         history.current.push({
           role: 'user',
-          parts: [{ text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt}\n\n${MISSING_RULES[missing]}` }],
+          parts: [
+            { text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}\n\n${MISSING_RULES[missing]}` },
+            ...(file?.text ? [{ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` }] : []),
+            ...(file?.inline ? [{ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` }] : []),
+            ...(file && !file.text && !file.inline ? [{ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` }] : []),
+          ],
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {

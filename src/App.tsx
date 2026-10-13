@@ -330,9 +330,9 @@ export default function App() {
                 onMissingChange={setMissing}
                 onClose={() => setRightPanel('activity')}
                 onCollapse={() => setActivityOpen(false)}
-                onSend={(text) => {
+                onSend={(text, file) => {
                   setAskAiIds([])
-                  void chat.send(text, missing)
+                  void chat.send(text, missing, file)
                 }}
                 onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
                 onApplySuggestion={applySuggestion}
