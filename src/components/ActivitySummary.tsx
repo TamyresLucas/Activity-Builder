@@ -41,9 +41,9 @@ function TextSummary({ label, value, max, onChange }: { label: string; value: st
 }
 
 // The state icons beside a stat's value: check (good), warning (worth a look), error (a problem).
-const GoodIcon = <CheckCircle size={20} weight="fill" className="text-success-foreground" aria-hidden />
-const WarnIcon = <Warning size={20} weight="fill" className="text-warning-foreground" aria-hidden />
-const ErrorIcon = <WarningCircle size={20} weight="fill" className="text-destructive-foreground" aria-hidden />
+const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria-hidden />
+const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
+const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
 function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
