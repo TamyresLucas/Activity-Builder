@@ -172,11 +172,11 @@ export interface Activity {
 }
 
 /**
- * Question text: at least 10 characters (the shortest real question, "How old are you?", has 16; "Why?" is too little to answer) and at most 500
+ * Question text: at least 20 characters (enough for a question that stands on its own, "Why did you subscribe?" has 23; "How old are you?" and "Why?" are too short to probe) and at most 500
  * (about 80 words; research guidance is to keep questions under 20 to 25 words, and SurveyMonkey, the only tool that publishes it, caps question text at 4,000,
  * Typeform's titles run to a few hundred). The quality check flags a spoken question over 35 words long before this limit.
  */
-export const MIN_QUESTION_LENGTH = 10
+export const MIN_QUESTION_LENGTH = 20
 export const MAX_QUESTION_LENGTH = 500
 /** Answer option text: at least 1 character, at most 250 (SurveyMonkey caps row choices at 250 and column choices at 100). */
 export const MIN_OPTION_LENGTH = 1
