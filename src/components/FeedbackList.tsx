@@ -3,8 +3,8 @@ import { Button, Tag, ToastInline } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
 import type { Finding, Impact } from '../quality/types'
 
-/** How a finding looks (the Persistent Message variants): errors red, content mistakes amber, and the quiet grey for suggestions and for small text slips (typos, formatting, scripted lead-ins). */
-const variantOf = (f: Finding) => (f.category === 'error' ? 'destructive' : f.category === 'content' && f.impact !== 'low' ? 'warning' : 'neutral')
+/** How a finding looks (the Persistent Message variants): errors red, content mistakes that make the activity wrong for respondents (high impact, like text about the wrong topic) amber, and the quiet grey for everything else: suggestions and text slips (typos, formatting, placeholders, scripted lead-ins). */
+const variantOf = (f: Finding) => (f.category === 'error' ? 'destructive' : f.category === 'content' && f.impact === 'high' ? 'warning' : 'neutral')
 
 const IMPACT_LABEL: Record<Exclude<Impact, 'none'>, string> = { high: 'High impact', medium: 'Medium impact', low: 'Low impact' }
 
