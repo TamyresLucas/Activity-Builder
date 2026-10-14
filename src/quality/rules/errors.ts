@@ -1,5 +1,6 @@
 import { MAX_CHOICES, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS } from '../../types'
 import { MAX_QUESTIONS, hasFollowUps, isKindAvailable } from '../../methods'
+import type { Finding } from '../types'
 import { finding, isChoice, list, quote, type Rule } from './helpers'
 
 /** Errors: the platform can't run it, or respondents would get a broken experience. They stop the activity from launching and can't be dismissed. */
@@ -197,6 +198,72 @@ const otherSpecify: Rule = ({ activity }) =>
       ),
   )
 
+const SKIP_LOGIC = [/\bif you (?:answered|said|selected|chose|picked|indicated)\b/i, /\bif (?:yes|no)\b/i, /\bskip (?:to|ahead)\b/i, /\bgo to (?:q|question)\s*\d+/i]
+
+/** ERR-10: skip logic or branching wording. It refers to a platform feature that isn't available: every respondent sees every question in the same order. */
+const skipLogic: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) => {
+    const hit = SKIP_LOGIC.map((re) => q.text.match(re)?.[0]).find(Boolean)
+    if (!hit) return []
+    return [
+      finding({
+        rule: 'ERR-10',
+        category: 'error',
+        target: q.id,
+        headline: `Every respondent sees every question in the same order, so ${quote(hit)} won’t work.`,
+        detail: 'Rewrite it so it applies to everyone, for example “Tell me about a time you…”.',
+        fix: 'text',
+        about: hit,
+      }),
+    ]
+  })
+
+
+const EARLIER = /\b(?:you mentioned|you said|you told me|as you (?:said|mentioned)|earlier you|you (?:just )?described|your (?:earlier|previous|last) answer)\b/i
+
+/** ERR-14: refers to an earlier answer or another question's content that not every respondent gives, so the wording points at something that isn't there. */
+const earlierAnswer: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) => {
+    const hit = q.text.match(EARLIER)?.[0]
+    if (!hit) return []
+    return [finding({ rule: 'ERR-14', category: 'error', target: q.id, headline: `${quote(hit)} assumes an earlier answer, but every respondent sees every question.`, detail: 'Reword it so it doesn’t rely on a prior answer.', fix: 'text', about: hit })]
+  })
+
+
+interface Range {
+  index: number
+  min: number
+  max: number
+}
+
+const RANGE = /^\s*(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)\s*[%a-z]*\s*$/i
+
+/** ERR-13: overlapping numeric answer options, such as 18 to 25 and 25 to 34: one answer would fit two options and spoil the data. */
+const overlappingRanges: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) => {
+    const ranges: Range[] = q.options.flatMap((o, i) => {
+      const m = o.match(RANGE)
+      return m ? [{ index: i + 1, min: Number(m[1]), max: Number(m[2]) }] : []
+    })
+    const out: Finding[] = []
+    for (let a = 0; a < ranges.length; a++)
+      for (let b = a + 1; b < ranges.length; b++) {
+        const lo = Math.max(ranges[a].min, ranges[b].min)
+        const hi = Math.min(ranges[a].max, ranges[b].max)
+        if (lo <= hi) out.push(finding({ rule: 'ERR-13', option: ranges[a].index - 1, category: 'error', target: q.id, headline: `Options ${ranges[a].index} and ${ranges[b].index} overlap at ${lo}.`, detail: 'Adjust the ranges so each answer fits exactly one option.', fix: 'options', about: `${ranges[a].index}:${ranges[b].index}:${q.options[ranges[a].index - 1]}:${q.options[ranges[b].index - 1]}` }))
+      }
+    return out
+  })
+
+
+/** ERR-15: refers to a question that doesn't exist ("question 12" in a ten-question activity, or a question's own number). */
+const missingQuestion: Rule = ({ activity }) =>
+  activity.questions.flatMap((q, i) => {
+    const bad = [...q.text.matchAll(/\b(?:question|q)\s*#?\s*(\d{1,3})\b/gi)].find((m) => Number(m[1]) < 1 || Number(m[1]) > activity.questions.length || Number(m[1]) === i + 1)
+    if (!bad) return []
+    return [finding({ rule: 'ERR-15', category: 'error', target: q.id, headline: `${quote(bad[0])} doesn’t point to another question in this activity.`, detail: 'Name what you mean instead, or remove the reference.', fix: 'text', about: bad[0] })]
+  })
+
 /** ERR-12: a card above the question limit. */
 const overLimit: Rule = ({ activity }) =>
   activity.questions.flatMap((q, i) =>
@@ -205,4 +272,4 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, overLimit]
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, overLimit]

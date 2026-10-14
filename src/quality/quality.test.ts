@@ -96,6 +96,12 @@ describe('errors', () => {
     for (const o of ['Other, please specify', 'Other (specify)', 'Other: ____', 'Please specify']) expect(has(withQuestions({ kind: 'select-one', options: ['A', o] }), 'ERR-9')).toBe(true)
     expect(none(withQuestions({ kind: 'select-one', options: ['A', 'Other'] }), 'ERR-9')).toBe(true)
   })
+  it('ERR-15 refers to a question that does not exist', () => {
+    const f = allFindings(withQuestions({ text: 'Why did you answer question 9 that way?' })).find((x) => x.rule === 'ERR-15')
+    expect(f?.headline).toBe('‘question 9’ doesn’t point to another question in this activity.')
+    expect(none(withQuestions({}, { text: 'Why did you answer question 1 that way?' }), 'ERR-15')).toBe(true)
+    expect(has(withQuestions({ text: 'Tell me about question 1.' }), 'ERR-15')).toBe(true)
+  })
   it('ERR-12 above 40 questions', () => {
     const forty = Array.from({ length: 40 }, () => ({}))
     expect(none(withQuestions(...forty), 'ERR-12')).toBe(true)
@@ -147,21 +153,21 @@ describe('quality issues', () => {
     expect(f?.impact).toBe('medium')
     expect(none(withQuestions(...Array.from({ length: 20 }, () => ({ followUps: 0 }))), 'QLT-LEN')).toBe(true)
   })
-  it('QLT-SKIP skip logic wording is a medium quality issue, not an error, quoting it', () => {
-    const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'QLT-SKIP')
+  it('ERR-10 skip logic wording is an error (skip logic not available), quoting it', () => {
+    const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')
     expect(f?.headline).toContain('‘If you answered’')
-    for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'QLT-SKIP')).toBe(true)
-    expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'QLT-SKIP')).toBe(true)
+    for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'ERR-10')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
   })
   it('QLT-7 yes/no phrasing on a probed open-ended question', () => {
     expect(has(withQuestions({ text: 'Has there been a time you considered switching?' }), 'QLT-7')).toBe(true)
     expect(none(withQuestions({ text: 'Has there been a time you considered switching?', followUps: 0 }), 'QLT-7')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about a time you considered switching.' }), 'QLT-7')).toBe(true)
   })
-  it('QLT-9 overlapping numeric options', () => {
-    const f = allFindings(withQuestions({ kind: 'select-one', options: ['18 to 25', '25-34', '35-44'] })).find((x) => x.rule === 'QLT-9')
+  it('ERR-13 overlapping numeric options is an error', () => {
+    const f = allFindings(withQuestions({ kind: 'select-one', options: ['18 to 25', '25-34', '35-44'] })).find((x) => x.rule === 'ERR-13')
     expect(f?.headline).toBe('Options 1 and 2 overlap at 25.')
-    expect(none(withQuestions({ kind: 'select-one', options: ['18-24', '25-34', '35-44'] }), 'QLT-9')).toBe(true)
+    expect(none(withQuestions({ kind: 'select-one', options: ['18-24', '25-34', '35-44'] }), 'ERR-13')).toBe(true)
   })
   it('QLT-10 Context for AI over 15 words', () => {
     const long = 'Understand why price influenced the sign-up decision and also probe delivery and packaging and brand and anything else they mention'
@@ -174,9 +180,9 @@ describe('quality issues', () => {
     expect(f).toHaveLength(1)
     expect(f[0].headline).toBe('This is open-ended question 16. We recommend 15 or fewer.')
   })
-  it('QLT-12 refers to an earlier answer', () => {
-    expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'QLT-12')).toBe(true)
-    expect(none(withQuestions({ text: 'Why does price matter to you?' }), 'QLT-12')).toBe(true)
+  it('ERR-14 refers to an earlier answer is an error', () => {
+    expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'ERR-14')).toBe(true)
+    expect(none(withQuestions({ text: 'Why does price matter to you?' }), 'ERR-14')).toBe(true)
   })
   it('QLT-13 near-duplicate of an earlier question', () => {
     const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'QLT-13')
@@ -209,7 +215,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'QLT-SKIP', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'QLT-9', 'QLT-10', 'QLT-12', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'QLT-10', 'ERR-14', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })
@@ -217,7 +223,7 @@ describe('the sample with deliberate issues', () => {
 describe('the quality score', () => {
   it('starts at 100 and deducts by impact', () => {
     expect(evaluate(withQuestions({})).score).toBe(100)
-    const high = withQuestions({ text: 'You mentioned it. Tell me more.' }) // QLT-12 medium
+    const high = withQuestions({ text: 'Has there been a time you considered switching?' }) // QLT-7 medium
     expect(evaluate(high).score).toBe(100 - DEDUCTION.medium)
   })
   it('deducts at most 20 points for one question', () => {
@@ -227,7 +233,7 @@ describe('the quality score', () => {
     expect(report.score).toBeGreaterThanOrEqual(100 - MAX_DEDUCTION_PER_TARGET)
   })
   it('deducts for an open error as well as for the issues on the same question', () => {
-    const a = withQuestions({ text: 'You mentioned it earlier, tell me more about it.', followUps: 2, aiContext: '' }) // ERR-7 (10) + QLT-12 (5)
+    const a = withQuestions({ text: 'Has there been a time you considered switching?', followUps: 2, aiContext: '' }) // ERR-7 (10) + QLT-7 (5)
     expect(evaluate(a).score).toBe(100 - ERROR_DEDUCTION - DEDUCTION.medium)
     expect(evaluate(a).errors).toBe(1)
     expect(evaluate(a).canLaunch).toBe(false)
