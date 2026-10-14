@@ -178,9 +178,9 @@ export interface Activity {
  */
 export const MIN_QUESTION_LENGTH = 10
 export const MAX_QUESTION_LENGTH = 500
-/** Answer option text: at least 1 character, at most 100 (SurveyMonkey caps column choices at 100; shorter than a line on a phone). */
+/** Answer option text: at least 1 character, at most 250 (SurveyMonkey caps row choices at 250 and column choices at 100). */
 export const MIN_OPTION_LENGTH = 1
-export const MAX_OPTION_LENGTH = 100
+export const MAX_OPTION_LENGTH = 250
 export const MAX_CAPTION_LENGTH = 2000
 export const MAX_LABEL_LENGTH = 100
 export const MAX_CONTEXT_LENGTH = 2000
