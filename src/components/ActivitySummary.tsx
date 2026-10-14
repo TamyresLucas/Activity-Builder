@@ -87,19 +87,17 @@ function CountStat({ label, count, variant, why }: { label: string; count: numbe
   )
 }
 
-const BAND_LABEL = { high: 'High', medium: 'Medium', low: 'Low' } as const
-
-/** The quality score (0 to 100) and its band; hovering lists the open issues by impact and what the band means. */
+/** The quality shown as High or Low only (the 0-100 score stays behind the scenes); the card's colour still tells a middling score from a poor one, and hovering lists the open issues by impact and what the band means. */
 function QualityStat() {
   const { report } = useQuality()
-  const { band, score, byImpact, message } = report
+  const { band, byImpact, message } = report
   const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
   const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
   const open = byImpact.high + byImpact.medium + byImpact.low
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <StatCard variant={variant} label="Quality" value={`${score} · ${BAND_LABEL[band]}`} icon={icon} tabIndex={0} />
+        <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : 'Low'} icon={icon} tabIndex={0} />
       </TooltipTrigger>
       <TooltipContent>
         <span className="flex flex-col gap-1">
