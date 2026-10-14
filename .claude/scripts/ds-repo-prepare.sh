@@ -17,9 +17,11 @@ cd "$DS"
 git fetch -q origin
 branch="$(git rev-parse --abbrev-ref HEAD)"
 
-if [ -n "$(git status --porcelain)" ]; then
+# `.vercel/` is Vercel's local link folder, not work in progress.
+dirty() { git status --porcelain -- . ':(exclude).vercel'; }
+if [ -n "$(dirty)" ]; then
   echo "STOP: $DS has uncommitted changes on '$branch'. Commit or stash them, then retry. Nothing was changed."
-  git status --short | head -10; exit 1
+  dirty | head -10; exit 1
 fi
 if [ "$branch" != "main" ]; then
   ahead="$(git rev-list --count "origin/main..HEAD" 2>/dev/null || echo 0)"
