@@ -48,7 +48,7 @@ const aiInterviewActivity = (): Activity => ({
     q({
       id: 'q0',
       kind: 'open-end',
-      text: 'Which of the following best describes your primary role?',
+      text: 'Tell me about your role in choosing and managing your meal kit subscription.',
       label: 'Subscriber introduction',
       aiContext: 'Understand their background and any personal context around their subscription.',
     }),
@@ -68,9 +68,9 @@ const aiInterviewActivity = (): Activity => ({
     q({
       id: 'q3',
       kind: 'select-multiple',
-      text: 'Which of the following matter most to you when choosing a meal kit?',
-      label: 'Importance',
-      options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'],
+      text: 'Which of the following keep you subscribed to your meal kit today?',
+      label: 'Retention drivers',
+      options: ['Flexible skipping or pausing', 'Easy cancellation', 'Recipe customization', 'Reliable delivery', 'Brand reputation'],
     }),
     q({
       id: 'q4',
@@ -227,5 +227,7 @@ export const issuesSeedActivity = (): Activity => ({
       followUps: 5,
       aiContext: 'Understand the overall experience.',
     }),
+    q({ id: 'i14', kind: 'open-end', text: 'Which of the following best describes your primary role?', label: 'Type mismatch', followUps: 2, aiContext: 'Understand their background.' }),
+    q({ id: 'i15', kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', label: 'Same options as an earlier question', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] }),
   ],
 })

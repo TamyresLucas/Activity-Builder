@@ -102,6 +102,27 @@ describe('errors', () => {
     expect(none(withQuestions({}, { text: 'Why did you answer question 1 that way?' }), 'ERR-15')).toBe(true)
     expect(has(withQuestions({ text: 'Tell me about question 1.' }), 'ERR-15')).toBe(true)
   })
+  it('ERR-16 also fires for a question that offers the same options as an earlier one', () => {
+    const a = withQuestions(
+      { kind: 'select-one', text: 'Which factor mattered most when you signed up?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] },
+      { kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] },
+    )
+    const f = allFindings(a).find((x) => x.rule === 'ERR-16')
+    expect(f?.headline).toBe('It offers the same options as Question 1.')
+    expect(f?.target).toBe('t1')
+    const different = withQuestions(
+      { kind: 'select-one', text: 'Which factor mattered most when you signed up?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] },
+      { kind: 'select-multiple', text: 'Which of the following keep you subscribed today?', options: ['Flexible skipping', 'Easy cancellation', 'Recipe customization', 'Reliable delivery'] },
+    )
+    expect(none(different, 'ERR-16')).toBe(true)
+  })
+  it('ERR-17 an open-ended question worded as pick-from-a-list', () => {
+    const f = allFindings(withQuestions({ text: 'Which of the following best describes your primary role?' })).find((x) => x.rule === 'ERR-17')
+    expect(f?.headline).toBe('‘Which of the following’ asks respondents to pick from options, but this question is open-ended and shows none.')
+    expect(f?.fix).toBe('kind')
+    expect(none(withQuestions({ kind: 'select-one', text: 'Which of the following best describes your role?', options: ['A', 'B'] }), 'ERR-17')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about your role.' }), 'ERR-17')).toBe(true)
+  })
   it('ERR-12 above 40 questions', () => {
     const forty = Array.from({ length: 40 }, () => ({}))
     expect(none(withQuestions(...forty), 'ERR-12')).toBe(true)
@@ -184,10 +205,10 @@ describe('quality issues', () => {
     expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'ERR-14')).toBe(true)
     expect(none(withQuestions({ text: 'Why does price matter to you?' }), 'ERR-14')).toBe(true)
   })
-  it('QLT-13 near-duplicate of an earlier question', () => {
-    const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'QLT-13')
+  it('ERR-16 repeats an earlier question (the same words)', () => {
+    const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'ERR-16')
     expect(f?.headline).toBe('It reads almost the same as Question 1.')
-    expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'QLT-13')).toBe(true)
+    expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
   })
   it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI interview)', () => {
     const long = 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, tell me what you remember.'
@@ -215,7 +236,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'QLT-10', 'ERR-14', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'QLT-10', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })

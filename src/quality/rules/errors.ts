@@ -264,6 +264,62 @@ const missingQuestion: Rule = ({ activity }) =>
     return [finding({ rule: 'ERR-15', category: 'error', target: q.id, headline: `${quote(bad[0])} doesn’t point to another question in this activity.`, detail: 'Name what you mean instead, or remove the reference.', fix: 'text', about: bad[0] })]
   })
 
+const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us'.split(' '))
+const contentWords = (text: string) => new Set(text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w)))
+export const DUPLICATE_SIMILARITY = 0.8
+/** Two choice questions that share at least this share of the shorter one's options (and at least 3) ask for the same thing. */
+export const SHARED_OPTIONS = 0.75
+
+/**
+ * ERR-16: a question that repeats an earlier one: its words are almost the same, or it offers (nearly) the same options. A respondent who answers the two
+ * differently leaves contradictory data.
+ */
+const repeatedQuestion: Rule = ({ activity }) => {
+  const sets = activity.questions.map((q) => contentWords(q.text))
+  const options = activity.questions.map((q) => new Set(isChoice(q) ? q.options.map(norm).filter(Boolean) : []))
+  return activity.questions.flatMap((q, j) => {
+    for (let i = 0; i < j; i++) {
+      const words = sets[i].size >= 4 && sets[j].size >= 4 ? [...sets[j]].filter((w) => sets[i].has(w)).length / (sets[i].size + sets[j].size - [...sets[j]].filter((w) => sets[i].has(w)).length) : 0
+      const shared = [...options[j]].filter((o) => options[i].has(o)).length
+      const sameOptions = options[i].size >= 3 && options[j].size >= 3 && shared / Math.min(options[i].size, options[j].size) >= SHARED_OPTIONS
+      if (words >= DUPLICATE_SIMILARITY || sameOptions)
+        return [
+          finding({
+            rule: 'ERR-16',
+            category: 'error',
+            target: q.id,
+            headline: words >= DUPLICATE_SIMILARITY ? `It reads almost the same as Question ${i + 1}.` : `It offers the same options as Question ${i + 1}.`,
+            detail: 'If respondents answer them differently the data will conflict. Remove one, or reword so each asks something different.',
+            fix: 'text',
+            about: `${i}:${q.text}:${q.options.join('|')}`,
+          }),
+        ]
+    }
+    return []
+  })
+}
+
+const PICK_FROM_OPTIONS = /\b(?:which of (?:the following|these|those|them)|select (?:one|all|any)|choose (?:one|all|any)|pick (?:one|all|any)|check all|all that apply)\b/i
+
+/** ERR-17: an open-ended question worded as a pick-from-a-list question, with no list to pick from: the type doesn't match the wording. */
+const typeMismatch: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) => {
+    if (q.kind !== 'open-end') return []
+    const hit = q.text.match(PICK_FROM_OPTIONS)?.[0]
+    if (!hit) return []
+    return [
+      finding({
+        rule: 'ERR-17',
+        category: 'error',
+        target: q.id,
+        headline: `${quote(hit)} asks respondents to pick from options, but this question is open-ended and shows none.`,
+        detail: 'Change the type to single or multiple choice and add the options, or reword it as an open question.',
+        fix: 'kind',
+        about: hit,
+      }),
+    ]
+  })
+
 /** ERR-12: a card above the question limit. */
 const overLimit: Rule = ({ activity }) =>
   activity.questions.flatMap((q, i) =>
@@ -272,4 +328,4 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, overLimit]
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit]

@@ -53,26 +53,6 @@ const manyOpenEnded: Rule = ({ activity }) => {
   })
 }
 
-const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us'.split(' '))
-const contentWords = (text: string) => new Set(text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w)))
-export const DUPLICATE_SIMILARITY = 0.8
-
-/** QLT-13: a near-duplicate of an earlier question (low). Compares the words that carry meaning. */
-const nearDuplicate: Rule = ({ activity }) => {
-  const sets = activity.questions.map((q) => contentWords(q.text))
-  return activity.questions.flatMap((q, j) => {
-    if (sets[j].size < 4) return []
-    for (let i = 0; i < j; i++) {
-      if (sets[i].size < 4) continue
-      const shared = [...sets[j]].filter((w) => sets[i].has(w)).length
-      const similarity = shared / (sets[i].size + sets[j].size - shared)
-      if (similarity >= DUPLICATE_SIMILARITY)
-        return [finding({ rule: 'QLT-13', category: 'quality', impact: 'low', target: q.id, headline: `It reads almost the same as Question ${i + 1}.`, detail: 'Merge them, or reword so each covers a different angle.', fix: 'text', about: `${i}:${q.text}` })]
-    }
-    return []
-  })
-}
-
 /** QLT-14: long for a spoken question; where an AI moderator reads the questions aloud (low). */
 const longSpoken: Rule = ({ activity, config }) => {
   if (!config.aiModerator) return []
@@ -123,5 +103,5 @@ const aiOptionNotes: Rule = ({ activity }) =>
       ),
   )
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, nearDuplicate, longSpoken, longRead, aiNote, aiOptionNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes]
 
