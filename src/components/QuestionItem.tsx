@@ -8,7 +8,7 @@ import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, type Question } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, type Question } from '../types'
 import { METHODS } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
@@ -86,6 +86,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         maxLength={MAX_QUESTION_LENGTH}
         // Guardrail: while the text is being edited a line shows the range and the count; a title that is too short is not saved.
         titleMinLength={MIN_QUESTION_LENGTH}
+        // Past the recommended length the text drops to the 16px regular style and a recommendation appears.
+        titleRecommendedMax={RECOMMENDED_QUESTION_LENGTH}
+        titleRecommendedNote={`Avoid anything longer than ${RECOMMENDED_QUESTION_LENGTH} characters: long questions cause cognitive fatigue, so respondents speed through or abandon the survey.`}
         dragHandleProps={dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}

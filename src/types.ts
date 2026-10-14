@@ -65,6 +65,8 @@ export interface Question {
   qualityNote?: string
   /** The AI's suggested rewording, offered with the note; the researcher decides whether to apply it. */
   qualitySuggestion?: string
+  /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
+  optionNotes?: { index: number; option: string; note: string; suggestion?: string }[]
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
 }
@@ -172,12 +174,13 @@ export interface Activity {
 }
 
 /**
- * Question text: at least 20 characters (enough for a question that stands on its own, "Why did you subscribe?" has 23; "How old are you?" and "Why?" are too short to probe) and at most 500
- * (about 80 words; research guidance is to keep questions under 20 to 25 words, and SurveyMonkey, the only tool that publishes it, caps question text at 4,000,
- * Typeform's titles run to a few hundred). The quality check flags a spoken question over 35 words long before this limit.
+ * Question text: at least 20 characters (enough for a question that stands on its own; "Why?" is too short to probe) and at most 4,000
+ * (SurveyMonkey's published cap). Past 200 characters the text drops to the regular body style with a recommendation: a question that long
+ * tires respondents. The quality check flags a spoken question over 35 words too.
  */
 export const MIN_QUESTION_LENGTH = 20
-export const MAX_QUESTION_LENGTH = 500
+export const RECOMMENDED_QUESTION_LENGTH = 200
+export const MAX_QUESTION_LENGTH = 4000
 /** Answer option text: at least 1 character, at most 250 (SurveyMonkey caps row choices at 250 and column choices at 100). */
 export const MIN_OPTION_LENGTH = 1
 export const MAX_OPTION_LENGTH = 250
