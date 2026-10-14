@@ -191,7 +191,7 @@ export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
   id: 'ai-interview-issues',
   name: 'Needs Review: Subscriber Study',
-  goal: '',
+  goal: 'Understand why subscribers stay with the meal kit service instead of switching to a competitor, and which factors (price, recipe variety, ingredient quality, convenience) matter most to that decision.',
   welcomeTitle: 'WELCOME TO OUR STUDY!!',
   welcome: 'Thanks for joining the [brand] study. We will ask you about your experience with {product}.',
   goodbyeTitle: 'Thank you',

@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
-import { MAX_CHOICES, MIN_CHOICES, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
+import { MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
   question: Question
@@ -81,6 +81,10 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
               rank={i + 1}
               label={text}
               locked
+              placeholder={`Option ${i + 1}`}
+              placeholderTone="regular"
+              minLength={MIN_OPTION_LENGTH}
+              maxLength={MAX_OPTION_LENGTH}
               onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             />
           ))}
@@ -150,6 +154,10 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
         label={label}
         // An empty option shows where it stands in the list: Option 1, Option 2 …
         placeholder={`Option ${position}`}
+        placeholderTone="regular"
+        // Guardrail: the text is saved on Enter or when leaving the field, and only within these limits.
+        minLength={MIN_OPTION_LENGTH}
+        maxLength={MAX_OPTION_LENGTH}
         dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
         onLabelChange={onLabelChange}
         onRemove={onRemove}

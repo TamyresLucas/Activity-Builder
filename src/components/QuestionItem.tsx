@@ -8,7 +8,7 @@ import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, type Question } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, type Question } from '../types'
 import { METHODS } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
@@ -62,6 +62,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         active={active}
         hovered={hovered && !overlay}
         titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
+        titlePlaceholderTone="regular"
         note={findings.length ? <FeedbackList findings={findings} /> : undefined}
         actions={
           locked ? (
@@ -83,6 +84,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           </>
         }
         maxLength={MAX_QUESTION_LENGTH}
+        // Guardrail: while the text is being edited a line shows the range and the count; a title that is too short is not saved.
+        titleMinLength={MIN_QUESTION_LENGTH}
         dragHandleProps={dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
