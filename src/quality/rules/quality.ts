@@ -1,4 +1,5 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
+import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
 import type { Finding } from '../types'
 import { finding, quote, words, type Rule } from './helpers'
 
@@ -30,7 +31,7 @@ const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|
 const yesNo: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     if (!hasFollowUps(activity.method, q.kind) || q.followUps === 0 || !YES_NO.test(q.text)) return []
-    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `${quote(words(q.text).slice(0, 7).join(' '))} is written as a yes/no question, so answers may be short.`, detail: 'Reword it, for example “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `${quote(words(q.text).slice(0, 7).join(' '))} invites a short yes or no.`, detail: 'Reword it, for example “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
   })
 
 interface Range {
@@ -64,7 +65,7 @@ const longContext: Rule = ({ activity }) =>
     if (!hasFollowUps(activity.method, q.kind)) return []
     const n = words(q.aiContext).length
     if (n <= MAX_CONTEXT_WORDS) return []
-    return [finding({ rule: 'QLT-10', category: 'quality', impact: 'medium', target: q.id, headline: `Context for AI works best as one short phrase. This one has ${n} words.`, detail: 'Shorten it. If the question covers several goals, split the question instead.', fix: 'context', about: q.aiContext })]
+    return [finding({ rule: 'QLT-10', category: 'quality', impact: 'medium', target: q.id, headline: `One short phrase works best. This one has ${n} words.`, detail: 'Shorten it. If the question covers several goals, split the question instead.', fix: 'context', about: q.aiContext })]
   })
 
 /** QLT-11: more than 15 open-ended questions; shown on open-ended question 16 and beyond (medium). */
@@ -106,7 +107,7 @@ const earlierAnswer: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     const hit = q.text.match(EARLIER)?.[0]
     if (!hit) return []
-    return [finding({ rule: 'QLT-12', category: 'quality', impact: 'medium', target: q.id, headline: `${quote(hit)} depends on an earlier answer, but every respondent sees every question.`, detail: 'Reword it so it doesn’t rely on a prior answer.', fix: 'text', about: hit })]
+    return [finding({ rule: 'QLT-12', category: 'quality', impact: 'medium', target: q.id, headline: `${quote(hit)} assumes an earlier answer, but every respondent sees every question.`, detail: 'Reword it so it doesn’t rely on a prior answer.', fix: 'text', about: hit })]
   })
 
 const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us'.split(' '))
@@ -123,20 +124,30 @@ const nearDuplicate: Rule = ({ activity }) => {
       const shared = [...sets[j]].filter((w) => sets[i].has(w)).length
       const similarity = shared / (sets[i].size + sets[j].size - shared)
       if (similarity >= DUPLICATE_SIMILARITY)
-        return [finding({ rule: 'QLT-13', category: 'quality', impact: 'low', target: q.id, headline: `Similar to Question ${i + 1}.`, detail: 'Merge them, or reword so each covers a different angle.', fix: 'text', about: `${i}:${q.text}` })]
+        return [finding({ rule: 'QLT-13', category: 'quality', impact: 'low', target: q.id, headline: `It reads almost the same as Question ${i + 1}.`, detail: 'Merge them, or reword so each covers a different angle.', fix: 'text', about: `${i}:${q.text}` })]
     }
     return []
   })
 }
 
-/** QLT-14: long for a spoken question; only where questions are read aloud (low). */
+/** QLT-14: long for a spoken question; where an AI moderator reads the questions aloud (low). */
 const longSpoken: Rule = ({ activity, config }) => {
-  if (!config.aiModerator && !config.perQuestionTime) return []
+  if (!config.aiModerator) return []
   return activity.questions.flatMap((q) => {
     const n = words(q.text).length
     if (n <= MAX_QUESTION_WORDS) return []
     return [finding({ rule: 'QLT-14', category: 'quality', impact: 'low', target: q.id, headline: `This question is ${n} words, which is long to hear read aloud.`, detail: 'Shorten it, or break it into two questions.', fix: 'text', about: q.text })]
   })
+}
+
+/** QLT-LONG: a long question where an AI moderator doesn't read it aloud (self-paced, live interview): over 200 characters tires respondents (low). */
+const longRead: Rule = ({ activity, config }) => {
+  if (config.aiModerator) return []
+  return activity.questions.flatMap((q) =>
+    q.text.length <= RECOMMENDED_QUESTION_LENGTH
+      ? []
+      : [finding({ rule: 'QLT-LONG', category: 'quality', impact: 'low', target: q.id, headline: `Avoid anything longer than ${RECOMMENDED_QUESTION_LENGTH} characters: long questions cause cognitive fatigue, so respondents speed through or abandon the survey.`, fix: 'text', about: q.text })],
+  )
 }
 
 /** The AI review's note on a question (until the AI-judged checks replace it): a medium quality issue with the AI's suggested wording. */
@@ -156,6 +167,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
       .map((n) =>
         finding({
           rule: 'QLT-AI',
+          summary: 'Confusing option.',
           category: 'quality',
           impact: 'medium',
           target: q.id,
@@ -167,5 +179,5 @@ const aiOptionNotes: Rule = ({ activity }) =>
       ),
   )
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, skipLogic, earlierAnswer, nearDuplicate, longSpoken, aiNote, aiOptionNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, skipLogic, earlierAnswer, nearDuplicate, longSpoken, longRead, aiNote, aiOptionNotes]
 

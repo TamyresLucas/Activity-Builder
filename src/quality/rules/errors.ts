@@ -8,7 +8,7 @@ import { finding, isChoice, list, quote, type Rule } from './helpers'
 const goalMissing: Rule = ({ activity }) =>
   activity.goal.trim()
     ? []
-    : [finding({ rule: 'ERR-1', category: 'error', target: 'goal', headline: 'Add a research goal before launching. The AI uses it to check your questions.', fix: 'goal', about: '' })]
+    : [finding({ rule: 'ERR-1', category: 'error', target: 'goal', headline: 'Add one before launching: the AI uses it to check your questions.', fix: 'goal', about: '' })]
 
 /** ERR-K: the question's type isn't offered by the research method. */
 const kindUnavailable: Rule = ({ activity, methodLabel }) =>
@@ -17,6 +17,7 @@ const kindUnavailable: Rule = ({ activity, methodLabel }) =>
     .map((q) =>
       finding({
         rule: 'ERR-K',
+        summary: 'Unsupported question type.',
         category: 'error',
         target: q.id,
         headline: `${QUESTION_KIND_LABELS[q.kind]} questions aren’t available in ${methodLabel}.`,
@@ -30,7 +31,7 @@ const kindUnavailable: Rule = ({ activity, methodLabel }) =>
 const emptyText: Rule = ({ activity }) =>
   activity.questions
     .filter((q) => !q.text.trim())
-    .map((q) => finding({ rule: 'ERR-2', category: 'error', target: q.id, headline: 'This question has no text. Add what respondents will see, or delete the card.', fix: 'text', about: '' }))
+    .map((q) => finding({ rule: 'ERR-2', category: 'error', target: q.id, headline: 'Add what respondents will see, or delete the card.', fix: 'text', about: '' }))
 
 const filled = (options: string[]) => options.filter((o) => o.trim())
 
@@ -77,9 +78,10 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
       out.push(
         finding({
           rule: 'ERR-5',
+          summary: 'Blank option.',
           category: 'error',
           target: q.id,
-          headline: `${blanks.length === 1 ? `Option ${blanks[0]} is` : `Options ${list(blanks)} are`} blank. Fill ${blanks.length === 1 ? 'it' : 'them'} in or remove ${blanks.length === 1 ? 'it' : 'them'}.`,
+          headline: `Fill in ${blanks.length === 1 ? `option ${blanks[0]}` : `options ${list(blanks)}`}, or remove ${blanks.length === 1 ? 'it' : 'them'}.`,
           fix: 'options',
           about: `blank:${blanks.join(',')}`,
         }),
@@ -95,6 +97,7 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
       out.push(
         finding({
           rule: 'ERR-5',
+          summary: 'Repeated option.',
           category: 'error',
           target: q.id,
           headline: `Options ${list(at)} are all ${quote(q.options[at[0] - 1])}. Remove or reword ${at.length === 2 ? 'one' : 'the extras'}.`,
@@ -130,7 +133,7 @@ const missingContext: Rule = ({ activity }) =>
         rule: 'ERR-7',
         category: 'error',
         target: q.id,
-        headline: 'Add Context for AI. The AI needs a short reason for asking before it can follow up.',
+        headline: 'The AI needs a short reason for asking before it can follow up.',
         detail: 'Add one short phrase, for example “Understand why price influenced the sign-up decision”, or set probes to 0.',
         fix: 'context',
         about: String(q.followUps),

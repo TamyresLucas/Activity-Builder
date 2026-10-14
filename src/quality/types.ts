@@ -24,6 +24,8 @@ export interface Finding {
   impact: Impact
   /** A question id, or 'welcome', 'goodbye', 'goal' or 'interview' (the activity as a whole). */
   target: string
+  /** A very short first sentence that sums the finding up ("All capitals.", "Placeholder text."); the message shows it in the label style, then the headline and detail. */
+  summary: string
   /** One short sentence naming the exact text at fault, in quotes. */
   headline: string
   detail?: string

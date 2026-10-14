@@ -180,8 +180,18 @@ describe('quality issues', () => {
   })
   it('QLT-13 near-duplicate of an earlier question', () => {
     const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'QLT-13')
-    expect(f?.headline).toBe('Similar to Question 1.')
+    expect(f?.headline).toBe('It reads almost the same as Question 1.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'QLT-13')).toBe(true)
+  })
+  it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI interview)', () => {
+    const long = 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, tell me what you remember.'
+    expect(long.length).toBeGreaterThan(200)
+    const self = { ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: long }] }
+    const f = allFindings(self).find((x) => x.rule === 'QLT-LONG')
+    expect(f?.headline).toBe('Avoid anything longer than 200 characters: long questions cause cognitive fatigue, so respondents speed through or abandon the survey.')
+    expect(none(self, 'QLT-14')).toBe(true)
+    expect(none(withQuestions({ text: long }), 'QLT-LONG')).toBe(true)
+    expect(none({ ...self, questions: [{ ...self.questions[0], text: long.slice(0, 200) }] }, 'QLT-LONG')).toBe(true)
   })
   it('QLT-14 over 35 words, only where questions are read aloud', () => {
     const long = Array.from({ length: 40 }, (_, i) => `word${i}`).join(' ')

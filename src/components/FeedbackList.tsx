@@ -24,6 +24,20 @@ interface Group {
   findings: Finding[]
 }
 
+/** Where each component sits on its card, top to bottom: a message's header comes before its paragraph, a question's text before its options and its settings. */
+const POSITION: Record<string, number> = { title: 0, body: 1, text: 0, welcome: 1, goodbye: 1, kind: 2, options: 3, scale: 4, probes: 5, context: 6, structure: 7 }
+const positionOf = (g: Group) => POSITION[g.findings[0].part ?? g.findings[0].fix] ?? 9
+
+/** The first sentence of a message: the finding's own summary when it is alone, otherwise one that sums up the component (a poorly written title, question, option list …). */
+const COMPONENT_SUMMARY: Record<string, string> = {
+  title: 'Poorly written title.',
+  body: 'Poorly written message.',
+  text: 'Poorly written question.',
+  options: 'Problems with the answer options.',
+  context: 'Problems with the Context for AI.',
+}
+const summaryOf = (g: Group) => (g.findings.length === 1 ? g.findings[0].summary : COMPONENT_SUMMARY[g.findings[0].part ?? g.findings[0].fix] ?? 'Several things to check.')
+
 /** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. */
 const groupByComponent = (findings: Finding[]): Group[] => {
   const groups = new Map<string, Group>()
@@ -34,7 +48,8 @@ const groupByComponent = (findings: Finding[]): Group[] => {
     group.findings.push(f)
     groups.set(key, group)
   }
-  return [...groups.values()]
+  // Messages follow the order of what they are about; within one component the more serious come first (the findings arrive sorted that way).
+  return [...groups.values()].sort((a, b) => positionOf(a) - positionOf(b))
 }
 
 /** The open findings on a card, one Persistent Message per component: what is wrong in the exact words and why it matters, with Dismiss (never on an error) and Fix. */
@@ -70,6 +85,8 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
               )
             }
           >
+            {/* One very short first sentence in the label style and the foreground colour, then what is wrong, finding by finding. */}
+            <span className="text-ui-label text-surface-foreground">{summaryOf(g)} </span>
             {g.findings.map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`).join(' ')}
           </ToastInline>
         )

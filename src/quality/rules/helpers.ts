@@ -33,6 +33,8 @@ export const list = (items: (string | number)[]) => (items.length < 2 ? items.jo
 
 interface Spec {
   rule: string
+  /** Overrides the rule's usual summary (a rule that finds several kinds of problem). */
+  summary?: string
   category: Category
   impact?: Impact
   target: string
@@ -45,8 +47,38 @@ interface Spec {
   about: string
 }
 
-export function finding({ about, impact, ...spec }: Spec): Finding {
-  return { ...spec, impact: impact ?? 'none', key: `${spec.rule}|${spec.target}|${hash(about)}` }
+/** The very short first sentence of each rule's message. */
+const SUMMARIES: Record<string, string> = {
+  'ERR-1': 'Research goal missing.',
+  'ERR-2': 'Question has no text.',
+  'ERR-3': 'Too few answer options.',
+  'ERR-4': 'Too many answer options.',
+  'ERR-5': 'Blank or repeated option.',
+  'ERR-6': 'Unsupported rating scale.',
+  'ERR-7': 'Context for AI missing.',
+  'ERR-8': 'Invalid probe setting.',
+  'ERR-9': 'Unsupported option.',
+  'ERR-12': 'Over the question limit.',
+  'ERR-K': 'Question type not available.',
+  'CNT-2': 'Placeholder text.',
+  'CNT-6': 'Scripted transition.',
+  'CNT-7': 'Formatting slip.',
+  'QLT-4': 'Long interview.',
+  'QLT-LEN': 'Many questions.',
+  'QLT-7': 'Yes/no phrasing.',
+  'QLT-9': 'Overlapping options.',
+  'QLT-10': 'Context for AI too long.',
+  'QLT-11': 'Many open-ended questions.',
+  'QLT-SKIP': 'Skip logic wording.',
+  'QLT-12': 'Depends on an earlier answer.',
+  'QLT-13': 'Similar question.',
+  'QLT-14': 'Long question.',
+  'QLT-LONG': 'Long question.',
+  'QLT-AI': 'Confusing wording.',
+}
+
+export function finding({ about, impact, summary, ...spec }: Spec): Finding {
+  return { ...spec, summary: summary ?? SUMMARIES[spec.rule] ?? '', impact: impact ?? 'none', key: `${spec.rule}|${spec.target}|${hash(about)}` }
 }
 
 /** The numbered position of a question among all of them, for messages. */
