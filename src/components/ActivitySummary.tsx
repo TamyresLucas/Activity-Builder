@@ -143,10 +143,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
             why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
           />
           <LimitStat
-            label="Completion time"
+            label="Worst-case time"
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
-            why={`Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+            why={`This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">

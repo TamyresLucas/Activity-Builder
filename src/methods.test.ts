@@ -39,6 +39,14 @@ describe('research methods', () => {
     expect(estimateMinutes({ ...base, questions: [q] })).toBeGreaterThan(estimateMinutes({ ...base, method: 'self-paced', questions: [q] }))
   })
 
+  it('estimates the worst case: 45 s per open answer, 25 s per probe, 25 s per closed question, 2 min intro and outro', () => {
+    const open = { ...blankQuestion('open-end'), followUps: 3 }
+    const closed = blankQuestion('select-one')
+    // 45 + 3 * 25 = 120 s, plus 25 s = 145 s (2.4 min), plus 2 min = 4.4, rounded.
+    expect(estimateMinutes({ ...seedActivityFor('ai-interview'), questions: [open, closed] })).toBe(4)
+    expect(estimateMinutes({ ...seedActivityFor('ai-interview'), questions: [] })).toBe(2)
+  })
+
   it('flags a question whose type the method does not offer, in as few words as possible', () => {
     expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-Paced')
     expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI Interview')

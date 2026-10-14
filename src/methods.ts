@@ -74,14 +74,23 @@ export const RECOMMENDED_MAX_MINUTES = 20
 /** An activity can never have more questions than this. */
 export const MAX_QUESTIONS = 40
 
-/** Rough completion estimate in minutes. Live interviews add up the time allotted to the welcome, each question and the goodbye. */
+/** Seconds per open-ended answer, per probe and per closed question, and minutes for the intro and outro together. */
+export const SECONDS_PER_OPEN_ANSWER = 45
+export const SECONDS_PER_PROBE = 25
+export const SECONDS_PER_CLOSED = 25
+export const INTRO_OUTRO_MINUTES = 2
+
+/**
+ * Worst-case completion estimate in minutes: every probe is asked and every answer takes the full allowance.
+ * Live interviews instead add up the time allotted to the welcome, each question and the goodbye.
+ */
 export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): number {
   const { questions, method } = activity
   const config = METHODS[method]
-  const own = config.perQuestionTime ? activity.welcomeMinutes + activity.goodbyeMinutes : 0
-  const total = questions.reduce((sum, q) => {
-    if (config.perQuestionTime) return sum + q.minutes
-    return sum + (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0.5) + (hasFollowUps(method, q.kind) ? q.followUps * 1.25 : 0)
-  }, own)
-  return Math.max(1, Math.round(total))
+  if (config.perQuestionTime) return Math.max(1, Math.round(questions.reduce((sum, q) => sum + q.minutes, activity.welcomeMinutes + activity.goodbyeMinutes)))
+  const seconds = questions.reduce((sum, q) => {
+    const open = q.kind === 'open-end' || q.kind === 'screen-recording'
+    return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
+  }, 0)
+  return Math.max(1, Math.round(seconds / 60 + INTRO_OUTRO_MINUTES))
 }
