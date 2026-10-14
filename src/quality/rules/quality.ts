@@ -78,6 +78,27 @@ const manyOpenEnded: Rule = ({ activity }) => {
   })
 }
 
+const SKIP_LOGIC = [/\bif you (?:answered|said|selected|chose|picked|indicated)\b/i, /\bif (?:yes|no)\b/i, /\bskip (?:to|ahead)\b/i, /\bgo to (?:q|question)\s*\d+/i]
+
+/** QLT-SKIP: skip logic or branching wording. The activity still runs, but the wording refers to a condition that can't apply because every respondent sees every question (medium). */
+const skipLogic: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) => {
+    const hit = SKIP_LOGIC.map((re) => q.text.match(re)?.[0]).find(Boolean)
+    if (!hit) return []
+    return [
+      finding({
+        rule: 'QLT-SKIP',
+        category: 'quality',
+        impact: 'medium',
+        target: q.id,
+        headline: `Every respondent sees every question in the same order, so ${quote(hit)} won’t work.`,
+        detail: 'Rewrite it so it applies to everyone, for example “Tell me about a time you…”.',
+        fix: 'text',
+        about: hit,
+      }),
+    ]
+  })
+
 const EARLIER = /\b(?:you mentioned|you said|you told me|as you (?:said|mentioned)|earlier you|you (?:just )?described|your (?:earlier|previous|last) answer)\b/i
 
 /** QLT-12: refers to an earlier answer that not every respondent gives (medium). */
@@ -146,5 +167,5 @@ const aiOptionNotes: Rule = ({ activity }) =>
       ),
   )
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, earlierAnswer, nearDuplicate, longSpoken, aiNote, aiOptionNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, skipLogic, earlierAnswer, nearDuplicate, longSpoken, aiNote, aiOptionNotes]
 

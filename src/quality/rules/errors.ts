@@ -189,26 +189,6 @@ const otherSpecify: Rule = ({ activity }) =>
       ),
   )
 
-const SKIP_LOGIC = [/\bif you (?:answered|said|selected|chose|picked|indicated)\b/i, /\bif (?:yes|no)\b/i, /\bskip (?:to|ahead)\b/i, /\bgo to (?:q|question)\s*\d+/i]
-
-/** ERR-10: skip logic or branching wording, which can't work because every respondent sees every question. */
-const skipLogic: Rule = ({ activity }) =>
-  activity.questions.flatMap((q) => {
-    const hit = SKIP_LOGIC.map((re) => q.text.match(re)?.[0]).find(Boolean)
-    if (!hit) return []
-    return [
-      finding({
-        rule: 'ERR-10',
-        category: 'error',
-        target: q.id,
-        headline: `Every respondent sees every question in the same order, so ${quote(hit)} won’t work.`,
-        detail: 'Rewrite it so it applies to everyone, for example “Tell me about a time you…”.',
-        fix: 'text',
-        about: hit,
-      }),
-    ]
-  })
-
 /** ERR-12: a card above the question limit. */
 const overLimit: Rule = ({ activity }) =>
   activity.questions.flatMap((q, i) =>
@@ -217,4 +197,4 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, overLimit]
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, overLimit]

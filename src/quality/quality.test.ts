@@ -96,12 +96,6 @@ describe('errors', () => {
     for (const o of ['Other, please specify', 'Other (specify)', 'Other: ____', 'Please specify']) expect(has(withQuestions({ kind: 'select-one', options: ['A', o] }), 'ERR-9')).toBe(true)
     expect(none(withQuestions({ kind: 'select-one', options: ['A', 'Other'] }), 'ERR-9')).toBe(true)
   })
-  it('ERR-10 skip logic wording, quoting it', () => {
-    const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')
-    expect(f?.headline).toContain('‘If you answered’')
-    for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'ERR-10')).toBe(true)
-    expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
-  })
   it('ERR-12 above 40 questions', () => {
     const forty = Array.from({ length: 40 }, () => ({}))
     expect(none(withQuestions(...forty), 'ERR-12')).toBe(true)
@@ -153,6 +147,12 @@ describe('quality issues', () => {
     expect(f?.impact).toBe('medium')
     expect(none(withQuestions(...Array.from({ length: 20 }, () => ({ followUps: 0 }))), 'QLT-LEN')).toBe(true)
   })
+  it('QLT-SKIP skip logic wording is a medium quality issue, not an error, quoting it', () => {
+    const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'QLT-SKIP')
+    expect(f?.headline).toContain('‘If you answered’')
+    for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'QLT-SKIP')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'QLT-SKIP')).toBe(true)
+  })
   it('QLT-7 yes/no phrasing on a probed open-ended question', () => {
     expect(has(withQuestions({ text: 'Has there been a time you considered switching?' }), 'QLT-7')).toBe(true)
     expect(none(withQuestions({ text: 'Has there been a time you considered switching?', followUps: 0 }), 'QLT-7')).toBe(true)
@@ -197,9 +197,9 @@ describe('quality issues', () => {
 describe('the sample with deliberate issues', () => {
   it('shows errors, content mistakes and quality issues, and a low score', () => {
     const report = evaluate(issuesSeedActivity())
-    expect(report.errors).toBeGreaterThan(5)
+    expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'QLT-9', 'QLT-10', 'QLT-12', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'QLT-SKIP', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'QLT-9', 'QLT-10', 'QLT-12', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })
@@ -217,7 +217,7 @@ describe('the quality score', () => {
     expect(report.score).toBeGreaterThanOrEqual(100 - MAX_DEDUCTION_PER_TARGET)
   })
   it('deducts for an open error as well as for the issues on the same question', () => {
-    const a = withQuestions({ text: 'You mentioned it earlier. Skip to question 5.' }) // ERR-10 (10) + QLT-12 (5)
+    const a = withQuestions({ text: 'You mentioned it earlier, tell me more about it.', followUps: 2, aiContext: '' }) // ERR-7 (10) + QLT-12 (5)
     expect(evaluate(a).score).toBe(100 - ERROR_DEDUCTION - DEDUCTION.medium)
     expect(evaluate(a).errors).toBe(1)
     expect(evaluate(a).canLaunch).toBe(false)
