@@ -29,14 +29,26 @@ const POSITION: Record<string, number> = { title: 0, body: 1, text: 0, welcome: 
 const positionOf = (g: Group) => (POSITION[g.findings[0].part ?? g.findings[0].fix] ?? 9) + (g.findings[0].option !== undefined ? (g.findings[0].option + 1) / 100 : 0)
 
 /** The first sentence of a message: the finding's own summary when it is alone, otherwise one that sums up the component (a poorly written title, question, option list …). */
-const COMPONENT_SUMMARY: Record<string, string> = {
-  title: 'Poorly written title.',
-  body: 'Poorly written message.',
-  text: 'Poorly written question.',
+const ISSUE_SUMMARY: Record<string, string> = {
+  title: 'Problems with the title.',
+  body: 'Problems with the message.',
+  text: 'Problems with the question.',
   options: 'Problems with the answer options.',
   context: 'Problems with the Context for AI.',
 }
-const summaryOf = (g: Group) => (g.findings.length === 1 ? g.findings[0].summary : COMPONENT_SUMMARY[g.findings[0].part ?? g.findings[0].fix] ?? 'Several things to check.')
+/** A recommendation is framed as something to improve; an issue as something that is wrong. */
+const RECOMMENDATION_SUMMARY: Record<string, string> = {
+  title: 'Improve title wording.',
+  body: 'Improve message wording.',
+  text: 'Improve question wording.',
+  options: 'Improve answer options.',
+  context: 'Improve the Context for AI.',
+}
+const summaryOf = (g: Group) => {
+  if (g.findings.length === 1) return g.findings[0].summary
+  const part = g.findings[0].part ?? g.findings[0].fix
+  return (g.variant === 'destructive' ? ISSUE_SUMMARY : RECOMMENDATION_SUMMARY)[part] ?? (g.variant === 'destructive' ? 'Several problems to fix.' : 'Several things to improve.')
+}
 
 /** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. */
 const groupByComponent = (findings: Finding[]): Group[] => {

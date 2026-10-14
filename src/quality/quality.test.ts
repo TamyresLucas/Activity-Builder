@@ -199,7 +199,7 @@ describe('quality issues', () => {
     const open = Array.from({ length: 16 }, (_, i) => ({ text: `Tell me about topic number ${i} in your own words`, followUps: 0 }))
     const f = allFindings(withQuestions(...open)).filter((x) => x.rule === 'QLT-11')
     expect(f).toHaveLength(1)
-    expect(f[0].headline).toBe('We recommend 15 open-ended questions or fewer; this is number 16.')
+    expect(f[0].headline).toBe('Best practice is 15 open-ended questions or fewer; this is number 16.')
   })
   it('ERR-14 refers to an earlier answer is an error', () => {
     expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'ERR-14')).toBe(true)
@@ -248,10 +248,12 @@ describe('the quality score', () => {
     expect(evaluate(high).score).toBe(100 - DEDUCTION.medium)
   })
   it('deducts at most 20 points for one question', () => {
-    const a = withQuestions({ text: 'Do you mean it?? You mentioned [brand] earlier  and  more', followUps: 2 })
+    const text = `Do you mean it?? [brand]  Now let’s move on to talk about ${'word '.repeat(30)}`
+    const a = withQuestions({ text, followUps: 2, aiContext: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty' })
     const report = evaluate(a)
-    expect(report.findings.filter((f) => f.target === 't0' && f.category !== 'error').length).toBeGreaterThan(3)
-    expect(report.score).toBeGreaterThanOrEqual(100 - MAX_DEDUCTION_PER_TARGET)
+    const open = report.findings.filter((f) => f.target === 't0' && f.category !== 'error')
+    expect(open.reduce((n, f) => n + DEDUCTION[f.impact], 0)).toBeGreaterThan(MAX_DEDUCTION_PER_TARGET)
+    expect(report.score).toBe(100 - MAX_DEDUCTION_PER_TARGET)
   })
   it('deducts for an open error as well as for the issues on the same question', () => {
     const a = withQuestions({ text: 'Has there been a time you considered switching?', followUps: 2, aiContext: '' }) // ERR-7 (10) + QLT-7 (5)
