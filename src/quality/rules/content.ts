@@ -11,13 +11,17 @@ interface Piece {
   text: string
   /** A question's wording (as opposed to a welcome or goodbye message or an answer option). */
   isQuestion: boolean
+  /** Welcome and goodbye messages: the header or the paragraph. */
+  part?: 'title' | 'body'
 }
 
 /** Every piece of text respondents read: question wording, welcome and goodbye messages. */
 const pieces = (a: Activity): Piece[] => [
-  { target: 'welcome', fix: 'welcome', field: 'welcome', text: `${a.welcomeTitle}\n${a.welcome}`, isQuestion: false },
+  { target: 'welcome', fix: 'welcome', field: 'welcome', text: a.welcomeTitle ?? '', isQuestion: false, part: 'title' },
+  { target: 'welcome', fix: 'welcome', field: 'welcome', text: a.welcome ?? '', isQuestion: false, part: 'body' },
   ...a.questions.map((q: Question): Piece => ({ target: q.id, fix: 'text', field: 'text', text: q.text, isQuestion: true })),
-  { target: 'goodbye', fix: 'goodbye', field: 'goodbye', text: `${a.goodbyeTitle}\n${a.goodbye}`, isQuestion: false },
+  { target: 'goodbye', fix: 'goodbye', field: 'goodbye', text: a.goodbyeTitle ?? '', isQuestion: false, part: 'title' },
+  { target: 'goodbye', fix: 'goodbye', field: 'goodbye', text: a.goodbye ?? '', isQuestion: false, part: 'body' },
 ]
 
 const PLACEHOLDER = /\[[^\]\n]{1,40}\]|\{[^}\n]{1,40}\}|\bX{3,}\b|\bTBD\b|lorem ipsum/i
@@ -28,7 +32,7 @@ const placeholders: Rule = ({ activity }) => {
   for (const p of pieces(activity)) {
     const hit = p.text.match(PLACEHOLDER)?.[0]
     if (hit)
-      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `${quote(hit)} looks like placeholder text that respondents would see.`, detail: 'Replace it with the real name.', fix: p.fix, about: hit }))
+      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `${quote(hit)} looks like placeholder text that respondents would see.`, detail: 'Replace it with the real name.', fix: p.fix, part: p.part, about: hit }))
   }
   for (const q of activity.questions.filter(isChoice)) {
     for (const o of q.options) {
@@ -57,7 +61,7 @@ const INTERROGATIVE = /^\s*(?:what|which|who|whom|whose|when|where|why|how|do|do
 const formatting: Rule = ({ activity }) => {
   const out: Finding[] = []
   const add = (p: Piece, slip: string, headline: string, about: string, suggestion?: Finding['suggestion']) =>
-    out.push(finding({ rule: 'CNT-7', category: 'content', impact: 'low', target: p.target, headline, suggestion, fix: p.fix, about: `${slip}:${about}` }))
+    out.push(finding({ rule: 'CNT-7', category: 'content', impact: 'low', target: p.target, headline, suggestion, fix: p.fix, part: p.part, about: `${slip}:${about}` }))
   for (const p of pieces(activity)) {
     const letters = p.text.replace(/[^A-Za-z]/g, '')
     const caps = p.text.match(/\b[A-Z]{4,}(?:\s+[A-Z]{2,}){1,}\b/)?.[0] ?? (letters.length >= 12 && letters === letters.toUpperCase() ? p.text.trim() : undefined)

@@ -29,6 +29,8 @@ export interface Finding {
   detail?: string
   suggestion?: Suggestion
   fix: FixTarget
+  /** Welcome and goodbye messages: whether the finding is about the header or the paragraph. Findings about the same part share one recommendation on the card. */
+  part?: 'title' | 'body'
   /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes. */
   key: string
 }

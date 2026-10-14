@@ -205,8 +205,9 @@ export default function App() {
       return
     }
     scrollTo(f.target)
-    if (f.target === 'welcome') later(q('#welcome button[aria-label^="Welcome Message:"]'))
-    else if (f.target === 'goodbye') later(q('#goodbye button[aria-label^="Goodbye Message:"]'))
+    // A header finding opens the header; anything else the paragraph.
+    if (f.target === 'welcome') later(q(f.part === 'title' ? '#welcome button[aria-label^="Welcome Message header:"]' : '#welcome button[aria-label^="Welcome Message:"]'))
+    else if (f.target === 'goodbye') later(q(f.part === 'title' ? '#goodbye button[aria-label^="Goodbye Message header:"]' : '#goodbye button[aria-label^="Goodbye Message:"]'))
     else if (f.fix === 'text') later(q(`#question-${f.target} button[aria-label^="Question title"]`))
     else if (f.fix === 'options') later(q(`#question-${f.target} input[aria-label="Option label"]`))
     else if (f.fix === 'scale') later(q('aside[aria-label^="Edit question"] [aria-label="Scale points"]'))
