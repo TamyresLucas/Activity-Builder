@@ -44,9 +44,11 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         onSelect()
       }}
     >
-      {/* No padding on the card itself: the body has it, so the feedback strip below can run edge to edge like a question card's. */}
-      <QuestionCard className={`flex w-full flex-col rounded-xl border ${selected ? 'border-accent' : 'border-border'}`}>
+      {/* No padding on the card itself (it has its own): the body has it, so the feedback strip below can run edge to edge like a question card's. */}
+      <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 ${selected ? 'border-accent' : 'border-border'}`}>
         <div className="flex flex-col gap-4 p-6">
+        {/* Tag row and header sit 8px apart, like a question card's tag row and question text. */}
+        <div className="flex flex-col gap-2">
         <div className="group/header flex items-center justify-between">
           {/* The tag takes the same accent look as a selected question's number tag. */}
           <div className="flex items-center gap-2">
@@ -79,6 +81,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           onValueChange={onTitleChange}
           textClassName="text-heading-h4"
         />
+        </div>
         <InlineEdit
           multiline
           className="-mx-3 w-auto"
