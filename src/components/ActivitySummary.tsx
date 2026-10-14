@@ -87,7 +87,7 @@ function CountStat({ label, count, variant, why }: { label: string; count: numbe
   )
 }
 
-/** The quality shown as High or Low only (the 0-100 score stays behind the scenes); the card's colour still tells a middling score from a poor one, and hovering lists the open issues by impact and what the band means. */
+/** The quality shown as High, Medium or Low (the 0-100 score stays behind the scenes); hovering lists the open issues by impact and what the band means. */
 function QualityStat() {
   const { report } = useQuality()
   const { band, byImpact, message } = report
@@ -97,7 +97,7 @@ function QualityStat() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : 'Low'} icon={icon} tabIndex={0} />
+        <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} tabIndex={0} />
       </TooltipTrigger>
       <TooltipContent>
         <span className="flex flex-col gap-1">
