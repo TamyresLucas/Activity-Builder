@@ -78,6 +78,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
               : {}),
             ...(action.updates.inferred === undefined ? { inferred: inferred?.length ? inferred : undefined } : {}),
             ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined } : {}),
+            ...(action.updates.text !== undefined && !('scopeNote' in action.updates) ? { scopeNote: undefined } : {}),
           }
         }),
       }

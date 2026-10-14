@@ -99,4 +99,15 @@ describe('wording review', () => {
     expect(messagesKey(changed)).not.toBe(review.key)
     expect(evaluate(changed).findings.some((f) => f.rule === 'QLT-AI' && f.target === 'welcome')).toBe(false)
   })
+
+  it('shows a scope note only when the AI found the question out of scope, and drops it once the question is reworded', () => {
+    const q = choice({ scopeNote: 'Reword or remove this question: it asks about football, which seems out of scope.' })
+    const f = evaluate(withQ(q)).findings.find((x) => x.rule === 'QLT-5')
+    expect(f).toMatchObject({ impact: 'medium', category: 'quality', headline: q.scopeNote, target: 'c0' })
+    expect(evaluate(withQ(choice())).findings.some((x) => x.rule === 'QLT-5')).toBe(false)
+    expect(normalizeWording({ scope: { note: 'Reword or remove it: off topic.' } }, q).scope?.note).toBe('Reword or remove it: off topic.')
+    expect(normalizeWording({ scope: null }, q).scope).toBeUndefined()
+    const next = activityReducer({ activity: withQ(q), past: [] }, { type: 'UPDATE_QUESTION', id: 'c0', updates: { text: 'Which meal kit factor matters most to you when you choose?' } }).activity.questions[0]
+    expect(next.scopeNote).toBeUndefined()
+  })
 })

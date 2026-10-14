@@ -82,6 +82,12 @@ const aiNote: Rule = ({ activity }) =>
       : [],
   )
 
+/** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
+const outOfScope: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) =>
+    q.scopeNote ? [finding({ rule: 'QLT-5', category: 'quality', impact: 'medium', target: q.id, headline: q.scopeNote, fix: 'text', about: q.scopeNote })] : [],
+  )
+
 /** The AI's notes on confusing or badly written answer options: a medium quality issue each, with its rewording as the suggestion. */
 const aiOptionNotes: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
@@ -134,5 +140,5 @@ const aiMessageNotes: Rule = ({ activity }) => {
   })
 }
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiMessageNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, outOfScope, aiMessageNotes]
 

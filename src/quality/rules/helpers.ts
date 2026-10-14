@@ -78,6 +78,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-14': 'Shorten the question.',
   'QLT-LONG': 'Shorten the question.',
   'QLT-AI': 'Improve question wording.',
+  'QLT-5': 'Align with the research goal.',
 }
 
 export function finding({ about, impact, summary, ...spec }: Spec): Finding {

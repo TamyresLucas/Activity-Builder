@@ -8,7 +8,7 @@ import { reviewWording, wordingKey, type WordingReview } from './wording'
 const SETTLE_MS = 1200
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
-const STORE_KEY = 'activity-builder:wording:v4'
+const STORE_KEY = 'activity-builder:wording:v5'
 const MAX_STORED = 400
 
 const hash = (text: string) => {
@@ -88,8 +88,8 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
     if (at < 0 || reviewKey(now, at, contextOf(latest.current)) !== key) return
     const q = now[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
   }
 
   const runQueue = async (gen: number) => {
