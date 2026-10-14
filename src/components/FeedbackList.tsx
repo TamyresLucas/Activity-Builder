@@ -26,7 +26,7 @@ interface Group {
 
 /** Where each component sits on its card, top to bottom: a message's header comes before its paragraph, a question's text before its options and its settings. */
 const POSITION: Record<string, number> = { title: 0, body: 1, text: 0, welcome: 1, goodbye: 1, kind: 2, options: 3, scale: 4, probes: 5, context: 6, structure: 7 }
-const positionOf = (g: Group) => POSITION[g.findings[0].part ?? g.findings[0].fix] ?? 9
+const positionOf = (g: Group) => (POSITION[g.findings[0].part ?? g.findings[0].fix] ?? 9) + (g.findings[0].option !== undefined ? (g.findings[0].option + 1) / 100 : 0)
 
 /** The first sentence of a message: the finding's own summary when it is alone, otherwise one that sums up the component (a poorly written title, question, option list …). */
 const COMPONENT_SUMMARY: Record<string, string> = {
@@ -43,7 +43,8 @@ const groupByComponent = (findings: Finding[]): Group[] => {
   const groups = new Map<string, Group>()
   for (const f of findings) {
     const variant = variantOf(f)
-    const key = `${f.target}|${f.part ?? f.fix}|${variant}`
+    // Each answer option has its own message.
+    const key = `${f.target}|${f.part ?? f.fix}|${variant}|${f.option ?? ''}`
     const group = groups.get(key) ?? { key, variant, findings: [] }
     group.findings.push(f)
     groups.set(key, group)

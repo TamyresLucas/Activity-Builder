@@ -43,6 +43,7 @@ interface Spec {
   suggestion?: Suggestion
   fix: FixTarget
   part?: 'title' | 'body'
+  option?: number
   /** The text the finding is about: its hash goes in the key, so editing that text ends a dismissal. */
   about: string
 }

@@ -73,19 +73,22 @@ const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 const blankOrDuplicateOptions: Rule = ({ activity }) =>
   activity.questions.filter(isChoice).flatMap((q) => {
     const out = []
-    const blanks = q.options.flatMap((o, i) => (o.trim() ? [] : [i + 1]))
-    if (blanks.length)
+    // One finding per blank option, so each option gets its own message.
+    q.options.forEach((o, i) => {
+      if (o.trim()) return
       out.push(
         finding({
           rule: 'ERR-5',
           summary: 'Blank option.',
           category: 'error',
           target: q.id,
-          headline: `Fill in ${blanks.length === 1 ? `option ${blanks[0]}` : `options ${list(blanks)}`}, or remove ${blanks.length === 1 ? 'it' : 'them'}.`,
+          headline: `Fill in option ${i + 1}, or remove it.`,
           fix: 'options',
-          about: `blank:${blanks.join(',')}`,
+          option: i,
+          about: `blank:${i + 1}`,
         }),
       )
+    })
     const groups = new Map<string, number[]>()
     q.options.forEach((o, i) => {
       if (!o.trim()) return
@@ -100,6 +103,7 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
           summary: 'Repeated option.',
           category: 'error',
           target: q.id,
+          option: at[0] - 1,
           headline: `Options ${list(at)} are all ${quote(q.options[at[0] - 1])}. Remove or reword ${at.length === 2 ? 'one' : 'the extras'}.`,
           fix: 'options',
           about: `dup:${k}`,
@@ -178,10 +182,11 @@ const OTHER_SPECIFY = /\bplease specify\b|\bother\b\s*[(,:\-–—]?\s*(?:please
 const otherSpecify: Rule = ({ activity }) =>
   activity.questions.filter(isChoice).flatMap((q) =>
     q.options
-      .filter((o) => OTHER_SPECIFY.test(o))
-      .map((o) =>
+      .flatMap((o, i) => (OTHER_SPECIFY.test(o) ? [{ o, i }] : []))
+      .map(({ o, i }) =>
         finding({
           rule: 'ERR-9',
+          option: i,
           category: 'error',
           target: q.id,
           headline: `${quote(o)} isn’t supported on closed questions. Add the missing options instead.`,

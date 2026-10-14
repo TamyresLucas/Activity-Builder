@@ -54,7 +54,7 @@ const overlappingRanges: Rule = ({ activity }) =>
       for (let b = a + 1; b < ranges.length; b++) {
         const lo = Math.max(ranges[a].min, ranges[b].min)
         const hi = Math.min(ranges[a].max, ranges[b].max)
-        if (lo <= hi) out.push(finding({ rule: 'QLT-9', category: 'quality', impact: 'medium', target: q.id, headline: `Options ${ranges[a].index} and ${ranges[b].index} overlap at ${lo}.`, detail: 'Adjust the ranges so each answer fits exactly one option.', fix: 'options', about: `${ranges[a].index}:${ranges[b].index}:${q.options[ranges[a].index - 1]}:${q.options[ranges[b].index - 1]}` }))
+        if (lo <= hi) out.push(finding({ rule: 'QLT-9', option: ranges[a].index - 1, category: 'quality', impact: 'medium', target: q.id, headline: `Options ${ranges[a].index} and ${ranges[b].index} overlap at ${lo}.`, detail: 'Adjust the ranges so each answer fits exactly one option.', fix: 'options', about: `${ranges[a].index}:${ranges[b].index}:${q.options[ranges[a].index - 1]}:${q.options[ranges[b].index - 1]}` }))
       }
     return out
   })
@@ -168,6 +168,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
         finding({
           rule: 'QLT-AI',
           summary: 'Confusing option.',
+          option: n.index,
           category: 'quality',
           impact: 'medium',
           target: q.id,

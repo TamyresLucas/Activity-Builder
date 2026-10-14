@@ -35,9 +35,9 @@ const placeholders: Rule = ({ activity }) => {
       out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `${quote(hit)} would be shown to respondents as it is.`, detail: 'Replace it with the real name.', fix: p.fix, part: p.part, about: hit }))
   }
   for (const q of activity.questions.filter(isChoice)) {
-    for (const o of q.options) {
+    for (const [i, o] of q.options.entries()) {
       const hit = o.match(PLACEHOLDER)?.[0]
-      if (hit) out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: q.id, headline: `${quote(hit)} is in an answer option and would be shown to respondents.`, detail: 'Replace it with the real option.', fix: 'options', about: o }))
+      if (hit) out.push(finding({ rule: 'CNT-2', option: i, category: 'content', impact: 'medium', target: q.id, headline: `${quote(hit)} is in an answer option and would be shown to respondents.`, detail: 'Replace it with the real option.', fix: 'options', about: o }))
     }
   }
   return out
