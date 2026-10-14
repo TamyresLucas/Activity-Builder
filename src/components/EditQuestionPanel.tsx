@@ -34,7 +34,8 @@ interface Props {
   onClose: () => void
 }
 
-const SCALE_SIZES = [3, 5, 7, 10]
+/** Rating questions only support a 3-point or a 5-point scale. */
+const SCALE_SIZES = [3, 5]
 
 export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onClose }: Props) {
   const config = METHODS[method]
