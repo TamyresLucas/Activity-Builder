@@ -126,5 +126,25 @@ const aiNote: Rule = ({ activity }) =>
       : [],
   )
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, earlierAnswer, nearDuplicate, longSpoken, aiNote]
+/** The AI's notes on confusing or badly written answer options: a medium quality issue each, with its rewording as the suggestion. */
+const aiOptionNotes: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) =>
+    (q.optionNotes ?? [])
+      // A note only stands while the option still reads as it did when the AI looked at it.
+      .filter((n) => q.options[n.index] === n.option)
+      .map((n) =>
+        finding({
+          rule: 'QLT-AI',
+          category: 'quality',
+          impact: 'medium',
+          target: q.id,
+          headline: `Option ${n.index + 1}: ${n.note}`,
+          suggestion: n.suggestion ? { field: 'option', index: n.index, value: n.suggestion, label: 'Use the suggested wording' } : undefined,
+          fix: 'options',
+          about: `${n.index}:${n.option}:${n.note}`,
+        }),
+      ),
+  )
+
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, earlierAnswer, nearDuplicate, longSpoken, aiNote, aiOptionNotes]
 

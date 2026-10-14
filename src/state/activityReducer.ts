@@ -66,9 +66,13 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
           if (x.id !== action.id) return x
           const touched = Object.keys(action.updates)
           const inferred = x.inferred?.filter((f) => !touched.includes(f))
+          const next = { ...x, ...action.updates }
           return {
-            ...x,
-            ...action.updates,
+            ...next,
+            // An AI note about an option stands only while that option's text is unchanged.
+            ...(action.updates.options && !('optionNotes' in action.updates) && x.optionNotes
+              ? { optionNotes: x.optionNotes.filter((n) => next.options[n.index] === n.option).length ? x.optionNotes.filter((n) => next.options[n.index] === n.option) : undefined }
+              : {}),
             ...(action.updates.inferred === undefined ? { inferred: inferred?.length ? inferred : undefined } : {}),
             ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined } : {}),
           }

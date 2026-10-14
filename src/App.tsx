@@ -14,6 +14,7 @@ import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
+import { useWordingCheck } from './ai/useWordingCheck'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
@@ -148,6 +149,8 @@ export default function App() {
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
   // A translation can only have its text edited: the question settings panel is not offered there.
   const locked = view !== activity
+  // The AI reads wording the researcher saves (never while a translation is shown) and notes what is confusing or badly written.
+  useWordingCheck(activity, dispatch, !locked && !creating)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
@@ -216,7 +219,10 @@ export default function App() {
     const { suggestion } = f
     if (!suggestion) return
     if (suggestion.field === 'welcome' || suggestion.field === 'goodbye') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
-    else dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: suggestion.field === 'followUps' ? { followUps: Number(suggestion.value) } : { text: String(suggestion.value) } })
+    else if (suggestion.field === 'option') {
+      const question = activity.questions.find((x) => x.id === f.target)
+      if (question && suggestion.index !== undefined) dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { options: question.options.map((o, i) => (i === suggestion.index ? String(suggestion.value) : o)) } })
+    } else dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: suggestion.field === 'followUps' ? { followUps: Number(suggestion.value) } : { text: String(suggestion.value) } })
   }
   const quality = useMemo<QualityState>(
     () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, edit: editFinding }),
@@ -264,7 +270,7 @@ export default function App() {
     setBuilding(false)
     const method = intake.method
     if (!intake.proposal || !method) return
-    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed)
+    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'

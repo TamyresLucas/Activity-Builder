@@ -9,8 +9,10 @@ export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'k
 
 /** A change the researcher can approve with one click; it is never applied without them. */
 export interface Suggestion {
-  field: 'text' | 'followUps' | 'welcome' | 'goodbye'
+  field: 'text' | 'followUps' | 'welcome' | 'goodbye' | 'option'
   value: string | number
+  /** `option` only: the 0-based position of the answer option to replace. */
+  index?: number
   /** What applying it does, for the button: "Add a question mark", "Set probes to 0". */
   label: string
 }
