@@ -4,7 +4,7 @@ import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { allFindings, evaluate, worstOf } from './evaluate'
-import { BAND_MESSAGES, DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
+import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
 /** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
 const withQuestions = (...qs: Partial<Question>[]): Activity => ({
@@ -19,7 +19,7 @@ describe('the sample activities', () => {
   it('have no errors, and no findings but the yes/no phrasing in the AI interview sample', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
-    expect(rules(seedActivityFor('live-interview'))).toEqual([])
+    expect(rules(seedActivityFor('live-interview'))).toEqual(['QLT-4']) // 26 minutes, over the recommended 20
     expect(rules(seedActivity())).toEqual(['QLT-7'])
   })
 })
@@ -137,11 +137,21 @@ describe('content mistakes', () => {
 
 describe('quality issues', () => {
   it('QLT-4 over 30 minutes at full probing (interview level)', () => {
-    const many = Array.from({ length: 12 }, () => ({ followUps: 5 })) // 12 × (2 + 6.25) ≈ 99 minutes
+    const many = Array.from({ length: 12 }, () => ({ followUps: 5 })) // 12 × (45 s + 125 s) = 34 min, plus 2 for the intro and outro
     const f = allFindings(withQuestions(...many)).find((x) => x.rule === 'QLT-4')
     expect(f?.target).toBe('interview')
     expect(f?.impact).toBe('high')
     expect(none(withQuestions({}), 'QLT-4')).toBe(true)
+  })
+  it('QLT-4 is medium between 20 and 30 minutes', () => {
+    const some = Array.from({ length: 10 }, () => ({ followUps: 3 })) // 10 × (45 s + 75 s) = 20 min, plus 2
+    expect(allFindings(withQuestions(...some)).find((x) => x.rule === 'QLT-4')?.impact).toBe('medium')
+  })
+  it('QLT-LEN more than 20 questions (interview level, medium)', () => {
+    const f = allFindings(withQuestions(...Array.from({ length: 21 }, () => ({ followUps: 0 })))).find((x) => x.rule === 'QLT-LEN')
+    expect(f?.target).toBe('interview')
+    expect(f?.impact).toBe('medium')
+    expect(none(withQuestions(...Array.from({ length: 20 }, () => ({ followUps: 0 }))), 'QLT-LEN')).toBe(true)
   })
   it('QLT-7 yes/no phrasing on a probed open-ended question', () => {
     expect(has(withQuestions({ text: 'Has there been a time you considered switching?' }), 'QLT-7')).toBe(true)
@@ -196,9 +206,9 @@ describe('the quality score', () => {
     expect(report.findings.filter((f) => f.target === 't0' && f.category !== 'error').length).toBeGreaterThan(3)
     expect(report.score).toBeGreaterThanOrEqual(100 - MAX_DEDUCTION_PER_TARGET)
   })
-  it('does not score a question that has an open error', () => {
-    const a = withQuestions({ text: 'You mentioned it earlier. Skip to question 5.' }) // ERR-10 + QLT-12
-    expect(evaluate(a).score).toBe(100)
+  it('deducts for an open error as well as for the issues on the same question', () => {
+    const a = withQuestions({ text: 'You mentioned it earlier. Skip to question 5.' }) // ERR-10 (10) + QLT-12 (5)
+    expect(evaluate(a).score).toBe(100 - ERROR_DEDUCTION - DEDUCTION.medium)
     expect(evaluate(a).errors).toBe(1)
     expect(evaluate(a).canLaunch).toBe(false)
   })

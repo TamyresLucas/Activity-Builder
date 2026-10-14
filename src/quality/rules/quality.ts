@@ -1,4 +1,4 @@
-import { hasFollowUps, estimateMinutes } from '../../methods'
+import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
 import type { Finding } from '../types'
 import { finding, quote, words, type Rule } from './helpers'
 
@@ -9,11 +9,19 @@ export const MAX_OPEN_ENDED = 15
 export const MAX_QUESTION_WORDS = 35
 export const MAX_CONTEXT_WORDS = 15
 
-/** QLT-4: the interview likely runs over 30 minutes (worst case: every question probed fully). */
+/** QLT-4: the interview likely runs long (worst case: every question probed fully): high over 30 minutes, medium over the recommended 20. */
 const tooLong: Rule = ({ activity }) => {
   const minutes = estimateMinutes(activity)
-  if (minutes <= MAX_MINUTES) return []
-  return [finding({ rule: 'QLT-4', category: 'quality', impact: 'high', target: 'interview', headline: `Estimated ${minutes} minutes at full probing. Long interviews tend to lose response quality.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: String(minutes) })]
+  if (minutes <= RECOMMENDED_MAX_MINUTES) return []
+  const over = minutes > MAX_MINUTES
+  return [finding({ rule: 'QLT-4', category: 'quality', impact: over ? 'high' : 'medium', target: 'interview', headline: `Estimated ${minutes} minutes at full probing. Long interviews tend to lose response quality.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: `${over}` })]
+}
+
+/** QLT-LEN: more questions than the recommended 20, which lose respondents (medium). */
+const tooManyQuestions: Rule = ({ activity }) => {
+  const n = activity.questions.length
+  if (n <= RECOMMENDED_MAX_QUESTIONS) return []
+  return [finding({ rule: 'QLT-LEN', category: 'quality', impact: 'medium', target: 'interview', headline: `This has ${n} questions. We recommend ${RECOMMENDED_MAX_QUESTIONS} or fewer.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(n > 30) })]
 }
 
 const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|will|should)\b/i
@@ -118,5 +126,5 @@ const aiNote: Rule = ({ activity }) =>
       : [],
   )
 
-export const qualityRules: Rule[] = [tooLong, yesNo, overlappingRanges, longContext, manyOpenEnded, earlierAnswer, nearDuplicate, longSpoken, aiNote]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, overlappingRanges, longContext, manyOpenEnded, earlierAnswer, nearDuplicate, longSpoken, aiNote]
 

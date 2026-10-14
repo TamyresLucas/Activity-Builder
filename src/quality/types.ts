@@ -1,7 +1,7 @@
 /** The three kinds of feedback. Errors stop an activity from launching; content mistakes and quality issues only lower the score. */
 export type Category = 'error' | 'content' | 'quality'
 
-/** How much an open issue deducts from the quality score. Errors have no impact: they are not scored until fixed. */
+/** How much an open issue deducts from the quality score. Errors have no impact level; each open one deducts like a high-impact issue. */
 export type Impact = 'high' | 'medium' | 'low' | 'none'
 
 /** Which control fixes a finding: the "Edit" action opens it. */

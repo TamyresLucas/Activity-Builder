@@ -76,7 +76,7 @@ function LimitStat({ label, value, tooLong, why }: { label: string; value: strin
 
 /** A count of things to look at: a green "None" when there are none, otherwise the count in the given state with an explanation on hover or focus. */
 function CountStat({ label, count, variant, why }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string }) {
-  if (count === 0) return <StatCard variant="success" label={label} value="None" icon={GoodIcon} />
+  if (count === 0) return <StatCard variant="success" label={label} value="All good" icon={GoodIcon} />
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -103,7 +103,7 @@ function QualityStat() {
         <span className="flex flex-col gap-1">
           <span>{message}</span>
           <span>{open === 0 ? 'No open issues.' : `Open issues: ${byImpact.high} high, ${byImpact.medium} medium, ${byImpact.low} low impact.`}</span>
-          {report.errors > 0 && <span>Questions with errors aren’t scored until they are fixed.</span>}
+          {report.errors > 0 && <span>Open errors lower the score too.</span>}
         </span>
       </TooltipContent>
     </Tooltip>
@@ -143,7 +143,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
             why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
           />
           <LimitStat
-            label="Worst-case time"
+            label="Completion time"
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
             why={`This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
