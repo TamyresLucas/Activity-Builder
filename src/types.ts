@@ -178,6 +178,8 @@ export const MAX_CONTEXT_LENGTH = 2000
 export const MAX_FOLLOW_UPS = 5
 /** Most answer choices a question can have. */
 export const MAX_CHOICES = 20
+/** A choice or ranking question needs at least this many options to pick from. */
+export const MIN_CHOICES = 2
 
 /** Question types where the respondent uploads a file. */
 export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']

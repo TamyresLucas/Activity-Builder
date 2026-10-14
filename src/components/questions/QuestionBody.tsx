@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
-import { MAX_CHOICES, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
+import { MAX_CHOICES, MIN_CHOICES, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
   question: Question
@@ -129,11 +129,13 @@ interface OptionRowProps {
   position: number
   onLabelChange: (label: string) => void
   onRemove?: () => void
-  onAdd: () => void
+  removeDisabled?: boolean
+  onAdd?: () => void
+  addDisabled?: boolean
 }
 
 /** One answer option of a choice or ranking question, reorderable by its grip with the mouse or the keyboard. */
-function SortableOption({ id, kind, label, position, onLabelChange, onRemove, onAdd }: OptionRowProps) {
+function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled }: OptionRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
@@ -149,7 +151,9 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, on
         dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
         onLabelChange={onLabelChange}
         onRemove={onRemove}
+        removeDisabled={removeDisabled}
         onAdd={onAdd}
+        addDisabled={addDisabled}
       />
     </div>
   )
@@ -219,8 +223,11 @@ function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTIO
               label={text}
               position={i + 1}
               onLabelChange={(next) => onChange(options.map((o, j) => (j === i ? next : o)))}
-              onRemove={options.length > 1 ? () => remove(i) : undefined}
+              // A choice question needs at least 2 options and can't have more than the maximum: the buttons are disabled at the limits.
+              onRemove={() => remove(i)}
+              removeDisabled={options.length <= MIN_CHOICES}
               onAdd={() => add(i)}
+              addDisabled={options.length >= MAX_CHOICES}
             />
           ))}
         </div>
