@@ -61,6 +61,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         hovered={hovered && !overlay}
+        titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
         note={findings.length ? <FeedbackList findings={findings} /> : undefined}
         actions={
           locked ? (

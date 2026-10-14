@@ -85,7 +85,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
             kind: action.kind,
             // Where an AI moderator probes, a closed question can't be probed: the probe setting goes with the type.
             followUps: METHODS[a.method].aiModerator && !hasFollowUps(a.method, action.kind) ? 0 : x.followUps,
-            options: needsOptions && x.options.length < 2 ? ['Option 1', 'Option 2'] : x.options,
+            options: needsOptions && x.options.length < 2 ? ['', ''] : x.options,
             // Choosing a type is the researcher's own decision.
             inferred: x.inferred?.filter((f) => f !== 'kind').length ? x.inferred.filter((f) => f !== 'kind') : undefined,
           }

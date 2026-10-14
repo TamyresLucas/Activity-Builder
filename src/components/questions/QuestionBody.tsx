@@ -148,6 +148,8 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
         kind={OPTION_KIND[kind]}
         rank={position}
         label={label}
+        // An empty option shows where it stands in the list: Option 1, Option 2 …
+        placeholder={`Option ${position}`}
         dragHandleProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
         onLabelChange={onLabelChange}
         onRemove={onRemove}
@@ -192,7 +194,7 @@ function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTIO
   const add = (i: number) => {
     if (options.length >= MAX_CHOICES) return
     setStored([...ids.slice(0, i + 1), newOptionId(), ...ids.slice(i + 1)])
-    onChange([...options.slice(0, i + 1), `Option ${options.length + 1}`, ...options.slice(i + 1)])
+    onChange([...options.slice(0, i + 1), '', ...options.slice(i + 1)])
   }
   const label = (id: unknown) => `option ${ids.indexOf(String(id)) + 1}`
   const draggedIndex = dragging === null ? -1 : ids.indexOf(dragging)
