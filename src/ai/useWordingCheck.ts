@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
 import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
+import { pauseAfter, waitForReviews } from './cooldown'
 import { reviewWording, wordingKey, type WordingReview } from './wording'
 
 /** How long a question's wording must stay as it is before the AI reads it, so a flurry of saves costs one call. */
 const SETTLE_MS = 1200
-/** A busy AI service gets this many more tries, this long apart. */
+/** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
-const RETRY_MS = 6000
-const STORE_KEY = 'activity-builder:wording:v3'
+const STORE_KEY = 'activity-builder:wording:v4'
 const MAX_STORED = 400
 
 const hash = (text: string) => {
@@ -18,7 +18,8 @@ const hash = (text: string) => {
 }
 
 /** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
-const reviewKey = (questions: Question[], index: number) => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}`
+const reviewKey = (questions: Question[], index: number, context = '') => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}#${hash(context)}`
+const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}`
 
 /** Reviews remembered across visits, so an activity opened again isn't read again. Storage can fail or be full: the cache then just lives in memory. */
 function loadStore(): Map<string, WordingReview> {
@@ -36,7 +37,6 @@ function saveStore(cache: Map<string, WordingReview>) {
   }
 }
 
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
 /**
@@ -63,17 +63,20 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     const index = questions.findIndex((q) => q.id === id)
     const question = questions[index]
     if (!question || question.text.trim().length < MIN_QUESTION_LENGTH) return
-    const key = reviewKey(questions, index)
+    const key = reviewKey(questions, index, contextOf(latest.current))
     handled.current.set(id, wordingKey(question))
     cache.current ??= loadStore()
     let review = cache.current.get(key)
     for (let attempt = 0; !review && attempt <= RETRIES; attempt++) {
       try {
-        review = await reviewWording(latest.current.goal, question, questions.slice(0, index))
+        await waitForReviews()
+        if (gen !== generation.current) return
+        review = await reviewWording({ goal: latest.current.goal, audience: latest.current.audienceDescription, welcome: `${latest.current.welcomeTitle ?? ''} ${latest.current.welcome ?? ''}`.trim(), later: questions.slice(index + 1) }, question, questions.slice(0, index))
       } catch (err) {
         // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
         console.error(err)
-        if (attempt < RETRIES) await sleep(RETRY_MS)
+        // One failed call pauses every background review (a minute after a rate limit), so a busy service isn't hit by a queue of retries.
+        pauseAfter(err)
         if (gen !== generation.current) return
       }
     }
@@ -83,10 +86,10 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     const now = latest.current.questions
     const at = now.findIndex((q) => q.id === id)
     // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
-    if (at < 0 || reviewKey(now, at) !== key) return
+    if (at < 0 || reviewKey(now, at, contextOf(latest.current)) !== key) return
     const q = now[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.optionNotes, q.repeatOf], [updates.qualityNote, updates.qualitySuggestion, updates.optionNotes, updates.repeatOf])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
   }
 
   const runQueue = async (gen: number) => {

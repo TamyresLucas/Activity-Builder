@@ -68,7 +68,9 @@ export interface Question {
   /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
   /** The AI found this question asks the same thing as an earlier one (`key` is that question's wording at the time); it stands only while neither question's wording changes. */
   repeatOf?: { id: string; key: string; note: string }
-  optionNotes?: { index: number; option: string; note: string; suggestion?: string }[]
+  optionNotes?: { index: number; option: string; note: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
+  /** Whether the AI's note on the question text is about confusing wording (a medium issue) or a way to engage this audience better (a low-impact recommendation). */
+  qualityKind?: 'confusing' | 'engagement'
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
 }
@@ -139,6 +141,15 @@ export interface Translation {
   edited?: string[]
 }
 
+/** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience. They stand while `key` matches the text and goal they were made for. */
+export interface MessageReview {
+  key: string
+  welcomeTitle?: { note: string; suggestion?: string }
+  welcome?: { note: string; suggestion?: string }
+  goodbyeTitle?: { note: string; suggestion?: string }
+  goodbye?: { note: string; suggestion?: string }
+}
+
 export interface Activity {
   id: string
   name: string
@@ -164,6 +175,8 @@ export interface Activity {
   goal: string
   audience: string[]
   audienceDescription: string
+  /** The AI's recommendations for the welcome and goodbye messages. */
+  messageReview?: MessageReview
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]

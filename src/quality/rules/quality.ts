@@ -1,4 +1,5 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
+import { messagesKey } from '../../ai/wording'
 import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
 import { finding, quote, words, type Rule } from './helpers'
 
@@ -77,7 +78,7 @@ const longRead: Rule = ({ activity, config }) => {
 const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
-      ? [finding({ rule: 'QLT-AI', category: 'quality', impact: 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      ? [finding({ rule: 'QLT-AI', summary: q.qualityKind === 'engagement' ? 'Improve question engagement.' : undefined, category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
       : [],
   )
 
@@ -90,10 +91,10 @@ const aiOptionNotes: Rule = ({ activity }) =>
       .map((n) =>
         finding({
           rule: 'QLT-AI',
-          summary: 'Improve option wording.',
+          summary: n.kind === 'engagement' ? 'Improve option engagement.' : 'Improve option wording.',
           option: n.index,
           category: 'quality',
-          impact: 'medium',
+          impact: n.kind === 'engagement' ? 'low' : 'medium',
           target: q.id,
           headline: `Option ${n.index + 1}: ${n.note}`,
           suggestion: n.suggestion ? { field: 'option', index: n.index, value: n.suggestion, label: 'Use the suggested wording' } : undefined,
@@ -103,5 +104,35 @@ const aiOptionNotes: Rule = ({ activity }) =>
       ),
   )
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes]
+/** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience (low impact). They stand while the text and goal are as the AI saw them. */
+const aiMessageNotes: Rule = ({ activity }) => {
+  const review = activity.messageReview
+  if (!review || review.key !== messagesKey(activity)) return []
+  const fields = [
+    { field: 'welcomeTitle', target: 'welcome', part: 'title', fix: 'welcome' },
+    { field: 'welcome', target: 'welcome', part: 'body', fix: 'welcome' },
+    { field: 'goodbyeTitle', target: 'goodbye', part: 'title', fix: 'goodbye' },
+    { field: 'goodbye', target: 'goodbye', part: 'body', fix: 'goodbye' },
+  ] as const
+  return fields.flatMap(({ field, target, part, fix }) => {
+    const rec = review[field]
+    if (!rec) return []
+    return [
+      finding({
+        rule: 'QLT-AI',
+        summary: part === 'title' ? 'Improve title engagement.' : 'Improve message engagement.',
+        category: 'quality',
+        impact: 'low',
+        target,
+        part,
+        headline: rec.note,
+        suggestion: rec.suggestion ? { field, value: rec.suggestion, label: 'Use the suggested wording' } : undefined,
+        fix,
+        about: `${field}:${rec.note}`,
+      }),
+    ]
+  })
+}
+
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiMessageNotes]
 

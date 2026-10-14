@@ -91,8 +91,9 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                       Dismiss
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" aria-label={fixable?.suggestion ? `Fix: ${fixable.suggestion.label}` : undefined} onClick={() => (fixable ? apply(fixable) : edit(g.findings[0]))}>
-                    Fix
+                  {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). */}
+                  <Button size="sm" variant="outline" aria-label={fixable?.suggestion ? `${g.variant === 'destructive' ? 'Fix' : 'Apply'}: ${fixable.suggestion.label}` : undefined} onClick={() => (fixable ? apply(fixable) : edit(g.findings[0]))}>
+                    {g.variant === 'destructive' ? 'Fix' : fixable ? 'Apply' : 'Edit'}
                   </Button>
                 </>
               )

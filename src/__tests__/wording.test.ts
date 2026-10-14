@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion } from '../data/seed'
-import { normalizeWording, wordingKey } from '../ai/wording'
+import { messagesKey, normalizeMessages, normalizeWording, wordingKey } from '../ai/wording'
 import { activityReducer } from '../state/activityReducer'
 import { seedActivity } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
@@ -16,8 +16,10 @@ describe('wording review', () => {
       { text: { note: '‘Stuff’ is vague.', suggestion: 'Better wording?' }, options: [{ number: 2, note: '‘Stuff’ does not say what it is.', suggestion: 'Ingredient quality' }, { number: 9, note: 'no such option' }, { number: 1, note: '' }] },
       q,
     )
-    expect(review.text).toEqual({ note: '‘Stuff’ is vague.', suggestion: 'Better wording?' })
-    expect(review.options).toEqual([{ index: 1, option: 'Stuff', note: '‘Stuff’ does not say what it is.', suggestion: 'Ingredient quality' }])
+    expect(review.text).toEqual({ note: '‘Stuff’ is vague.', suggestion: 'Better wording?', kind: 'confusing' })
+    expect(review.options).toEqual([{ index: 1, option: 'Stuff', note: '‘Stuff’ does not say what it is.', suggestion: 'Ingredient quality', kind: 'confusing' }])
+    // An improvement for this audience is kept as one.
+    expect(normalizeWording({ text: { note: 'Ask it in your audience’s words.', suggestion: 'Why did you start?', kind: 'engagement' } }, q).text?.kind).toBe('engagement')
     expect(normalizeWording({ text: null, options: [] }, q)).toMatchObject({ text: undefined, options: [] })
     // Nothing to add about an empty option: its own check reports it.
     expect(normalizeWording({ options: [{ number: 1, note: 'Option 1 is blank.' }] }, { options: ['', 'B'] }).options).toEqual([])
@@ -78,5 +80,23 @@ describe('wording review', () => {
     // The question itself is reworded: the AI's finding about it goes.
     const reworded = activityReducer({ activity: a, past: [] }, { type: 'UPDATE_QUESTION', id: 'c1', updates: { text: 'Which of these keep you subscribed today?' } }).activity.questions[1]
     expect(reworded.repeatOf).toBeUndefined()
+  })
+
+  it('turns the welcome and goodbye recommendations into findings that stand while the text and study are as the AI saw them', () => {
+    const a: Activity = { ...seedActivity(), welcomeTitle: 'WELCOME', goodbyeTitle: 'Thank you' }
+    const review = normalizeMessages(
+      { welcomeTitle: { note: 'Use a warmer header for subscribers.', suggestion: 'Welcome, subscriber' }, goodbyeTitle: { note: 'Same header.', suggestion: 'Thank you' }, welcome: null, goodbye: { note: '', suggestion: 'x' } },
+      a,
+    )
+    // A suggestion that is the text itself, a note without words and null entries are dropped.
+    expect(Object.keys(review).sort()).toEqual(['key', 'welcomeTitle'])
+    const shown = evaluate({ ...a, messageReview: review }).findings.filter((f) => f.rule === 'QLT-AI' && f.target === 'welcome')
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toMatchObject({ part: 'title', impact: 'low', summary: 'Improve title engagement.', headline: 'Use a warmer header for subscribers.' })
+    expect(shown[0].suggestion).toMatchObject({ field: 'welcomeTitle', value: 'Welcome, subscriber' })
+    // The study changed since the AI read it (a question was reworded): the recommendation no longer stands.
+    const changed = { ...a, messageReview: review, questions: [{ ...a.questions[0], text: 'A completely different question here?' }, ...a.questions.slice(1)] }
+    expect(messagesKey(changed)).not.toBe(review.key)
+    expect(evaluate(changed).findings.some((f) => f.rule === 'QLT-AI' && f.target === 'welcome')).toBe(false)
   })
 })

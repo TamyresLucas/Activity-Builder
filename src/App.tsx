@@ -15,6 +15,7 @@ import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
+import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
@@ -151,6 +152,7 @@ export default function App() {
   const locked = view !== activity
   // The AI reads wording the researcher saves (never while a translation is shown) and notes what is confusing or badly written.
   useWordingCheck(activity, dispatch, !locked && !creating)
+  useMessageReview(activity, dispatch, !locked && !creating)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
@@ -219,7 +221,7 @@ export default function App() {
   const applyFinding = (f: Finding) => {
     const { suggestion } = f
     if (!suggestion) return
-    if (suggestion.field === 'welcome' || suggestion.field === 'goodbye') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
+    if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
     else if (suggestion.field === 'option') {
       const question = activity.questions.find((x) => x.id === f.target)
       if (question && suggestion.index !== undefined) dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { options: question.options.map((o, i) => (i === suggestion.index ? String(suggestion.value) : o)) } })
