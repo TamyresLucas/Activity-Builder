@@ -44,7 +44,9 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         onSelect()
       }}
     >
-      <QuestionCard className={`flex w-full flex-col gap-4 rounded-xl border p-6 ${selected ? 'border-accent' : 'border-border'}`}>
+      {/* No padding on the card itself: the body has it, so the feedback strip below can run edge to edge like a question card's. */}
+      <QuestionCard className={`flex w-full flex-col rounded-xl border ${selected ? 'border-accent' : 'border-border'}`}>
+        <div className="flex flex-col gap-4 p-6">
         <div className="group/header flex items-center justify-between">
           {/* The tag takes the same accent look as a selected question's number tag. */}
           <div className="flex items-center gap-2">
@@ -86,8 +88,14 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
         />
-        {findings.length > 0 && <FeedbackList findings={findings} />}
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
+        </div>
+        {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
+        {findings.length > 0 && (
+          <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+            <FeedbackList findings={findings} />
+          </div>
+        )}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
         <AskAiToggle

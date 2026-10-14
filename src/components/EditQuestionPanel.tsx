@@ -114,10 +114,9 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           )}
         </section>
 
-        {config.aiModerator && (
+        {config.aiModerator && hasFollowUps(method, question.kind) && (
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
-          {hasFollowUps(method, question.kind) && (
           <div className="flex flex-col gap-2">
             <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && <InferredTag />}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
@@ -132,7 +131,6 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
               />
             </div>
           </div>
-          )}
           <div>
             <Textarea
               label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && <InferredTag />}</span>}
