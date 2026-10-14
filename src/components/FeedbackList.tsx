@@ -3,8 +3,8 @@ import { Button, Tag, ToastInline } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
 import type { Finding, Impact } from '../quality/types'
 
-/** How a finding looks: errors are red, content mistakes amber, quality issues a quiet grey (the Persistent Message variants). */
-const VARIANT = { error: 'destructive', content: 'warning', quality: 'neutral' } as const
+/** How a finding looks (the Persistent Message variants): errors red, content mistakes amber, and the quiet grey for suggestions and for small text slips (typos, formatting, scripted lead-ins). */
+const variantOf = (f: Finding) => (f.category === 'error' ? 'destructive' : f.category === 'content' && f.impact !== 'low' ? 'warning' : 'neutral')
 
 const IMPACT_LABEL: Record<Exclude<Impact, 'none'>, string> = { high: 'High impact', medium: 'Medium impact', low: 'Low impact' }
 
@@ -29,7 +29,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
       {shown.map((f) => (
         <ToastInline
           key={f.key}
-          variant={VARIANT[f.category]}
+          variant={variantOf(f)}
           data-rule={f.rule}
           actions={
             !readOnly && (
