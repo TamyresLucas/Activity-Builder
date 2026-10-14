@@ -1,5 +1,6 @@
 import { MAX_CHOICES, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS } from '../../types'
 import { MAX_QUESTIONS, hasFollowUps, isKindAvailable } from '../../methods'
+import { wordingKey } from '../../ai/wording'
 import type { Finding } from '../types'
 import { finding, isChoice, list, quote, type Rule } from './helpers'
 
@@ -295,6 +296,21 @@ const repeatedQuestion: Rule = ({ activity }) => {
           }),
         ]
     }
+    // No match on words or options: the AI may still have found that it asks the same thing as an earlier question.
+    const ai = q.repeatOf
+    const at = ai ? activity.questions.findIndex((x) => x.id === ai.id) : -1
+    if (ai && at >= 0 && at < j && wordingKey(activity.questions[at]) === ai.key)
+      return [
+        finding({
+          rule: 'ERR-16',
+          category: 'error',
+          target: q.id,
+          headline: `It asks the same thing as Question ${at + 1}: ${ai.note}`,
+          detail: 'If respondents answer them differently the data will conflict. Remove one, or reword so each asks something different.',
+          fix: 'text',
+          about: `${at}:${ai.note}`,
+        }),
+      ]
     return []
   })
 }

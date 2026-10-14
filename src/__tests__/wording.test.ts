@@ -51,4 +51,30 @@ describe('wording review', () => {
     const none = activityReducer({ activity: withQ(next), past: [] }, { type: 'UPDATE_QUESTION', id: 'c0', updates: { options: ['Price', 'Ingredient quality', 'Speed'] } }).activity.questions[0]
     expect(none.optionNotes).toBeUndefined()
   })
+
+  it('finds the earlier question a question repeats, and keeps only a real earlier question', () => {
+    const first = { ...choice(), id: 'c0' }
+    const second = { ...choice(), id: 'c1', text: 'Which of these matter most to you when choosing?' }
+    const review = normalizeWording({ text: null, options: [], repeats: { number: 1, note: 'both ask what drives the choice' } }, second, [first])
+    expect(review.repeatOf).toEqual({ id: 'c0', key: wordingKey(first), note: 'both ask what drives the choice' })
+    expect(normalizeWording({ repeats: { number: 5, note: 'x' } }, second, [first]).repeatOf).toBeUndefined()
+    expect(normalizeWording({ repeats: { number: 1, note: '' } }, second, [first]).repeatOf).toBeUndefined()
+    expect(normalizeWording({ repeats: null }, second, [first]).repeatOf).toBeUndefined()
+  })
+
+  it('shows an AI repeat as the repeated-question error while neither question has been reworded', () => {
+    const first = { ...choice(), id: 'c0', text: 'What is the main reason you subscribed to the service?', options: ['Price', 'Taste', 'Speed'] }
+    const second = { ...choice(), id: 'c1', text: 'Which of these matter most to you when choosing a service?', options: ['Cost', 'Flavour', 'Delivery time', 'Brand'] }
+    const marked = { ...second, repeatOf: { id: 'c0', key: wordingKey(first), note: 'both ask what drives the decision' } }
+    const a = { ...seedActivity(), questions: [first, marked] }
+    const f = evaluate(a).findings.find((x) => x.rule === 'ERR-16')
+    expect(f?.category).toBe('error')
+    expect(f?.headline).toBe('It asks the same thing as Question 1: both ask what drives the decision')
+    expect(f?.target).toBe('c1')
+    // The earlier question was reworded since the AI looked: the finding no longer stands.
+    expect(evaluate({ ...a, questions: [{ ...first, text: 'Tell me about the day you subscribed.' }, marked] }).findings.some((x) => x.rule === 'ERR-16')).toBe(false)
+    // The question itself is reworded: the AI's finding about it goes.
+    const reworded = activityReducer({ activity: a, past: [] }, { type: 'UPDATE_QUESTION', id: 'c1', updates: { text: 'Which of these keep you subscribed today?' } }).activity.questions[1]
+    expect(reworded.repeatOf).toBeUndefined()
+  })
 })

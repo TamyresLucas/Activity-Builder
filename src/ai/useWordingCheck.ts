@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
-import { MIN_QUESTION_LENGTH, type Activity } from '../types'
+import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import { reviewWording, wordingKey, type WordingReview } from './wording'
 
 /** How long a question's wording must stay as it is before the AI reads it, so a flurry of saves costs one call. */
@@ -8,64 +8,132 @@ const SETTLE_MS = 1200
 /** A busy AI service gets this many more tries, this long apart. */
 const RETRIES = 2
 const RETRY_MS = 6000
+const STORE_KEY = 'activity-builder:wording:v1'
+const MAX_STORED = 400
+
+const hash = (text: string) => {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
+
+/** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
+const reviewKey = (questions: Question[], index: number) => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}`
+
+/** Reviews remembered across visits, so an activity opened again isn't read again. Storage can fail or be full: the cache then just lives in memory. */
+function loadStore(): Map<string, WordingReview> {
+  try {
+    return new Map(Object.entries(JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}') as Record<string, WordingReview>))
+  } catch {
+    return new Map()
+  }
+}
+function saveStore(cache: Map<string, WordingReview>) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries([...cache].slice(-MAX_STORED))))
+  } catch {
+    /* storage unavailable or full */
+  }
+}
+
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
 /**
- * Asks the AI whether a question's text or options are confusing or badly written, once the researcher has saved wording that is new
- * (never for the questions an activity opened with). A review is remembered by the wording, so going back to wording the AI already
- * read costs nothing. Notes land on the question, and the quality rules show them; nothing is changed without the researcher.
+ * Asks the AI whether a question's text or options are confusing or badly written, and whether the question repeats an earlier one.
+ * It reads every question when an activity is opened, and a question again when the researcher saves new wording for it that meets the length
+ * requirement. Reviews are remembered by wording (also across visits), the questions are read one at a time, and a busy service is retried.
+ * Notes land on the question and the quality rules show them; nothing is changed without the researcher.
  */
 export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean) {
   /** The wording each question had when last handled (opened with, or checked). */
   const handled = useRef(new Map<string, string>())
-  const cache = useRef(new Map<string, WordingReview>())
+  const cache = useRef<Map<string, WordingReview> | null>(null)
   const timers = useRef(new Map<string, number>())
+  const queue = useRef<string[]>([])
+  const running = useRef(false)
+  /** Bumped when another activity is opened: work for the previous one stops. */
+  const generation = useRef(0)
   const latest = useRef(activity)
   latest.current = activity
-  /** The activity whose questions are the baseline. */
-  const baselineOf = useRef<string | null>(null)
+  const openedId = useRef<string | null>(null)
+
+  const checkOne = async (id: string, gen: number) => {
+    const questions = latest.current.questions
+    const index = questions.findIndex((q) => q.id === id)
+    const question = questions[index]
+    if (!question || question.text.trim().length < MIN_QUESTION_LENGTH) return
+    const key = reviewKey(questions, index)
+    handled.current.set(id, wordingKey(question))
+    cache.current ??= loadStore()
+    let review = cache.current.get(key)
+    for (let attempt = 0; !review && attempt <= RETRIES; attempt++) {
+      try {
+        review = await reviewWording(latest.current.goal, question, questions.slice(0, index))
+      } catch (err) {
+        // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
+        console.error(err)
+        if (attempt < RETRIES) await sleep(RETRY_MS)
+        if (gen !== generation.current) return
+      }
+    }
+    if (!review || gen !== generation.current) return
+    cache.current.set(key, review)
+    saveStore(cache.current)
+    const now = latest.current.questions
+    const at = now.findIndex((q) => q.id === id)
+    // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
+    if (at < 0 || reviewKey(now, at) !== key) return
+    const q = now[at]
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.optionNotes, q.repeatOf], [updates.qualityNote, updates.qualitySuggestion, updates.optionNotes, updates.repeatOf])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+  }
+
+  const runQueue = async (gen: number) => {
+    if (running.current) return
+    running.current = true
+    try {
+      while (queue.current.length && gen === generation.current) await checkOne(queue.current.shift()!, gen)
+    } finally {
+      running.current = false
+    }
+  }
+  const enqueue = (id: string) => {
+    if (!queue.current.includes(id)) queue.current.push(id)
+    void runQueue(generation.current)
+  }
 
   useEffect(() => {
-    if (baselineOf.current !== activity.id) {
-      // An activity was opened (or switched to): its questions as they are are the baseline, and nothing pending belongs to the previous one.
-      baselineOf.current = activity.id
+    if (!enabled) return
+    if (openedId.current !== activity.id) {
+      // An activity was opened (or switched to): every question is read once, in order; work for the previous activity stops.
+      openedId.current = activity.id
+      generation.current += 1
+      running.current = false
+      queue.current = []
       handled.current.clear()
       timers.current.forEach((t) => window.clearTimeout(t))
       timers.current.clear()
-      activity.questions.forEach((q) => handled.current.set(q.id, wordingKey(q)))
+      for (const q of activity.questions) handled.current.set(q.id, wordingKey(q))
+      activity.questions.forEach((q) => enqueue(q.id))
       return
     }
-    if (!enabled) return
     for (const q of activity.questions) {
       const key = wordingKey(q)
-      // A question added after the baseline has not been checked yet.
+      // A question added later has not been checked yet.
       if (!handled.current.has(q.id)) handled.current.set(q.id, '')
       if (handled.current.get(q.id) === key) continue
       if (q.text.trim().length < MIN_QUESTION_LENGTH) continue
       window.clearTimeout(timers.current.get(q.id))
-      const run = (attempt: number) => async () => {
-        timers.current.delete(q.id)
-        const current = latest.current.questions.find((x) => x.id === q.id)
-        if (!current || wordingKey(current) !== key) return
-        handled.current.set(q.id, key)
-        try {
-          const review = cache.current.get(key) ?? (await reviewWording(latest.current.goal, current))
-          cache.current.set(key, review)
-          const now = latest.current.questions.find((x) => x.id === q.id)
-          // The researcher may have reworded it while the AI was reading: the answer is for old wording, so it is dropped.
-          if (!now || wordingKey(now) !== key) return
-          dispatch({
-            type: 'UPDATE_QUESTION',
-            id: q.id,
-            updates: { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, optionNotes: review.options.length ? review.options : undefined },
-          })
-        } catch (err) {
-          // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
-          console.error(err)
-          if (attempt < RETRIES) timers.current.set(q.id, window.setTimeout(run(attempt + 1), RETRY_MS))
-        }
-      }
-      timers.current.set(q.id, window.setTimeout(run(0), SETTLE_MS))
+      timers.current.set(
+        q.id,
+        window.setTimeout(() => {
+          timers.current.delete(q.id)
+          enqueue(q.id)
+        }, SETTLE_MS),
+      )
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity, dispatch, enabled])
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])

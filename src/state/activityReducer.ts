@@ -67,8 +67,11 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
           const touched = Object.keys(action.updates)
           const inferred = x.inferred?.filter((f) => !touched.includes(f))
           const next = { ...x, ...action.updates }
+          // The AI's "repeats an earlier question" finding was about the old wording.
+          const reworded = (action.updates.text !== undefined || action.updates.options !== undefined) && !('repeatOf' in action.updates)
           return {
             ...next,
+            ...(reworded ? { repeatOf: undefined } : {}),
             // An AI note about an option stands only while that option's text is unchanged.
             ...(action.updates.options && !('optionNotes' in action.updates) && x.optionNotes
               ? { optionNotes: x.optionNotes.filter((n) => next.options[n.index] === n.option).length ? x.optionNotes.filter((n) => next.options[n.index] === n.option) : undefined }
