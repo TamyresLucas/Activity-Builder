@@ -18,7 +18,9 @@ describe('wording review', () => {
     )
     expect(review.text).toEqual({ note: '‘Stuff’ is vague.', suggestion: 'Better wording?' })
     expect(review.options).toEqual([{ index: 1, option: 'Stuff', note: '‘Stuff’ does not say what it is.', suggestion: 'Ingredient quality' }])
-    expect(normalizeWording({ text: null, options: [] }, q)).toEqual({ text: undefined, options: [] })
+    expect(normalizeWording({ text: null, options: [] }, q)).toMatchObject({ text: undefined, options: [] })
+    // Nothing to add about an empty option: its own check reports it.
+    expect(normalizeWording({ options: [{ number: 1, note: 'Option 1 is blank.' }] }, { options: ['', 'B'] }).options).toEqual([])
     expect(normalizeWording('nonsense', q).options).toEqual([])
   })
 

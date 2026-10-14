@@ -8,7 +8,7 @@ const SETTLE_MS = 1200
 /** A busy AI service gets this many more tries, this long apart. */
 const RETRIES = 2
 const RETRY_MS = 6000
-const STORE_KEY = 'activity-builder:wording:v1'
+const STORE_KEY = 'activity-builder:wording:v2'
 const MAX_STORED = 400
 
 const hash = (text: string) => {

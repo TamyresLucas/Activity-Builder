@@ -14,14 +14,14 @@ const tooLong: Rule = ({ activity }) => {
   const minutes = estimateMinutes(activity)
   if (minutes <= RECOMMENDED_MAX_MINUTES) return []
   const over = minutes > MAX_MINUTES
-  return [finding({ rule: 'QLT-4', category: 'quality', impact: over ? 'high' : 'medium', target: 'interview', headline: `Estimated ${minutes} minutes at full probing. Long interviews tend to lose response quality.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: `${over}` })]
+  return [finding({ rule: 'QLT-4', category: 'quality', impact: over ? 'high' : 'medium', target: 'interview', headline: `Consider shortening it: the estimate is ${minutes} minutes at full probing, and long interviews tend to lose response quality.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: `${over}` })]
 }
 
 /** QLT-LEN: more questions than the recommended 20, which lose respondents (medium). */
 const tooManyQuestions: Rule = ({ activity }) => {
   const n = activity.questions.length
   if (n <= RECOMMENDED_MAX_QUESTIONS) return []
-  return [finding({ rule: 'QLT-LEN', category: 'quality', impact: 'medium', target: 'interview', headline: `This has ${n} questions. We recommend ${RECOMMENDED_MAX_QUESTIONS} or fewer.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(n > 30) })]
+  return [finding({ rule: 'QLT-LEN', category: 'quality', impact: 'medium', target: 'interview', headline: `We recommend ${RECOMMENDED_MAX_QUESTIONS} questions or fewer; this has ${n}.`, detail: 'Consider deleting or merging some.', fix: 'structure', about: String(n > 30) })]
 }
 
 const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|will|should)\b/i
@@ -30,7 +30,7 @@ const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|
 const yesNo: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     if (!hasFollowUps(activity.method, q.kind) || q.followUps === 0 || !YES_NO.test(q.text)) return []
-    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `${quote(words(q.text).slice(0, 7).join(' '))} invites a short yes or no.`, detail: 'Reword it, for example “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Consider rewording ${quote(words(q.text).slice(0, 7).join(' '))} so it doesn’t invite a short yes or no.`, detail: 'For example, “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
   })
 
 /** QLT-10: Context for AI that is too long or reads like a script (medium). */
@@ -39,7 +39,7 @@ const longContext: Rule = ({ activity }) =>
     if (!hasFollowUps(activity.method, q.kind)) return []
     const n = words(q.aiContext).length
     if (n <= MAX_CONTEXT_WORDS) return []
-    return [finding({ rule: 'QLT-10', category: 'quality', impact: 'medium', target: q.id, headline: `One short phrase works best. This one has ${n} words.`, detail: 'Shorten it. If the question covers several goals, split the question instead.', fix: 'context', about: q.aiContext })]
+    return [finding({ rule: 'QLT-10', category: 'quality', impact: 'medium', target: q.id, headline: `Consider shortening it to one short phrase: this one has ${n} words.`, detail: 'If the question covers several goals, split the question instead.', fix: 'context', about: q.aiContext })]
   })
 
 /** QLT-11: more than 15 open-ended questions; shown on open-ended question 16 and beyond (medium). */
@@ -49,7 +49,7 @@ const manyOpenEnded: Rule = ({ activity }) => {
     if (q.kind !== 'open-end') return []
     n += 1
     if (n <= MAX_OPEN_ENDED) return []
-    return [finding({ rule: 'QLT-11', category: 'quality', impact: 'medium', target: q.id, headline: `This is open-ended question ${n}. We recommend ${MAX_OPEN_ENDED} or fewer.`, detail: 'Convert some to closed-ended, merge similar ones, or lower probe depth.', fix: 'structure', about: String(n) })]
+    return [finding({ rule: 'QLT-11', category: 'quality', impact: 'medium', target: q.id, headline: `We recommend ${MAX_OPEN_ENDED} open-ended questions or fewer; this is number ${n}.`, detail: 'Consider converting some to closed-ended, merging similar ones, or lowering probe depth.', fix: 'structure', about: String(n) })]
   })
 }
 
@@ -59,7 +59,7 @@ const longSpoken: Rule = ({ activity, config }) => {
   return activity.questions.flatMap((q) => {
     const n = words(q.text).length
     if (n <= MAX_QUESTION_WORDS) return []
-    return [finding({ rule: 'QLT-14', category: 'quality', impact: 'low', target: q.id, headline: `This question is ${n} words, which is long to hear read aloud.`, detail: 'Shorten it, or break it into two questions.', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-14', category: 'quality', impact: 'low', target: q.id, headline: `Consider shortening it or breaking it into two questions: at ${n} words it is long to hear read aloud.`, fix: 'text', about: q.text })]
   })
 }
 
@@ -86,7 +86,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     (q.optionNotes ?? [])
       // A note only stands while the option still reads as it did when the AI looked at it.
-      .filter((n) => q.options[n.index] === n.option)
+      .filter((n) => q.options[n.index] === n.option && n.option.trim())
       .map((n) =>
         finding({
           rule: 'QLT-AI',

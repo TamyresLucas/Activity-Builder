@@ -32,12 +32,12 @@ const placeholders: Rule = ({ activity }) => {
   for (const p of pieces(activity)) {
     const hit = p.text.match(PLACEHOLDER)?.[0]
     if (hit)
-      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `${quote(hit)} would be shown to respondents as it is.`, detail: 'Replace it with the real name.', fix: p.fix, part: p.part, about: hit }))
+      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `Replace ${quote(hit)} with the real name, since respondents would see it as it is.`, fix: p.fix, part: p.part, about: hit }))
   }
   for (const q of activity.questions.filter(isChoice)) {
     for (const [i, o] of q.options.entries()) {
       const hit = o.match(PLACEHOLDER)?.[0]
-      if (hit) out.push(finding({ rule: 'CNT-2', option: i, category: 'content', impact: 'medium', target: q.id, headline: `${quote(hit)} is in an answer option and would be shown to respondents.`, detail: 'Replace it with the real option.', fix: 'options', about: o }))
+      if (hit) out.push(finding({ rule: 'CNT-2', option: i, category: 'content', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with the real option, since respondents would see it as it is.`, fix: 'options', about: o }))
     }
   }
   return out
@@ -51,7 +51,7 @@ const transitions: Rule = ({ activity, config }) => {
   return activity.questions.flatMap((q) => {
     const hit = q.text.match(TRANSITION)?.[0]
     if (!hit) return []
-    return [finding({ rule: 'CNT-6', category: 'content', impact: 'low', target: q.id, headline: `${quote(hit)} isn’t needed: the AI moderator moves between questions on its own.`, detail: 'Remove the lead-in, or fold it into the question.', fix: 'text', about: hit })]
+    return [finding({ rule: 'CNT-6', category: 'content', impact: 'low', target: q.id, headline: `Consider removing ${quote(hit)}, since the AI moderator moves between questions on its own.`, detail: 'You can also fold it into the question.', fix: 'text', about: hit })]
   })
 }
 
@@ -65,16 +65,16 @@ const formatting: Rule = ({ activity }) => {
   for (const p of pieces(activity)) {
     const letters = p.text.replace(/[^A-Za-z]/g, '')
     const caps = p.text.match(/\b[A-Z]{4,}(?:\s+[A-Z]{2,}){1,}\b/)?.[0] ?? (letters.length >= 12 && letters === letters.toUpperCase() ? p.text.trim() : undefined)
-    if (caps) add(p, 'caps', `${quote(caps)} reads as shouting.`, caps, undefined, 'All capitals.')
+    if (caps) add(p, 'caps', `Consider sentence case instead of ${quote(caps)}, which reads as shouting.`, caps, undefined, 'All capitals.')
     const punct = p.text.match(/[!?]{2,}|\.{4,}/)?.[0]
-    if (punct) add(p, 'punct', `One mark is enough instead of ${quote(punct)}.`, punct, undefined, 'Repeated punctuation.')
+    if (punct) add(p, 'punct', `Consider a single mark instead of ${quote(punct)}.`, punct, undefined, 'Repeated punctuation.')
     if (/\S {2,}\S/.test(p.text)) {
       const fixed = p.text.replace(/(\S) {2,}(?=\S)/g, '$1 ')
-      add(p, 'space', 'Use a single space between words.', 'space', p.field === 'text' ? { field: 'text', value: fixed, label: 'Remove the extra spaces' } : undefined, 'Extra spaces.')
+      add(p, 'space', 'Consider a single space between words.', 'space', p.field === 'text' ? { field: 'text', value: fixed, label: 'Remove the extra spaces' } : undefined, 'Extra spaces.')
     }
     if (p.isQuestion && INTERROGATIVE.test(p.text) && !p.text.includes('?') && p.text.trim().split(/[.!]\s/).length === 1) {
       const t = p.text.trimEnd()
-      add(p, 'qmark', 'Add one at the end.', t, { field: 'text', value: /[.!]$/.test(t) ? `${t.slice(0, -1)}?` : `${t}?`, label: 'Add the question mark' }, 'Missing question mark.')
+      add(p, 'qmark', 'Consider adding one at the end.', t, { field: 'text', value: /[.!]$/.test(t) ? `${t.slice(0, -1)}?` : `${t}?`, label: 'Add the question mark' }, 'Missing question mark.')
     }
   }
   return out

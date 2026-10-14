@@ -19,8 +19,8 @@ export const wordingKey = (q: Pick<Question, 'text' | 'options' | 'kind'>) => JS
 
 const SYSTEM = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity.
 1. Flag ONLY wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, grammar that makes it hard to follow, a question that is hard to answer as written, or answer options that are unclear or do not read as parallel choices. Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those).
-For each problem give a short "note" (one sentence, plain words, naming the exact words at fault in quotes, saying why it is confusing) and, when you can, a "suggestion": the same text reworded clearly with the same meaning.
-2. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask}. Questions that only share a topic but ask for different things are NOT repeats.
+For each problem give a short "note" worded as a recommendation to the researcher, not as a statement of fault: one sentence in plain words that starts with what to do ("Consider rewording …", "Replace … with …") and says why, naming the exact words in quotes and, when you can, a "suggestion": the same text reworded clearly with the same meaning.
+2. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
 Reply with JSON only: {"text": {"note": string, "suggestion": string} | null, "options": [{"number": number, "note": string, "suggestion": string}], "repeats": {"number": number, "note": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
@@ -36,7 +36,8 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
   const options = (Array.isArray(r.options) ? r.options : []).flatMap((o) => {
     const n = typeof o.number === 'number' ? Math.round(o.number) : NaN
     const text = str(o.note)
-    if (!text || !Number.isInteger(n) || n < 1 || n > question.options.length) return []
+    // A blank option is already reported by its own check; the AI has nothing to add about it.
+    if (!text || !Number.isInteger(n) || n < 1 || n > question.options.length || !question.options[n - 1].trim()) return []
     return [{ index: n - 1, option: question.options[n - 1], note: text, suggestion: str(o.suggestion) }]
   })
   const n = typeof r.repeats?.number === 'number' ? Math.round(r.repeats.number) : NaN
