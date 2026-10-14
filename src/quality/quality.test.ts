@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankQuestion, seedActivities, seedActivity, seedActivityFor } from '../data/seed'
+import { blankQuestion, issuesSeedActivity, seedActivities, seedActivity, seedActivityFor } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
@@ -191,6 +191,16 @@ describe('quality issues', () => {
   it('QLT-AI carries the AI review note and its suggestion', () => {
     const f = allFindings(withQuestions({ qualityNote: 'Leading wording.', qualitySuggestion: 'How do you feel about it?' })).find((x) => x.rule === 'QLT-AI')
     expect(f?.suggestion).toMatchObject({ field: 'text', value: 'How do you feel about it?' })
+  })
+})
+
+describe('the sample with deliberate issues', () => {
+  it('shows errors, content mistakes and quality issues, and a low score', () => {
+    const report = evaluate(issuesSeedActivity())
+    expect(report.errors).toBeGreaterThan(8)
+    const rules = new Set(report.findings.map((f) => f.rule))
+    for (const r of ['ERR-1', 'ERR-2', 'ERR-3', 'ERR-4', 'ERR-5', 'ERR-6', 'ERR-7', 'ERR-8', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'QLT-9', 'QLT-10', 'QLT-12', 'QLT-13', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    expect(report.band).toBe('low')
   })
 })
 

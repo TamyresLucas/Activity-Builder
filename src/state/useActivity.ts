@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
-import { seedActivities, seedActivityFor } from '../data/seed'
+import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
@@ -45,10 +45,12 @@ interface Store {
 }
 
 /** The sample activities (one per research method) every store starts with, in display order. */
-const SEED_IDS = seedActivities().map((a) => a.id)
+/** The per-method samples, then the one with deliberate issues. */
+const allSeeds = () => [...seedActivities(), issuesSeedActivity()]
+const SEED_IDS = allSeeds().map((a) => a.id)
 
 function load(): Store {
-  const activities: Record<string, Activity> = Object.fromEntries(seedActivities().map((a) => [a.id, a]))
+  const activities: Record<string, Activity> = Object.fromEntries(allSeeds().map((a) => [a.id, a]))
   let currentId = SEED_IDS[0]
   const order = [...SEED_IDS]
   try {

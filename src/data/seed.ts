@@ -181,3 +181,52 @@ export const seedActivityFor = (method: Activity['method']): Activity =>
 export const seedActivity = (): Activity => aiInterviewActivity()
 
 export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPacedActivity(), liveInterviewActivity()]
+
+const manyOptions = Array.from({ length: 22 }, (_, i) => `Reason ${i + 1}`)
+
+/**
+ * A sample AI interview with something wrong on nearly every card, so the errors, content mistakes and quality issues
+ * (and how they look on the cards and in the Summary) can be seen. Not one of the per-method samples.
+ */
+export const issuesSeedActivity = (): Activity => ({
+  ...aiInterviewActivity(),
+  id: 'ai-interview-issues',
+  name: 'Needs Review: Subscriber Study',
+  goal: '',
+  welcomeTitle: 'WELCOME TO OUR STUDY!!',
+  welcome: 'Thanks for joining the [brand] study. We will ask you about your experience with {product}.',
+  goodbyeTitle: 'Thank you',
+  goodbye: 'Thanks  for  taking  part. Your feedback will help us. TBD',
+  questions: [
+    q({ id: 'i0', kind: 'open-end', text: '', label: 'Empty', followUps: 3, aiContext: '' }),
+    q({ id: 'i1', kind: 'select-one', text: 'Which meal kit do you prefer?', label: 'Too few options', options: ['Ours'] }),
+    q({ id: 'i2', kind: 'select-one', text: 'What is the main reason you subscribed?', label: 'Too many options', options: manyOptions }),
+    q({ id: 'i3', kind: 'select-multiple', text: 'Which of these matter most to you?', label: 'Option problems', options: ['Price', 'price ', '', 'Other, please specify'] }),
+    q({ id: 'i4', kind: 'rating', text: 'How important is price?', label: 'Bad scale', rating: { max: 7, lowLabel: 'Not important', highLabel: 'Very important' } }),
+    q({ id: 'i5', kind: 'select-one', text: 'How old are you?', label: 'Overlap and probes', options: ['18 to 25', '25-34', '35-44'], followUps: 2 }),
+    q({ id: 'i6', kind: 'open-end', text: 'If you answered yes to the last question, tell us why.', label: 'Skip logic', followUps: 3, aiContext: 'Understand why.' }),
+    q({
+      id: 'i7',
+      kind: 'open-end',
+      text: 'Do you ever think about cancelling? You mentioned it earlier.',
+      label: 'Yes/no and earlier answer',
+      followUps: 5,
+      aiContext: 'Ask them why they would cancel, then ask what would change their mind, then ask about the competitors they compared.',
+      qualityNote: 'This asks two things at once: whether they think about cancelling, and what they said before.',
+      qualitySuggestion: 'Tell me about a time you thought about cancelling.',
+    }),
+    q({ id: 'i8', kind: 'open-end', text: 'Now let’s move on to talk about delivery from [brand].', label: 'Transition and placeholder', followUps: 5, aiContext: 'Understand delivery experience.' }),
+    q({ id: 'i9', kind: 'open-end', text: 'WHAT DO YOU THINK OF PRICING??  and  DELIVERY', label: 'Formatting', followUps: 5, aiContext: 'Understand pricing and delivery views.' }),
+    q({ id: 'i10', kind: 'open-end', text: 'Why did you subscribe', label: 'No question mark', followUps: 3, aiContext: 'Understand the trigger.' }),
+    q({ id: 'i11', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service.', label: 'Near duplicate A', followUps: 3, aiContext: 'Understand the trigger.' }),
+    q({ id: 'i12', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service please.', label: 'Near duplicate B', followUps: 5, aiContext: 'Understand the trigger.' }),
+    q({
+      id: 'i13',
+      kind: 'open-end',
+      text: 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, walk me through what you remember about each of them and how it made you feel.',
+      label: 'Too long',
+      followUps: 5,
+      aiContext: 'Understand the overall experience.',
+    }),
+  ],
+})
