@@ -32,12 +32,12 @@ const placeholders: Rule = ({ activity }) => {
   for (const p of pieces(activity)) {
     const hit = p.text.match(PLACEHOLDER)?.[0]
     if (hit)
-      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `Best practice is to replace placeholders before launch: respondents would see ${quote(hit)} as written.`, detail: 'Swap it for the real name.', fix: p.fix, part: p.part, about: hit }))
+      out.push(finding({ rule: 'CNT-2', category: 'content', impact: 'medium', target: p.target, headline: `Replace ${quote(hit)} with the real name before launch: respondents would see it as written.`, fix: p.fix, part: p.part, about: hit }))
   }
   for (const q of activity.questions.filter(isChoice)) {
     for (const [i, o] of q.options.entries()) {
       const hit = o.match(PLACEHOLDER)?.[0]
-      if (hit) out.push(finding({ rule: 'CNT-2', option: i, category: 'content', impact: 'medium', target: q.id, headline: `Best practice is to replace placeholders before launch: respondents would see ${quote(hit)} as written.`, detail: 'Swap it for the real option.', fix: 'options', about: o }))
+      if (hit) out.push(finding({ rule: 'CNT-2', option: i, category: 'content', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with the real option before launch: respondents would see it as written.`, fix: 'options', about: o }))
     }
   }
   return out
@@ -59,7 +59,7 @@ const transitions: Rule = ({ activity, config }) => {
         category: 'content',
         impact: 'low',
         target: q.id,
-        headline: `Best practice is to drop lead-ins like ${quote(hit)}; the moderator moves between questions itself.`,
+        headline: `Drop lead-ins like ${quote(hit)}; the moderator moves between questions itself.`,
         detail: example ? `For example, ${quote(example, 120)}` : undefined,
         suggestion: example ? { field: 'text', value: example, label: 'Use the wording without the lead-in' } : undefined,
         fix: 'text',
@@ -117,7 +117,7 @@ const formatting: Rule = ({ activity }) => {
         category: 'content',
         impact: 'low',
         target: p.target,
-        headline: `Best practice for ${what} is ${joinParts(parts)}.`,
+        headline: `Use ${joinParts(parts)} in ${what}.`,
         detail: `For example, ${quote(cleaned.trim().replace(/\s+/g, ' '), 120)}`,
         suggestion,
         fix: p.fix,

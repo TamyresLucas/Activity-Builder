@@ -211,7 +211,7 @@ export const issuesSeedActivity = (): Activity => ({
       label: 'Yes/no and earlier answer',
       followUps: 5,
       aiContext: 'Ask them why they would cancel, then ask what would change their mind, then ask about the competitors they compared.',
-      qualityNote: 'Consider asking one thing at a time: whether they think about cancelling, and what they said before.',
+      qualityNote: 'Ask one thing at a time: whether they think about cancelling, and what they said before.',
       qualitySuggestion: 'Tell me about a time you thought about cancelling.',
     }),
     q({ id: 'i8', kind: 'open-end', text: 'Now let’s move on to talk about delivery from [brand].', label: 'Transition and placeholder', followUps: 5, aiContext: 'Understand delivery experience.' }),

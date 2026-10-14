@@ -199,7 +199,7 @@ describe('quality issues', () => {
     const open = Array.from({ length: 16 }, (_, i) => ({ text: `Tell me about topic number ${i} in your own words`, followUps: 0 }))
     const f = allFindings(withQuestions(...open)).filter((x) => x.rule === 'QLT-11')
     expect(f).toHaveLength(1)
-    expect(f[0].headline).toBe('Best practice is 15 open-ended questions or fewer; this is number 16.')
+    expect(f[0].headline).toBe('Keep open-ended questions to 15 or fewer; this is number 16.')
   })
   it('ERR-14 refers to an earlier answer is an error', () => {
     expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'ERR-14')).toBe(true)
