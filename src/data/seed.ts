@@ -182,11 +182,10 @@ export const seedActivity = (): Activity => aiInterviewActivity()
 
 export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPacedActivity(), liveInterviewActivity()]
 
-const manyOptions = Array.from({ length: 22 }, (_, i) => `Reason ${i + 1}`)
-
 /**
- * A sample AI interview with something wrong on nearly every card, so the errors, content mistakes and quality issues
- * (and how they look on the cards and in the Summary) can be seen. Not one of the per-method samples.
+ * A sample AI interview with something wrong on most cards, so the errors, content mistakes and quality issues
+ * (and how they look on the cards and in the Summary) can be seen. Only problems a researcher can still cause in the editor: a choice question
+ * can't go below 2 or above 20 options, a rating has a 3 or 5 point scale and only open questions have probes. Not one of the per-method samples.
  */
 export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
@@ -199,11 +198,11 @@ export const issuesSeedActivity = (): Activity => ({
   goodbye: 'Thanks  for  taking  part. Your feedback will help us. TBD',
   questions: [
     q({ id: 'i0', kind: 'open-end', text: '', label: 'Empty', followUps: 3, aiContext: '' }),
-    q({ id: 'i1', kind: 'select-one', text: 'Which meal kit do you prefer?', label: 'Too few options', options: ['Ours'] }),
-    q({ id: 'i2', kind: 'select-one', text: 'What is the main reason you subscribed?', label: 'Too many options', options: manyOptions }),
+    q({ id: 'i1', kind: 'select-one', text: 'Which meal kit do you prefer?', label: 'Valid single select', options: ['Ours', 'A competitor'] }),
+    q({ id: 'i2', kind: 'select-one', text: 'What is the main reason you subscribed?', label: 'Valid single select', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] }),
     q({ id: 'i3', kind: 'select-multiple', text: 'Which of these matter most to you?', label: 'Option problems', options: ['Price', 'price ', '', 'Other, please specify'] }),
-    q({ id: 'i4', kind: 'rating', text: 'How important is price?', label: 'Bad scale', rating: { max: 7, lowLabel: 'Not important', highLabel: 'Very important' } }),
-    q({ id: 'i5', kind: 'select-one', text: 'How old are you?', label: 'Overlap and probes', options: ['18 to 25', '25-34', '35-44'], followUps: 2 }),
+    q({ id: 'i4', kind: 'rating', text: 'How important is price?', label: 'Valid rating', rating: { max: 5, lowLabel: 'Not important', highLabel: 'Very important' } }),
+    q({ id: 'i5', kind: 'select-one', text: 'How old are you?', label: 'Overlapping ranges', options: ['18 to 25', '25-34', '35-44'] }),
     q({ id: 'i6', kind: 'open-end', text: 'If you answered yes to the last question, tell us why.', label: 'Skip logic', followUps: 3, aiContext: 'Understand why.' }),
     q({
       id: 'i7',
