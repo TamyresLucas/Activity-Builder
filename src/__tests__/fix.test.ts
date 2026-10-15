@@ -97,3 +97,24 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
     await expect(fixWithAI(b, repeated)).rejects.toThrow('rate_limited')
   })
 })
+
+describe('fixes that need no AI', () => {
+  beforeEach(() => ask.mockReset())
+
+  it('drops blank and repeated options when two or more remain', async () => {
+    const a = activityWith(q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price ', '', 'Convenience'] }))
+    expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Convenience'] })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('applies the cleaned-up wording of a formatting slip and of a scripted lead-in', async () => {
+    const shouting = activityWith(q({ id: 'f1', text: 'WHAT DID YOU THINK OF THE DELIVERY' }))
+    const fmt = findingsOf(shouting, 'f1', 'CNT-7')
+    expect(fmt).toHaveLength(1)
+    expect(await fixWithAI(shouting, fmt)).toMatchObject({ kind: 'question-text', questionId: 'f1' })
+    const scripted = activityWith(q({ id: 'f2', text: 'Now let’s move on to delivery: how did it go for you last week?' }))
+    const lead = findingsOf(scripted, 'f2', 'CNT-6')
+    expect(await fixWithAI(scripted, lead)).toEqual({ kind: 'question-text', questionId: 'f2', value: 'Delivery: how did it go for you last week?' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+})

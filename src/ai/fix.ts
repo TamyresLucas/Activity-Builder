@@ -22,10 +22,41 @@ Reply with JSON only, in the shape asked for below.`
 
 const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 
+const normOption = (o: string) => o.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/**
+ * Fixes that need no AI: a message that already carries the cleaned-up wording (a formatting slip, a scripted lead-in), or blank and repeated answer options
+ * (drop them, when at least two remain). Returns null when the AI is needed, or when the findings ask for more than one such change.
+ */
+export function localFix(activity: Activity, findings: Finding[]): FixResult | null {
+  const [f0] = findings
+  if (!f0) return null
+  if (findings.every((f) => f.rule === 'ERR-5')) {
+    const question = activity.questions.find((q) => q.id === f0.target)
+    if (!question) return null
+    const seen = new Set<string>()
+    const kept = question.options.filter((o) => {
+      const k = normOption(o)
+      if (!k || seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    return kept.length >= 2 && kept.length < question.options.length ? { kind: 'question-options', questionId: question.id, value: kept } : null
+  }
+  const suggestion = f0.suggestion
+  if (findings.length !== 1 || !suggestion || (f0.rule !== 'CNT-6' && f0.rule !== 'CNT-7')) return null
+  const value = String(suggestion.value).trim()
+  if (suggestion.field === 'text') return activity.questions.some((q) => q.id === f0.target) && value.length >= MIN_QUESTION_LENGTH && value.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: f0.target, value } : null
+  if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') return { kind: 'meta', field: suggestion.field, value }
+  return null
+}
+
 /** Asks the AI to resolve a message's findings by rewriting the part of the activity they are about. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const f0 = findings[0]
   if (!f0) return null
+  const local = localFix(activity, findings)
+  if (local) return local
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Target audience: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
