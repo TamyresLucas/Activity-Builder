@@ -371,7 +371,7 @@ export default function App() {
     setBuilding(false)
     const method = intake.method
     if (!intake.proposal || !method) return
-    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
