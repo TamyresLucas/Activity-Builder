@@ -1,5 +1,5 @@
-import { AIMiniAvatar, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { CheckCircle, Warning, WarningCircle } from '@phosphor-icons/react'
+import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Switch, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
 import { useQuality } from '../quality/QualityContext'
 import { FeedbackList } from './FeedbackList'
@@ -16,6 +16,14 @@ interface Props {
   translatingTo: string | null
   translateError: string | null
   onViewLanguageChange: (language: string) => void
+  aiReview?: AiReviewControls
+}
+
+/** What the researcher can do about the AI wording review: read the wording once now, or have it read as they edit. */
+export interface AiReviewControls {
+  auto: boolean
+  onAutoChange: (on: boolean) => void
+  onRun: () => void
 }
 
 /** The goal may be 150 to 500 characters and the audience 150 to 1000; the editor refuses to save anything outside that and says why. */
@@ -111,7 +119,7 @@ function QualityStat() {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const minutes = estimateMinutes(activity)
   const { report } = useQuality()
   return (
@@ -158,6 +166,20 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
           />
           <QualityStat />
         </div>
+        {aiReview && (
+          <div className="flex flex-col gap-3">
+            <Button variant="outline" onClick={aiReview.onRun}>
+              <Sparkle aria-hidden /> Check wording with AI
+            </Button>
+            <div className="flex items-center justify-between gap-3">
+              <span id="ai-review-title" className="text-sm font-medium text-surface-foreground">Check as I edit</span>
+              <Switch aria-labelledby="ai-review-title" checked={aiReview.auto} onCheckedChange={aiReview.onAutoChange} />
+            </div>
+            <p className="text-ui-caption text-secondary-muted-foreground">
+              The checks above run on their own. The AI wording check reads your questions and messages only when you ask, or as you edit when this is on.
+            </p>
+          </div>
+        )}
       </div>
       <TextCard label="Research Goal" target="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
       <TextCard label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />

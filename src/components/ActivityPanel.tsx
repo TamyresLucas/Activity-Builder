@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ActivitySummary } from './ActivitySummary'
+import { ActivitySummary, type AiReviewControls } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
 import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
@@ -18,13 +18,14 @@ interface Props {
   translatingTo: string | null
   translateError: string | null
   onViewLanguageChange: (language: string) => void
+  aiReview?: AiReviewControls
 }
 
 /**
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
@@ -56,6 +57,7 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOpti
           translatingTo={translatingTo}
           translateError={translateError}
           onViewLanguageChange={onViewLanguageChange}
+          aiReview={aiReview}
         />
       )}
       {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} />}

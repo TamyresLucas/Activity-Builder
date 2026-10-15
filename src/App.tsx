@@ -15,6 +15,7 @@ import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
+import { useAiReviewMode } from './ai/reviewMode'
 import { recordFeedback } from './ai/feedback'
 import { fixWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
@@ -154,8 +155,9 @@ export default function App() {
   // A translation can only have its text edited: the question settings panel is not offered there.
   const locked = view !== activity
   // The AI reads wording the researcher saves (never while a translation is shown) and notes what is confusing or badly written.
-  useWordingCheck(activity, dispatch, !locked && !creating)
-  useMessageReview(activity, dispatch, !locked && !creating)
+  const aiReview = useAiReviewMode()
+  useWordingCheck(activity, dispatch, !locked && !creating, aiReview.auto, aiReview.runs)
+  useMessageReview(activity, dispatch, !locked && !creating, aiReview.auto, aiReview.runs)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
@@ -554,6 +556,7 @@ export default function App() {
                 translatingTo={translatingTo}
                 translateError={translateError}
                 onViewLanguageChange={(language) => void changeViewLanguage(language)}
+                aiReview={locked ? undefined : { auto: aiReview.auto, onAutoChange: aiReview.setAuto, onRun: aiReview.run }}
               />
             )}
             {selectedId === 'goodbye' && (

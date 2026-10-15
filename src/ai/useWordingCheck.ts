@@ -51,8 +51,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * It reads every question when an activity is opened, and a question again when the researcher saves new wording for it that meets the length
  * requirement. Reviews are remembered by wording (also across visits), the questions are read one at a time, and a busy service is retried.
  * Notes land on the question and the quality rules show them; nothing is changed without the researcher.
+ * With `auto` off nothing is read on its own: `runs` going up (the "Check wording with AI" button) reads every question once, reusing remembered reviews.
  */
-export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean) {
+export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean, auto = true, runs = 0) {
   /** The wording each question had when last handled (opened with, or checked). */
   const handled = useRef(new Map<string, string>())
   const cache = useRef<Map<string, WordingReview> | null>(null)
@@ -114,7 +115,7 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
   }
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !auto) return
     if (openedId.current !== activity.id) {
       // An activity was opened (or switched to): every question is read once, in order; work for the previous activity stops.
       openedId.current = activity.id
@@ -144,7 +145,16 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
       )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity, dispatch, enabled])
+  }, [activity, dispatch, enabled, auto])
+
+  // The button: every question is read once (a question whose wording was already reviewed costs nothing).
+  const lastRun = useRef(runs)
+  useEffect(() => {
+    if (!enabled || runs === lastRun.current) return
+    lastRun.current = runs
+    latest.current.questions.forEach((q) => enqueue(q.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runs, enabled])
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
 }
