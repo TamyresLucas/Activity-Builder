@@ -206,10 +206,11 @@ describe('quality issues', () => {
     expect(has(withQuestions({ text: 'Don’t you agree the recipes are good?' }), 'QLT-L2')).toBe(true)
     expect(none(withQuestions({ text: 'How did you find the delivery?' }), 'QLT-L2')).toBe(true)
   })
-  it('QLT-L3 a select-multiple question with no Other or None option', () => {
+  it('QLT-L3 a select-multiple question with no None option', () => {
     const q = { kind: 'select-multiple' as const, text: 'Which of these do you use?' }
     expect(has(withQuestions({ ...q, options: ['A', 'B'] }), 'QLT-L3')).toBe(true)
     expect(none(withQuestions({ ...q, options: ['A', 'B', 'None of these'] }), 'QLT-L3')).toBe(true)
+    expect(allFindings(withQuestions({ ...q, options: ['A', 'B'] })).find((f) => f.rule === 'QLT-L3')?.headline).not.toMatch(/other/i)
     expect(none(withQuestions({ ...q, kind: 'select-one', options: ['A', 'B'] }), 'QLT-L3')).toBe(true)
   })
   it('QLT-L4 a rating scale whose ends are not named', () => {

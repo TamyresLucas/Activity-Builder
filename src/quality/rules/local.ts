@@ -30,13 +30,13 @@ const leading: Rule = ({ activity }) =>
 
 const ESCAPE = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i
 
-/** QLT-L3: a select-multiple question with no way out ("Other", "None of these", "Not sure"), so a respondent none of the options fits has to pick a wrong one (low). Single-select questions are left alone: too many are fine as they are. */
+/** QLT-L3: a select-multiple question with no way out ("None of these", "Not sure"; "Other, please specify" is not supported, so it is never recommended), so a respondent none of the options fits has to pick a wrong one (low). Single-select questions are left alone: too many are fine as they are. */
 const noEscapeOption: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     if (q.kind !== 'select-multiple') return []
     const filled = q.options.filter((o) => o.trim())
     if (filled.length < 2 || filled.some((o) => ESCAPE.test(o))) return []
-    return [finding({ rule: 'QLT-L3', category: 'quality', impact: 'low', target: q.id, headline: 'Add an “Other” or “None of these” option so respondents whose answer isn’t listed are not forced to pick a wrong one.', fix: 'options', about: filled.join('|') })]
+    return [finding({ rule: 'QLT-L3', category: 'quality', impact: 'low', target: q.id, headline: 'Add a “None of these” option so respondents whose answer isn’t listed are not forced to pick a wrong one.', fix: 'options', about: filled.join('|') })]
   })
 
 /** QLT-L4: a rating scale whose ends are not named, so respondents read the numbers differently (medium). */
