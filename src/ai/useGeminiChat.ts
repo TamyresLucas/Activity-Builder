@@ -3,6 +3,7 @@ import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS } from '../methods'
+import { noteAiResult } from './availability'
 import { reviewActivity, typeProblems } from './review'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
@@ -46,14 +47,20 @@ const ERROR_MESSAGES: Record<string, string> = {
 }
 
 async function askGemini(contents: Content[], method: Activity['method'], languages: LanguageInfo | null): Promise<ChatReply> {
-  const response = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method) }),
-  })
-  const reply = (await response.json().catch(() => ({}))) as ChatReply
-  if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
-  return reply
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method) }),
+    })
+    const reply = (await response.json().catch(() => ({}))) as ChatReply
+    if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
+    noteAiResult()
+    return reply
+  } catch (err) {
+    noteAiResult(err instanceof TypeError ? new Error('unreachable') : err)
+    throw err
+  }
 }
 
 /** What the assistant does when a request leaves something out (a question's type, its options, a scale): fill it in (auto), or ask (manual). */

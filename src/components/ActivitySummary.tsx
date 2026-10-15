@@ -1,6 +1,7 @@
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Switch, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
+import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
 import { FeedbackList } from './FeedbackList'
 import { LANGUAGES } from '../options'
@@ -122,6 +123,7 @@ function QualityStat() {
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const minutes = estimateMinutes(activity)
   const { report } = useQuality()
+  const aiNotice = useAiNotice()
   return (
     <div className="flex flex-col gap-6">
       <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
@@ -175,6 +177,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
               <span id="ai-review-title" className="text-sm font-medium text-surface-foreground">Check as I edit</span>
               <Switch aria-labelledby="ai-review-title" checked={aiReview.auto} onCheckedChange={aiReview.onAutoChange} />
             </div>
+            {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
             <p className="text-ui-caption text-secondary-muted-foreground">
               The checks above run on their own. The AI wording check reads your questions and messages only when you ask, or as you edit when this is on.
             </p>
