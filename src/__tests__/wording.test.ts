@@ -110,4 +110,18 @@ describe('wording review', () => {
     const next = activityReducer({ activity: withQ(q), past: [] }, { type: 'UPDATE_QUESTION', id: 'c0', updates: { text: 'Which meal kit factor matters most to you when you choose?' } }).activity.questions[0]
     expect(next.scopeNote).toBeUndefined()
   })
+
+  it('shows a Context for AI recommendation (not about length), applies its rewrite, and clears it when the context is edited', () => {
+    const q = { ...blankQuestion('open-end'), id: 'o0', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Understand why.', contextNote: 'Name what to listen for: ‘Understand why’ doesn’t say what a good answer holds.', contextSuggestion: 'Listen for the main trigger and a concrete example; if the answer is vague or lacks either, probe for it.' }
+    const f = evaluate(withQ(q)).findings.find((x) => x.rule === 'QLT-CTX')
+    expect(f).toMatchObject({ impact: 'medium', fix: 'context', summary: 'Improve the Context for AI.' })
+    expect(f?.suggestion).toMatchObject({ field: 'context', value: q.contextSuggestion })
+    // A long context is not flagged for its length any more.
+    const long = { ...q, contextNote: undefined, contextSuggestion: undefined, aiContext: 'Listen for the reason, ' + 'a very detailed and long explanation of what matters '.repeat(4) }
+    expect(evaluate(withQ(long)).findings.some((x) => x.rule === 'QLT-CTX' || x.rule === 'QLT-10')).toBe(false)
+    const next = activityReducer({ activity: withQ(q), past: [] }, { type: 'UPDATE_QUESTION', id: 'o0', updates: { aiContext: 'Listen for the main trigger; probe if it is vague.' } }).activity.questions[0]
+    expect(next.contextNote).toBeUndefined()
+    expect(normalizeWording({ context: { note: 'Name what to listen for.', suggestion: 'Listen for X.' } }, q).context).toEqual({ note: 'Name what to listen for.', suggestion: 'Listen for X.' })
+    expect(normalizeWording({ context: null }, q).context).toBeUndefined()
+  })
 })

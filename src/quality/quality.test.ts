@@ -43,7 +43,7 @@ describe('an activity built by the AI intake', () => {
     const built = buildActivity(proposal, 'ai-interview', 'Project')
     expect(built.questions.map((q) => q.followUps)).toEqual([3, 0, 0])
     expect(evaluate(built).errors).toBe(0)
-    expect(defaultContext().split(/\s+/).length).toBeLessThanOrEqual(15)
+    expect(defaultContext().length).toBeGreaterThan(20)
   })
 })
 
@@ -190,11 +190,6 @@ describe('quality issues', () => {
     expect(f?.headline).toBe('Options 1 and 2 overlap at 25.')
     expect(none(withQuestions({ kind: 'select-one', options: ['18-24', '25-34', '35-44'] }), 'ERR-13')).toBe(true)
   })
-  it('QLT-10 Context for AI over 15 words', () => {
-    const long = 'Understand why price influenced the sign-up decision and also probe delivery and packaging and brand and anything else they mention'
-    expect(has(withQuestions({ aiContext: long }), 'QLT-10')).toBe(true)
-    expect(none(withQuestions({ aiContext: 'Understand why price mattered at sign-up.' }), 'QLT-10')).toBe(true)
-  })
   it('QLT-11 open-ended question 16 and beyond', () => {
     const open = Array.from({ length: 16 }, (_, i) => ({ text: `Tell me about topic number ${i} in your own words`, followUps: 0 }))
     const f = allFindings(withQuestions(...open)).filter((x) => x.rule === 'QLT-11')
@@ -236,7 +231,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'QLT-10', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })
@@ -249,7 +244,7 @@ describe('the quality score', () => {
   })
   it('deducts at most 20 points for one question', () => {
     const text = `Do you mean it?? [brand]  Now let’s move on to talk about ${'word '.repeat(30)}`
-    const a = withQuestions({ text, followUps: 2, aiContext: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty' })
+    const a = withQuestions({ text, followUps: 2, qualityNote: 'Replace the vague wording with something concrete.' })
     const report = evaluate(a)
     const open = report.findings.filter((f) => f.target === 't0' && f.category !== 'error')
     expect(open.reduce((n, f) => n + DEDUCTION[f.impact], 0)).toBeGreaterThan(MAX_DEDUCTION_PER_TARGET)

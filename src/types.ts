@@ -71,6 +71,9 @@ export interface Question {
   optionNotes?: { index: number; option: string; note: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
   /** Whether the AI's note on the question text is about confusing wording (a medium issue) or a way to engage this audience better (a low-impact recommendation). */
   qualityKind?: 'confusing' | 'engagement'
+  /** The AI's note on the Context for AI (too generic to guide probing, a script, or nothing about what a good answer holds) and its rewritten context; cleared when the context is edited. */
+  contextNote?: string
+  contextSuggestion?: string
   /** The AI's note that the question seems to address neither the research goal nor the target audience; cleared when the question text is edited. */
   scopeNote?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */

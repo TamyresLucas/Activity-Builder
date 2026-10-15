@@ -211,6 +211,8 @@ export const issuesSeedActivity = (): Activity => ({
       label: 'Yes/no and earlier answer',
       followUps: 5,
       aiContext: 'Ask them why they would cancel, then ask what would change their mind, then ask about the competitors they compared.',
+      contextNote: 'Name what to listen for instead of the questions to ask: a list of follow-ups reads as a script, so the moderator can’t adapt to the answer.',
+      contextSuggestion: 'Listen for what makes them consider cancelling and what would change their mind; if the answer is vague or lacks either, probe for it.',
       qualityNote: 'Ask one thing at a time: whether they think about cancelling, and what they said before.',
       qualitySuggestion: 'Tell me about a time you thought about cancelling.',
     }),

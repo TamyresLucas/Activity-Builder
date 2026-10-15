@@ -8,7 +8,6 @@ import { finding, quote, words, type Rule } from './helpers'
 export const MAX_MINUTES = 30
 export const MAX_OPEN_ENDED = 15
 export const MAX_QUESTION_WORDS = 35
-export const MAX_CONTEXT_WORDS = 15
 
 /** QLT-4: the interview likely runs long (worst case: every question probed fully): high over 30 minutes, medium over the recommended 20. */
 const tooLong: Rule = ({ activity }) => {
@@ -32,15 +31,6 @@ const yesNo: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     if (!hasFollowUps(activity.method, q.kind) || q.followUps === 0 || !YES_NO.test(q.text)) return []
     return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Avoid starting open questions with a yes/no verb, as in ${quote(words(q.text).slice(0, 4).join(' '))}.`, detail: 'For example, “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
-  })
-
-/** QLT-10: Context for AI that is too long or reads like a script (medium). */
-const longContext: Rule = ({ activity }) =>
-  activity.questions.flatMap((q) => {
-    if (!hasFollowUps(activity.method, q.kind)) return []
-    const n = words(q.aiContext).length
-    if (n <= MAX_CONTEXT_WORDS) return []
-    return [finding({ rule: 'QLT-10', category: 'quality', impact: 'medium', target: q.id, headline: `Keep Context for AI to one short phrase of ${MAX_CONTEXT_WORDS} words or fewer; this one has ${n}.`, detail: 'If the question covers several goals, split the question instead.', fix: 'context', about: q.aiContext })]
   })
 
 /** QLT-11: more than 15 open-ended questions; shown on open-ended question 16 and beyond (medium). */
@@ -79,6 +69,14 @@ const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
       ? [finding({ rule: 'QLT-AI', summary: q.qualityKind === 'engagement' ? 'Improve question engagement.' : undefined, category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      : [],
+  )
+
+/** QLT-CTX: the AI found the Context for AI too generic to guide probing, a script, or silent about what a good answer holds (medium). Length is not judged. */
+const aiContextNote: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) =>
+    q.contextNote
+      ? [finding({ rule: 'QLT-CTX', category: 'quality', impact: 'medium', target: q.id, headline: q.contextNote, suggestion: q.contextSuggestion ? { field: 'context', value: q.contextSuggestion, label: 'Use the suggested Context for AI' } : undefined, fix: 'context', about: `${q.aiContext}:${q.contextNote}` })]
       : [],
   )
 
@@ -140,5 +138,5 @@ const aiMessageNotes: Rule = ({ activity }) => {
   })
 }
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, longContext, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, outOfScope, aiMessageNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, outOfScope, aiMessageNotes]
 

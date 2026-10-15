@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
+import { hasFollowUps, METHODS } from '../methods'
 import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { reviewWording, wordingKey, type WordingReview } from './wording'
@@ -8,7 +9,7 @@ import { reviewWording, wordingKey, type WordingReview } from './wording'
 const SETTLE_MS = 1200
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
-const STORE_KEY = 'activity-builder:wording:v5'
+const STORE_KEY = 'activity-builder:wording:v6'
 const MAX_STORED = 400
 
 const hash = (text: string) => {
@@ -20,6 +21,10 @@ const hash = (text: string) => {
 /** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
 const reviewKey = (questions: Question[], index: number, context = '') => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}#${hash(context)}`
 const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}`
+/** Questions whose Context for AI is reviewed: where an AI moderator probes and this question can be probed. */
+const probes = (a: Activity, q: Question) => METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && q.followUps > 0
+/** What a question's review depends on besides its wording: the Context for AI and the probe depth, where they apply. */
+const probeKey = (a: Activity, q: Question) => (probes(a, q) ? `${q.aiContext.trim()}|${q.followUps}` : '')
 
 /** Reviews remembered across visits, so an activity opened again isn't read again. Storage can fail or be full: the cache then just lives in memory. */
 function loadStore(): Map<string, WordingReview> {
@@ -37,6 +42,8 @@ function saveStore(cache: Map<string, WordingReview>) {
   }
 }
 
+/** What the effect watches for a question: its wording, plus the Context for AI where that is reviewed. */
+const watchKey = (a: Activity, q: Question) => `${wordingKey(q)}|${probeKey(a, q)}`
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
 /**
@@ -63,15 +70,15 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     const index = questions.findIndex((q) => q.id === id)
     const question = questions[index]
     if (!question || question.text.trim().length < MIN_QUESTION_LENGTH) return
-    const key = reviewKey(questions, index, contextOf(latest.current))
-    handled.current.set(id, wordingKey(question))
+    const key = reviewKey(questions, index, `${contextOf(latest.current)}|${probeKey(latest.current, question)}`)
+    handled.current.set(id, watchKey(latest.current, question))
     cache.current ??= loadStore()
     let review = cache.current.get(key)
     for (let attempt = 0; !review && attempt <= RETRIES; attempt++) {
       try {
         await waitForReviews()
         if (gen !== generation.current) return
-        review = await reviewWording({ goal: latest.current.goal, audience: latest.current.audienceDescription, welcome: `${latest.current.welcomeTitle ?? ''} ${latest.current.welcome ?? ''}`.trim(), later: questions.slice(index + 1) }, question, questions.slice(0, index))
+        review = await reviewWording({ goal: latest.current.goal, audience: latest.current.audienceDescription, welcome: `${latest.current.welcomeTitle ?? ''} ${latest.current.welcome ?? ''}`.trim(), later: questions.slice(index + 1), probing: probes(latest.current, question) ? { aiContext: question.aiContext, followUps: question.followUps } : undefined }, question, questions.slice(0, index))
       } catch (err) {
         // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
         console.error(err)
@@ -86,10 +93,10 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     const now = latest.current.questions
     const at = now.findIndex((q) => q.id === id)
     // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
-    if (at < 0 || reviewKey(now, at, contextOf(latest.current)) !== key) return
+    if (at < 0 || reviewKey(now, at, `${contextOf(latest.current)}|${probeKey(latest.current, now[at])}`) !== key) return
     const q = now[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
   }
 
   const runQueue = async (gen: number) => {
@@ -117,12 +124,12 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
       handled.current.clear()
       timers.current.forEach((t) => window.clearTimeout(t))
       timers.current.clear()
-      for (const q of activity.questions) handled.current.set(q.id, wordingKey(q))
+      for (const q of activity.questions) handled.current.set(q.id, watchKey(activity, q))
       activity.questions.forEach((q) => enqueue(q.id))
       return
     }
     for (const q of activity.questions) {
-      const key = wordingKey(q)
+      const key = watchKey(activity, q)
       // A question added later has not been checked yet.
       if (!handled.current.has(q.id)) handled.current.set(q.id, '')
       if (handled.current.get(q.id) === key) continue

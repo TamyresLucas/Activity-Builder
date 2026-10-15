@@ -222,6 +222,7 @@ export default function App() {
     const { suggestion } = f
     if (!suggestion) return
     if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
+    else if (suggestion.field === 'context') dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { aiContext: String(suggestion.value) } })
     else if (suggestion.field === 'option') {
       const question = activity.questions.find((x) => x.id === f.target)
       if (question && suggestion.index !== undefined) dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { options: question.options.map((o, i) => (i === suggestion.index ? String(suggestion.value) : o)) } })

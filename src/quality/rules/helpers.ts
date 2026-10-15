@@ -71,7 +71,7 @@ const SUMMARIES: Record<string, string> = {
   'ERR-13': 'Overlapping options.',
   'ERR-14': 'References an earlier answer.',
   'ERR-15': 'References a missing question.',
-  'QLT-10': 'Shorten the Context for AI.',
+  'QLT-CTX': 'Improve the Context for AI.',
   'QLT-11': 'Reduce open-ended questions.',
   'ERR-16': 'Repeated question.',
   'ERR-17': 'Question type doesn’t match.',

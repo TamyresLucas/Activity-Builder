@@ -10,6 +10,8 @@ export interface WordingReview {
   options: { index: number; option: string; note: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
   /** The earlier question this one repeats: its id, its wording when the AI read it (the finding stands while that is unchanged), and why. */
   repeatOf?: { id: string; key: string; note: string }
+  /** The Context for AI is too generic to guide probing, a script, or silent about what a good answer holds; with a rewritten context. */
+  context?: { note: string; suggestion?: string }
   /** Set only when the question seems to address neither the research goal nor the target audience. */
   scope?: { note: string }
 }
@@ -24,8 +26,9 @@ const SYSTEM = `You are a senior market research methodologist. You review the w
 2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
 3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
-4. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
-Reply with JSON only: {"text": {"note": string, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null}
+4. Context for AI (only when a "Context for AI" is given below): it briefs the AI moderator, who decides the follow-up questions. A good one is generic enough to fit any follow-up the conversation needs, yet specific enough to hint what to listen for in the answer (what a good answer covers), and so tells the moderator to probe with follow-up questions when the answer does not meet that. Flag it only when it is too generic to guide probing ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI for this question and the research goal, for example "Listen for the main reason price mattered and a concrete example; if the answer is vague or lacks either, probe for it."
+5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
+Reply with JSON only: {"text": {"note": string, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
@@ -35,6 +38,7 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
     options?: { number?: unknown; note?: unknown; suggestion?: unknown; kind?: unknown }[]
     repeats?: { number?: unknown; note?: unknown } | null
     scope?: { note?: unknown } | null
+    context?: { note?: unknown; suggestion?: unknown } | null
   }
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   const kindOf = (v: unknown) => (v === 'engagement' ? 'engagement' : 'confusing') as 'confusing' | 'engagement'
@@ -54,6 +58,7 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
     options: options.slice(0, MAX_OPTION_NOTES),
     repeatOf: target && repeatNote ? { id: target.id, key: wordingKey(target), note: repeatNote } : undefined,
     scope: str(r.scope?.note) ? { note: str(r.scope?.note)! } : undefined,
+    context: str(r.context?.note) ? { note: str(r.context?.note)!, suggestion: str(r.context?.suggestion) } : undefined,
   }
 }
 
@@ -63,7 +68,7 @@ const describe = (q: Question, i?: number) => {
 }
 
 /** Asks the AI whether a question's text or options are confusing or badly written, and whether it repeats an earlier question. Throws when the service can't answer. */
-export async function reviewWording(context: { goal: string; audience: string; welcome?: string; later?: Question[] }, question: Question, earlier: Question[] = []): Promise<WordingReview> {
+export async function reviewWording(context: { goal: string; audience: string; welcome?: string; later?: Question[]; probing?: { aiContext: string; followUps: number } }, question: Question, earlier: Question[] = []): Promise<WordingReview> {
   const choice = question.kind !== 'open-end' && question.options.length > 0
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
@@ -72,6 +77,7 @@ export async function reviewWording(context: { goal: string; audience: string; w
   if (context.later?.length) parts.push('Questions that come later (context only):', ...context.later.map((q) => describe(q)))
   parts.push('', 'Review this question:', `Question type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question: ${question.text}`)
   if (choice) parts.push('Answer options:', ...question.options.map((o, i) => `${i + 1}. ${o}`))
+  if (context.probing) parts.push(`Context for AI (the moderator may ask up to ${context.probing.followUps} follow-up questions): ${context.probing.aiContext || '(empty)'}`)
   const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[])
   return normalizeWording(raw, question, earlier)
 }
