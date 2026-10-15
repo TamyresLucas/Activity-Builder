@@ -174,9 +174,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
               <Sparkle aria-hidden /> Run quality check
             </Button>
             {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
-            <p className="text-ui-caption text-secondary-muted-foreground">
-              The checks above update as you edit. The AI reads your questions and messages when you run this, and suggests missing questions in the chat.
-            </p>
           </div>
         )}
       </div>
