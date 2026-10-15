@@ -66,17 +66,16 @@ describe('wording review', () => {
     expect(normalizeWording({ repeats: null }, second, [first]).repeatOf).toBeUndefined()
   })
 
-  it('shows an AI repeat as the repeated-question error while neither question has been reworded', () => {
+  it('shows an AI overlap as a recommendation to merge while neither question has been reworded', () => {
     const first = { ...choice(), id: 'c0', text: 'What is the main reason you subscribed to the service?', options: ['Price', 'Taste', 'Speed'] }
     const second = { ...choice(), id: 'c1', text: 'Which of these matter most to you when choosing a service?', options: ['Cost', 'Flavour', 'Delivery time', 'Brand'] }
     const marked = { ...second, repeatOf: { id: 'c0', key: wordingKey(first), note: 'both ask what drives the decision' } }
     const a = { ...seedActivity(), questions: [first, marked] }
-    const f = evaluate(a).findings.find((x) => x.rule === 'ERR-16')
-    expect(f?.category).toBe('error')
-    expect(f?.headline).toBe('It asks the same thing as Question 1: both ask what drives the decision')
-    expect(f?.target).toBe('c1')
+    const f = evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE')
+    expect(f).toMatchObject({ category: 'quality', impact: 'medium', target: 'c1', related: 'c0', summary: 'Merge overlapping questions.' })
+    expect(f?.headline).toBe('Merge it into Question 1, or reword so each asks something different: both ask what drives the decision')
     // The earlier question was reworded since the AI looked: the finding no longer stands.
-    expect(evaluate({ ...a, questions: [{ ...first, text: 'Tell me about the day you subscribed.' }, marked] }).findings.some((x) => x.rule === 'ERR-16')).toBe(false)
+    expect(evaluate({ ...a, questions: [{ ...first, text: 'Tell me about the day you subscribed.' }, marked] }).findings.some((x) => x.rule === 'QLT-MERGE')).toBe(false)
     // The question itself is reworded: the AI's finding about it goes.
     const reworded = activityReducer({ activity: a, past: [] }, { type: 'UPDATE_QUESTION', id: 'c1', updates: { text: 'Which of these keep you subscribed today?' } }).activity.questions[1]
     expect(reworded.repeatOf).toBeUndefined()

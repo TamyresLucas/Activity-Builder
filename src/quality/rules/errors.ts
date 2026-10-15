@@ -1,6 +1,5 @@
 import { MAX_CHOICES, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS } from '../../types'
 import { MAX_QUESTIONS, hasFollowUps, isKindAvailable } from '../../methods'
-import { wordingKey } from '../../ai/wording'
 import type { Finding } from '../types'
 import { finding, isChoice, list, quote, type Rule } from './helpers'
 
@@ -106,7 +105,7 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
           category: 'error',
           target: q.id,
           option: at[0] - 1,
-          headline: `Options ${list(at)} are all ${quote(q.options[at[0] - 1])}. Remove or reword ${at.length === 2 ? 'one' : 'the extras'}.`,
+          headline: `Merge options ${list(at)} (all ${quote(q.options[at[0] - 1])}), or rephrase them so each is distinct.`,
           fix: 'options',
           about: `dup:${k}`,
         }),
@@ -269,7 +268,7 @@ const overlappingRanges: Rule = ({ activity }) =>
       for (let b = a + 1; b < ranges.length; b++) {
         const lo = Math.max(ranges[a].min, ranges[b].min)
         const hi = Math.min(ranges[a].max, ranges[b].max)
-        if (lo <= hi) out.push(finding({ rule: 'ERR-13', option: ranges[a].index - 1, category: 'error', target: q.id, headline: `Options ${ranges[a].index} and ${ranges[b].index} overlap at ${lo}.`, detail: 'Adjust the ranges so each answer fits exactly one option.', fix: 'options', about: `${ranges[a].index}:${ranges[b].index}:${q.options[ranges[a].index - 1]}:${q.options[ranges[b].index - 1]}` }))
+        if (lo <= hi) out.push(finding({ rule: 'ERR-13', option: ranges[a].index - 1, category: 'error', target: q.id, headline: `Options ${ranges[a].index} and ${ranges[b].index} overlap at ${lo}.`, detail: 'Rephrase the ranges so each answer fits exactly one option, or merge them.', fix: 'options', about: `${ranges[a].index}:${ranges[b].index}:${q.options[ranges[a].index - 1]}:${q.options[ranges[b].index - 1]}` }))
       }
     return out
   })
@@ -293,6 +292,9 @@ export const SHARED_OPTIONS = 0.75
  * ERR-16: a question that repeats an earlier one: its words are almost the same, or it offers (nearly) the same options. A respondent who answers the two
  * differently leaves contradictory data.
  */
+/** The ids of the questions the repeated-question error already reports (same words or same options as an earlier question). */
+export const repeatedQuestionIds = (activity: Parameters<Rule>[0]['activity']) => new Set(repeatedQuestion({ activity } as Parameters<Rule>[0]).map((f) => f.target))
+
 const repeatedQuestion: Rule = ({ activity }) => {
   const sets = activity.questions.map((q) => contentWords(q.text))
   const options = activity.questions.map((q) => new Set(isChoice(q) ? q.options.map(norm).filter(Boolean) : []))
@@ -308,27 +310,13 @@ const repeatedQuestion: Rule = ({ activity }) => {
             category: 'error',
             target: q.id,
             headline: words >= DUPLICATE_SIMILARITY ? `It reads almost the same as Question ${i + 1}.` : `It offers the same options as Question ${i + 1}.`,
-            detail: 'If respondents answer them differently the data will conflict. Remove one, or reword so each asks something different.',
+            detail: 'If respondents answer them differently the data will conflict. Merge them into one question, or reword so each asks something different.',
+            related: activity.questions[i].id,
             fix: 'text',
             about: `${i}:${q.text}:${q.options.join('|')}`,
           }),
         ]
     }
-    // No match on words or options: the AI may still have found that it asks the same thing as an earlier question.
-    const ai = q.repeatOf
-    const at = ai ? activity.questions.findIndex((x) => x.id === ai.id) : -1
-    if (ai && at >= 0 && at < j && wordingKey(activity.questions[at]) === ai.key)
-      return [
-        finding({
-          rule: 'ERR-16',
-          category: 'error',
-          target: q.id,
-          headline: `It asks the same thing as Question ${at + 1}: ${ai.note}`,
-          detail: 'If respondents answer them differently the data will conflict. Remove one, or reword so each asks something different.',
-          fix: 'text',
-          about: `${at}:${ai.note}`,
-        }),
-      ]
     return []
   })
 }

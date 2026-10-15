@@ -71,8 +71,10 @@ const groupByComponent = (findings: Finding[]): Group[] => {
 
 /** The open findings on a card, one Persistent Message per component: what is wrong in the exact words and why it matters, with Dismiss (never on an error) and Fix. */
 export function FeedbackList({ findings }: { findings: Finding[] }) {
-  const { readOnly, dismiss, apply, edit } = useQuality()
+  const { readOnly, dismiss, fix } = useQuality()
   const [all, setAll] = useState(false)
+  // The message the AI is working on (it takes a few seconds).
+  const [busy, setBusy] = useState<string | null>(null)
   if (!findings.length) return null
   const groups = groupByComponent(findings)
   const shown = all ? groups : groups.slice(0, SHOWN)
@@ -80,8 +82,6 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
     // The card behind selects on click; the buttons here are the only thing a click in this list should do.
     <div className="flex flex-col gap-2 px-2" onClick={(e) => e.stopPropagation()}>
       {shown.map((g) => {
-        // A suggestion is applied by Fix; without one, Fix opens the field to edit. When several suggestions rewrite the same text, the first is applied and the rest are offered again.
-        const fixable = g.findings.find((f) => f.suggestion)
         return (
           <ToastInline
             key={g.key}
@@ -96,8 +96,17 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                     </Button>
                   )}
                   {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). */}
-                  <Button size="sm" variant="outline" aria-label={fixable?.suggestion ? `${g.variant === 'destructive' ? 'Fix' : 'Apply'}: ${fixable.suggestion.label}` : undefined} onClick={() => (fixable ? apply(fixable) : edit(g.findings[0]))}>
-                    {g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy !== null}
+                    aria-busy={busy === g.key}
+                    onClick={() => {
+                      setBusy(g.key)
+                      void fix(g.findings).finally(() => setBusy(null))
+                    }}
+                  >
+                    {busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
                   </Button>
                 </>
               )

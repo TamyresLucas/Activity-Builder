@@ -44,6 +44,7 @@ interface Spec {
   fix: FixTarget
   part?: 'title' | 'body'
   option?: number
+  related?: string
   /** The text the finding is about: its hash goes in the key, so editing that text ends a dismissal. */
   about: string
 }
@@ -74,6 +75,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-CTX': 'Improve the Context for AI.',
   'QLT-11': 'Reduce open-ended questions.',
   'ERR-16': 'Repeated question.',
+  'QLT-MERGE': 'Merge overlapping questions.',
   'ERR-17': 'Question type doesn’t match.',
   'ERR-18': 'Context for AI too short.',
   'QLT-14': 'Shorten the question.',

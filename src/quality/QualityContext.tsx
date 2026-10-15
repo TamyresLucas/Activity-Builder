@@ -9,11 +9,13 @@ export interface QualityState {
   dismiss: (finding: Finding) => void
   /** Applies the finding's suggestion; only ever called from the researcher's click. */
   apply: (finding: Finding) => void
+  /** The AI resolves a message's findings by rewriting what they are about (falling back to the ready suggestion, or to opening the field, when it can't); only ever from the researcher's click. */
+  fix: (findings: Finding[]) => Promise<void>
   /** Opens the control that fixes the finding. */
   edit: (finding: Finding) => void
 }
 
-const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, edit: () => undefined }
+const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, edit: () => undefined }
 
 export const QualityContext = createContext<QualityState>(empty)
 

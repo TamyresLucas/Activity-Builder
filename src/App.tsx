@@ -16,6 +16,7 @@ import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
 import { recordFeedback } from './ai/feedback'
+import { fixWithAI } from './ai/fix'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
@@ -258,8 +259,29 @@ export default function App() {
       if (question && suggestion.index !== undefined) dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { options: question.options.map((o, i) => (i === suggestion.index ? String(suggestion.value) : o)) } })
     } else dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: suggestion.field === 'followUps' ? { followUps: Number(suggestion.value) } : { text: String(suggestion.value) } })
   }
+  /** Fix or Apply: the AI rewrites what the message is about so everything it says is resolved. If the AI can't (busy, rate limited, or the part isn't text), the ready suggestion is applied, or the field is opened to edit. */
+  const fixFindings = async (findings: Finding[]) => {
+    try {
+      const result = await fixWithAI(activity, findings)
+      if (result) {
+        if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
+        else if (result.kind === 'question-text') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.value } })
+        else if (result.kind === 'merge-questions') {
+          dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
+          dispatch({ type: 'DELETE_QUESTION', id: result.removeId })
+        } else if (result.kind === 'question-context') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } })
+        else dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { options: result.value } })
+        return
+      }
+    } catch (err) {
+      console.error(err)
+    }
+    const ready = findings.find((f) => f.suggestion)
+    if (ready) applyFinding(ready)
+    else editFinding(findings[0])
+  }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: fixFindings, edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],

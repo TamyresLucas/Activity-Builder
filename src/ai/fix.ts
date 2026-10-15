@@ -1,0 +1,98 @@
+import type { Content } from '@google/genai'
+import { askJson } from './askJson'
+import { welcomeFacts } from '../quality/welcome'
+import type { Finding } from '../quality/types'
+import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
+
+/** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
+export type FixResult =
+  | { kind: 'question-text'; questionId: string; value: string }
+  | { kind: 'question-context'; questionId: string; value: string }
+  | { kind: 'question-options'; questionId: string; value: string[] }
+  /** Two questions that overlap: the later one is removed and the earlier one takes the merged wording (and options). */
+  | { kind: 'merge-questions'; keepId: string; removeId: string; text: string; options?: string[] }
+  | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal'; value: string }
+
+/** The messages the AI is asked to resolve: each one's summary, what it says and what it suggests. */
+const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
+
+const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their activity (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
+Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and target audience, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number.
+Reply with JSON only, in the shape asked for below.`
+
+const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+
+/** Asks the AI to resolve a message's findings by rewriting the part of the activity they are about. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer. */
+export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
+  const f0 = findings[0]
+  if (!f0) return null
+  const base = [`Research goal: ${activity.goal || '(not given)'}`, `Target audience: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
+  const ask = async (lines: string[], shape: string) =>
+    askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
+
+  if (f0.target === 'goal') {
+    const raw = await ask([`Questions: ${activity.questions.map((q) => q.text).filter(Boolean).join(' | ') || '(none yet)'}`, `Current goal: ${activity.goal || '(empty)'}`], 'Shape: {"text": the research goal, 150 to 500 characters, one to three sentences that start with an action verb, say what to learn and why}')
+    const text = asText(raw.text)
+    return text && text.length >= 150 && text.length <= 500 ? { kind: 'meta', field: 'goal', value: text } : null
+  }
+
+  if (f0.target === 'welcome' || f0.target === 'goodbye') {
+    const title = f0.part === 'title'
+    const field = (f0.target === 'welcome' ? (title ? 'welcomeTitle' : 'welcome') : title ? 'goodbyeTitle' : 'goodbye') as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle'
+    const facts = welcomeFacts(activity)
+    const lines = [
+      `Part: the ${f0.target} message's ${title ? 'header' : 'paragraph'}`,
+      `Current text: ${activity[field] ?? ''}`,
+      `Facts you may use: about ${facts.minutes} minutes, ${facts.questions} questions${facts.aiModerator ? ', moderated by an AI' : ''}${facts.recorded ? `, ${facts.video ? 'audio and video' : 'audio'} is recorded` : ''}.`,
+      `Questions in the study: ${activity.questions.map((q) => q.text).join(' | ')}`,
+    ]
+    const raw = await ask(lines, title ? 'Shape: {"text": the new header, 8 words or fewer, sentence case}' : 'Shape: {"text": the new paragraph, warm and short, in the same language as the current text}')
+    const text = asText(raw.text)
+    return text ? { kind: 'meta', field, value: text } : null
+  }
+
+  const index = activity.questions.findIndex((q) => q.id === f0.target)
+  const question = activity.questions[index]
+  if (!question) return null
+  const others = activity.questions.map((q, i) => (i === index ? '' : `${i + 1}. ${q.text}${q.options.length ? ` (options: ${q.options.join(' | ')})` : ''}`)).filter(Boolean).join('\n')
+  const about = [`Question ${index + 1} of ${activity.questions.length}, type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question text: ${question.text || '(empty)'}`, ...(question.options.length ? [`Answer options: ${question.options.map((o, i) => `${i + 1}. ${o || '(blank)'}`).join(' | ')}`] : []), `Context for AI: ${question.aiContext || '(empty)'}`, `Other questions (for context only):\n${others}`]
+
+  // Overlapping questions: case by case, merge them into one or reword so each asks something different.
+  const other = activity.questions.find((x) => x.id === f0.related)
+  const otherIndex = other ? activity.questions.indexOf(other) : -1
+  if (other && otherIndex >= 0) {
+    const raw = await ask(
+      [...about, `The overlapping question: Question ${otherIndex + 1} (${QUESTION_KIND_LABELS[other.kind]}): ${other.text}${other.options.length ? ` (options: ${other.options.join(' | ')})` : ''}`],
+      `Decide case by case. If the two really ask for the same information, MERGE them into one question that gets both (it replaces Question ${otherIndex + 1} and this question is removed). If they differ in an important way, REPHRASE this question so it asks something clearly different from Question ${otherIndex + 1}. Shape: {"action": "merge" | "rephrase", "text": the merged question text or this question's new text (${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters), "options": for a merge where the merged question has answer options, the complete merged list (2 to ${MAX_CHOICES}, distinct, none blank), otherwise omit}`,
+    )
+    const text = asText(raw.text)
+    if (!text || text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH) return null
+    if (raw.action === 'rephrase') return { kind: 'question-text', questionId: question.id, value: text }
+    if (raw.action !== 'merge') return null
+    const merged = Array.isArray(raw.options) ? raw.options.filter((o): o is string => typeof o === 'string').map((o) => o.trim()) : undefined
+    const choice = other.kind !== 'open-end' && other.kind !== 'rating' && other.kind !== 'screen-recording' && other.options.length > 0
+    if (choice && !merged) return null
+    if (merged && !(merged.length >= 2 && merged.length <= MAX_CHOICES && merged.every((o) => o && o.length <= MAX_OPTION_LENGTH) && new Set(merged.map((o) => o.toLowerCase())).size === merged.length)) return null
+    return { kind: 'merge-questions', keepId: other.id, removeId: question.id, text, options: choice ? merged : undefined }
+  }
+
+  if (f0.fix === 'text') {
+    const raw = await ask(about, `Shape: {"text": the new question text, ${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters (about 200 or fewer is best), phrased for its type}`)
+    const text = asText(raw.text)
+    return text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: question.id, value: text } : null
+  }
+  if (f0.fix === 'context') {
+    const raw = await ask(about, 'Shape: {"text": the new Context for AI, at least 20 characters: generic enough for any follow-up, specific enough to say what to listen for in the answer and that the moderator should probe when it is missing}')
+    const text = asText(raw.text)
+    return text && text.length >= 20 ? { kind: 'question-context', questionId: question.id, value: text } : null
+  }
+  if (f0.fix === 'options') {
+    const raw = await ask(about, `Shape: {"options": the complete new list of answer options (2 to ${MAX_CHOICES}, each up to ${MAX_OPTION_LENGTH} characters, distinct, mutually exclusive, none blank). Where options overlap, merge them into one or rephrase so each is distinct, whichever fits the case}`)
+    const list = Array.isArray(raw.options) ? raw.options.filter((o): o is string => typeof o === 'string').map((o) => o.trim()) : []
+    const distinct = new Set(list.map((o) => o.toLowerCase())).size === list.length
+    return list.length >= 2 && list.length <= MAX_CHOICES && list.every((o) => o && o.length <= MAX_OPTION_LENGTH) && distinct ? { kind: 'question-options', questionId: question.id, value: list } : null
+  }
+  return null
+}
+
+export type { Question }

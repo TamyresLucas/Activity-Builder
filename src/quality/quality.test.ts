@@ -73,7 +73,7 @@ describe('errors', () => {
   })
   it('ERR-5 blank or duplicate options, naming them', () => {
     const f = allFindings(withQuestions({ kind: 'select-one', options: ['Price', 'Taste', 'price ', 'Cost', ' PRICE'] })).find((x) => x.rule === 'ERR-5')
-    expect(f?.headline).toContain('Options 1, 3 and 5')
+    expect(f?.headline).toContain('Merge options 1, 3 and 5')
     expect(has(withQuestions({ kind: 'select-one', options: ['A', '', 'B'] }), 'ERR-5')).toBe(true)
     expect(none(withQuestions({ kind: 'select-one', options: ['A', 'B'] }), 'ERR-5')).toBe(true)
   })

@@ -1,5 +1,6 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
-import { messagesKey } from '../../ai/wording'
+import { messagesKey, wordingKey } from '../../ai/wording'
+import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
 import { finding, quote, words, type Rule } from './helpers'
@@ -80,6 +81,20 @@ const aiContextNote: Rule = ({ activity }) =>
       ? [finding({ rule: 'QLT-CTX', category: 'quality', impact: 'medium', target: q.id, headline: q.contextNote, suggestion: q.contextSuggestion ? { field: 'context', value: q.contextSuggestion, label: 'Use the suggested Context for AI' } : undefined, fix: 'context', about: `${q.aiContext}:${q.contextNote}` })]
       : [],
   )
+
+/**
+ * QLT-MERGE: the AI found the question asks the same thing as an earlier one even though the words and options differ. Case by case, the recommendation is to merge them into one
+ * or to reword so each asks something different; Apply lets the AI choose and do it. It stands while neither question has been reworded (medium).
+ */
+const overlappingQuestion: Rule = ({ activity }) =>
+  activity.questions.flatMap((q, j) => {
+    const ai = q.repeatOf
+    const at = ai ? activity.questions.findIndex((x) => x.id === ai.id) : -1
+    // The deterministic repeated-question error already covers a question that repeats an earlier one by its words or options.
+    if (!ai || at < 0 || at >= j || wordingKey(activity.questions[at]) !== ai.key) return []
+    if (repeatedQuestionIds(activity).has(q.id)) return []
+    return [finding({ rule: 'QLT-MERGE', category: 'quality', impact: 'medium', target: q.id, headline: `Merge it into Question ${at + 1}, or reword so each asks something different: ${ai.note}`, related: ai.id, fix: 'text', about: `${at}:${ai.note}` })]
+  })
 
 /** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>
@@ -167,5 +182,5 @@ const aiMessageNotes: Rule = ({ activity }) => {
   })
 }
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, outOfScope, welcomeBasics, aiMessageNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes]
 

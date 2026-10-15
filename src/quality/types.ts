@@ -33,6 +33,8 @@ export interface Finding {
   fix: FixTarget
   /** Welcome and goodbye messages: whether the finding is about the header or the paragraph. Findings about the same part share one recommendation on the card. */
   part?: 'title' | 'body'
+  /** A repeated or overlapping question: the id of the other question the finding is about. */
+  related?: string
   /** Answer options: the 0-based position of the option the finding is about, so each option gets its own message on the card. */
   option?: number
   /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes. */
