@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
+import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/qwen.ts'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
@@ -41,11 +42,25 @@ function parse(input: unknown): ChatRequest | null {
   return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true }
 }
 
-/** Pure request handler, shared by the Vercel function and the dev server. */
-export async function handleChat(input: unknown, apiKey: string | undefined): Promise<ChatResult> {
-  if (!apiKey) return { status: 503, body: { error: 'not_configured' } }
+/**
+ * Pure request handler, shared by the Vercel function and the dev server. When Gemini can't answer (no key, rate limit, busy, key rejected, anything else) and a
+ * fallback is configured (QWEN_API_KEY and QWEN_MODEL), the same request goes to the Qwen model; the caller can tell by `provider: 'qwen'` in the reply.
+ */
+export async function handleChat(input: unknown, apiKey: string | undefined, fallback?: FallbackConfig): Promise<ChatResult> {
   const request = parse(input)
+  if (!apiKey) {
+    if (!fallback) return { status: 503, body: { error: 'not_configured' } }
+    if (!request) return { status: 400, body: { error: 'bad_request' } }
+    return (await askFallback(request, fallback)) ?? { status: 503, body: { error: 'not_configured' } }
+  }
   if (!request) return { status: 400, body: { error: 'bad_request' } }
+  const failure = await askGemini(request, apiKey)
+  if (failure.status === 200 || !fallback) return failure
+  return (await askFallback(request, fallback)) ?? failure
+}
+
+/** The Gemini models in turn; the reply of the first that answers, or the reason the last failure gave. */
+async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResult> {
   const ai = new GoogleGenAI({ apiKey })
   let failure: ChatResult = { status: 502, body: { error: 'upstream_failed' } }
   for (const model of MODELS) {
@@ -93,5 +108,5 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   // Only the app itself may use the key: refuse requests that come from another site.
   const origin = req.headers.origin
   if (origin && new URL(origin).host !== req.headers.host) return send(res, { status: 403, body: { error: 'forbidden' } })
-  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY))
+  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbackFromEnv(process.env)))
 }
