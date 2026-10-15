@@ -338,3 +338,43 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     status: 'draft',
   }
 }
+
+const DOC_FIELDS = {
+  name: '"name": a short name for the activity (3 to 5 words).',
+  goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document. Never invent a goal the document does not support.',
+  audience: '"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption.',
+} as const
+
+/** What is already known about the activity: the AI is told, and only writes what is missing. */
+export interface KnownDetails {
+  name?: string
+  goal?: string
+  audience?: string
+}
+
+/**
+ * Reads a document the system can read as text, once, for everything it still needs from it: the goal, the audience and a name, whichever are missing (what is
+ * already known is handed over, so it isn't written again). The questions in the document are read by rules, not by the AI.
+ */
+export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string }> {
+  const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || !known[k]?.trim())
+  const system = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {${wanted.map((k) => `"${k}": string`).join(', ')}}.\n${wanted.map((k) => `- ${DOC_FIELDS[k]}`).join('\n')}`
+  const already = (['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`)
+  const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `Attached file "${file.name}":\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
+  const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true)
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  return { name: str(raw.name), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '' }
+}
+
+const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and target audience, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`
+
+/** Answer options for choice questions that came without any (Auto mode): one call for all of them. */
+export async function proposeOptions(items: { text: string; kind: QuestionKind }[], goal: string, audience: string): Promise<string[][]> {
+  const prompt = [`Research goal: ${goal}`, `Target audience: ${audience}`, 'Questions:', ...items.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}`)].join('\n')
+  const raw = await askJson<{ options?: unknown }>(OPTIONS_SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[], true)
+  const lists = Array.isArray(raw.options) ? raw.options : []
+  return items.map((_, i) => {
+    const list = lists[i]
+    return Array.isArray(list) ? [...new Set(list.filter((o): o is string => typeof o === 'string').map((o) => o.trim()).filter(Boolean))].slice(0, 6) : []
+  })
+}

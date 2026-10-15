@@ -4,9 +4,6 @@ import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
 import { AutoManualSelect, type AutoManual } from './AutoManualSelect'
 
-const SAMPLE_TEXT = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
-const SAMPLE_FILE = { name: '_712020a30cd77748de4da1bbf42cf9fbf1d622-Design MD Research-110826-200546 (1).pdf', type: 'PDF' }
-
 interface Props {
   /** The researcher sent their message (and file), and chose how the AI treats their wording. */
   onStart: (text: string, file: IntakeFile | null, mode: IntakeMode) => void
@@ -24,8 +21,9 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
 
 /** The "New activity" start screen: describe what you want to learn, or attach a file. */
 export function NewActivityScreen({ onStart }: Props) {
-  const [text, setText] = useState(SAMPLE_TEXT)
-  const [file, setFile] = useState<IntakeFile | null>(SAMPLE_FILE)
+  // A blank slate: nothing is typed or attached until the researcher does it.
+  const [text, setText] = useState('')
+  const [file, setFile] = useState<IntakeFile | null>(null)
   // Safe by default: wording only changes when the researcher picks review and improve, and then approves a suggestion.
   const [mode, setMode] = useState<IntakeMode>('as-written')
   const picker = useRef<HTMLInputElement>(null)

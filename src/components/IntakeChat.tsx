@@ -195,6 +195,12 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
             ) : (
               <div key={m.id} className="flex flex-col gap-4">
                 <p className="text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
+                {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
+                {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
+                  <p key={c.question} className="text-body-base text-surface-foreground">
+                    {c.question}
+                  </p>
+                ))}
                 {m.proposal && m.proposal.clarifications.length === 0 && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
@@ -261,7 +267,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
           trailing={<ModeSelect value={pickedMode} onChange={setPickedMode} />}
           choices={
             pending ? (
-              <ChatChoices title={pending.question}>
+              !pending.choices?.length ? undefined : <ChatChoices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption

@@ -1,0 +1,356 @@
+import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
+import type { QuestionKind } from '../types'
+
+/**
+ * The system side of creating an activity: everything about the researcher's first message and the questions that follow that a rule can do, so the AI is
+ * only asked for what needs understanding (reading a document, proposing answer options, open-ended requests for changes). The replies look like the AI's:
+ * they are the same `Proposal` the chat already shows.
+ */
+
+/** What is being built up while the chat runs: the same pieces as a `Proposal`, without the words around them. */
+export interface Draft {
+  name: string
+  goal: string
+  audience: string
+  questions: ProposedQuestion[]
+  settings: ProposedSettings
+}
+
+export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, questions: p.questions, settings: p.settings })
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Does the text state a goal?
+
+const GOAL_VERBS = 'understand|learn|know|find out|figure out|explore|identify|measure|test|validate|discover|evaluate|assess|determine|investigate|uncover|gauge|compare|map'
+const GOAL_PATTERNS: RegExp[] = [
+  // "I want to understand…", "we would like to learn…", "we are trying to find out…"
+  new RegExp(`\\b(?:i|we)(?:['’]d|['’]re|['’]m)?\\s+(?:(?:would|do|am|are)\\s+)?(?:want|wanna|need|aim|hope|plan|like|trying|looking|seeking|wish|intend)\\b[^.\\n]{0,25}?\\bto\\s+(?:${GOAL_VERBS})\\b`, 'i'),
+  new RegExp(`\\b(?:trying|looking|seeking|hoping)\\s+to\\s+(?:${GOAL_VERBS})\\b`, 'i'),
+  /\b(?:research\s+)?(?:goal|objective|aim|purpose)\s*(?:is|are|:|-|–)/i,
+  // "Understand why…", "To learn how…"
+  new RegExp(`^\\s*(?:to\\s+)?(?:${GOAL_VERBS})\\b`, 'i'),
+]
+
+/** Does this text say what the researcher is trying to learn? Keyword rules: a miss means the system asks, which is always safe. */
+export function looksLikeGoal(text: string): boolean {
+  const t = text.trim()
+  if (t.split(/\s+/).length < 4) return false
+  return GOAL_PATTERNS.some((p) => p.test(t))
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Questions
+
+const NUMBERED = /^\s*(?:q(?:uestion)?\s*)?\d{1,2}\s*[.):\-–]\s+(\S.*)$/i
+const OPTION_MARK = /^\s*(?:\(?[a-hA-H][.)]|[-*•–·]|\(?[ivx]{1,4}[.)])\s+(\S.*)$/
+const QUESTION_START = /^(?:describe|tell|explain|rate|rank|select|choose|list|name|share|what|which|who|whom|when|where|why|how|do|does|did|is|are|was|were|can|could|would|will|should|have|has|had|please)\b/i
+const endsWithQuestionMark = (s: string) => /\?\s*$/.test(s)
+const isChoicePrompt = (s: string) => /\b(?:which|select|choose|pick|rank|order|prefer)\b/i.test(s)
+
+interface RawQuestion {
+  text: string
+  options: string[]
+  /** Written with a number or a bullet, not just a line ending in a question mark. */
+  marked: boolean
+}
+
+/** Splits text into the questions in it (with the options listed under them) and the plain sentences between them. */
+function splitQuestions(text: string): { questions: RawQuestion[]; prose: string[] } {
+  const questions: RawQuestion[] = []
+  const prose: string[] = []
+  let current: RawQuestion | null = null
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd()
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    const numbered = line.match(NUMBERED)
+    if (numbered) {
+      current = { text: numbered[1].trim(), options: [], marked: true }
+      questions.push(current)
+      continue
+    }
+    const option = line.match(OPTION_MARK)
+    if (option) {
+      const body = option[1].trim()
+      // A bullet that is itself a question starts a new one; any other bullet under a question is one of its options.
+      if (endsWithQuestionMark(body) || (QUESTION_START.test(body) && body.split(/\s+/).length >= 5)) {
+        current = { text: body, options: [], marked: true }
+        questions.push(current)
+      } else if (current) current.options.push(body)
+      else prose.push(body)
+      continue
+    }
+    if (endsWithQuestionMark(trimmed)) {
+      current = { text: trimmed, options: [], marked: false }
+      questions.push(current)
+      continue
+    }
+    // An indented line, or a short unpunctuated line under a choice question, is one of its options.
+    if (current && ((/^\s{2,}\S/.test(raw) && trimmed.length <= 80) || (isChoicePrompt(current.text) && trimmed.length <= 60 && !/[.!?]$/.test(trimmed) && !QUESTION_START.test(trimmed)))) {
+      current.options.push(trimmed)
+      continue
+    }
+    if (QUESTION_START.test(trimmed) && /^(?:describe|tell|explain|rate|rank|select|choose|list|name|share|please)\b/i.test(trimmed)) {
+      current = { text: trimmed, options: [], marked: false }
+      questions.push(current)
+      continue
+    }
+    prose.push(trimmed)
+    current = null
+  }
+  return { questions, prose }
+}
+
+interface Scale {
+  max: number
+  lowLabel?: string
+  highLabel?: string
+}
+
+/** A scale the text states: "1-5", "1 to 7", "5-point", with its ends when they are named ("1 = Poor, 5 = Excellent"). */
+export function scaleStated(text: string): Scale | undefined {
+  const ends = text.match(/\b([01])\s*=\s*([^,;)\n=]+?)\s*(?:,|;|\bto\b|\band\b|\)|-|–)\s*\b(\d{1,2})\s*=\s*([^,;)\n=]+)/i)
+  const range = text.match(/\b([01])\s*(?:-|–|—|to)\s*(\d{1,2})\b/i)
+  const points = text.match(/\b(\d{1,2})\s*-?\s*(?:point|pt|star)s?\b/i)
+  let max: number | undefined
+  if (points) max = Number(points[1])
+  else if (range) max = Number(range[2]) - Number(range[1]) + 1
+  else if (ends) max = Number(ends[3]) - Number(ends[1]) + 1
+  if (!max || max < 2 || max > 11) return undefined
+  return { max, ...(ends ? { lowLabel: ends[2].trim(), highLabel: ends[4].trim() } : {}) }
+}
+
+/** The kind of question, from its wording and what was listed under it. */
+export function kindOf(text: string, options: string[]): QuestionKind {
+  if (/\brank\b|\bin order of\b|\border\b.*\b(?:importance|preference)\b/i.test(text)) return 'ranking'
+  if (/\b(?:rate|rating)\b|\bhow (?:satisfied|likely|easy|difficult|important|useful|helpful|would you rate|much do you agree)\b|\bon a scale\b|\bscale of\b|\bagree or disagree\b/i.test(text) || scaleStated(text)) return 'rating'
+  if (/\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b/i.test(text)) return 'select-multiple'
+  if (options.length >= 2) return 'select-one'
+  if (/\bwhich of the following\b|\b(?:select|choose|pick) (?:one|an option|from)\b/i.test(text)) return 'select-one'
+  return 'open-end'
+}
+
+const firstWords = (text: string, n: number) => text.replace(/[?.!:]+$/g, '').trim().split(/\s+/).slice(0, n).join(' ')
+
+/** The questions in a text, typed by their wording; every detail the text does not state is left for the system to ask about. */
+export function parseQuestions(text: string): ProposedQuestion[] {
+  return splitQuestions(text).questions.map((raw) => toQuestion(raw))
+}
+
+function toQuestion(raw: RawQuestion): ProposedQuestion {
+  const kind = kindOf(raw.text, raw.options)
+  const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
+  const scale = kind === 'rating' ? scaleStated(raw.text) : undefined
+  return {
+    text: raw.text,
+    kind,
+    ...(choice ? { options: raw.options } : {}),
+    label: firstWords(raw.text, 4),
+    context: defaultContext(),
+    ...(scale ? { scale } : {}),
+    stated: [],
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Audience, settings, name
+
+/** The audience, when the text says who it is ("target audience: …", "among …"). */
+export function extractAudience(text: string): string {
+  const named = text.match(/(?:target\s+audience|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i)
+  if (named) return named[1].trim().replace(/[.;,]+$/, '')
+  const among = text.match(/\b(?:among|amongst)\s+((?:our|my|the|us|uk|u\.s\.|[a-z]+)\s[^.\n]{4,160})/i)
+  return among ? among[1].trim().replace(/[.;,]+$/, '') : ''
+}
+
+const SPANISH_WORDS = [' el ', ' la ', ' los ', ' las ', ' de ', ' que ', ' para ', ' con ', ' una ', ' por ', ' es ', ' en ', ' como ']
+const ENGLISH_WORDS = [' the ', ' and ', ' of ', ' to ', ' is ', ' for ', ' with ', ' that ', ' this ', ' are ']
+
+/** Settings the text asks for directly, or shows (the language it is written in). */
+export function detectSettings(text: string): ProposedSettings {
+  const out: ProposedSettings = {}
+  const t = ` ${text.toLowerCase().replace(/\s+/g, ' ')} `
+  if (/\b(?:in|using)\s+spanish\b|en español|\bespañol\b/.test(t)) out.language = { value: 'es-ES', stated: true }
+  else if (/\bin\s+english\b/.test(t)) out.language = { value: 'en-US', stated: true }
+  else {
+    const es = SPANISH_WORDS.filter((w) => t.includes(w)).length
+    const en = ENGLISH_WORDS.filter((w) => t.includes(w)).length
+    if (es >= 4 && es > en * 2) out.language = { value: 'es-ES', stated: false }
+  }
+  const translate = t.match(/\btranslate\b[^.]{0,30}\b(?:to|into)\s+(spanish|english)\b/)
+  if (translate) out.translateTo = { value: translate[1] === 'spanish' ? 'es-ES' : 'en-US', stated: true }
+  if (/\baudio[- ]only\b|\bwithout video\b|\bno video\b/.test(t)) out.recordVideo = { value: false, stated: true }
+  else if (/\brecord(?:ed|ing)?\s+(?:the\s+)?video\b|\bon video\b|\bwith video\b/.test(t)) out.recordVideo = { value: true, stated: true }
+  return out
+}
+
+const LEAD = new RegExp(`^(?:(?:i|we)(?:['’]d|['’]re|['’]m)?\\s+(?:(?:would|do|am|are)\\s+)?(?:want|wanna|need|aim|hope|plan|like|trying|looking|seeking|wish|intend)\\s+to\\s+|(?:the\\s+)?(?:research\\s+)?(?:goal|objective|aim|purpose)\\s*(?:is|:)\\s*(?:to\\s+)?|to\\s+)?(?:${GOAL_VERBS})\\s+`, 'i')
+
+/** A short name for the activity from the goal ("Subscribers stay with us instead"); a document's own name is used when the AI read one. */
+export function nameFromGoal(goal: string): string {
+  const body = goal
+    .trim()
+    .replace(LEAD, '')
+    .replace(/^(?:why|how|what|whether|if|which|who|when|where)\s+/i, '')
+    .replace(/^(?:our|my|the|their|these|those)\s+/i, '')
+  const words = body.replace(/[.?!]+$/g, '').split(/\s+/).filter(Boolean).slice(0, 5)
+  if (words.length < 2) return 'New research activity'
+  const name = words.join(' ')
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// The first message
+
+export interface FirstMessage {
+  draft: Draft
+  /** Text that was neither a goal nor questions (for example "meal kit subscribers"): kept as a note, never used as the goal. */
+  note: string
+}
+
+/** What the researcher's first message gives, by rules: a goal (the text as written), questions, an audience, settings. */
+export function readMessage(text: string): FirstMessage {
+  const { questions, prose } = splitQuestions(text)
+  const proseText = prose.join(' ').trim()
+  const draft = emptyDraft()
+  draft.settings = detectSettings(text)
+  const single = questions.length === 1 && !questions[0].marked && questions[0].options.length === 0 && !proseText
+  // One unmarked line such as "Why do subscribers cancel?" is the research question itself: a goal.
+  if (single && /^(?:why|how|what|which|who|when)\b/i.test(questions[0].text) && questions[0].text.split(/\s+/).length >= 6) {
+    draft.goal = questions[0].text
+  } else {
+    draft.questions = questions.map(toQuestion)
+    if (looksLikeGoal(proseText)) draft.goal = proseText
+  }
+  draft.audience = extractAudience(text)
+  draft.name = draft.goal ? nameFromGoal(draft.goal) : ''
+  return { draft, note: draft.goal ? '' : proseText }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Gaps: what to ask next
+
+export type AskKind = 'goal' | 'audience' | 'scale' | 'options'
+
+export interface Ask {
+  kind: AskKind
+  clarification: Clarification
+  intro: string
+  /** The questions (0-based positions) the ask is about: the ratings without a scale, or the choice question without options. */
+  questions?: number[]
+}
+
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+const needsScale = (q: ProposedQuestion) => q.kind === 'rating' && !q.scale
+const needsOptions = (q: ProposedQuestion) => CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2
+
+const list = (ns: number[]) => (ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`)
+
+/** What the AI would say about a gap in how questions are answered: asked in the system's own words. */
+const FORMAT_INTRO = 'I read your questions and need a detail about how one of them is answered before I can confirm the bigger picture.'
+
+/**
+ * The next thing the system has to ask, or null when the draft is complete. In Manual mode the gaps in how questions are answered come first (a rating's scale, a
+ * choice question's options, one at a time), then the goal, then the audience. In Auto mode the system fills those gaps itself, so only the goal and the audience
+ * are asked.
+ */
+export function nextAsk(draft: Draft, mode: IntakeMode): Ask | null {
+  if (mode === 'as-written') {
+    const ratings = draft.questions.flatMap((q, i) => (needsScale(q) ? [i] : []))
+    if (ratings.length)
+      return {
+        kind: 'scale',
+        intro: FORMAT_INTRO,
+        questions: ratings,
+        clarification: {
+          question: `${list(ratings.map((i) => i + 1))} ${ratings.length === 1 ? 'is a rating question' : 'are rating questions'}: how many points should the scale have, and what do its ends mean?`,
+          choices: [{ label: '3 points', description: '1 = Low, 3 = High' }, { label: '5 points', description: '1 = Poor, 5 = Excellent' }],
+        },
+      }
+    const choice = draft.questions.findIndex(needsOptions)
+    if (choice >= 0)
+      return {
+        kind: 'options',
+        intro: FORMAT_INTRO,
+        questions: [choice],
+        clarification: { question: `Question ${choice + 1} asks respondents to choose or rank, but I can’t find the answer options. What are they? Type them separated by commas or on separate lines.` },
+      }
+  }
+  if (!draft.goal.trim()) return { kind: 'goal', intro: 'Let’s start with your research goal.', clarification: { question: 'What are you trying to learn, and why does it matter?' } }
+  if (!draft.audience.trim()) return { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
+  return null
+}
+
+/** The ends of a rating scale chosen from the question's wording (Auto mode, when nothing was stated). */
+export function defaultScale(text: string, max = 5): Scale {
+  const t = text.toLowerCase()
+  const ends: [RegExp, string, string][] = [
+    [/satisf/, 'Very dissatisfied', 'Very satisfied'],
+    [/likel/, 'Very unlikely', 'Very likely'],
+    [/\beasy|\bdifficult|\beffort/, 'Very difficult', 'Very easy'],
+    [/important/, 'Not at all important', 'Extremely important'],
+    [/agree/, 'Strongly disagree', 'Strongly agree'],
+    [/useful|helpful/, 'Not at all useful', 'Extremely useful'],
+  ]
+  const hit = ends.find(([re]) => re.test(t))
+  return { max, lowLabel: hit?.[1] ?? 'Poor', highLabel: hit?.[2] ?? 'Excellent' }
+}
+
+/** Auto mode fills in a rating's scale itself (5 points, ends from the wording). */
+export function withDefaultScales(draft: Draft): Draft {
+  return { ...draft, questions: draft.questions.map((q) => (needsScale(q) ? { ...q, scale: defaultScale(q.text) } : q)) }
+}
+
+/** The choice questions that still have no options (Auto mode asks the AI to propose them, once). */
+export const questionsWithoutOptions = (draft: Draft) => draft.questions.flatMap((q, i) => (needsOptions(q) ? [i] : []))
+
+/** The options typed or pasted as a list: one per line, or separated by commas, semicolons or "or". */
+export function parseOptionList(text: string): string[] {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\(?[a-zA-Z0-9]{1,2}[.)]|[-*•–·])\s+/, '').trim()).filter(Boolean)
+  const parts = lines.length > 1 ? lines : (lines[0] ?? '').split(/\s*[,;]\s*|\s+\bor\b\s+/i).map((p) => p.trim().replace(/^and\s+/i, '')).filter(Boolean)
+  return [...new Set(parts)].slice(0, 20)
+}
+
+/**
+ * The researcher's answer to an ask, applied to the draft. Returns null when the answer can't be used (the same ask is then repeated, with a note), so nothing
+ * is guessed from a reply that doesn't answer.
+ */
+export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null {
+  const answer = text.trim()
+  if (!answer) return null
+  if (ask.kind === 'goal') {
+    const audience = draft.audience || extractAudience(answer)
+    return { ...draft, goal: answer, name: draft.name || nameFromGoal(answer), audience, settings: { ...detectSettings(answer), ...draft.settings } }
+  }
+  if (ask.kind === 'audience') return { ...draft, audience: answer.replace(/^(?:for|it is for|it’s for|it's for|my (?:target )?audience is|target audience:?)\s+/i, '') }
+  if (ask.kind === 'scale') {
+    const stated = scaleStated(answer) ?? (answer.match(/\b(\d{1,2})\b/) ? { max: Number(answer.match(/\b(\d{1,2})\b/)![1]) } : undefined)
+    if (!stated || (stated.max !== 3 && stated.max !== 5)) return null
+    return {
+      ...draft,
+      questions: draft.questions.map((q) => (needsScale(q) ? { ...q, scale: { max: stated.max, lowLabel: stated.lowLabel ?? defaultScale(q.text, stated.max).lowLabel, highLabel: stated.highLabel ?? defaultScale(q.text, stated.max).highLabel } } : q)),
+    }
+  }
+  const options = parseOptionList(answer)
+  const at = ask.questions?.[0]
+  if (options.length < 2 || at === undefined) return null
+  return { ...draft, questions: draft.questions.map((q, i) => (i === at ? { ...q, options } : q)) }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// The reply
+
+const OUTRO = 'Let me know if I understood correctly, or ask me to make adjustments.'
+
+/** The chat message for a draft: the next question when something is missing, otherwise the goal and audience to confirm. Same shape as the AI's. */
+export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal {
+  const found = draft.questions.length
+  return {
+    ...draft,
+    name: draft.name || 'New research activity',
+    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, here’s the bigger picture I think you’re after:` : 'Here’s the bigger picture I think you’re after:',
+    outro: OUTRO,
+    clarifications: ask ? [ask.clarification] : [],
+  }
+}

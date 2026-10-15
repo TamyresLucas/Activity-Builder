@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import { applyAnswer, defaultScale, detectSettings, emptyDraft, extractAudience, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
+
+const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
+
+describe('looksLikeGoal', () => {
+  it('recognises text that says what the researcher is trying to learn', () => {
+    for (const t of [GOAL, 'We are trying to find out what makes people cancel their plan', 'The research goal is to measure satisfaction with delivery', 'Understand why customers leave after the first month', 'To learn how families decide what to cook']) expect(looksLikeGoal(t), t).toBe(true)
+  })
+
+  it('does not take a topic, a short phrase or a question list for a goal', () => {
+    for (const t of ['meal kit subscribers', 'Hello there', 'Price, quality and delivery', 'Our subscribers are great']) expect(looksLikeGoal(t), t).toBe(false)
+  })
+})
+
+describe('readMessage (the first message)', () => {
+  it('uses a stated goal as written, and finds the audience when the text names it', () => {
+    const { draft, note } = readMessage(`${GOAL}. Target audience: adults in the US who subscribed in the last year.`)
+    expect(draft.goal).toContain('why our subscribers stay')
+    expect(draft.audience).toBe('adults in the US who subscribed in the last year')
+    expect(draft.questions).toEqual([])
+    expect(note).toBe('')
+    expect(draft.name).toBe('Subscribers stay with us instead')
+  })
+
+  it('reads a list of questions and leaves the goal and audience empty', () => {
+    const { draft } = readMessage('1. Why did you subscribe?\n2. How satisfied are you with delivery?\n3. Which factor mattered most?\n- Price\n- Variety\n- Quality')
+    expect(draft.goal).toBe('')
+    expect(draft.questions.map((q) => [q.text, q.kind, q.options])).toEqual([
+      ['Why did you subscribe?', 'open-end', undefined],
+      ['How satisfied are you with delivery?', 'rating', undefined],
+      ['Which factor mattered most?', 'select-one', ['Price', 'Variety', 'Quality']],
+    ])
+  })
+
+  it('takes a goal sentence with questions under it as both', () => {
+    const { draft } = readMessage('We want to understand why people cancel.\n1. Why did you cancel?\n2. What would bring you back?')
+    expect(draft.goal).toBe('We want to understand why people cancel.')
+    expect(draft.questions).toHaveLength(2)
+  })
+
+  it('treats one unmarked research question as the goal', () => {
+    expect(readMessage('Why do our subscribers cancel after the first month?').draft.goal).toBe('Why do our subscribers cancel after the first month?')
+  })
+
+  it('keeps vague text as a note and does not use it as the goal', () => {
+    const { draft, note } = readMessage('meal kit subscribers')
+    expect(draft.goal).toBe('')
+    expect(note).toBe('meal kit subscribers')
+  })
+
+  it('finds settings the text asks for', () => {
+    expect(readMessage(`${GOAL}, in Spanish, and record video`).draft.settings).toMatchObject({ language: { value: 'es-ES', stated: true }, recordVideo: { value: true, stated: true } })
+  })
+})
+
+describe('question rules', () => {
+  it('types a question from its wording and what is listed under it', () => {
+    expect(kindOf('Rank these features by importance', [])).toBe('ranking')
+    expect(kindOf('How likely are you to recommend us?', [])).toBe('rating')
+    expect(kindOf('Rate our delivery from 1 to 5', [])).toBe('rating')
+    expect(kindOf('Select all that apply', ['A', 'B'])).toBe('select-multiple')
+    expect(kindOf('What do you prefer?', ['A', 'B'])).toBe('select-one')
+    expect(kindOf('Which of the following do you use?', [])).toBe('select-one')
+    expect(kindOf('Tell me about the last time you ordered.', [])).toBe('open-end')
+  })
+
+  it('reads a stated scale and its ends', () => {
+    expect(scaleStated('Rate us from 1 to 5')).toEqual({ max: 5 })
+    expect(scaleStated('Rate us (1 = Poor, 5 = Excellent)')).toEqual({ max: 5, lowLabel: 'Poor', highLabel: 'Excellent' })
+    expect(scaleStated('a 7-point scale')).toEqual({ max: 7 })
+    expect(scaleStated('How satisfied are you?')).toBeUndefined()
+  })
+
+  it('reads lettered and indented options, and a label from the first words', () => {
+    const [q] = parseQuestions('1. Which do you prefer?\n   a) Fresh\n   b) Frozen\n   c) Either')
+    expect(q).toMatchObject({ kind: 'select-one', options: ['Fresh', 'Frozen', 'Either'], label: 'Which do you prefer' })
+    expect(q.context).toContain('Listen for')
+  })
+})
+
+describe('the system asks what is missing', () => {
+  const questions = parseQuestions('1. How satisfied are you with delivery?\n2. Which of the following mattered most?')
+
+  it('in Manual mode asks the scale, then the options, then the goal, then the audience — one at a time', () => {
+    let draft = { ...emptyDraft(), questions }
+    const scale = nextAsk(draft, 'as-written')!
+    expect(scale.kind).toBe('scale')
+    expect(scale.clarification.choices?.map((c) => c.label)).toEqual(['3 points', '5 points'])
+    draft = applyAnswer(draft, scale, '5 points: 1 = Poor, 5 = Excellent')!
+    expect(draft.questions[0].scale).toEqual({ max: 5, lowLabel: 'Poor', highLabel: 'Excellent' })
+    const options = nextAsk(draft, 'as-written')!
+    expect(options.kind).toBe('options')
+    expect(options.clarification.choices).toBeUndefined()
+    draft = applyAnswer(draft, options, 'Price, Variety or Quality')!
+    expect(draft.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
+    const goal = nextAsk(draft, 'as-written')!
+    expect(goal.kind).toBe('goal')
+    draft = applyAnswer(draft, goal, GOAL)!
+    expect(draft.name).toBe('Subscribers stay with us instead')
+    const audience = nextAsk(draft, 'as-written')!
+    expect(audience.kind).toBe('audience')
+    draft = applyAnswer(draft, audience, 'for adults who subscribed this year')!
+    expect(draft.audience).toBe('adults who subscribed this year')
+    expect(nextAsk(draft, 'as-written')).toBeNull()
+  })
+
+  it('in Auto mode only asks the goal and the audience, and fills a rating scale from the wording', () => {
+    const draft = withDefaultScales({ ...emptyDraft(), questions })
+    expect(draft.questions[0].scale).toEqual({ max: 5, lowLabel: 'Very dissatisfied', highLabel: 'Very satisfied' })
+    expect(nextAsk(draft, 'review')!.kind).toBe('goal')
+    expect(questionsWithoutOptions(draft)).toEqual([1])
+  })
+
+  it('does not accept an answer that does not answer, so the same question is asked again', () => {
+    const draft = { ...emptyDraft(), questions }
+    const scale = nextAsk(draft, 'as-written')!
+    expect(applyAnswer(draft, scale, 'I am not sure')).toBeNull()
+    expect(applyAnswer(draft, scale, '7 points')).toBeNull()
+    expect(applyAnswer(draft, scale, '   ')).toBeNull()
+  })
+
+  it('a stated goal answer also gives the audience when it names one', () => {
+    const goal = nextAsk(emptyDraft(), 'review')!
+    const draft = applyAnswer(emptyDraft(), goal, 'We want to learn why people cancel. The audience is lapsed subscribers from the last year.')!
+    expect(draft.audience).toBe('lapsed subscribers from the last year')
+  })
+})
+
+describe('the reply looks like the AI\'s', () => {
+  it('is the next question while something is missing, and the goal and audience to confirm when it is complete', () => {
+    const asking = replyFor(emptyDraft(), nextAsk(emptyDraft(), 'review'))
+    expect(asking.clarifications).toHaveLength(1)
+    expect(asking.intro).toContain('research goal')
+    const done = replyFor({ ...emptyDraft(), goal: GOAL, audience: 'subscribers', questions: parseQuestions('1. Why did you subscribe?') }, null)
+    expect(done.clarifications).toEqual([])
+    expect(done.intro).toBe('Based on your question, here’s the bigger picture I think you’re after:')
+    expect(done.outro).toContain('adjustments')
+    expect(done.name).toBe('New research activity')
+  })
+})
+
+describe('small helpers', () => {
+  it('lists options typed in different ways', () => {
+    expect(parseOptionList('Price, Variety, Quality')).toEqual(['Price', 'Variety', 'Quality'])
+    expect(parseOptionList('Price;Variety or Quality')).toEqual(['Price', 'Variety', 'Quality'])
+    expect(parseOptionList('- Price\n- Variety\n- Quality')).toEqual(['Price', 'Variety', 'Quality'])
+    expect(parseOptionList('1) Price\n2) Variety')).toEqual(['Price', 'Variety'])
+  })
+
+  it('finds audience, settings, a name and default scale ends', () => {
+    expect(extractAudience('Among our subscribers in the UK who joined last year.')).toBe('our subscribers in the UK who joined last year')
+    expect(extractAudience('We want to learn about price.')).toBe('')
+    expect(detectSettings('Queremos entender por qué los clientes cancelan el servicio para mejorar la experiencia con la entrega').language).toEqual({ value: 'es-ES', stated: false })
+    expect(detectSettings('We want to learn about price.')).toEqual({})
+    expect(nameFromGoal('Understand how families decide what to cook each week')).toBe('Families decide what to cook')
+    expect(defaultScale('How likely are you to recommend us?')).toEqual({ max: 5, lowLabel: 'Very unlikely', highLabel: 'Very likely' })
+  })
+})

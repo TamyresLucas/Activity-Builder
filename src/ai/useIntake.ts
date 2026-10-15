@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
-import { intakeErrorMessage, proposeActivity, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { inferFromDocument, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { advanceIntake, type IntakeAi } from '../intake/flow'
+import type { Ask } from '../intake/system'
 import type { ResearchMethod } from '../types'
 
 export interface IntakeMessage {
@@ -14,7 +16,10 @@ export interface IntakeMessage {
 
 export type IntakeStatus = 'idle' | 'thinking'
 
-/** The conversation on the New activity screen, up to the moment the researcher picks a research method. */
+/**
+ * The conversation on the New activity screen, up to the moment the researcher picks a research method. The system answers by rules where it can and calls the AI
+ * only where understanding is needed (see `advanceIntake`); either way a reply is a `Proposal`, which the chat shows the same way.
+ */
 export function useIntake() {
   const [messages, setMessages] = useState<IntakeMessage[]>([])
   const [status, setStatus] = useState<IntakeStatus>('idle')
@@ -32,6 +37,15 @@ export function useIntake() {
   const proposalRef = useRef<Proposal | null>(null)
   /** The understanding before the latest AI reply, so "ask again" starts from the same place. */
   const priorRef = useRef<Proposal | null>(null)
+  /** What the system asked in its last reply (the next answer is read as the answer to it), and what it was before that reply, for "ask again". */
+  const pendingRef = useRef<Ask | null>(null)
+  const priorPendingRef = useRef<Ask | null>(null)
+  /** The only places the AI is called from while an activity is being set up (see `advanceIntake`). */
+  const ai = useRef<IntakeAi>({
+    fromDocument: inferFromDocument,
+    options: proposeOptions,
+    full: (text, file, previous) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current),
+  })
 
   const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }])
@@ -41,7 +55,9 @@ export function useIntake() {
     setError(null)
     try {
       priorRef.current = previous
-      const next = await proposeActivity(text, file, previous, modeRef.current, sourceRef.current)
+      priorPendingRef.current = pendingRef.current
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current)
+      pendingRef.current = pending
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
@@ -76,6 +92,7 @@ export function useIntake() {
   const regenerate = useCallback(async () => {
     if (status !== 'idle' || !last.current) return
     setMessages((m) => (m[m.length - 1]?.role === 'ai' ? m.slice(0, -1) : m))
+    pendingRef.current = priorPendingRef.current
     await ask(last.current.text, last.current.file, priorRef.current)
   }, [ask, status])
 
@@ -89,6 +106,8 @@ export function useIntake() {
     proposalRef.current = null
     last.current = null
     priorRef.current = null
+    pendingRef.current = null
+    priorPendingRef.current = null
     setError(null)
     setStatus('idle')
   }, [])
