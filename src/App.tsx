@@ -17,6 +17,7 @@ import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
 import { recordFeedback } from './ai/feedback'
 import { fixWithAI } from './ai/fix'
+import { groupByComponent } from './components/FeedbackList'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
@@ -191,6 +192,11 @@ export default function App() {
 
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
   const report = useMemo(() => evaluate(activity), [activity])
+  // The latest activity and report, for work that spans several changes (fixing every message one after the other).
+  const latestActivity = useRef(activity)
+  latestActivity.current = activity
+  const latestReport = useRef(report)
+  latestReport.current = report
   /** Opens the control that fixes a finding: selects the card, then clicks into the text or focuses the field once it is on screen. */
   const editFinding = (f: Finding) => {
     const later = (find: () => HTMLElement | null | undefined) =>
@@ -255,14 +261,20 @@ export default function App() {
     if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
     else if (suggestion.field === 'context') dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { aiContext: String(suggestion.value) } })
     else if (suggestion.field === 'option') {
-      const question = activity.questions.find((x) => x.id === f.target)
+      const question = latestActivity.current.questions.find((x) => x.id === f.target)
       if (question && suggestion.index !== undefined) dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { options: question.options.map((o, i) => (i === suggestion.index ? String(suggestion.value) : o)) } })
     } else dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: suggestion.field === 'followUps' ? { followUps: Number(suggestion.value) } : { text: String(suggestion.value) } })
   }
-  /** Fix or Apply: the AI rewrites what the message is about so everything it says is resolved. If the AI can't (busy, rate limited, or the part isn't text), the ready suggestion is applied, or the field is opened to edit. */
-  const fixFindings = async (findings: Finding[]) => {
+  /** What Fix or Apply did: the AI rewrote it, a ready suggestion was applied, nothing could be done, or the AI service is busy or rate limited. */
+  type FixOutcome = 'ai' | 'suggestion' | 'none' | 'limited'
+  /**
+   * Fix or Apply: the AI rewrites what the message is about so everything it says is resolved. If the AI can't (busy, rate limited, or the part isn't text), the ready
+   * suggestion is applied, or (from a single click, not a batch) the field is opened to edit.
+   */
+  const fixFindings = async (findings: Finding[], batch = false): Promise<FixOutcome> => {
+    let limited = false
     try {
-      const result = await fixWithAI(activity, findings)
+      const result = await fixWithAI(latestActivity.current, findings)
       if (result) {
         if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
         else if (result.kind === 'question-text') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.value } })
@@ -271,17 +283,50 @@ export default function App() {
           dispatch({ type: 'DELETE_QUESTION', id: result.removeId })
         } else if (result.kind === 'question-context') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } })
         else dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { options: result.value } })
-        return
+        return 'ai'
       }
     } catch (err) {
       console.error(err)
+      limited = err instanceof Error && (err.message === 'rate_limited' || err.message === 'busy')
     }
     const ready = findings.find((f) => f.suggestion)
-    if (ready) applyFinding(ready)
-    else editFinding(findings[0])
+    if (ready) {
+      applyFinding(ready)
+      return 'suggestion'
+    }
+    if (!batch) editFinding(findings[0])
+    return limited ? 'limited' : 'none'
   }
+  /**
+   * Fix all issues / Incorporate all recommendations: the messages are worked through one at a time (the report is read again after each, since fixing one can
+   * change or remove others), and the reply says what was done and what is left for the researcher.
+   */
+  const fixAll = (kind: 'issues' | 'recommendations') =>
+    chat.act(kind === 'issues' ? 'Fix all issues' : 'Incorporate all recommendations', async () => {
+      const tried = new Set<string>()
+      let done = 0
+      let stopped = false
+      for (let i = 0; i < 40 && !stopped; i++) {
+        const next = groupByComponent(latestReport.current.findings).find((g) => (g.variant === 'destructive') === (kind === 'issues') && !tried.has(g.key))
+        if (!next) break
+        tried.add(next.key)
+        const outcome = await fixFindings(next.findings, true)
+        if (outcome === 'ai' || outcome === 'suggestion') done += 1
+        if (outcome === 'limited') stopped = true
+        // Let the change land so the next message is read from the updated activity.
+        await new Promise((resolve) => window.setTimeout(resolve, 200))
+      }
+      const noun = kind === 'issues' ? (tried.size === 1 ? 'issue' : 'issues') : tried.size === 1 ? 'recommendation' : 'recommendations'
+      const left = tried.size - done
+      return [
+        done ? `Done: I handled ${done} of ${tried.size} ${noun}.` : tried.size === 1 ? `I couldn’t handle that ${noun} right now.` : `I couldn’t handle any of the ${tried.size} ${noun} right now.`,
+        stopped ? 'The AI service is busy, so I stopped there. Try again in a minute.' : left > 0 ? `${left} ${left === 1 ? 'needs' : 'need'} your decision, for example a setting I can’t rewrite. They are still marked on the canvas.` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+    })
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: fixFindings, edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
@@ -374,6 +419,17 @@ export default function App() {
     if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the default language). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
   }
 
+  // What the AI offers to do in a new chat, from what is open on the canvas (one option for all issues, one for all recommendations).
+  const openGroups = groupByComponent(report.findings)
+  const issueCount = openGroups.filter((g) => g.variant === 'destructive').length
+  const recommendationCount = openGroups.length - issueCount
+  const starters = locked
+    ? []
+    : [
+        ...(issueCount ? [{ title: 'Fix all issues', description: `${issueCount} to fix before launch`, onClick: () => void fixAll('issues') }] : []),
+        ...(recommendationCount ? [{ title: 'Incorporate all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
+        ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and target audience.', missing, null) }] : []),
+      ]
   const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
   const renderChat = () => (
         <ChatPanel
@@ -400,6 +456,7 @@ export default function App() {
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
           onApplySuggestion={applySuggestion}
           onCreateRecommendation={createRecommendation}
+          starters={starters}
         />
   )
 

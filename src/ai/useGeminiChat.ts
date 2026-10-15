@@ -162,6 +162,28 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   )
 
   /** Adds a reply from the assistant without asking the model (for example to say that something is locked). */
+  /**
+   * Something the researcher asked for by clicking an option (Fix all issues …): it shows as their message, `run` does the work while the AI is "thinking",
+   * and what it returns is the AI's reply.
+   */
+  const act = useCallback(
+    async (label: string, run: () => Promise<string>) => {
+      if (status !== 'idle') return
+      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: label, at: new Date() }])
+      setStatus('thinking')
+      let reply: string
+      try {
+        reply = await run()
+      } catch (err) {
+        console.error(err)
+        reply = 'I couldn’t finish that. Nothing else was changed; please try again in a moment.'
+      }
+      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text: reply, at: new Date() }])
+      setStatus('idle')
+    },
+    [status],
+  )
+
   const say = useCallback((text: string) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text, at: new Date() }]), [])
 
   /** Replaces the conversation, e.g. with the one that led to creating the activity. */
@@ -277,5 +299,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   )
 
   const conversations = convos.map((c) => ({ id: c.id, title: conversationTitle(c.messages) }))
-  return { messages, status, send, say, seed, markAdded, markApplied, announce, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, send, say, act, seed, markAdded, markApplied, announce, conversations, activeId, newConversation, selectConversation }
 }

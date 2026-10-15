@@ -6,19 +6,17 @@ import type { Finding, Impact } from '../quality/types'
 /** How a finding looks (the Persistent Message variants): errors red, content mistakes that make the activity wrong for respondents (high impact, like text about the wrong topic) amber, and the quiet grey for everything else: suggestions and text slips (typos, formatting, placeholders, scripted lead-ins). */
 const variantOf = (f: Finding) => (f.category === 'error' ? 'destructive' : f.category === 'content' && f.impact === 'high' ? 'warning' : 'neutral')
 
-const IMPACT_LABEL: Record<Exclude<Impact, 'none'>, string> = { high: 'High impact', medium: 'Medium impact', low: 'Low impact' }
-
-/** The tag in a card's header: its worst open issue. */
+/** The tag in a card's header: its worst open issue. Only an error (Must fix) or a high-impact issue is tagged; medium and low impact are not. */
 export function WorstTag({ worst }: { worst: 'error' | Exclude<Impact, 'none'> | null }) {
-  if (!worst) return null
   if (worst === 'error') return <Tag variant="destructive">Must fix</Tag>
-  return <Tag variant={worst === 'high' ? 'warning' : 'default'}>{IMPACT_LABEL[worst]}</Tag>
+  if (worst === 'high') return <Tag variant="warning">High impact</Tag>
+  return null
 }
 
 const SHOWN = 3
 
 /** What a card shows for one part of itself (its question text, its options, its header …) at one level of seriousness: findings about the same part are read together. */
-interface Group {
+export interface Group {
   key: string
   variant: ReturnType<typeof variantOf>
   findings: Finding[]
@@ -54,7 +52,7 @@ const summaryOf = (g: Group) => {
 const SPECIFIC_FIXES = new Set(['CNT-2', 'CNT-6', 'CNT-7'])
 
 /** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. */
-const groupByComponent = (findings: Finding[]): Group[] => {
+export const groupByComponent = (findings: Finding[]): Group[] => {
   const groups = new Map<string, Group>()
   for (const f of findings) {
     const variant = variantOf(f)

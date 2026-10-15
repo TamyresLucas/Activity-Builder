@@ -3,7 +3,9 @@ import {
   AIMiniAvatar,
   AIResponseContainer,
   Button,
+  ChatChoices,
   ChatInput,
+  ChatOption,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
@@ -52,6 +54,8 @@ interface Props {
   draft: string
   onDraftChange: (v: string) => void
   onSend: (text: string, file?: IntakeFile | null) => void
+  /** Things the AI can do for the researcher right away, shown one per line in a new chat (Fix all issues …). */
+  starters?: { title: string; description?: string; onClick: () => void }[]
   /** What the AI does when a request leaves something out: ask the researcher, or fill it in. */
   missing: MissingInputs
   onMissingChange: (v: MissingInputs) => void
@@ -142,7 +146,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters }: Props) {
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -243,11 +247,14 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
       </div>
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
         {messages.length === 0 && (
-          <AIResponseContainer title="What would you like to change?">
-            <p>
-              Ask me to add or reword questions, change a question’s type, tighten the research goal, or adjust the target audience.
-            </p>
-          </AIResponseContainer>
+          // A new chat: the greeting and the options sit at the bottom left, one option per line.
+          <div className="mt-auto flex flex-col items-start">
+            <ChatChoices title="How can I help you today?" className="w-full">
+              {(starters ?? []).map((s) => (
+                <ChatOption key={s.title} title={s.title} description={s.description} disabled={busy} onClick={s.onClick} />
+              ))}
+            </ChatChoices>
+          </div>
         )}
         {messages.map((m) =>
           m.role === 'user' ? (
