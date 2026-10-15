@@ -45,6 +45,18 @@ describe('building an activity from the AI intake', () => {
     expect(self.inferredOptions).toEqual(['translateTo', 'oneAtATime'])
   })
 
+  it('tags nothing in manual mode: the researcher confirmed what the AI inferred', () => {
+    const settings: Proposal['settings'] = { translateTo: { value: 'en-US', stated: false } }
+    const a = buildActivity(proposal({ settings }), 'ai-interview', 'P', undefined, 'as-written')
+    expect(a.questions.every((q) => q.inferred === undefined)).toBe(true)
+    expect(a.inferredOptions).toBeUndefined()
+  })
+
+  it('uses the values the researcher confirmed for a question', () => {
+    const a = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', questions: [{ context: 'Edited', followUps: 1, label: 'Mine' }] }, 'as-written')
+    expect(a.questions[0]).toMatchObject({ aiContext: 'Edited', followUps: 1, label: 'Mine' })
+  })
+
   it('uses the scale the researcher gave for a rating question', () => {
     const [q] = buildActivity(proposal({ questions: [{ text: 'How satisfied?', kind: 'rating', scale: { max: 7, lowLabel: 'Very unhappy', highLabel: 'Very happy' } }] }), 'self-paced', 'P').questions
     expect(q.rating).toEqual({ max: 7, lowLabel: 'Very unhappy', highLabel: 'Very happy' })

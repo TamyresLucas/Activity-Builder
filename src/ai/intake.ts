@@ -78,11 +78,11 @@ From everything they give you, work out:
   - "kind": the closest type from: ${KINDS.join(', ')},
   - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
   - "label": a short internal label (2 to 4 words),
-  - "context": ALWAYS provide this: one short phrase (at most 15 words) saying why the question is asked and what to listen for, tied to the research goal,
+  - "context": ALWAYS provide this: a briefing for the AI moderator that is generic enough to fit any follow-up question, yet specific enough to hint what to listen for in the answer (what a good answer covers, tied to the research goal), and so tells the moderator to probe with follow-up questions when the answer lacks it. For example "Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it." Never a fixed list of questions or a script,
   - "followUps": how many follow-up questions the AI moderator may ask (0 to 5): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
   - "stated": the list of those fields (from "kind", "label", "followUps", "context") that the researcher gave DIRECTLY in their message or file (for example they wrote a moderator note, named the type, or asked for a number of follow-ups). Leave out anything you worked out yourself. Most questions will have an empty list.
 - "settings": options you can justify from what they wrote, each as {"value": ..., "stated": boolean}, where stated is true only if they asked for it directly (for example "in Spanish") and false if you inferred it. Only include options you have a reason for. Allowed: "language" (one of ${LANGUAGES.map((l) => l.value).join(', ')}: the language the activity is written in), "translateTo" (one of those codes, or "none"), "recordVideo" (boolean), "randomizeOrder" (boolean), "oneAtATime" (boolean).
-- "clarifications": ONLY when the researcher brought questions (typed, pasted, or inside an attached file): go through EVERY question and check the high-level details about how it is asked and answered, which do not depend on the research method: (a) the question type is clearly defined (open-ended text, single choice, multiple choice, ranking, rating, upload); (b) every choice, multiple-choice and ranking question lists its answer options, and says whether respondents pick one or several; (c) every rating question says how many points the scale has (for example 3, 5 or 7) and what its ends mean. Do not guess these: when the wording or file does not state a detail, ask. Do NOT ask when it is stated or beyond reasonable doubt (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?" or "Describe..."). Group questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"). Ask for ONE missing input at a time: return at most ONE item, the most important gap, short and answerable in a few words; the researcher's answer comes back to you and you then ask about the next gap, if any. Give the item 2 to 4 "choices", each {"label": a short answer, "description": its detail}; for a rating scale, label is the number of points and description spells out the ends, for example {"label": "5 points", "description": "1 = Poor, 5 = Excellent"}, {"label": "5 points", "description": "1 = Very dissatisfied, 5 = Very satisfied"}, {"label": "7 points", "description": "1 = Very difficult, 7 = Very easy"}, using ends that fit the question's wording. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide (fill in the scale or options yourself) and drop it. Return an empty list when nothing is missing.
+- "clarifications": ONLY when the researcher brought questions (typed, pasted, or inside an attached file): go through EVERY question and check the high-level details about how it is asked and answered, which do not depend on the research method: (a) the question type is clearly defined (open-ended text, single choice, multiple choice, ranking, rating, upload); (b) every choice, multiple-choice and ranking question lists its answer options, and says whether respondents pick one or several; (c) every rating question says how many points the scale has (only 3 or 5 are supported) and what its ends mean. Do not guess these: when the wording or file does not state a detail, ask. Do NOT ask when it is stated or beyond reasonable doubt (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?" or "Describe..."). Group questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"). Ask for ONE missing input at a time: return at most ONE item, the most important gap, short and answerable in a few words; the researcher's answer comes back to you and you then ask about the next gap, if any. Give the item 2 to 4 "choices", each {"label": a short answer, "description": its detail}; for a rating scale, label is the number of points and description spells out the ends, for example {"label": "5 points", "description": "1 = Poor, 5 = Excellent"}, {"label": "5 points", "description": "1 = Very dissatisfied, 5 = Very satisfied"}, {"label": "3 points", "description": "1 = Very difficult, 3 = Very easy"}, using ends that fit the question's wording. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide (fill in the scale or options yourself) and drop it. Return an empty list when nothing is missing.
 - for "rating" questions, "scale": {"max": number of points (2 to 11), "lowLabel": string, "highLabel": string} only for details the researcher gave or answered; leave it out otherwise.
 - The attached file is as important as the typed message. When the message is short or generic (for example "create an activity from this", "here is my file"), still read the whole attached file: take the goal, audience, questions and settings from it. When a file is attached but its content can't be read, and the message does not itself contain the questions, make "clarifications" a single item asking the researcher to paste the questions (or the key content) here, and do not invent a goal from the file name.
 Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
@@ -154,7 +154,7 @@ export function missingFormatClarifications(questions: ProposedQuestion[]): Clar
   const out: Clarification[] = []
   // One missing input at a time: the researcher's answer brings the next one.
   const noScale = numbers((q) => q.kind === 'rating' && !q.scale)
-  if (noScale.length) out.push({ question: `${list(noScale)} ${noScale.length === 1 ? 'is a rating question' : 'are rating questions'}: how many points should the scale have, and what do its ends mean?`, choices: [{ label: '3 points', description: '1 = Low, 3 = High' }, { label: '5 points', description: '1 = Poor, 5 = Excellent' }, { label: '7 points', description: '1 = Very low, 7 = Very high' }, { label: '10 points', description: '1 = Lowest, 10 = Highest' }] })
+  if (noScale.length) out.push({ question: `${list(noScale)} ${noScale.length === 1 ? 'is a rating question' : 'are rating questions'}: how many points should the scale have, and what do its ends mean?`, choices: [{ label: '3 points', description: '1 = Low, 3 = High' }, { label: '5 points', description: '1 = Poor, 5 = Excellent' }] })
   const noOptions = numbers((q) => CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2)
   if (noOptions.length) out.push({ question: `${list(noOptions)} ${noOptions.length === 1 ? 'asks' : 'ask'} respondents to choose or rank, but I can’t find the answer options. What are they?` })
   return out.slice(0, 1)
@@ -245,13 +245,13 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
-  const raw = await askJson<Partial<Proposal>>(mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM, [{ role: 'user', parts }] as Content[])
+  const raw = await askJson<Partial<Proposal>>(mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM, [{ role: 'user', parts }] as Content[], true)
   return normalize(raw, base, mode, source)
 }
 
 /** What the AI moderator is told when neither the researcher nor the AI wrote anything for a question. */
-/** What the AI moderator is told when nothing better exists: one short phrase (the quality checks flag Context for AI over 15 words). */
-export const defaultContext = () => 'Understand their reasons, with a concrete example, behind the answer.'
+/** What the AI moderator is told when nothing better exists: what to listen for, and to probe when the answer lacks it. */
+export const defaultContext = () => 'Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it.'
 
 const DEFAULT_FOLLOW_UPS: Partial<Record<QuestionKind, number>> = { 'open-end': 2, 'screen-recording': 2 }
 
@@ -261,6 +261,8 @@ export interface ConfirmedSettings {
   language: string
   /** Only asked for an AI interview. */
   recordVideo?: boolean
+  /** Manual mode: the values the researcher confirmed (or edited) for what the AI inferred, by question position. */
+  questions?: { label?: string; context?: string; followUps?: number }[]
 }
 
 /** The confirmed settings as the researcher's own message in the chat history, one bullet per setting. */
@@ -269,9 +271,15 @@ export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
   return [`* Default language: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
 }
 
-export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings): Activity {
+/**
+ * Auto ('review') tags everything the AI inferred on its own as Inferred. Manual ('as-written') asks the researcher to confirm
+ * what it inferred before building, so nothing is tagged.
+ */
+export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
   const base = seedActivityFor(method)
-  const questions: Question[] = proposal.questions.map((q) => {
+  const questions: Question[] = proposal.questions.map((q, i) => {
+    const over = confirmed?.questions?.[i]
+    q = { ...q, label: over?.label ?? q.label, context: over?.context ?? q.context, followUps: over?.followUps ?? q.followUps }
     const blank = blankQuestion(q.kind)
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
@@ -287,7 +295,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       aiContext: q.context?.trim() || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0),
-      inferred,
+      inferred: mode === 'review' && inferred.length ? inferred : undefined,
     }
   })
   const config = METHODS[method].options
@@ -297,7 +305,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   for (const [key, setting] of Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]) {
     if (!applies[key]) continue
     ;(options as unknown as Record<string, unknown>)[key] = setting.value
-    if (!setting.stated) inferredOptions.push(key)
+    if (!setting.stated && mode === 'review') inferredOptions.push(key)
   }
   // What the researcher confirmed is their own decision: it is no longer Inferred.
   if (confirmed) {

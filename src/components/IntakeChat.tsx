@@ -7,6 +7,8 @@ import {
   ChatOption,
   Field,
   FileAttachment,
+  Input,
+  NumberInput,
   RadioGroup,
   RadioGroupFieldItem,
   Select,
@@ -14,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
   Timestamp,
   TopicCard,
   UserMessageBubble,
@@ -24,9 +27,9 @@ import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
-import { METHODS } from '../methods'
+import { METHODS, hasFollowUps } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
+import { MAX_CONTEXT_LENGTH, MAX_FOLLOW_UPS, MAX_LABEL_LENGTH, RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -50,12 +53,20 @@ interface Props {
  * After the method is chosen and before the builder opens, the AI asks about the settings with the biggest impact (language and,
  * for an AI interview, video recording) instead of applying defaults silently. What the AI inferred is pre-selected and tagged.
  */
-function SettingsConfirmation({ method, proposal, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsConfirmation({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
   const asksVideo = METHODS[method].options.recordVideo
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
   const [video, setVideo] = useState<'video' | 'audio'>(proposedVideo?.value ? 'video' : 'audio')
+  // Manual mode: what the AI inferred for each question is confirmed here, so nothing is tagged Inferred afterwards.
+  const aiModerator = METHODS[method].aiModerator
+  const asked = mode === 'as-written' ? (proposal?.questions ?? []) : []
+  const [answers, setAnswers] = useState(() => asked.map((q) => ({ label: q.label ?? '', context: q.context ?? '', followUps: q.followUps ?? (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0) })))
+  const edit = (i: number, patch: Partial<(typeof answers)[number]>) => setAnswers((a) => a.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const has = (q: Proposal['questions'][number], f: 'label' | 'aiContext' | 'followUps') => !q.stated?.includes(f) && (f !== 'label' || !!q.label)
+  const probed = (q: Proposal['questions'][number]) => aiModerator && hasFollowUps(method, q.kind)
+  const shown = (q: Proposal['questions'][number]) => has(q, 'label') || (probed(q) && (has(q, 'followUps') || has(q, 'aiContext')))
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,7 +75,7 @@ function SettingsConfirmation({ method, proposal, onConfirm }: { method: Researc
       </p>
       <div className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4">
         <Field
-          label={<span className="flex items-center gap-2">Language{proposedLanguage && !proposedLanguage.stated && <InferredTag />}</span>}
+          label={<span className="flex items-center gap-2">Language{mode === 'review' && proposedLanguage && !proposedLanguage.stated && <InferredTag />}</span>}
           description="The language your activity is written in. Required for text and transcript processing."
         >
           {(control) => (
@@ -82,13 +93,33 @@ function SettingsConfirmation({ method, proposal, onConfirm }: { method: Researc
         </Field>
         {asksVideo && (
           <RadioGroup aria-label="Record video" value={video} onValueChange={(v) => setVideo(v as 'video' | 'audio')}>
-            <span className="flex items-center gap-2 text-ui-label text-surface-foreground">Record video{proposedVideo && !proposedVideo.stated && <InferredTag />}</span>
+            <span className="flex items-center gap-2 text-ui-label text-surface-foreground">Record video{mode === 'review' && proposedVideo && !proposedVideo.stated && <InferredTag />}</span>
             <RadioGroupFieldItem value="video" label="Yes, the respondent will be visible on video" />
             <RadioGroupFieldItem value="audio" label="No, record audio-only" />
           </RadioGroup>
         )}
+        {asked.some(shown) && (
+          <div className="flex flex-col gap-4">
+            <p className="text-body-base text-surface-foreground">I chose these details for your questions. Check them and change anything you like.</p>
+            {asked.map((q, i) => shown(q) && (
+              <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
+                <p className="text-ui-label text-surface-foreground">
+                  {i + 1}. {q.text}
+                </p>
+                {has(q, 'label') && <Input label="Label (not seen by respondents)" value={answers[i].label} maxLength={MAX_LABEL_LENGTH} onChange={(e) => edit(i, { label: e.target.value })} />}
+                {probed(q) && has(q, 'followUps') && (
+                  <div className="flex items-center gap-3 text-sm text-surface-foreground">
+                    <span>Follow-up questions: ask up to</span>
+                    <NumberInput aria-label={`Follow-up questions for question ${i + 1}`} value={answers[i].followUps} min={0} max={MAX_FOLLOW_UPS} unit={answers[i].followUps === 1 ? 'follow-up' : 'follow-ups'} onValueChange={(followUps) => edit(i, { followUps })} />
+                  </div>
+                )}
+                {probed(q) && has(q, 'aiContext') && <Textarea label="Context for AI" rows={2} value={answers[i].context} maxLength={MAX_CONTEXT_LENGTH} onChange={(e) => edit(i, { context: e.target.value })} />}
+              </div>
+            ))}
+          </div>
+        )}
         <div>
-          <Button onClick={() => onConfirm({ language, ...(asksVideo ? { recordVideo: video === 'video' } : {}) })}>Confirm and continue</Button>
+          <Button onClick={() => onConfirm({ language, ...(asksVideo ? { recordVideo: video === 'video' } : {}), ...(asked.some(shown) ? { questions: answers } : {}) })}>Confirm and continue</Button>
         </div>
       </div>
     </div>
@@ -201,7 +232,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
               </Button>
             </div>
           )}
-          {method && !awaitingAnswers && !building && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} onConfirm={onConfirmSettings} />}
+          {method && !awaitingAnswers && !building && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />}
         </div>
 
         <input
