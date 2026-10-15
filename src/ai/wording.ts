@@ -79,7 +79,7 @@ export async function reviewWording(context: { goal: string; audience: string; w
   parts.push('', 'Review this question:', `Question type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question: ${question.text}`)
   if (choice) parts.push('Answer options:', ...question.options.map((o, i) => `${i + 1}. ${o}`))
   if (context.probing) parts.push(`Context for AI (the moderator may ask up to ${context.probing.followUps} follow-up questions): ${context.probing.aiContext || '(empty)'}`)
-  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[])
+  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
   return normalizeWording(raw, question, earlier)
 }
 

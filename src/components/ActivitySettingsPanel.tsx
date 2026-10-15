@@ -24,17 +24,21 @@ interface Props {
   activity: Activity
   /** The new options, and which of them are still Inferred (the ones the researcher just changed are no longer). */
   onChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
+  /** The researcher answered an option the AI inferred: a thumbs up, or a thumbs down with what they want instead. */
+  onConfirmInferred?: (key: keyof ActivityOptions) => void
+  onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void
 }
 
 /** Changing an option makes it the researcher's own, so its Inferred tag goes. */
-function useOptionEditing({ activity, onChange }: Props) {
+function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInferred }: Props) {
   const { options } = activity
   const inferred = new Set(activity.inferredOptions)
   const set = (patch: Partial<ActivityOptions>) => {
-    const left = activity.inferredOptions?.filter((k) => !(k in patch))
+    // Only an option whose value really changed becomes the researcher's own.
+    const left = activity.inferredOptions?.filter((k) => !(k in patch) || JSON.stringify(patch[k]) === JSON.stringify(options[k]))
     onChange({ ...options, ...patch }, left?.length ? left : undefined)
   }
-  const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag /> : null)
+  const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(key))} onReject={onRejectInferred && ((wanted) => onRejectInferred(key, wanted))} /> : null)
   return { options, set, tag }
 }
 

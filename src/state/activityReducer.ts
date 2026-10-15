@@ -1,7 +1,7 @@
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
-import type { Activity, Question, QuestionKind, QuestionTranslation, Translation } from '../types'
+import type { Activity, Question, QuestionField, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
   | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview'>> }
@@ -10,6 +10,8 @@ export type ActivityAction =
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
   | { type: 'UPDATE_QUESTION'; id: string; updates: Partial<Question> }
   | { type: 'CHANGE_KIND'; id: string; kind: QuestionKind }
+  /** The researcher answered what the AI inferred for a question: a thumbs up confirms it, a thumbs down comes with what they want instead. Either way it is no longer Inferred. */
+  | { type: 'RESOLVE_INFERRED'; id: string; field: QuestionField }
   | { type: 'DELETE_QUESTION'; id: string }
   | { type: 'DUPLICATE_QUESTION'; id: string }
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
@@ -64,7 +66,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
         // Editing a setting makes it the researcher's own: its Inferred tag goes, and rewording a question answers the AI's quality note.
         questions: a.questions.map((x) => {
           if (x.id !== action.id) return x
-          const touched = Object.keys(action.updates)
+          // Only a setting whose value really differs from the last save becomes the researcher's own; saving the same value keeps its tag.
+          const touched = Object.keys(action.updates).filter((k) => JSON.stringify((action.updates as Record<string, unknown>)[k]) !== JSON.stringify((x as unknown as Record<string, unknown>)[k]))
           const inferred = x.inferred?.filter((f) => !touched.includes(f))
           const next = { ...x, ...action.updates }
           // The AI's "repeats an earlier question" finding was about the old wording.
@@ -95,9 +98,18 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
             // Where an AI moderator probes, a closed question can't be probed: the probe setting goes with the type.
             followUps: METHODS[a.method].aiModerator && !hasFollowUps(a.method, action.kind) ? 0 : x.followUps,
             options: needsOptions && x.options.length < 2 ? ['', ''] : x.options,
-            // Choosing a type is the researcher's own decision.
-            inferred: x.inferred?.filter((f) => f !== 'kind').length ? x.inferred.filter((f) => f !== 'kind') : undefined,
+            // Choosing a different type is the researcher's own decision (choosing the same one changes nothing).
+            inferred: x.inferred?.filter((f) => f !== 'kind' || action.kind === x.kind).length ? x.inferred.filter((f) => f !== 'kind' || action.kind === x.kind) : undefined,
           }
+        }),
+      }
+    case 'RESOLVE_INFERRED':
+      return {
+        ...a,
+        questions: a.questions.map((x) => {
+          if (x.id !== action.id) return x
+          const inferred = x.inferred?.filter((f) => f !== action.field)
+          return { ...x, inferred: inferred?.length ? inferred : undefined }
         }),
       }
     case 'DELETE_QUESTION':

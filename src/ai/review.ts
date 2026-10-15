@@ -53,7 +53,7 @@ const serialize = (a: Activity) =>
 export async function reviewActivity(activity: Activity): Promise<Review> {
   const raw = await askJson<{ issues?: QualityIssue[]; recommendations?: Recommendation[] }>(system(activity), [
     { role: 'user', parts: [{ text: serialize(activity) }] },
-  ] as Content[])
+  ] as Content[], true)
   const kinds = METHODS[activity.method].kinds
   return {
     issues: (raw.issues ?? [])

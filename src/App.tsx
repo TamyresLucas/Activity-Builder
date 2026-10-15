@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
-import type { Activity, Question } from './types'
+import type { Activity, ActivityOptions, Question, QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext } from './ai/intake'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
@@ -15,6 +15,7 @@ import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
+import { recordFeedback } from './ai/feedback'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
@@ -216,6 +217,35 @@ export default function App() {
     else if (f.fix === 'probes') later(q('aside[aria-label^="Edit question"] [aria-label="Number of follow-up questions"]'))
     else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] textarea'))
     else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
+  }
+  /** What the researcher did about something the AI inferred. A thumbs up confirms it; a thumbs down comes with what they want instead, which goes to the AI chat as their own message so the AI answers and updates it. Either way it is no longer Inferred, and the AI learns from it. */
+  const FIELD_NAMES: Record<QuestionField, string> = { label: 'label', kind: 'question type', followUps: 'number of follow-ups', aiContext: 'Context for AI' }
+  const inferredValue = (q: Question, field: QuestionField) => (field === 'followUps' ? String(q.followUps) : field === 'kind' ? q.kind : field === 'aiContext' ? q.aiContext : q.label)
+  const confirmInferred = (question: Question, field: QuestionField) => {
+    recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'up' })
+    dispatch({ type: 'RESOLVE_INFERRED', id: question.id, field })
+  }
+  const rejectInferred = (question: Question, field: QuestionField, wanted: string) => {
+    const number = activity.questions.findIndex((x) => x.id === question.id) + 1
+    recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'down', wanted })
+    dispatch({ type: 'RESOLVE_INFERRED', id: question.id, field })
+    // Said on the researcher's behalf: the chat opens and the AI answers and updates the question.
+    openChat()
+    setAskAiIds([])
+    void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
+  }
+  const confirmInferredOption = (key: keyof ActivityOptions) => {
+    recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'up' })
+    const left = activity.inferredOptions?.filter((k) => k !== key)
+    dispatch({ type: 'UPDATE_META', updates: { inferredOptions: left?.length ? left : undefined } })
+  }
+  const rejectInferredOption = (key: keyof ActivityOptions, wanted: string) => {
+    recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'down', wanted })
+    const left = activity.inferredOptions?.filter((k) => k !== key)
+    dispatch({ type: 'UPDATE_META', updates: { inferredOptions: left?.length ? left : undefined } })
+    openChat()
+    setAskAiIds([])
+    void chat.send(`I don't want the ${key} setting you chose (${String(activity.options[key])}). I want this instead: ${wanted}`, missing, null)
   }
   /** Applies a finding's suggestion, only ever from the researcher's click. */
   const applyFinding = (f: Finding) => {
@@ -439,6 +469,8 @@ export default function App() {
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
+                onConfirmInferred={confirmInferredOption}
+                onRejectInferred={rejectInferredOption}
                 viewLanguage={translatingTo ?? viewLanguage ?? activity.options.language}
                 translatingTo={translatingTo}
                 translateError={translateError}
@@ -460,6 +492,8 @@ export default function App() {
                 number={selectedIndex + 1}
                 onChange={(updates) => viewDispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
+                onConfirmInferred={(field) => confirmInferred(selected, field)}
+                onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
                 onClose={() => select(null)}
               />
             )}

@@ -12,6 +12,8 @@ interface Props {
   onGoalChange: (goal: string) => void
   onAudienceChange: (text: string) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
+  onConfirmInferred?: (key: keyof ActivityOptions) => void
+  onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void
   viewLanguage: string
   translatingTo: string | null
   translateError: string | null
@@ -22,7 +24,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
@@ -56,7 +58,7 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onOpti
           onViewLanguageChange={onViewLanguageChange}
         />
       )}
-      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} />}
+      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} />}
       {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
     </aside>
   )

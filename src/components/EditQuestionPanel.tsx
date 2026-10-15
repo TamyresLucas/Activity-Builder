@@ -22,6 +22,7 @@ import {
   QUESTION_KIND_LABELS,
   iconType,
   type Question,
+  type QuestionField,
   type QuestionKind,
   type ResearchMethod,
 } from '../types'
@@ -32,15 +33,19 @@ interface Props {
   number: number
   onChange: (updates: Partial<Question>) => void
   onChangeKind: (kind: QuestionKind) => void
+  /** The researcher answered a setting the AI inferred: a thumbs up, or a thumbs down with what they want instead. */
+  onConfirmInferred?: (field: QuestionField) => void
+  onRejectInferred?: (field: QuestionField, wanted: string) => void
   onClose: () => void
 }
 
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onClose }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onConfirmInferred, onRejectInferred, onClose }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
+  const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
   // The Context for AI is not an inline editor: what is typed stays a draft and is saved when the settings are closed (or another question is selected).
   const [context, setContext] = useState(question.aiContext)
   const draft = useRef(context)
@@ -79,7 +84,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           <h3 className="text-base font-semibold text-surface-foreground">General</h3>
           <div>
             <Input
-              label={<span className="flex items-center gap-2">Label (not seen by respondents){inferred.has('label') && <InferredTag />}</span>}
+              label={<span className="flex items-center gap-2">Label (not seen by respondents){inferred.has('label') && tag('label')}</span>}
               value={question.label}
               maxLength={MAX_LABEL_LENGTH}
               onChange={(e) => onChange({ label: e.target.value })}
@@ -90,7 +95,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
             <div className="flex flex-col gap-2">
             {inferred.has('kind') && (
               <div className="flex items-center gap-2 text-ui-label text-surface-foreground">
-                Question type <InferredTag />
+                Question type {tag('kind')}
               </div>
             )}
             <Select value={question.kind} onValueChange={(v) => onChangeKind(v as QuestionKind)}>
@@ -137,7 +142,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
           <div className="flex flex-col gap-2">
-            <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && <InferredTag />}</span>
+            <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && tag('followUps')}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
               <span>Ask up to</span>
               <NumberInput
@@ -152,7 +157,7 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
           </div>
           <div>
             <Textarea
-              label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && <InferredTag />}</span>}
+              label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && tag('aiContext')}</span>}
               rows={4}
               value={context}
               maxLength={MAX_CONTEXT_LENGTH}

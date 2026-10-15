@@ -65,9 +65,9 @@ export interface Question {
   qualityNote?: string
   /** The AI's suggested rewording, offered with the note; the researcher decides whether to apply it. */
   qualitySuggestion?: string
-  /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
   /** The AI found this question asks the same thing as an earlier one (`key` is that question's wording at the time); it stands only while neither question's wording changes. */
   repeatOf?: { id: string; key: string; note: string }
+  /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
   optionNotes?: { index: number; option: string; note: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
   /** Whether the AI's note on the question text is about confusing wording (a medium issue) or a way to engage this audience better (a low-impact recommendation). */
   qualityKind?: 'confusing' | 'engagement'
