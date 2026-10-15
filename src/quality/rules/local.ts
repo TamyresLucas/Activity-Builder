@@ -1,0 +1,72 @@
+import type { Finding } from '../types'
+import { finding, quote, type Rule } from './helpers'
+
+/**
+ * Wording weaknesses that plain patterns can find, so the researcher gets them with no AI call. They are deliberately conservative (a missed
+ * case is fine, a false alarm is not): the AI wording check still reads for what patterns can't, and every message can be dismissed.
+ */
+
+/** Two questions asked as one: a second interrogative after "and"/"or", or "with the price and the quality". */
+const SECOND_QUESTION = /\b(?:and|or)\s+(?:also\s+)?(?:how|what|why|when|where|which|who|do you|did you|would you|are you|is it|have you)\b/i
+const TWO_THINGS = /\b(?:with|about|of|on)\s+(?:the|your|our)\s+[a-z-]+(?:\s+[a-z-]+)?\s+(?:and|or)\s+(?:the|your|our)\s+[a-z-]+/i
+
+/** QLT-L1: a double-barrelled question: it asks two things, so one answer can't be read as either (medium). */
+const doubleBarrelled: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    const hit = q.text.match(SECOND_QUESTION)?.[0] ?? q.text.match(TWO_THINGS)?.[0]
+    if (!hit || !q.text.includes('?')) return []
+    return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask about one thing at a time: ${quote(hit)} makes this two questions in one.`, detail: 'Split it into two questions so each answer is clear.', fix: 'text', about: q.text })]
+  })
+
+const LEADING = /\b(?:obviously|clearly|surely|of course|everyone knows|don[’']t you (?:agree|think|feel)|wouldn[’']t you|isn[’']t it (?:true|clear)|do you agree that|you must|amazing|terrible|awful|fantastic|awesome|horrible)\b/i
+
+/** QLT-L2: leading or loaded wording nudges the respondent towards an answer (medium). */
+const leading: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    const hit = q.text.match(LEADING)?.[0]
+    if (!hit) return []
+    return [finding({ rule: 'QLT-L2', category: 'quality', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with neutral wording: it pushes respondents towards an answer.`, detail: 'For example, ask “How did you find it?” instead of “Wasn’t it amazing?”', fix: 'text', about: hit })]
+  })
+
+const ESCAPE = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i
+
+/** QLT-L3: a select-multiple question with no way out ("Other", "None of these", "Not sure"), so a respondent none of the options fits has to pick a wrong one (low). Single-select questions are left alone: too many are fine as they are. */
+const noEscapeOption: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    if (q.kind !== 'select-multiple') return []
+    const filled = q.options.filter((o) => o.trim())
+    if (filled.length < 2 || filled.some((o) => ESCAPE.test(o))) return []
+    return [finding({ rule: 'QLT-L3', category: 'quality', impact: 'low', target: q.id, headline: 'Add an “Other” or “None of these” option so respondents whose answer isn’t listed are not forced to pick a wrong one.', fix: 'options', about: filled.join('|') })]
+  })
+
+/** QLT-L4: a rating scale whose ends are not named, so respondents read the numbers differently (medium). */
+const unanchoredScale: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    if (q.kind !== 'rating' || (q.rating.lowLabel.trim() && q.rating.highLabel.trim())) return []
+    return [finding({ rule: 'QLT-L4', category: 'quality', impact: 'medium', target: q.id, headline: 'Name both ends of the scale (for example “Very dissatisfied” and “Very satisfied”) so every respondent reads the numbers the same way.', fix: 'scale', about: `${q.rating.max}:${q.rating.lowLabel}:${q.rating.highLabel}` })]
+  })
+
+const VAGUE = /\b(?:regularly|frequently|often|recently|usually|sometimes|occasionally|lately)\b/i
+const TIMEFRAME = /\b(?:\d+|(?:day|week|month|year)s?|night|weeknight|weekend|morning|evening|last|past|previous|per|each|every|within|this (?:week|month|year)|today|yesterday|ever)\b/i
+
+/** QLT-L5: a vague frequency or time word with no timeframe, which every respondent reads differently (low). */
+const vagueTerms: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    const hit = q.text.match(VAGUE)?.[0]
+    if (!hit || TIMEFRAME.test(q.text)) return []
+    return [finding({ rule: 'QLT-L5', category: 'quality', impact: 'low', target: q.id, headline: `Replace ${quote(hit)} with a timeframe (“in the last month”, “each week”) so everyone answers about the same period.`, fix: 'text', about: q.text })]
+  })
+
+const KNOWN_ABBREVIATIONS = new Set(['AI', 'TV', 'US', 'USA', 'UK', 'EU', 'OK', 'PC', 'ID', 'ATM', 'DIY', 'CEO', 'GP', 'HR', 'IT', 'FAQ', 'GPS', 'SMS', 'USB', 'DVD', 'VIP', 'UN', 'UFO'])
+
+/** QLT-L6: an abbreviation respondents may not know and the question doesn't explain (low). Spelled out in brackets, or an all-caps title, doesn't count. */
+const unexplainedAbbreviation: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    const letters = q.text.replace(/[^A-Za-z]/g, '')
+    if (letters.length >= 12 && letters === letters.toUpperCase()) return []
+    const hit = (q.text.match(/\b[A-Z]{2,5}\b/g) ?? []).find((t) => !KNOWN_ABBREVIATIONS.has(t) && !new RegExp(`\\(\\s*${t}\\s*\\)|\\b${t}\\s*\\(`).test(q.text))
+    if (!hit) return []
+    return [finding({ rule: 'QLT-L6', category: 'quality', impact: 'low', target: q.id, headline: `Spell out ${quote(hit)} or explain it in brackets: respondents may not know what it stands for.`, fix: 'text', about: hit })]
+  })
+
+export const localRules: Rule[] = [doubleBarrelled, leading, noEscapeOption, unanchoredScale, vagueTerms, unexplainedAbbreviation]

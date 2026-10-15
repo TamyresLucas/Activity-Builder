@@ -83,6 +83,12 @@ const SUMMARIES: Record<string, string> = {
   'QLT-AI': 'Improve question wording.',
   'QLT-5': 'Align with the research goal.',
   'QLT-WEL': 'Complete the welcome message.',
+  'QLT-L1': 'Two questions in one.',
+  'QLT-L2': 'Leading wording.',
+  'QLT-L3': 'No “Other” or “None” option.',
+  'QLT-L4': 'Unnamed scale ends.',
+  'QLT-L5': 'Vague timeframe.',
+  'QLT-L6': 'Unexplained abbreviation.',
 }
 
 export function finding({ about, impact, summary, ...spec }: Spec): Finding {

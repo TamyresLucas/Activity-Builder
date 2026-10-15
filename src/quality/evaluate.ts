@@ -1,12 +1,13 @@
 import type { Activity } from '../types'
 import { contentRules } from './rules/content'
 import { errorRules } from './rules/errors'
+import { localRules } from './rules/local'
 import { makeCtx, type Rule } from './rules/helpers'
 import { qualityRules } from './rules/quality'
 import { BAND_MESSAGES, bandOf, scoreOf } from './score'
 import type { Finding, Impact, Report } from './types'
 
-const RULES: Rule[] = [...errorRules, ...contentRules, ...qualityRules]
+const RULES: Rule[] = [...errorRules, ...contentRules, ...qualityRules, ...localRules]
 
 const IMPACT_ORDER: Record<Impact, number> = { high: 0, medium: 1, low: 2, none: 3 }
 const CATEGORY_ORDER = { error: 0, content: 1, quality: 2 } as const

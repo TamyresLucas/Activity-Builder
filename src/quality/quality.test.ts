@@ -195,6 +195,37 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'Has there been a time you considered switching?', followUps: 0 }), 'QLT-7')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about a time you considered switching.' }), 'QLT-7')).toBe(true)
   })
+  it('QLT-L1 two questions in one', () => {
+    expect(has(withQuestions({ text: 'How satisfied are you with the price and the quality?' }), 'QLT-L1')).toBe(true)
+    expect(has(withQuestions({ text: 'Did you enjoy it and what would you change?' }), 'QLT-L1')).toBe(true)
+    expect(none(withQuestions({ text: 'How satisfied are you with the price?' }), 'QLT-L1')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about the pros and cons.' }), 'QLT-L1')).toBe(true)
+  })
+  it('QLT-L2 leading or loaded wording', () => {
+    expect(has(withQuestions({ text: 'Wasn’t the delivery amazing?' }), 'QLT-L2')).toBe(true)
+    expect(has(withQuestions({ text: 'Don’t you agree the recipes are good?' }), 'QLT-L2')).toBe(true)
+    expect(none(withQuestions({ text: 'How did you find the delivery?' }), 'QLT-L2')).toBe(true)
+  })
+  it('QLT-L3 a select-multiple question with no Other or None option', () => {
+    const q = { kind: 'select-multiple' as const, text: 'Which of these do you use?' }
+    expect(has(withQuestions({ ...q, options: ['A', 'B'] }), 'QLT-L3')).toBe(true)
+    expect(none(withQuestions({ ...q, options: ['A', 'B', 'None of these'] }), 'QLT-L3')).toBe(true)
+    expect(none(withQuestions({ ...q, kind: 'select-one', options: ['A', 'B'] }), 'QLT-L3')).toBe(true)
+  })
+  it('QLT-L4 a rating scale whose ends are not named', () => {
+    expect(has(withQuestions({ kind: 'rating', rating: { max: 5, lowLabel: '', highLabel: 'Easy' } }), 'QLT-L4')).toBe(true)
+    expect(none(withQuestions({ kind: 'rating', rating: { max: 5, lowLabel: 'Hard', highLabel: 'Easy' } }), 'QLT-L4')).toBe(true)
+  })
+  it('QLT-L5 a vague time word with no timeframe', () => {
+    expect(has(withQuestions({ text: 'Do you often use the app?' }), 'QLT-L5')).toBe(true)
+    expect(none(withQuestions({ text: 'How often did you use the app in the last month?' }), 'QLT-L5')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about your last order.' }), 'QLT-L5')).toBe(true)
+  })
+  it('QLT-L6 an abbreviation that is not explained', () => {
+    expect(has(withQuestions({ text: 'How do you use the CRM at work?' }), 'QLT-L6')).toBe(true)
+    expect(none(withQuestions({ text: 'How do you use the customer relationship manager (CRM) at work?' }), 'QLT-L6')).toBe(true)
+    expect(none(withQuestions({ text: 'How do you use AI at work?' }), 'QLT-L6')).toBe(true)
+  })
   it('ERR-13 overlapping numeric options is an error', () => {
     const f = allFindings(withQuestions({ kind: 'select-one', options: ['18 to 25', '25-34', '35-44'] })).find((x) => x.rule === 'ERR-13')
     expect(f?.headline).toBe('Options 1 and 2 overlap at 25.')

@@ -70,7 +70,7 @@ const aiInterviewActivity = (): Activity => ({
       kind: 'select-multiple',
       text: 'Which of the following keep you subscribed to your meal kit today?',
       label: 'Retention drivers',
-      options: ['Flexible skipping or pausing', 'Easy cancellation', 'Recipe customization', 'Reliable delivery', 'Brand reputation'],
+      options: ['Flexible skipping or pausing', 'Easy cancellation', 'Recipe customization', 'Reliable delivery', 'Brand reputation', 'None of these'],
     }),
     q({
       id: 'q4',
@@ -130,7 +130,7 @@ const selfPacedActivity = (): Activity => ({
       kind: 'select-multiple',
       text: 'Which of these do you usually do on a weeknight?',
       label: 'Weeknight habits',
-      options: ['Cook from scratch', 'Use a meal kit', 'Order takeout', 'Eat leftovers'],
+      options: ['Cook from scratch', 'Use a meal kit', 'Order takeout', 'Eat leftovers', 'None of these'],
     }),
     q({ id: 's2', kind: 'rating', text: 'How easy is it to get dinner on the table on a weeknight?', label: 'Ease of dinner' }),
     q({ id: 's3', kind: 'upload-photo', text: 'Share a photo of a recent meal you made with a meal kit.', label: 'Meal photo' }),
