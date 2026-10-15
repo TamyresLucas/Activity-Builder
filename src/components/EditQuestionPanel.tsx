@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   Input,
@@ -40,6 +41,23 @@ const SCALE_SIZES = [3, 5]
 export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onClose }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
+  // The Context for AI is not an inline editor: what is typed stays a draft and is saved when the settings are closed (or another question is selected).
+  const [context, setContext] = useState(question.aiContext)
+  const draft = useRef(context)
+  draft.current = context
+  const saved = useRef(question.aiContext)
+  saved.current = question.aiContext
+  const save = useRef(onChange)
+  save.current = onChange
+  // A change made elsewhere (a recommendation applied) replaces the draft.
+  useEffect(() => setContext(question.aiContext), [question.aiContext])
+  // Closing the panel, or leaving it for another question (the panel is keyed by question), saves the draft.
+  useEffect(
+    () => () => {
+      if (draft.current !== saved.current) save.current({ aiContext: draft.current })
+    },
+    [],
+  )
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
@@ -136,11 +154,12 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
             <Textarea
               label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && <InferredTag />}</span>}
               rows={4}
-              value={question.aiContext}
+              value={context}
               maxLength={MAX_CONTEXT_LENGTH}
-              onChange={(e) => onChange({ aiContext: e.target.value })}
+              onChange={(e) => setContext(e.target.value)}
+              description="At least 20 characters. Saved when you close the settings."
             />
-            {counter(question.aiContext.length, MAX_CONTEXT_LENGTH)}
+            {counter(context.length, MAX_CONTEXT_LENGTH)}
           </div>
         </section>
         )}

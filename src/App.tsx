@@ -454,6 +454,7 @@ export default function App() {
             )}
             {selected && (
               <EditQuestionPanel
+                key={selected.id}
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}
