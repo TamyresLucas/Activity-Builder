@@ -6,6 +6,7 @@ import { askJson } from '../ai/askJson'
 import { fixWithAI } from '../ai/fix'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { allFindings } from '../quality/evaluate'
+import { messagesKey } from '../ai/wording'
 import type { Activity, Question } from '../types'
 
 const ask = vi.mocked(askJson)
@@ -57,7 +58,8 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
   })
 
   it('rewrites the welcome header and paragraph, handing the AI the facts it may use', async () => {
-    const a = { ...seedActivity(), welcomeTitle: 'WELCOME TO OUR STUDY!!', welcome: 'Thanks for joining.' }
+    const base = { ...seedActivity(), welcomeTitle: 'Welcome to our study', welcome: 'Thanks for joining.' }
+    const a = { ...base, messageReview: { key: messagesKey(base), welcomeTitle: { note: 'Use a warmer, shorter welcome header.' } } }
     const header = allFindings(a).filter((f) => f.target === 'welcome' && f.part === 'title')
     ask.mockResolvedValue({ text: 'Welcome to our study!' })
     expect(await fixWithAI(a, header)).toEqual({ kind: 'meta', field: 'welcomeTitle', value: 'Welcome to our study!' })
@@ -107,11 +109,7 @@ describe('fixes that need no AI', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 
-  it('applies the cleaned-up wording of a formatting slip and of a scripted lead-in', async () => {
-    const shouting = activityWith(q({ id: 'f1', text: 'WHAT DID YOU THINK OF THE DELIVERY' }))
-    const fmt = findingsOf(shouting, 'f1', 'CNT-7')
-    expect(fmt).toHaveLength(1)
-    expect(await fixWithAI(shouting, fmt)).toMatchObject({ kind: 'question-text', questionId: 'f1' })
+  it('applies the wording without a scripted lead-in', async () => {
     const scripted = activityWith(q({ id: 'f2', text: 'Now let’s move on to delivery: how did it go for you last week?' }))
     const lead = findingsOf(scripted, 'f2', 'CNT-6')
     expect(await fixWithAI(scripted, lead)).toEqual({ kind: 'question-text', questionId: 'f2', value: 'Delivery: how did it go for you last week?' })

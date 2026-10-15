@@ -15,7 +15,7 @@ export interface QualityState {
   edit: (finding: Finding) => void
 }
 
-const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, edit: () => undefined }
+const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, edit: () => undefined }
 
 export const QualityContext = createContext<QualityState>(empty)
 

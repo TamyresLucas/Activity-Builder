@@ -4,7 +4,7 @@ import { allFindings } from '../quality/evaluate'
 import type { Activity, Question, QuestionField, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -81,6 +81,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
               : {}),
             ...(action.updates.inferred === undefined ? { inferred: inferred?.length ? inferred : undefined } : {}),
             ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined } : {}),
+            ...(action.updates.text !== undefined && !('reviewNote' in action.updates) ? { reviewNote: undefined, reviewSuggestion: undefined } : {}),
             ...(action.updates.text !== undefined && !('scopeNote' in action.updates) ? { scopeNote: undefined } : {}),
             ...(action.updates.aiContext !== undefined && !('contextNote' in action.updates) ? { contextNote: undefined, contextSuggestion: undefined } : {}),
           }

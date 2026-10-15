@@ -25,7 +25,7 @@ const leading: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     const hit = q.text.match(LEADING)?.[0]
     if (!hit) return []
-    return [finding({ rule: 'QLT-L2', category: 'quality', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with neutral wording: it pushes respondents towards an answer.`, detail: 'For example, ask “How did you find it?” instead of “Wasn’t it amazing?”', fix: 'text', about: hit })]
+    return [finding({ rule: 'QLT-L2', category: 'quality', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with neutral wording: it pushes respondents towards an answer.`, fix: 'text', about: hit })]
   })
 
 const ESCAPE = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i

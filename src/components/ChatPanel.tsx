@@ -147,6 +147,7 @@ function Blocks({
 }
 
 export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters }: Props) {
+  const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -172,24 +173,25 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
-      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+      <div className="flex min-w-0 items-center justify-between gap-2 px-4 pt-3">
+        {/* The conversation's name takes all the room the controls on the right leave; a name that is too long ends in an ellipsis and shows in full on hover. */}
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="min-w-0 justify-start" aria-label="Switch conversation">
-                  <span className="truncate">{conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'}</span>
+                <Button variant="ghost" className="min-w-0 shrink flex-1 justify-between" aria-label={`Switch conversation: ${activeTitle}`}>
+                  <span className="min-w-0 flex-1 truncate text-left">{activeTitle}</span>
                   <CaretDown size={16} className="shrink-0" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent>Switch conversation</TooltipContent>
+            <TooltipContent className="max-w-80 break-words">{activeTitle}</TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="start" className="w-72">
             <DropdownMenuLabel>Conversations</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={activeId} onValueChange={onSelectConversation}>
               {conversations.map((c) => (
-                <DropdownMenuRadioItem key={c.id} value={c.id} disabled={busy}>
+                <DropdownMenuRadioItem key={c.id} value={c.id} disabled={busy} title={c.title}>
                   <span className="truncate">{c.title}</span>
                 </DropdownMenuRadioItem>
               ))}

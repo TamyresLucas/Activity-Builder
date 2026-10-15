@@ -6,9 +6,12 @@ import { FeedbackList, WorstTag } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
+import { markProps, useProofread } from '../proofread'
+import { useTranslationSync } from '../translationSync'
+import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, type Question } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, iconType, type Question } from '../types'
 import { METHODS } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
@@ -39,7 +42,13 @@ interface Props {
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const { hovered, hoverProps } = useHover(question.id)
   const findings = useQuality().report.byTarget[question.id] ?? []
+  // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
+  const sync = useTranslationSync()
+  const outOfSync = !!locked && !!sync.stale?.questions.has(question.id)
   const choices = question.options.length
+  const proofread = useProofread()
+  // Typos, repeated punctuation, placeholders and sentence case are underlined in the saved text; Apply writes the correction, Dismiss keeps the word from being marked again.
+  const titleProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
     <section
@@ -57,13 +66,28 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Stretches to the height of the section, which is never shorter than the controls beside it.
         className="items-stretch"
         number={index + 1}
+        questionType={iconType(question.kind)}
         title={question.text}
+        titleMarks={titleProps.marks}
+        onTitleMarkApply={titleProps.onMarkApply}
+        onTitleMarkDismiss={titleProps.onMarkDismiss}
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         hovered={hovered && !overlay}
         titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
         titlePlaceholderTone="regular"
-        note={findings.length ? <FeedbackList findings={findings} /> : undefined}
+        note={
+          outOfSync || findings.length ? (
+            <>
+              {outOfSync && (
+                <div className="px-2">
+                  <TranslateNotice scope={{ question: question.id }} />
+                </div>
+              )}
+              {findings.length > 0 && <FeedbackList findings={findings} />}
+            </>
+          ) : undefined
+        }
         actions={
           locked ? (
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Preview question">

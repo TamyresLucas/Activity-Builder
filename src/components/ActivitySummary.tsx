@@ -3,6 +3,8 @@ import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/re
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
+import { keepEditing } from '../keepEditing'
+import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
@@ -36,32 +38,42 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-function TextCard({ label, value, max, onChange, target }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string }) {
+function TextCard({ label, value, max, onChange, target, proofreadKey }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string; proofreadKey: string }) {
   const findings = useQuality().report.byTarget[target ?? ''] ?? []
+  const proofread = useProofread()
   return (
     <QuestionCard
-      className={`flex w-full cursor-text flex-col gap-2 rounded-xl border p-4 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.category === 'error') ? 'border-destructive' : 'border-border'}`}
+      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.category === 'error') ? 'border-destructive' : 'border-border'}`}
+      onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
         e.currentTarget.querySelector<HTMLButtonElement>('button[aria-label$=". Edit"]')?.click()
       }}
     >
-      <p className="text-ui-label text-surface-foreground">{label}</p>
-      <InlineEdit
-        multiline
-        minLength={MIN_CHARS}
-        maxLength={max}
-        showLimits
-        submitOnEnter
-        className="-mx-3 w-auto"
-        aria-label={label}
-        value={value}
-        placeholder={`Add the ${label.toLowerCase()}`}
-        onValueChange={onChange}
-        textClassName="whitespace-pre-line"
-      />
-      {findings.length > 0 && <FeedbackList findings={findings} />}
+      <div className="flex flex-col gap-2 p-4">
+        <p className="text-ui-label text-surface-foreground">{label}</p>
+        <InlineEdit
+          multiline
+          minLength={MIN_CHARS}
+          maxLength={max}
+          showLimits
+          submitOnEnter
+          className="-mx-3 w-auto"
+          aria-label={label}
+          value={value}
+          placeholder={`Add the ${label.toLowerCase()}`}
+          onValueChange={onChange}
+          textClassName="whitespace-pre-line"
+          {...markProps(proofread, proofreadKey, value, onChange)}
+        />
+      </div>
+      {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
+      {findings.length > 0 && (
+        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+          <FeedbackList findings={findings} />
+        </div>
+      )}
     </QuestionCard>
   )
 }
@@ -177,8 +189,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
           </div>
         )}
       </div>
-      <TextCard label="Research Goal" target="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
-      <TextCard label="Target Audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
+      <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
+      <TextCard label="Target Audience" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
     </div>
   )
 }

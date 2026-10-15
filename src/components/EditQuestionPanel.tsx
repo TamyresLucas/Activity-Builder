@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Button,
+  InlineEdit,
   Input,
   NumberInput,
   QuestionTypeIcon,
@@ -9,12 +10,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { StimulusSection } from './StimulusSection'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { keepEditing } from '../keepEditing'
+import { markProps, useProofread } from '../proofread'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -46,23 +48,10 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
-  // The Context for AI is not an inline editor: what is typed stays a draft and is saved when the settings are closed (or another question is selected).
-  const [context, setContext] = useState(question.aiContext)
-  const draft = useRef(context)
-  draft.current = context
-  const saved = useRef(question.aiContext)
-  saved.current = question.aiContext
-  const save = useRef(onChange)
-  save.current = onChange
-  // A change made elsewhere (a recommendation applied) replaces the draft.
-  useEffect(() => setContext(question.aiContext), [question.aiContext])
-  // Closing the panel, or leaving it for another question (the panel is keyed by question), saves the draft.
-  useEffect(
-    () => () => {
-      if (draft.current !== saved.current) save.current({ aiContext: draft.current })
-    },
-    [],
-  )
+  const proofread = useProofread()
+  // The Context for AI's length hint and live count show only while its text is being edited.
+  const [editingContext, setEditingContext] = useState(false)
+  const [contextDraft, setContextDraft] = useState(question.aiContext)
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
@@ -155,16 +144,35 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
               />
             </div>
           </div>
-          <div>
-            <Textarea
-              label={<span className="flex items-center gap-2">Context for AI{inferred.has('aiContext') && tag('aiContext')}</span>}
-              rows={4}
-              value={context}
+          <div onMouseDown={keepEditing}>
+            <p id="context-label" className="mb-1 flex items-center gap-2 text-ui-label text-surface-foreground">
+              Context for AI{inferred.has('aiContext') && tag('aiContext')}
+            </p>
+            {/* An inline editor like the question text: it shows the saved text with its mistakes underlined, and saves when you leave the field. */}
+            <InlineEdit
+              multiline
+              className="-mx-3 w-auto"
+              aria-label="Context for AI"
+              value={question.aiContext}
               maxLength={MAX_CONTEXT_LENGTH}
-              onChange={(e) => setContext(e.target.value)}
-              description="At least 20 characters. Saved when you close the settings."
+              placeholder="Describe what the AI moderator should listen for"
+              onValueChange={(aiContext) => onChange({ aiContext })}
+              textClassName="whitespace-pre-line"
+              onEditingChange={(editing) => {
+                setEditingContext(editing)
+                if (editing) setContextDraft(question.aiContext)
+              }}
+              onDraftChange={setContextDraft}
+              {...markProps(proofread, `c:${question.id}`, question.aiContext, (aiContext) => onChange({ aiContext }))}
             />
-            {counter(context.length, MAX_CONTEXT_LENGTH)}
+            {editingContext && (
+              <div className="flex items-start justify-between gap-2 text-ui-caption text-secondary-muted-foreground">
+                <span>20 characters minimum</span>
+                <span className="tabular-nums">
+                  {contextDraft.length} / {MAX_CONTEXT_LENGTH.toLocaleString()} characters
+                </span>
+              </div>
+            )}
           </div>
         </section>
         )}

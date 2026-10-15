@@ -16,6 +16,7 @@ import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { useWordingCheck } from './ai/useWordingCheck'
 import { useAiReviewMode } from './ai/reviewMode'
+import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
 import { fixWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
@@ -29,10 +30,11 @@ import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion } from './data/seed'
-import { translateActivity } from './ai/translate'
+import { outOfSync, translateActivity, type TranslateScope } from './ai/translate'
+import { translateErrorMessage } from './translate/engine'
+import { TranslationSyncContext, scopeId, type TranslationSync } from './translationSync'
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
-import { intakeErrorMessage } from './ai/intake'
 
 /** Downloads the activity as a JSON file named after it. */
 function exportActivity(activity: Activity) {
@@ -106,7 +108,7 @@ export default function App() {
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
-  // The language being viewed (and edited): null is the one the activity is written in. Another language shows the AI translation of the respondent-facing text.
+  // The language being viewed (and edited): null is the one the activity is written in. Another language shows the translation of the respondent-facing text.
   const [viewLanguage, setViewLanguage] = useState<string | null>(null)
   const [translatingTo, setTranslatingTo] = useState<string | null>(null)
   const [translateError, setTranslateError] = useState<string | null>(null)
@@ -134,10 +136,15 @@ export default function App() {
     translatedInto ? { getView: () => viewRef.current, dispatch: viewDispatch, name: translatedInto } : null,
     otherNames.length ? { defaultName, others: otherNames, shown: translatedInto } : null,
   )
+  /**
+   * Switching language: the first time into a language the whole activity is translated at once; after that the translation is just shown, as it was left. What changed in the
+   * written language since is not translated here: the cards that are out of sync offer a Translate button.
+   */
   const changeViewLanguage = async (language: string) => {
     setTranslateError(null)
     if (language === activity.options.language) return setViewLanguage(null)
     if (activity.options.translateTo !== language) dispatch({ type: 'UPDATE_META', updates: { options: { ...activity.options, translateTo: language } } })
+    if (activity.translations?.[language]) return setViewLanguage(language)
     setTranslatingTo(language)
     try {
       const translation = await translateActivity(activity, language)
@@ -145,10 +152,34 @@ export default function App() {
       setViewLanguage(language)
     } catch (err) {
       console.error(err)
-      setTranslateError(`${intakeErrorMessage(err)} The activity is still shown in its written language.`)
+      setTranslateError(`${translateErrorMessage(err)} The activity is still shown in its written language.`)
     } finally {
       setTranslatingTo(null)
     }
+  }
+  /** Translate on a card: only that question, or that welcome or goodbye message, is brought up to date with the written language. */
+  const [syncing, setSyncing] = useState<string | null>(null)
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const translateScope = async (scope: TranslateScope) => {
+    if (!viewLanguage || syncing) return
+    setSyncing(scopeId(scope))
+    setSyncError(null)
+    try {
+      const translation = await translateActivity(activity, viewLanguage, scope)
+      if (translation) dispatch({ type: 'SET_TRANSLATION', language: viewLanguage, translation })
+    } catch (err) {
+      console.error(err)
+      setSyncError(translateErrorMessage(err))
+    } finally {
+      setSyncing(null)
+    }
+  }
+  const translationSync: TranslationSync = {
+    stale: viewLanguage && activity.translations?.[viewLanguage] ? outOfSync(activity, viewLanguage) : null,
+    busy: syncing,
+    error: syncError,
+    defaultName,
+    translate: (scope) => void translateScope(scope),
   }
 
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
@@ -156,6 +187,8 @@ export default function App() {
   const locked = view !== activity
   // The AI reads the wording once when an activity is created and again only when the researcher clicks Run quality check (never while a translation is shown).
   const aiReview = useAiReviewMode()
+  // Typos and grammar are found by LanguageTool (rule based, not AI) as the researcher writes, never while a translation is shown.
+  const proofread = useProofreading(activity, !locked && !creating)
   useWordingCheck(activity, dispatch, !locked && !creating, aiReview.runs)
   useMessageReview(activity, dispatch, !locked && !creating, aiReview.runs)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
@@ -216,6 +249,13 @@ export default function App() {
       later(q('button[aria-label^="Research Goal:"]'))
       return
     }
+    if (f.target === 'audience') {
+      setSelectedId(null)
+      setActivityOpen(true)
+      setRightPanel('activity')
+      later(q('button[aria-label^="Target Audience:"]'))
+      return
+    }
     scrollTo(f.target)
     // A header finding opens the header; anything else the paragraph.
     if (f.target === 'welcome') later(q(f.part === 'title' ? '#welcome button[aria-label^="Welcome Message header:"]' : '#welcome button[aria-label^="Welcome Message:"]'))
@@ -224,7 +264,7 @@ export default function App() {
     else if (f.fix === 'options') later(q(`#question-${f.target} input[aria-label="Option label"]`))
     else if (f.fix === 'scale') later(q('aside[aria-label^="Edit question"] [aria-label="Scale points"]'))
     else if (f.fix === 'probes') later(q('aside[aria-label^="Edit question"] [aria-label="Number of follow-up questions"]'))
-    else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] textarea'))
+    else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] button[aria-label^="Context for AI:"]'))
     else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
   }
   /** What the researcher did about something the AI inferred. A thumbs up confirms it; a thumbs down comes with what they want instead, which goes to the AI chat as their own message so the AI answers and updates it. Either way it is no longer Inferred, and the AI learns from it. */
@@ -261,6 +301,8 @@ export default function App() {
     const { suggestion } = f
     if (!suggestion) return
     if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [suggestion.field]: String(suggestion.value) } })
+    else if (suggestion.field === 'goal') dispatch({ type: 'UPDATE_META', updates: { goal: String(suggestion.value) } })
+    else if (suggestion.field === 'audience') dispatch({ type: 'UPDATE_META', updates: { audienceDescription: String(suggestion.value) } })
     else if (suggestion.field === 'context') dispatch({ type: 'UPDATE_QUESTION', id: f.target, updates: { aiContext: String(suggestion.value) } })
     else if (suggestion.field === 'option') {
       const question = latestActivity.current.questions.find((x) => x.id === f.target)
@@ -476,6 +518,8 @@ export default function App() {
       <ToastProvider>
         <HoverProvider>
         <QualityContext.Provider value={quality}>
+        <ProofreadContext.Provider value={proofread}>
+        <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
           <TopBar
             activity={activity}
@@ -596,6 +640,8 @@ export default function App() {
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         <ToastViewport />
+        </TranslationSyncContext.Provider>
+        </ProofreadContext.Provider>
         </QualityContext.Provider>
         </HoverProvider>
       </ToastProvider>

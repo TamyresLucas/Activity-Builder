@@ -134,6 +134,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
+        proofread={!locked}
       />
 
       <DndContext
@@ -218,6 +219,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         onSelect={() => onSelect('goodbye')}
         onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}
         onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
+        proofread={!locked}
       />
     </main>
   )

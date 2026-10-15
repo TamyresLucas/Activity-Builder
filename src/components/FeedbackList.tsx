@@ -48,8 +48,8 @@ const summaryOf = (g: Group) => {
   return (g.variant === 'destructive' ? ISSUE_SUMMARY : RECOMMENDATION_SUMMARY)[part] ?? (g.variant === 'destructive' ? 'Several problems to fix.' : 'Several things to improve.')
 }
 
-/** Within one message the broader best-practice recommendations come first, then the specific fixes to the wording (placeholders, scripted lead-ins, formatting slips). */
-const SPECIFIC_FIXES = new Set(['CNT-2', 'CNT-6', 'CNT-7'])
+/** Within one message the broader best-practice recommendations come first, then the specific fixes to the wording (scripted lead-ins). */
+const SPECIFIC_FIXES = new Set(['CNT-6'])
 
 /** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. */
 export const groupByComponent = (findings: Finding[]): Group[] => {
@@ -84,6 +84,8 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
           <ToastInline
             key={g.key}
             variant={g.variant}
+            // Recommendations go without the info icon for now.
+            className={g.variant === 'neutral' ? '[&>svg:first-child]:hidden' : undefined}
             data-rule={g.findings.map((f) => f.rule).join(' ')}
             actions={
               !readOnly && (

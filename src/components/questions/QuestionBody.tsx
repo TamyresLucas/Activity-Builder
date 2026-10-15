@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
+import { markProps, useProofread } from '../../proofread'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
@@ -22,7 +23,10 @@ interface Props {
 /** Renders the respondent-facing answer area for each question kind. */
 export function QuestionBody({ question, method, onChange, preview, locked }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
+  const proofread = useProofread()
   const { kind, options } = question
+  // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
+  const markFor = (i: number) => markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
 
   if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} />
 
@@ -91,7 +95,7 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
         </div>
       )
     }
-    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} />
+    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} />
   }
 
   if (kind === 'ranking') {
@@ -136,10 +140,13 @@ interface OptionRowProps {
   removeDisabled?: boolean
   onAdd?: () => void
   addDisabled?: boolean
+  marks?: ComponentProps<typeof QuestionOptionEditor>['marks']
+  onMarkApply?: ComponentProps<typeof QuestionOptionEditor>['onMarkApply']
+  onMarkDismiss?: ComponentProps<typeof QuestionOptionEditor>['onMarkDismiss']
 }
 
 /** One answer option of a choice or ranking question, reorderable by its grip with the mouse or the keyboard. */
-function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled }: OptionRowProps) {
+function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled, marks, onMarkApply, onMarkDismiss }: OptionRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
@@ -164,6 +171,9 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
         removeDisabled={removeDisabled}
         onAdd={onAdd}
         addDisabled={addDisabled}
+        marks={marks}
+        onMarkApply={onMarkApply}
+        onMarkDismiss={onMarkDismiss}
       />
     </div>
   )
@@ -176,7 +186,7 @@ const newOptionId = () => `option-${nextOptionId++}`
  * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
-function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void }) {
+function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps> }) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [stored, setStored] = useState<string[]>(() => options.map(newOptionId))
   // Options changed from outside (another panel, the AI): give any rows that no longer line up fresh ids.
@@ -238,6 +248,7 @@ function EditableOptions({ kind, options, onChange }: { kind: keyof typeof OPTIO
               removeDisabled={options.length <= MIN_CHOICES}
               onAdd={() => add(i)}
               addDisabled={options.length >= MAX_CHOICES}
+              {...markFor(i)}
             />
           ))}
         </div>

@@ -5,6 +5,8 @@ import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS } from '../methods'
 import { noteAiResult } from './availability'
 import { reviewActivity, typeProblems } from './review'
+import { reviewBrief } from './brief'
+import { briefKey } from '../quality/brief'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
@@ -79,12 +81,15 @@ interface Conversation {
 let counter = 0
 const newId = () => `chat-${Date.now()}-${counter++}`
 
+/** The longest name kept for a conversation; the screen shortens what does not fit (with an ellipsis, and the whole name on hover), so the name itself is not cut short. */
+const MAX_TITLE = 200
+
 /** A conversation is named after what the researcher first asked. */
 const conversationTitle = (messages: ChatMessage[]) => {
   const first = messages.find((m) => m.role === 'user')
   const text = first?.text.replace(/\s+/g, ' ').trim() || first?.file?.name
   if (!text) return 'New AI chat'
-  return text.length > 40 ? `${text.slice(0, 40).trimEnd()}…` : text
+  return text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE).trimEnd()}…` : text
 }
 
 export type ChatStatus = 'idle' | 'thinking' | 'executing'
@@ -251,12 +256,16 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       setStatus('thinking')
       try {
-        const review = await reviewActivity(created)
+        // The research goal and the target audience are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
+        const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))
+        const [review, brief] = await Promise.all([reviewActivity(created), briefDone])
+        if (brief && brief !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: brief } })
         for (const issue of review.issues) {
           const question = created.questions[issue.number - 1]
-          if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { qualityNote: issue.note, qualitySuggestion: issue.suggestion } })
+          if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewNote: issue.note, reviewSuggestion: issue.suggestion } })
         }
         const parts: string[] = []
+        if (brief?.goal || brief?.audience) parts.push(`I also left ${brief.goal && brief.audience ? 'notes' : 'a note'} on your ${[brief.goal && 'research goal', brief.audience && 'target audience'].filter(Boolean).join(' and ')} (on the Summary tab).`)
         if (review.issues.length) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         const blocks: ChatBlock[] = []
         if (review.issues.length)
@@ -306,16 +315,16 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           (problems.length
             ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
             : '') +
-          // Approved wording is never changed without the researcher's say-so.
-          (mode === 'as-written' ? `\n\n${problems.length ? 'Apart from that, your' : 'Your'} questions are programmed exactly as you wrote them. I didn’t reword, reorder or critique anything.` : ''),
+          // The first quality check always runs. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
+          (count ? `\n\nI’m running a first quality check against your research goal and target audience.${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
         blocks: problems.length
           ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
           : undefined,
       })
-      if (mode === 'as-written') return
+      // Both modes get the first check: the notes land on the builder's cards, and the questions that may be missing are offered here.
       await runReview(created)
     },
-    [dispatch, runReview],
+    [runReview],
   )
 
   const conversations = convos.map((c) => ({ id: c.id, title: conversationTitle(c.messages) }))

@@ -11,7 +11,7 @@ export type FixResult =
   | { kind: 'question-options'; questionId: string; value: string[] }
   /** Two questions that overlap: the later one is removed and the earlier one takes the merged wording (and options). */
   | { kind: 'merge-questions'; keepId: string; removeId: string; text: string; options?: string[] }
-  | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal'; value: string }
+  | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal' | 'audienceDescription'; value: string }
 
 /** The messages the AI is asked to resolve: each one's summary, what it says and what it suggests. */
 const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
@@ -25,7 +25,7 @@ const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : u
 const normOption = (o: string) => o.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /**
- * Fixes that need no AI: a message that already carries the cleaned-up wording (a formatting slip, a scripted lead-in), or blank and repeated answer options
+ * Fixes that need no AI: a message that already carries the cleaned-up wording (a scripted lead-in), a ready rewrite of the research goal or the target audience, or blank and repeated answer options
  * (drop them, when at least two remain). Returns null when the AI is needed, or when the findings ask for more than one such change.
  */
 export function localFix(activity: Activity, findings: Finding[]): FixResult | null {
@@ -44,7 +44,9 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
     return kept.length >= 2 && kept.length < question.options.length ? { kind: 'question-options', questionId: question.id, value: kept } : null
   }
   const suggestion = f0.suggestion
-  if (findings.length !== 1 || !suggestion || (f0.rule !== 'CNT-6' && f0.rule !== 'CNT-7')) return null
+  // A note on the research goal or the target audience that came with its rewrite: that rewrite is applied as it is, with no second AI call.
+  if (findings.length === 1 && f0.rule === 'QLT-BRIEF' && suggestion && (suggestion.field === 'goal' || suggestion.field === 'audience')) return { kind: 'meta', field: suggestion.field === 'goal' ? 'goal' : 'audienceDescription', value: String(suggestion.value) }
+  if (findings.length !== 1 || !suggestion || f0.rule !== 'CNT-6') return null
   const value = String(suggestion.value).trim()
   if (suggestion.field === 'text') return activity.questions.some((q) => q.id === f0.target) && value.length >= MIN_QUESTION_LENGTH && value.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: f0.target, value } : null
   if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') return { kind: 'meta', field: suggestion.field, value }

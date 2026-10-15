@@ -65,6 +65,9 @@ export interface Question {
   qualityNote?: string
   /** The AI's suggested rewording, offered with the note; the researcher decides whether to apply it. */
   qualitySuggestion?: string
+  /** A note from the activity-level quality check (the first check, Run quality check); kept apart from `qualityNote`, which the per-question wording check rewrites, so neither erases the other. Cleared when the question text is edited. */
+  reviewNote?: string
+  reviewSuggestion?: string
   /** The AI found this question asks the same thing as an earlier one (`key` is that question's wording at the time); it stands only while neither question's wording changes. */
   repeatOf?: { id: string; key: string; note: string }
   /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
@@ -130,7 +133,7 @@ export interface QuestionTranslation {
   highLabel?: string
 }
 
-/** The respondent-facing text of an activity in another language (AI-translated, then edited by the researcher). Structure and settings are never translated: they are shared. */
+/** The respondent-facing text of an activity in another language (machine-translated, then edited by the researcher). Structure and settings are never translated: they are shared. */
 export interface Translation {
   welcomeTitle?: string
   welcome?: string
@@ -142,8 +145,15 @@ export interface Translation {
   questions: Record<string, QuestionTranslation>
   /** The written-language text each part was translated from, so only what has changed since is translated again. */
   sources?: Record<string, string>
-  /** Parts the researcher edited by hand in this translation: never overwritten by a new AI translation. */
+  /** Parts the researcher edited by hand in this translation: never overwritten by a new translation. */
   edited?: string[]
+}
+
+/** The AI's notes on the research goal and the target audience, checked against the built-in checklist (`src/quality/brief.ts`). They stand while `key` matches the goal, audience and method they were made for. */
+export interface BriefReview {
+  key: string
+  goal?: { practice: string; note: string; suggestion?: string }
+  audience?: { practice: string; note: string; suggestion?: string }
 }
 
 /** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience. They stand while `key` matches the text and goal they were made for. */
@@ -182,6 +192,8 @@ export interface Activity {
   audienceDescription: string
   /** The AI's recommendations for the welcome and goodbye messages. */
   messageReview?: MessageReview
+  /** The AI's notes on the research goal and the target audience. */
+  briefReview?: BriefReview
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]

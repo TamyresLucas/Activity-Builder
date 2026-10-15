@@ -142,27 +142,15 @@ describe('errors', () => {
 })
 
 describe('content mistakes', () => {
-  it('CNT-2 placeholder text in questions, options, welcome and goodbye', () => {
-    expect(has(withQuestions({ text: 'How do you like [brand]?' }), 'CNT-2')).toBe(true)
-    expect(has(withQuestions({ kind: 'select-one', options: ['{name}', 'B'] }), 'CNT-2')).toBe(true)
-    expect(allFindings({ ...seedActivity(), welcome: 'Hello XXX, welcome.' }).some((f) => f.rule === 'CNT-2' && f.target === 'welcome')).toBe(true)
-    expect(allFindings({ ...seedActivity(), goodbye: 'Thanks. Lorem ipsum.' }).some((f) => f.rule === 'CNT-2' && f.target === 'goodbye')).toBe(true)
-    expect(none(withQuestions({}), 'CNT-2')).toBe(true)
+  it('placeholder text and formatting slips are underlined in the text, not listed as messages', () => {
+    expect(none(withQuestions({ text: 'How do you like [brand]?' }), 'CNT-2')).toBe(true)
+    expect(rules({ ...seedActivity(), welcome: 'Hello XXX, welcome.' }).includes('CNT-2')).toBe(false)
+    expect(none(withQuestions({ text: 'TELL ME ABOUT IT!!' }), 'CNT-7')).toBe(true)
   })
   it('CNT-6 scripted transitions (AI moderator only)', () => {
     expect(has(withQuestions({ text: 'Now let’s move on to pricing. What matters most?' }), 'CNT-6')).toBe(true)
     expect(none(withQuestions({ text: 'What matters most about pricing?' }), 'CNT-6')).toBe(true)
     expect(none({ ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: 'Next, we’ll talk about price. What matters?' }] }, 'CNT-6')).toBe(true)
-  })
-  it('CNT-7 formatting slips, with fixes where text can be corrected', () => {
-    const fixes = (text: string) => allFindings(withQuestions({ text })).filter((f) => f.rule === 'CNT-7')
-    expect(fixes('Why did you leave')[0].suggestion?.value).toBe('Why did you leave?')
-    expect(fixes('Why did you leave.')[0].suggestion?.value).toBe('Why did you leave?')
-    expect(fixes('Why did you  leave?')[0].suggestion?.value).toBe('Why did you leave?')
-    expect(fixes('Tell me about it!!')).toHaveLength(1)
-    expect(fixes('TELL ME ABOUT YOUR ORDER')).toHaveLength(1)
-    expect(fixes('Why did you leave?')).toHaveLength(0)
-    expect(fixes('Tell me about a time you left.')).toHaveLength(0)
   })
 })
 
@@ -189,6 +177,13 @@ describe('quality issues', () => {
     expect(f?.headline).toContain('‘If you answered’')
     for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'ERR-10')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
+  })
+  it('QLT-AUD recommends writing the target audience when it is empty, as a note on the audience field', () => {
+    const empty = { ...seedActivity(), audienceDescription: '  ' }
+    const f = allFindings(empty).find((x) => x.rule === 'QLT-AUD')
+    expect(f).toMatchObject({ target: 'audience', category: 'quality', fix: 'audience' })
+    expect(evaluate(empty).byTarget.audience).toHaveLength(1)
+    expect(none(seedActivity(), 'QLT-AUD')).toBe(true)
   })
   it('QLT-7 yes/no phrasing on a probed open-ended question', () => {
     expect(has(withQuestions({ text: 'Has there been a time you considered switching?' }), 'QLT-7')).toBe(true)
@@ -273,7 +268,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'ERR-18', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-6', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'ERR-18', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })
@@ -285,8 +280,8 @@ describe('the quality score', () => {
     expect(evaluate(high).score).toBe(100 - DEDUCTION.medium)
   })
   it('deducts at most 20 points for one question', () => {
-    const text = `Do you mean it?? [brand]  Now let’s move on to talk about ${'word '.repeat(30)}`
-    const a = withQuestions({ text, followUps: 2, qualityNote: 'Replace the vague wording with something concrete.' })
+    const text = `Do you mean it? Now let’s move on to talk about ${'word '.repeat(30)}`
+    const a = withQuestions({ text, followUps: 2, qualityNote: 'Replace the vague wording with something concrete.', scopeNote: 'Reword or remove it: it seems out of scope.', contextNote: 'Name what to listen for.' })
     const report = evaluate(a)
     const open = report.findings.filter((f) => f.target === 't0' && f.category !== 'error')
     expect(open.reduce((n, f) => n + DEDUCTION[f.impact], 0)).toBeGreaterThan(MAX_DEDUCTION_PER_TARGET)
@@ -349,7 +344,8 @@ describe('messages', () => {
     )
     const all = allFindings({ ...noisy, goal: '', welcome: 'Hi [name]', goodbye: 'BYE FOR NOW FRIENDS' })
     expect(all.length).toBeGreaterThan(10)
-    for (const f of all) expect(f.headline.split(/\s+/).length, f.headline).toBeLessThan(20)
+    // The welcome basics message lists what is missing, so it is longer; its first sentence is the short summary.
+    for (const f of all.filter((x) => x.rule !== 'QLT-WEL')) expect(f.headline.split(/\s+/).length, f.headline).toBeLessThan(20)
   })
 })
 
@@ -369,8 +365,9 @@ describe('the welcome message basics', () => {
   it('QLT-WEL lists what is missing, is medium from three missing and offers the AI rewrite when it is for this text', () => {
     const a = withWelcome('Thanks for joining the study!')
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
-    expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', headline: 'Add the basics respondents expect before they start.' })
-    expect(f?.detail).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded and that an AI moderator runs it.')
+    expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', summary: 'Add the basics respondents expect before they start.' })
+    expect(f?.headline).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded and that an AI moderator runs it.')
+    expect(f?.detail).toBeUndefined()
     expect(f?.suggestion).toBeUndefined()
     const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }
     const withRewrite = evaluate(reviewed).findings.filter((x) => x.rule === 'QLT-AI' && x.target === 'welcome' && x.part === 'body')

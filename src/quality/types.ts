@@ -5,11 +5,11 @@ export type Category = 'error' | 'content' | 'quality'
 export type Impact = 'high' | 'medium' | 'low' | 'none'
 
 /** Which control fixes a finding: the "Edit" action opens it. */
-export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'kind' | 'goal' | 'welcome' | 'goodbye' | 'structure'
+export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'kind' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'structure'
 
 /** A change the researcher can approve with one click; it is never applied without them. */
 export interface Suggestion {
-  field: 'text' | 'followUps' | 'welcome' | 'goodbye' | 'welcomeTitle' | 'goodbyeTitle' | 'option' | 'context'
+  field: 'text' | 'followUps' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'welcomeTitle' | 'goodbyeTitle' | 'option' | 'context'
   value: string | number
   /** `option` only: the 0-based position of the answer option to replace. */
   index?: number
@@ -22,7 +22,7 @@ export interface Finding {
   rule: string
   category: Category
   impact: Impact
-  /** A question id, or 'welcome', 'goodbye', 'goal' or 'interview' (the activity as a whole). */
+  /** A question id, or 'welcome', 'goodbye', 'goal', 'audience' or 'interview' (the activity as a whole). */
   target: string
   /** A very short first sentence that sums the finding up ("All capitals.", "Placeholder text."); the message shows it in the label style, then the headline and detail. */
   summary: string
@@ -48,7 +48,7 @@ export interface Report {
   findings: Finding[]
   /** Findings the researcher dismissed, still matching their text. */
   dismissed: Finding[]
-  /** Open findings of each target (a question id, 'welcome', 'goodbye', 'goal' or 'interview'). */
+  /** Open findings of each target (a question id, 'welcome', 'goodbye', 'goal', 'audience' or 'interview'). */
   byTarget: Record<string, Finding[]>
   /** The number of open errors. */
   errors: number

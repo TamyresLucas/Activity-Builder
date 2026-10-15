@@ -2,6 +2,7 @@ import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estim
 import { messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
+import { briefKey, localBriefNotes } from '../brief'
 import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
 import { finding, quote, words, type Rule } from './helpers'
 
@@ -32,7 +33,7 @@ const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|
 const yesNo: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     if (!hasFollowUps(activity.method, q.kind) || q.followUps === 0 || !YES_NO.test(q.text)) return []
-    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Avoid starting open questions with a yes/no verb, as in ${quote(words(q.text).slice(0, 4).join(' '))}.`, detail: 'For example, “Tell me about a time you considered switching.”', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Avoid starting open questions with a yes/no verb, as in ${quote(words(q.text).slice(0, 4).join(' '))}.`, fix: 'text', about: q.text })]
   })
 
 /** QLT-11: more than 15 open-ended questions; shown on open-ended question 16 and beyond (medium). */
@@ -71,6 +72,14 @@ const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
       ? [finding({ rule: 'QLT-AI', summary: q.qualityKind === 'engagement' ? 'Improve question engagement.' : undefined, category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      : [],
+  )
+
+/** QLT-AI: a note from the activity-level quality check on a question (medium), with its rewording as the suggestion. */
+const reviewNote: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) =>
+    q.reviewNote
+      ? [finding({ rule: 'QLT-AI', category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
       : [],
   )
 
@@ -141,8 +150,8 @@ const welcomeBasics: Rule = ({ activity }) => {
       impact: missing.length >= 3 ? 'medium' : 'low',
       target: 'welcome',
       part: 'body',
-      headline: 'Add the basics respondents expect before they start.',
-      detail: `Tell them ${missing.length < 2 ? missing[0].label : `${missing.slice(0, -1).map((m) => m.label).join(', ')} and ${missing[missing.length - 1].label}`}.`,
+      summary: 'Add the basics respondents expect before they start.',
+      headline: `Tell them ${missing.length < 2 ? missing[0].label : `${missing.slice(0, -1).map((m) => m.label).join(', ')} and ${missing[missing.length - 1].label}`}.`,
       suggestion: rewrite ? { field: 'welcome', value: rewrite, label: 'Use the version that includes them' } : undefined,
       fix: 'welcome',
       about: missing.map((m) => m.id).join(','),
@@ -182,5 +191,39 @@ const aiMessageNotes: Rule = ({ activity }) => {
   })
 }
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes]
+/**
+ * QLT-BRIEF: the research goal or the target audience falls short of the built-in best practices (`src/quality/brief.ts`), shown as a note on its card (medium).
+ * A practice a pattern can check (a goal set to confirm a belief, an audience that is everybody) is found without the AI and comes first; otherwise the AI's note
+ * from the last check stands while the goal, audience and method are as it read them.
+ */
+const briefNotes: Rule = ({ activity }) => {
+  const local = localBriefNotes(activity)
+  const ai = activity.briefReview && activity.briefReview.key === briefKey(activity) ? activity.briefReview : undefined
+  return (['goal', 'audience'] as const).flatMap((target) => {
+    const text = target === 'goal' ? activity.goal : activity.audienceDescription
+    const note = text?.trim() ? (local[target] ?? ai?.[target]) : undefined
+    if (!note) return []
+    return [
+      finding({
+        rule: 'QLT-BRIEF',
+        summary: target === 'goal' ? 'Improve the research goal.' : 'Improve the target audience.',
+        category: 'quality',
+        impact: 'medium',
+        target,
+        headline: note.note,
+        suggestion: note.suggestion ? { field: target, value: note.suggestion, label: 'Use the suggested wording' } : undefined,
+        fix: target,
+        about: `${note.practice}:${note.note}`,
+      }),
+    ]
+  })
+}
+
+/** QLT-AUD: no target audience is written (medium). The AI weighs every question against it, so without one it can't tell whether a question suits the people taking part. */
+const audienceMissing: Rule = ({ activity }) =>
+  (activity.audienceDescription ?? '').trim()
+    ? []
+    : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
+
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

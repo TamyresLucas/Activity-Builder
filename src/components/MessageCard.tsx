@@ -3,6 +3,10 @@ import { MinutesEdit } from './MinutesEdit'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
 import { useHover } from '../hover'
+import { keepEditing } from '../keepEditing'
+import { markProps, useProofread } from '../proofread'
+import { useTranslationSync } from '../translationSync'
+import { TranslateNotice } from './TranslateNotice'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -27,11 +31,17 @@ interface Props {
   onMinutesChange?: (minutes: number) => void
   onTitleChange: (title: string) => void
   onChange: (value: string) => void
+  /** Underlines mistakes in the paragraph (off while a translation is shown). Default on. */
+  proofread?: boolean
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, proofread: proofreadOn = true }: Props) {
   const { hovered, hoverProps } = useHover(id)
+  const proofread = useProofread()
+  // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
+  const stale = useTranslationSync().stale?.meta
+  const outOfSync = (['Title', ''] as const).map((part) => `${id}${part}` as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle').filter((k) => stale?.has(k))
   const findings = useQuality().report.byTarget[id] ?? []
   return (
     <section
@@ -39,6 +49,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       className="group/ask relative pr-10"
+      onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
         onSelect()
@@ -80,6 +91,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           placeholder={titlePlaceholder}
           onValueChange={onTitleChange}
           textClassName="text-heading-h4"
+          {...markProps(proofread, `${id}Title`, title, onTitleChange, proofreadOn)}
         />
         </div>
         <InlineEdit
@@ -90,13 +102,19 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           placeholder={placeholder}
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
+          {...markProps(proofread, id, value, onChange, proofreadOn)}
         />
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
-        {findings.length > 0 && (
-          <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-            <FeedbackList findings={findings} />
+        {(findings.length > 0 || outOfSync.length > 0) && (
+          <div className="flex flex-col gap-2 border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+            {outOfSync.length > 0 && (
+              <div className="px-2">
+                <TranslateNotice scope={{ meta: outOfSync }} />
+              </div>
+            )}
+            {findings.length > 0 && <FeedbackList findings={findings} />}
           </div>
         )}
       </QuestionCard>
