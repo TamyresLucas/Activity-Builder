@@ -82,7 +82,7 @@ export function ActivitySettings(props: Props) {
               />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">
-              Generates an AI translation of all respondent facing text. Respondent only sees translated text.
+              Translates all respondent facing text with a free translation service, once. Review it before launch. Respondent only sees translated text.
             </p>
             {translating && (
               <Select value={options.translateTo} onValueChange={(translateTo) => set({ translateTo })}>

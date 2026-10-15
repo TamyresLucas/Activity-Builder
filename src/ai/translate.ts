@@ -1,9 +1,7 @@
-import { askJson } from './askJson'
-import { LANGUAGES } from '../options'
+import { translateTexts } from '../translate/engine'
 import type { Activity, QuestionTranslation, Translation } from '../types'
 
 const CHOICE_KINDS = ['select-one', 'select-multiple', 'ranking']
-const name = (code: string) => LANGUAGES.find((l) => l.value === code)?.label ?? code
 
 /** What is sent to the AI: only the text that is new or has changed since it was last translated. */
 export interface Payload {
@@ -100,33 +98,71 @@ export function planTranslation(a: Activity, language: string): Plan {
   return { payload: any ? payload : null, known }
 }
 
-const SYSTEM = (from: string, to: string) =>
-  `You translate the respondent-facing text of a market-research activity from ${from} into ${to}. Keep the meaning, the tone and any placeholders; write it the way a native ${to} speaker would ask it. Do not answer, shorten or improve anything. Reply with JSON only, with exactly the same keys and structure as the input (the same "id" values, the same number of "options" in the same order) and every text value translated.`
-
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 
+/** One part of the activity to bring up to date on its own: a question, or one of the welcome and goodbye texts. */
+export type MetaText = 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye'
+export type TranslateScope = { question: string } | { meta: MetaText[] }
+
+/** What is out of sync with the written language in one language: the questions and the welcome and goodbye texts whose wording changed (or are new) since they were translated. */
+export interface OutOfSync {
+  questions: Set<string>
+  meta: Set<string>
+}
+
+export function outOfSync(a: Activity, language: string): OutOfSync {
+  const { payload } = planTranslation(a, language)
+  const meta = new Set((['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye'] as const).filter((k) => payload?.[k]))
+  return { questions: new Set(payload?.questions.map((q) => q.id)), meta }
+}
+
+/** The keys (see `snapshot`) of the written-language text a scope covers. */
+const scopeKeys = (a: Activity, scope: TranslateScope): string[] => {
+  if ('meta' in scope) return scope.meta
+  return [sourceKey.text(scope.question), sourceKey.low(scope.question), sourceKey.high(scope.question), sourceKey.options(scope.question)].filter((k) => k in snapshot(a))
+}
+
 /**
- * Brings the translation into `language` up to date, asking the AI only for what is new or changed. Returns the new translation, or
- * null when nothing changed. Throws when the AI is needed and can't answer.
+ * Brings the translation into `language` up to date with a free translation service (not AI), sending only what is new or changed. Without a `scope` it
+ * covers the whole activity (the first translation); with one, only that question or text, so the rest stays marked as out of sync. Returns the new
+ * translation, or null when nothing changed. Throws `TranslateError` when the service can't answer.
  */
-export async function translateActivity(a: Activity, language: string): Promise<Translation | null> {
-  const { payload, known } = planTranslation(a, language)
+export async function translateActivity(a: Activity, language: string, scope?: TranslateScope): Promise<Translation | null> {
+  const { payload: full, known } = planTranslation(a, language)
   const existing = a.translations?.[language]
-  let reply: Partial<Payload> = { questions: [] }
-  if (payload) reply = await askJson<Partial<Payload>>(SYSTEM(name(a.options.language), name(language)), [{ role: 'user', parts: [{ text: JSON.stringify(payload) }] }])
+  const inScope = (id: string) => !scope || ('question' in scope && scope.question === id)
+  const payload: Payload | null = full && scope ? { ...('meta' in scope ? Object.fromEntries(scope.meta.map((k) => [k, full[k]])) : {}), questions: 'question' in scope ? full.questions.filter((q) => q.id === scope.question) : [] } : full
+
+  // Every text to translate, each once.
+  const texts: string[] = []
+  const push = (v?: string) => v && texts.push(v)
+  if (payload) {
+    push(payload.welcomeTitle)
+    push(payload.welcome)
+    push(payload.goodbyeTitle)
+    push(payload.goodbye)
+    for (const q of payload.questions) {
+      push(q.text)
+      push(q.lowLabel)
+      push(q.highLabel)
+      q.options?.forEach(push)
+    }
+  }
+  const done = texts.length ? await translateTexts(texts, a.options.language, language) : new Map<string, string>()
+  const got = (v?: string) => (v ? text(done.get(v)) : undefined)
 
   const questions: Record<string, QuestionTranslation> = { ...existing?.questions }
   for (const q of a.questions) {
+    if (!inScope(q.id)) continue
     const sent = payload?.questions.find((x) => x.id === q.id)
-    const got = Array.isArray(reply.questions) ? reply.questions.find((x) => x?.id === q.id) : undefined
     const next: QuestionTranslation = { ...questions[q.id] }
-    if (sent?.text && text(got?.text)) next.text = got!.text
-    if (sent?.lowLabel && text(got?.lowLabel)) next.lowLabel = got!.lowLabel
-    if (sent?.highLabel && text(got?.highLabel)) next.highLabel = got!.highLabel
+    if (sent?.text && got(sent.text)) next.text = got(sent.text)
+    if (sent?.lowLabel && got(sent.lowLabel)) next.lowLabel = got(sent.lowLabel)
+    if (sent?.highLabel && got(sent.highLabel)) next.highLabel = got(sent.highLabel)
     if (known[q.id]) {
-      // Options: what is already translated keeps its translation; the new ones come from the AI.
+      // Options: what is already translated keeps its translation; the new ones come from the service.
       const fresh = new Map<string, string>()
-      if (sent?.options && Array.isArray(got?.options) && got!.options.length === sent.options.length) sent.options.forEach((o, i) => text(got!.options![i]) && fresh.set(o, got!.options![i]))
+      sent?.options?.forEach((o) => got(o) && fresh.set(o, got(o)!))
       const merged = q.options.map((o) => known[q.id].get(o) ?? fresh.get(o))
       if (merged.every((o) => o !== undefined)) next.options = merged as string[]
       else delete next.options
@@ -134,7 +170,10 @@ export async function translateActivity(a: Activity, language: string): Promise<
     if (Object.keys(next).length) questions[q.id] = next
     else delete questions[q.id]
   }
-  const pick = (key: 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye') => (payload?.[key] ? text(reply[key]) ?? existing?.[key] : existing?.[key])
+  const pick = (key: 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye') => (payload?.[key] ? got(payload[key]) ?? existing?.[key] : existing?.[key])
+  // What each part was translated from: all of it for a full translation; for a scope only its own parts, so the others still show as out of sync.
+  const now = snapshot(a)
+  const sources = scope ? { ...existing?.sources, ...Object.fromEntries(scopeKeys(a, scope).map((k) => [k, now[k]])) } : now
   const next: Translation = {
     ...existing,
     welcomeTitle: pick('welcomeTitle'),
@@ -142,7 +181,7 @@ export async function translateActivity(a: Activity, language: string): Promise<
     goodbyeTitle: pick('goodbyeTitle'),
     goodbye: pick('goodbye'),
     questions,
-    sources: snapshot(a),
+    sources,
     edited: existing?.edited,
   }
   return JSON.stringify(next) === JSON.stringify(existing) ? null : next
