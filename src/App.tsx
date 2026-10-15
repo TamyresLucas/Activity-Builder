@@ -154,10 +154,10 @@ export default function App() {
   const selectedIndex = activity.questions.findIndex((q) => q.id === selectedId)
   // A translation can only have its text edited: the question settings panel is not offered there.
   const locked = view !== activity
-  // The AI reads wording the researcher saves (never while a translation is shown) and notes what is confusing or badly written.
+  // The AI reads the wording once when an activity is created and again only when the researcher clicks Run quality check (never while a translation is shown).
   const aiReview = useAiReviewMode()
-  useWordingCheck(activity, dispatch, !locked && !creating, aiReview.auto, aiReview.runs)
-  useMessageReview(activity, dispatch, !locked && !creating, aiReview.auto, aiReview.runs)
+  useWordingCheck(activity, dispatch, !locked && !creating, aiReview.runs)
+  useMessageReview(activity, dispatch, !locked && !creating, aiReview.runs)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
@@ -389,6 +389,8 @@ export default function App() {
     openChat()
     chat.seed(history)
     intake.reset()
+    // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
+    aiReview.run()
     void chat.announce(created, attached ? 'the content of your attached file' : 'your message', intake.mode)
   }
 
@@ -425,6 +427,13 @@ export default function App() {
   const openGroups = groupByComponent(report.findings)
   const issueCount = openGroups.filter((g) => g.variant === 'destructive').length
   const recommendationCount = openGroups.length - issueCount
+  /** Run quality check: the AI reads the canvas as it is now (wording, welcome and goodbye messages, and the missing questions it would suggest in the chat). */
+  const runQualityCheck = () => {
+    if (chat.status !== 'idle') return
+    aiReview.run()
+    openChat()
+    void chat.runReview(latestActivity.current)
+  }
   const starters = locked
     ? []
     : [
@@ -556,7 +565,7 @@ export default function App() {
                 translatingTo={translatingTo}
                 translateError={translateError}
                 onViewLanguageChange={(language) => void changeViewLanguage(language)}
-                aiReview={locked ? undefined : { auto: aiReview.auto, onAutoChange: aiReview.setAuto, onRun: aiReview.run }}
+                aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
               />
             )}
             {selectedId === 'goodbye' && (

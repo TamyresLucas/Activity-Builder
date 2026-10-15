@@ -5,8 +5,6 @@ import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { reviewWording, wordingKey, type WordingReview } from './wording'
 
-/** How long a question's wording must stay as it is before the AI reads it, so a flurry of saves costs one call. */
-const SETTLE_MS = 1200
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
 const STORE_KEY = 'activity-builder:wording:v6'
@@ -48,16 +46,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 
 /**
  * Asks the AI whether a question's text or options are confusing or badly written, and whether the question repeats an earlier one.
- * It reads every question when an activity is opened, and a question again when the researcher saves new wording for it that meets the length
- * requirement. Reviews are remembered by wording (also across visits), the questions are read one at a time, and a busy service is retried.
+ * Nothing is read on its own: `runs` going up (an activity just created, or the researcher's click on Run quality check) reads every question once, one at a
+ * time. Reviews are remembered by wording (also across visits), so a question whose wording was already reviewed costs nothing, and a busy service is retried.
  * Notes land on the question and the quality rules show them; nothing is changed without the researcher.
- * With `auto` off nothing is read on its own: `runs` going up (the "Check wording with AI" button) reads every question once, reusing remembered reviews.
  */
-export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean, auto = true, runs = 0) {
+export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean, runs = 0) {
   /** The wording each question had when last handled (opened with, or checked). */
   const handled = useRef(new Map<string, string>())
   const cache = useRef<Map<string, WordingReview> | null>(null)
-  const timers = useRef(new Map<string, number>())
   const queue = useRef<string[]>([])
   const running = useRef(false)
   /** Bumped when another activity is opened: work for the previous one stops. */
@@ -114,40 +110,17 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     void runQueue(generation.current)
   }
 
+  // Another activity was opened: work for the previous one stops.
   useEffect(() => {
-    if (!enabled || !auto) return
-    if (openedId.current !== activity.id) {
-      // An activity was opened (or switched to): every question is read once, in order; work for the previous activity stops.
-      openedId.current = activity.id
-      generation.current += 1
-      running.current = false
-      queue.current = []
-      handled.current.clear()
-      timers.current.forEach((t) => window.clearTimeout(t))
-      timers.current.clear()
-      for (const q of activity.questions) handled.current.set(q.id, watchKey(activity, q))
-      activity.questions.forEach((q) => enqueue(q.id))
-      return
-    }
-    for (const q of activity.questions) {
-      const key = watchKey(activity, q)
-      // A question added later has not been checked yet.
-      if (!handled.current.has(q.id)) handled.current.set(q.id, '')
-      if (handled.current.get(q.id) === key) continue
-      if (q.text.trim().length < MIN_QUESTION_LENGTH) continue
-      window.clearTimeout(timers.current.get(q.id))
-      timers.current.set(
-        q.id,
-        window.setTimeout(() => {
-          timers.current.delete(q.id)
-          enqueue(q.id)
-        }, SETTLE_MS),
-      )
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity, dispatch, enabled, auto])
+    if (openedId.current === activity.id) return
+    openedId.current = activity.id
+    generation.current += 1
+    running.current = false
+    queue.current = []
+    handled.current.clear()
+  }, [activity.id])
 
-  // The button: every question is read once (a question whose wording was already reviewed costs nothing).
+  // The button (or a new activity): every question is read once.
   const lastRun = useRef(runs)
   useEffect(() => {
     if (!enabled || runs === lastRun.current) return
@@ -155,6 +128,4 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     latest.current.questions.forEach((q) => enqueue(q.id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs, enabled])
-
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
 }

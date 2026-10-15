@@ -1,4 +1,4 @@
-import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Switch, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
@@ -20,10 +20,10 @@ interface Props {
   aiReview?: AiReviewControls
 }
 
-/** What the researcher can do about the AI wording review: read the wording once now, or have it read as they edit. */
+/** The AI reads the canvas only when the researcher asks: this is the Run quality check button. */
 export interface AiReviewControls {
-  auto: boolean
-  onAutoChange: (on: boolean) => void
+  /** The AI is busy with something else. */
+  busy: boolean
   onRun: () => void
 }
 
@@ -170,16 +170,12 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
         </div>
         {aiReview && (
           <div className="flex flex-col gap-3">
-            <Button variant="outline" onClick={aiReview.onRun}>
-              <Sparkle aria-hidden /> Check wording with AI
+            <Button variant="outline" disabled={aiReview.busy} onClick={aiReview.onRun}>
+              <Sparkle aria-hidden /> Run quality check
             </Button>
-            <div className="flex items-center justify-between gap-3">
-              <span id="ai-review-title" className="text-sm font-medium text-surface-foreground">Check as I edit</span>
-              <Switch aria-labelledby="ai-review-title" checked={aiReview.auto} onCheckedChange={aiReview.onAutoChange} />
-            </div>
             {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
             <p className="text-ui-caption text-secondary-muted-foreground">
-              The checks above run on their own. The AI wording check reads your questions and messages only when you ask, or as you edit when this is on.
+              The checks above update as you edit. The AI reads your questions and messages when you run this, and suggests missing questions in the chat.
             </p>
           </div>
         )}

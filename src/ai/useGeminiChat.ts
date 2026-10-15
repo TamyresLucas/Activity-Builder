@@ -242,30 +242,13 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   }, [])
 
   /**
-   * After an activity is created from the New activity flow: says what was built, flags questions whose type the method
-   * doesn't offer, then reviews the questions (quality notes on the cards, suggestions for missing ones).
+   * Reviews the questions against the research goal and target audience (quality notes on the cards, suggestions for missing questions) and says what it found.
+   * It runs once when an activity is created, and again each time the researcher clicks Run quality check.
    */
-  const announce = useCallback(
-    async (created: Activity, source: string, mode: IntakeMode = 'as-written') => {
+  const runReview = useCallback(
+    async (created: Activity) => {
       const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
-      const problems = typeProblems(created)
-      const method = METHODS[created.method]
-      const count = created.questions.length
-      add({
-        text:
-          `I have created your ${created.name} activity from ${source}` +
-          (count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.') +
-          (problems.length
-            ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
-            : '') +
-          // Approved wording is never changed without the researcher's say-so.
-          (mode === 'as-written' ? `\n\n${problems.length ? 'Apart from that, your' : 'Your'} questions are programmed exactly as you wrote them. I didn’t reword, reorder or critique anything.` : ''),
-        blocks: problems.length
-          ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
-          : undefined,
-      })
-      if (mode === 'as-written') return
       setStatus('thinking')
       try {
         const review = await reviewActivity(created)
@@ -305,6 +288,36 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [dispatch],
   )
 
+  /**
+   * After an activity is created from the New activity flow: says what was built, flags questions whose type the method
+   * doesn't offer, then reviews the questions (quality notes on the cards, suggestions for missing ones).
+   */
+  const announce = useCallback(
+    async (created: Activity, source: string, mode: IntakeMode = 'as-written') => {
+      const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
+      const problems = typeProblems(created)
+      const method = METHODS[created.method]
+      const count = created.questions.length
+      add({
+        text:
+          `I have created your ${created.name} activity from ${source}` +
+          (count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.') +
+          (problems.length
+            ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
+            : '') +
+          // Approved wording is never changed without the researcher's say-so.
+          (mode === 'as-written' ? `\n\n${problems.length ? 'Apart from that, your' : 'Your'} questions are programmed exactly as you wrote them. I didn’t reword, reorder or critique anything.` : ''),
+        blocks: problems.length
+          ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
+          : undefined,
+      })
+      if (mode === 'as-written') return
+      await runReview(created)
+    },
+    [dispatch, runReview],
+  )
+
   const conversations = convos.map((c) => ({ id: c.id, title: conversationTitle(c.messages) }))
-  return { messages, status, send, say, act, seed, markAdded, markApplied, announce, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, send, say, act, seed, markAdded, markApplied, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }
