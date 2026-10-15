@@ -3,7 +3,9 @@ import { blankQuestion, issuesSeedActivity, seedActivities, seedActivity, seedAc
 import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
+import { messagesKey } from '../ai/wording'
 import { allFindings, evaluate, worstOf } from './evaluate'
+import { missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
 /** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
@@ -123,6 +125,14 @@ describe('errors', () => {
     expect(none(withQuestions({ kind: 'select-one', text: 'Which of the following best describes your role?', options: ['A', 'B'] }), 'ERR-17')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about your role.' }), 'ERR-17')).toBe(true)
   })
+  it('ERR-18 Context for AI under 20 characters where probes are on', () => {
+    const f = allFindings(withQuestions({ aiContext: 'Understand why.' })).find((x) => x.rule === 'ERR-18')
+    expect(f).toMatchObject({ category: 'error', fix: 'context', headline: 'It has 15 characters; the AI needs at least 20 to know what to listen for.' })
+    expect(none(withQuestions({ aiContext: 'Listen for the main reason and an example.' }), 'ERR-18')).toBe(true)
+    // Empty is ERR-7's; no probes, no context needed.
+    expect(none(withQuestions({ aiContext: '' }), 'ERR-18')).toBe(true)
+    expect(none(withQuestions({ aiContext: 'Short.', followUps: 0 }), 'ERR-18')).toBe(true)
+  })
   it('ERR-12 above 40 questions', () => {
     const forty = Array.from({ length: 40 }, () => ({}))
     expect(none(withQuestions(...forty), 'ERR-12')).toBe(true)
@@ -231,7 +241,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-2', 'CNT-6', 'CNT-7', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'ERR-18', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })
@@ -308,5 +318,33 @@ describe('messages', () => {
     const all = allFindings({ ...noisy, goal: '', welcome: 'Hi [name]', goodbye: 'BYE FOR NOW FRIENDS' })
     expect(all.length).toBeGreaterThan(10)
     for (const f of all) expect(f.headline.split(/\s+/).length, f.headline).toBeLessThan(20)
+  })
+})
+
+describe('the welcome message basics', () => {
+  const base = seedActivity()
+  const withWelcome = (welcome: string, over: Partial<Activity> = {}): Activity => ({ ...base, welcomeTitle: 'Welcome', welcome, ...over })
+  const missing = (a: Activity) => missingWelcomeItems(a).map((m) => m.id)
+
+  it('asks an AI interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
+    expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'ai'])
+    expect(missing(base)).toEqual([])
+  })
+  it('only asks for what applies to the method (no AI or recording for a self-paced activity)', () => {
+    const self = seedActivityFor('self-paced')
+    expect(missingWelcomeItems({ ...self, welcome: 'Hi there, thanks for joining.' }).map((m) => m.id)).toEqual(['topic', 'time', 'confidentiality', 'voluntary'])
+  })
+  it('QLT-WEL lists what is missing, is medium from three missing and offers the AI rewrite when it is for this text', () => {
+    const a = withWelcome('Thanks for joining the study!')
+    const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
+    expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', headline: 'Add the basics respondents expect before they start.' })
+    expect(f?.detail).toContain('how long it takes')
+    expect(f?.suggestion).toBeUndefined()
+    const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }
+    const withRewrite = evaluate(reviewed).findings.filter((x) => x.rule === 'QLT-AI' && x.target === 'welcome' && x.part === 'body')
+    expect(withRewrite).toHaveLength(0)
+    expect(evaluate(reviewed).findings.find((x) => x.rule === 'QLT-WEL')?.suggestion).toMatchObject({ field: 'welcome' })
+    expect(evaluate(withWelcome(base.welcome)).findings.some((x) => x.rule === 'QLT-WEL')).toBe(false)
+    expect(evaluate(withWelcome('')).findings.some((x) => x.rule === 'QLT-WEL')).toBe(false)
   })
 })

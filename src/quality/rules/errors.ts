@@ -146,6 +146,24 @@ const missingContext: Rule = ({ activity }) =>
       }),
     )
 
+export const MIN_CONTEXT_LENGTH = 20
+
+/** ERR-18: Context for AI shorter than 20 characters where probes are on. It isn't an inline editor with a guardrail, so the check flags the question instead. */
+const shortContext: Rule = ({ activity }) =>
+  activity.questions
+    .filter((q) => hasFollowUps(activity.method, q.kind) && q.followUps > 0 && q.aiContext.trim() && q.aiContext.trim().length < MIN_CONTEXT_LENGTH)
+    .map((q) =>
+      finding({
+        rule: 'ERR-18',
+        category: 'error',
+        target: q.id,
+        headline: `It has ${q.aiContext.trim().length} characters; the AI needs at least ${MIN_CONTEXT_LENGTH} to know what to listen for.`,
+        detail: 'Say what a good answer covers, and to probe when it doesn’t.',
+        fix: 'context',
+        about: q.aiContext,
+      }),
+    )
+
 /** ERR-8: probe depth outside 0 to 5, or probes on a closed question (only where an AI moderator probes). */
 const badProbes: Rule = ({ activity, config }) => {
   if (!config.aiModerator) return []
@@ -344,4 +362,4 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit]
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, shortContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit]

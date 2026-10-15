@@ -1,5 +1,6 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
+import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
 import { QUESTION_KIND_LABELS, type Activity, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
@@ -83,18 +84,18 @@ export async function reviewWording(context: { goal: string; audience: string; w
 }
 
 /** Identifies what the message review was made for: the four texts and the goal and audience they should suit. */
-export const messagesKey = (a: Pick<Activity, 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'method' | 'questions'>) =>
-  JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim(), a.welcomeTitle ?? '', a.welcome ?? '', a.goodbyeTitle ?? '', a.goodbye ?? '', a.questions.map((q) => q.text.trim())])
+export const messagesKey = (a: Activity) =>
+  JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim(), a.welcomeTitle ?? '', a.welcome ?? '', a.goodbyeTitle ?? '', a.goodbye ?? '', a.questions.map((q) => q.text.trim()), missingWelcomeItems(a).map((m) => m.id), welcomeFacts(a)])
 
 const MESSAGES_SYSTEM = `You are a senior market research methodologist. You review the welcome and goodbye messages (a short header and a paragraph each) of an AI-moderated research activity, given its research goal and target audience.
-Use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Keep any placeholders or fixed details the text already has, never change the meaning, and leave good wording alone.
+If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Keep any placeholders or fixed details the text already has, never change the meaning, and leave good wording alone.
 For each recommendation give a short "note" worded as a recommendation to the researcher that LEADS WITH A VERB (Use, Welcome, Thank, Name …), names the exact words in quotes and says why, and a "suggestion": the full reworded text ready to use.
 Reply with JSON only: {"welcomeTitle": {"note": string, "suggestion": string} | null, "welcome": {"note": string, "suggestion": string} | null, "goodbyeTitle": {"note": string, "suggestion": string} | null, "goodbye": {"note": string, "suggestion": string} | null}`
 
 const FIELDS = ['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye'] as const
 
 /** Turns the AI's JSON into the recommendations for the welcome and goodbye messages, dropping malformed ones and suggestions identical to the text. */
-export function normalizeMessages(raw: unknown, activity: Pick<Activity, 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'method' | 'questions'>): MessageReview {
+export function normalizeMessages(raw: unknown, activity: Activity): MessageReview {
   const r = (raw ?? {}) as Record<string, { note?: unknown; suggestion?: unknown } | null | undefined>
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   const out: MessageReview = { key: messagesKey(activity) }
@@ -116,6 +117,8 @@ export async function reviewMessages(activity: Activity): Promise<MessageReview>
     `Goodbye header: ${activity.goodbyeTitle ?? ''}`,
     `Goodbye paragraph: ${activity.goodbye ?? ''}`,
     // The messages should fit what respondents will actually be asked.
+    `Facts you may use: about ${welcomeFacts(activity).minutes} minutes, ${welcomeFacts(activity).questions} questions${welcomeFacts(activity).aiModerator ? ', moderated by an AI' : ''}${welcomeFacts(activity).recorded ? `, ${welcomeFacts(activity).video ? 'audio and video' : 'audio'} is recorded` : ''}.`,
+    ...(missingWelcomeItems(activity).length ? [`Missing from the welcome: ${missingWelcomeItems(activity).map((m) => m.label).join('; ')}.`] : []),
     'Questions in the study, in order:',
     ...activity.questions.map((q, i) => describe(q, i)),
   ]

@@ -1,0 +1,52 @@
+import { METHODS, estimateMinutes } from '../methods'
+import type { Activity } from '../types'
+
+/**
+ * What a welcome message in market research should tell respondents before they start (ESOMAR/ICC and MRS codes on informed, voluntary
+ * participation; survey-introduction guides such as SmartSurvey's and Trustmary's; AI-moderated interview guides on disclosing the AI and
+ * the recording):
+ * what the activity is about, how long it takes, how their answers are kept and used, that taking part is voluntary, that an AI moderator
+ * runs the interview, and that it is recorded.
+ */
+export interface WelcomeRequirement {
+  id: 'topic' | 'time' | 'confidentiality' | 'voluntary' | 'recording' | 'ai'
+  /** What the message is missing, for the list ("how long it takes"). */
+  label: string
+  /** Whether the requirement applies to this activity. */
+  applies: (a: Activity) => boolean
+  /** Whether the message (header and paragraph) already says it. */
+  met: (text: string, a: Activity) => boolean
+}
+
+const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us can will would should have has had study activity research understand learn'.split(' '))
+const topicWords = (text: string) => new Set(text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)))
+
+export const WELCOME_REQUIREMENTS: WelcomeRequirement[] = [
+  {
+    id: 'topic',
+    label: 'what the activity is about',
+    applies: (a) => a.goal.trim() !== '',
+    // The message names something the research goal is about (a topic word they share).
+    met: (text, a) => {
+      const goal = topicWords(`${a.goal} ${a.name}`)
+      return [...topicWords(text)].some((w) => goal.has(w) || [...goal].some((g) => g.length > 5 && (g.startsWith(w.slice(0, 6)) || w.startsWith(g.slice(0, 6)))))
+    },
+  },
+  { id: 'time', label: 'how long it takes', applies: () => true, met: (t) => /\b\d+\s*(?:-|–|to)?\s*\d*\s*(?:min(?:ute)?s?|hours?|hrs?)\b|\b(?:few|couple of|several) minutes\b|\bshort\b|\bquick\b/i.test(t) },
+  { id: 'confidentiality', label: 'how answers are kept private and used', applies: () => true, met: (t) => /confiden|anonym|privacy|private|kept safe|data protection|not be shared|won[’']?t be shared|only be used|only used|securely|protected/i.test(t) },
+  { id: 'voluntary', label: 'that taking part is voluntary', applies: () => true, met: (t) => /voluntar|skip (?:any|a|an|questions?)|stop (?:at any time|whenever)|withdraw|opt[- ]?out|you (?:can|may) (?:choose|decline|leave)|no obligation|free to/i.test(t) },
+  { id: 'recording', label: 'that the session is recorded', applies: (a) => METHODS[a.method].aiModerator || a.method === 'live-interview', met: (t) => /record|audio|video|transcript|microphone|camera/i.test(t) },
+  { id: 'ai', label: 'that an AI moderator runs it', applies: (a) => METHODS[a.method].aiModerator, met: (t) => /\bAI\b|artificial intelligence|virtual (?:moderator|interviewer|assistant)|automated|not a human|robot/i.test(t) },
+]
+
+/** The requirements the welcome message (header and paragraph) does not meet yet. Nothing is missing from an empty message: other checks handle that. */
+export function missingWelcomeItems(a: Activity): WelcomeRequirement[] {
+  const text = `${a.welcomeTitle ?? ''}\n${a.welcome ?? ''}`
+  if (!(a.welcome ?? '').trim()) return []
+  return WELCOME_REQUIREMENTS.filter((r) => r.applies(a) && !r.met(text, a))
+}
+
+/** The facts the AI may use when it writes the missing parts (it must not invent anything else, such as names or contact details). */
+export function welcomeFacts(a: Activity) {
+  return { minutes: estimateMinutes(a), questions: a.questions.length, aiModerator: METHODS[a.method].aiModerator, recorded: METHODS[a.method].aiModerator || a.method === 'live-interview', video: a.options.recordVideo }
+}

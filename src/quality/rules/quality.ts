@@ -1,5 +1,6 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
 import { messagesKey } from '../../ai/wording'
+import { missingWelcomeItems } from '../welcome'
 import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
 import { finding, quote, words, type Rule } from './helpers'
 
@@ -108,6 +109,32 @@ const aiOptionNotes: Rule = ({ activity }) =>
       ),
   )
 
+/**
+ * QLT-WEL: the welcome message leaves out basics respondents expect before they start (market research codes and survey-introduction guides):
+ * what it is about, how long it takes, privacy and use of answers, that taking part is voluntary, and for interviews that an AI moderates and that
+ * it is recorded. The AI's rewrite of the paragraph that includes them is offered as the suggestion when it has written one (medium when three or more are missing).
+ */
+const welcomeBasics: Rule = ({ activity }) => {
+  const missing = missingWelcomeItems(activity)
+  if (!missing.length) return []
+  const review = activity.messageReview
+  const rewrite = review && review.key === messagesKey(activity) ? review.welcome?.suggestion : undefined
+  return [
+    finding({
+      rule: 'QLT-WEL',
+      category: 'quality',
+      impact: missing.length >= 3 ? 'medium' : 'low',
+      target: 'welcome',
+      part: 'body',
+      headline: 'Add the basics respondents expect before they start.',
+      detail: `Missing: ${missing.map((m) => m.label).join('; ')}.`,
+      suggestion: rewrite ? { field: 'welcome', value: rewrite, label: 'Use the version that includes them' } : undefined,
+      fix: 'welcome',
+      about: missing.map((m) => m.id).join(','),
+    }),
+  ]
+}
+
 /** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience (low impact). They stand while the text and goal are as the AI saw them. */
 const aiMessageNotes: Rule = ({ activity }) => {
   const review = activity.messageReview
@@ -118,9 +145,11 @@ const aiMessageNotes: Rule = ({ activity }) => {
     { field: 'goodbyeTitle', target: 'goodbye', part: 'title', fix: 'goodbye' },
     { field: 'goodbye', target: 'goodbye', part: 'body', fix: 'goodbye' },
   ] as const
+  const basicsMissing = missingWelcomeItems(activity).length > 0
   return fields.flatMap(({ field, target, part, fix }) => {
     const rec = review[field]
-    if (!rec) return []
+    // When basics are missing, the welcome paragraph's rewrite is offered with that message instead.
+    if (!rec || (field === 'welcome' && basicsMissing)) return []
     return [
       finding({
         rule: 'QLT-AI',
@@ -138,5 +167,5 @@ const aiMessageNotes: Rule = ({ activity }) => {
   })
 }
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, outOfScope, aiMessageNotes]
+export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, aiOptionNotes, aiContextNote, outOfScope, welcomeBasics, aiMessageNotes]
 
