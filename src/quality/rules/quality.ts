@@ -127,7 +127,7 @@ const welcomeBasics: Rule = ({ activity }) => {
       target: 'welcome',
       part: 'body',
       headline: 'Add the basics respondents expect before they start.',
-      detail: `Missing: ${missing.map((m) => m.label).join('; ')}.`,
+      detail: `Tell them ${missing.length < 2 ? missing[0].label : `${missing.slice(0, -1).map((m) => m.label).join(', ')} and ${missing[missing.length - 1].label}`}.`,
       suggestion: rewrite ? { field: 'welcome', value: rewrite, label: 'Use the version that includes them' } : undefined,
       fix: 'welcome',
       about: missing.map((m) => m.id).join(','),

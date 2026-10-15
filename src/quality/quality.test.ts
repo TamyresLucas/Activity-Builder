@@ -338,7 +338,7 @@ describe('the welcome message basics', () => {
     const a = withWelcome('Thanks for joining the study!')
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
     expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', headline: 'Add the basics respondents expect before they start.' })
-    expect(f?.detail).toContain('how long it takes')
+    expect(f?.detail).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded and that an AI moderator runs it.')
     expect(f?.suggestion).toBeUndefined()
     const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }
     const withRewrite = evaluate(reviewed).findings.filter((x) => x.rule === 'QLT-AI' && x.target === 'welcome' && x.part === 'body')
