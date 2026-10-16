@@ -8,6 +8,7 @@ import { defaultContext } from './ai/intake'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
+import { UsageNotice } from './components/UsageNotice'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
@@ -540,6 +541,7 @@ export default function App() {
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
+          <UsageNotice />
           {creating ? (
             intake.messages.length === 0 ? (
               <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} />
