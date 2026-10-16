@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
 import { hasFollowUps, METHODS } from '../methods'
 import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
+import { aiLimitedNow } from './availability'
 import { pauseAfter, waitForReviews } from './cooldown'
+import { localWordingReview } from './localWording'
 import { reviewWording, wordingKey, type WordingReview } from './wording'
 
 /** A busy AI service gets this many more tries (each after the shared pause). */
@@ -71,7 +73,9 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     handled.current.set(id, watchKey(latest.current, question))
     cache.current ??= loadStore()
     let review = cache.current.get(key)
-    for (let attempt = 0; !review && attempt <= RETRIES; attempt++) {
+    // A review made by the local model (the AI could not answer) is applied but not remembered as the AI's, so the AI reads the question when it can.
+    let fromAi = true
+    for (let attempt = 0; !review && attempt <= RETRIES && !aiLimitedNow(); attempt++) {
       try {
         await waitForReviews()
         if (gen !== generation.current) return
@@ -82,11 +86,23 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
         // One failed call pauses every background review (a minute after a rate limit), so a busy service isn't hit by a queue of retries.
         pauseAfter(err)
         if (gen !== generation.current) return
+        // Retrying is pointless once the daily limit is out.
+        if (err instanceof Error && err.message === 'daily_limit') break
+      }
+    }
+    // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject).
+    if (!review && gen === generation.current) {
+      const local = await localWordingReview({ goal: latest.current.goal, audience: latest.current.audienceDescription }, question, questions.slice(0, index))
+      if (local) {
+        review = local
+        fromAi = false
       }
     }
     if (!review || gen !== generation.current) return
-    cache.current.set(key, review)
-    saveStore(cache.current)
+    if (fromAi) {
+      cache.current.set(key, review)
+      saveStore(cache.current)
+    }
     const now = latest.current.questions
     const at = now.findIndex((q) => q.id === id)
     // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.

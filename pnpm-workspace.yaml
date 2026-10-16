@@ -1,5 +1,6 @@
 allowBuilds:
   '@google/genai': false
+  onnxruntime-node: false
   protobufjs: false
 # Our own design system is trusted: skip the "release must be N minutes old" check for any version,
 # so a new @discuss-ds release installs straight away without editing this file.

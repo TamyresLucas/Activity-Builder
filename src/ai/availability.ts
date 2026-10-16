@@ -69,6 +69,9 @@ const subscribe = (l: () => void) => {
   }
 }
 
+/** Whether the daily AI limit is out right now (for code that is not a component). */
+export const aiLimitedNow = () => limitUntil !== null && limitUntil > Date.now()
+
 /** When the daily AI limit resets, or null while it has not been reached. */
 export function useAiLimit(): number | null {
   return useSyncExternalStore(subscribe, () => limitUntil)
