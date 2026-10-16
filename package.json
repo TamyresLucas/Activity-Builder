@@ -19,7 +19,10 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@google/genai": "^2.27.0",
     "@phosphor-icons/react": "^2.1.10",
+    "dictionary-en": "^4.0.0",
+    "dictionary-es": "^4.0.0",
     "franc-min": "^6.2.0",
+    "nspell": "^2.1.5",
     "pdfjs-dist": "^6.4.299",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -27,6 +30,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
+    "@types/nspell": "^2.1.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",

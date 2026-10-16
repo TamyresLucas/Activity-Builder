@@ -69,4 +69,17 @@ const unexplainedAbbreviation: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-L6', category: 'quality', impact: 'low', target: q.id, headline: `Spell out ${quote(hit)} or explain it in brackets: respondents may not know what it stands for.`, fix: 'text', about: hit })]
   })
 
-export const localRules: Rule[] = [doubleBarrelled, leading, noEscapeOption, unanchoredScale, vagueTerms, unexplainedAbbreviation]
+const NEGATION = /\b(?:not|never|nobody|nothing|none|neither|cannot|(?:can|won|don|doesn|didn|isn|aren|wasn|weren|wouldn|shouldn|couldn|hasn|haven|hadn)['’]t)\b/gi
+const NEGATIVE_WORD = /\b(?:un(?:happy|helpful|satisfied|satisfactory|likely|able|willing|clear|comfortable|necessary|important|fair|reasonable|acceptable|pleasant|reliable|interested|impressed)|impossible|impractical|inappropriate|inconvenient|ineffective|insufficient|irrelevant|dissatisfied|disagree|dislike|disapprove|disinterested|nonexistent)\b/i
+
+/** QLT-L7: a double negative ("not unhappy", "don't you never…"), which respondents misread and answer the wrong way round (medium). */
+const doubleNegative: Rule = ({ activity }) =>
+  activity.questions.flatMap((q): Finding[] => {
+    const negations = q.text.match(NEGATION) ?? []
+    const word = q.text.match(NEGATIVE_WORD)?.[0]
+    const hit = negations.length >= 2 ? `${negations[0]} … ${negations[1]}` : negations.length && word ? `${negations[0]} … ${word}` : ''
+    if (!hit) return []
+    return [finding({ rule: 'QLT-L7', category: 'quality', impact: 'medium', target: q.id, headline: `Reword ${quote(hit)} without the double negative (for example “not unhappy” → “happy”): respondents often answer the opposite of what they mean.`, fix: 'text', about: q.text })]
+  })
+
+export const localRules: Rule[] = [doubleBarrelled, leading, noEscapeOption, unanchoredScale, vagueTerms, unexplainedAbbreviation, doubleNegative]

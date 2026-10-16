@@ -49,6 +49,14 @@ describe('commands the assistant reads without AI', () => {
     expect(calls[1].args).toEqual({ number: 7, to: 2 })
   })
 
+  it('reads numbers written as words', () => {
+    expect(run('move question three to position five')).toEqual([{ name: 'move_question', args: { number: 3, to: 5 } }])
+    expect(run('delete the second question')).toEqual([{ name: 'delete_question', args: { number: 2 } }])
+    expect(run('delete the first question')).toEqual([{ name: 'delete_question', args: { number: 1 } }])
+    expect(run('set the follow-ups of question one to three')).toEqual([{ name: 'update_question', args: { number: 1, follow_ups: 3 } }])
+    expect(run('change question four to How was your first order')).toEqual([{ name: 'update_question', args: { number: 4, text: 'How was your first order?' } }])
+  })
+
   it('says nothing for what it does not know', () => {
     expect(run('make it more engaging')).toEqual([])
     expect(run('hello')).toEqual([])

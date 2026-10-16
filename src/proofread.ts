@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { PLACEHOLDER } from './quality/rules/content'
+import { spellCheckTexts } from './spell'
 import type { Activity } from './types'
 
 /** A word or phrase the spell and grammar checker flagged: where it is in the text, what is wrong and what to write instead. */
@@ -407,18 +408,28 @@ export function useProofreading(activity: Activity, enabled: boolean): Proofread
           else missing.push(i)
         }
         if (missing.length) {
-          const wait = Math.max(lastCall.current + GAP_MS, pausedUntil.current) - Date.now()
-          if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
-          lastCall.current = Date.now()
-          try {
-            const found = await checkTexts(missing, lang)
-            for (const i of missing) {
-              cache.current.set(`${lang}|${i.text}`, found[i.key] ?? [])
-              fresh[i.key] = { text: i.text, language: lang, marks: found[i.key] ?? [] }
+          // While LanguageTool is rate limited the dictionary reads the texts at once; otherwise it is asked, and the dictionary stands in if it can't answer.
+          const standIn = async () => {
+            const found = await spellCheckTexts(missing, lang)
+            // Not remembered as LanguageTool's answer: the texts are read by it again once they change.
+            for (const i of missing) fresh[i.key] = { text: i.text, language: lang, marks: found[i.key] ?? [] }
+          }
+          if (Date.now() < pausedUntil.current) await standIn()
+          else {
+            const wait = Math.max(lastCall.current + GAP_MS, pausedUntil.current) - Date.now()
+            if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
+            lastCall.current = Date.now()
+            try {
+              const found = await checkTexts(missing, lang)
+              for (const i of missing) {
+                cache.current.set(`${lang}|${i.text}`, found[i.key] ?? [])
+                fresh[i.key] = { text: i.text, language: lang, marks: found[i.key] ?? [] }
+              }
+            } catch (err) {
+              if (err instanceof Error && err.message === 'rate_limited') pausedUntil.current = Date.now() + RATE_LIMITED_PAUSE_MS
+              console.error(err)
+              await standIn()
             }
-          } catch (err) {
-            if (err instanceof Error && err.message === 'rate_limited') pausedUntil.current = Date.now() + RATE_LIMITED_PAUSE_MS
-            console.error(err)
           }
         }
         if (Object.keys(fresh).length) setEntries((prev) => ({ ...prev, ...fresh }))

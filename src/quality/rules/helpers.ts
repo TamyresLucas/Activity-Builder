@@ -89,6 +89,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-L4': 'Unnamed scale ends.',
   'QLT-L5': 'Vague timeframe.',
   'QLT-L6': 'Unexplained abbreviation.',
+  'QLT-L7': 'Double negative.',
 }
 
 export function finding({ about, impact, summary, ...spec }: Spec): Finding {

@@ -212,6 +212,14 @@ describe('quality issues', () => {
     expect(has(withQuestions({ kind: 'rating', rating: { max: 5, lowLabel: '', highLabel: 'Easy' } }), 'QLT-L4')).toBe(true)
     expect(none(withQuestions({ kind: 'rating', rating: { max: 5, lowLabel: 'Hard', highLabel: 'Easy' } }), 'QLT-L4')).toBe(true)
   })
+  it('QLT-L7 a double negative', () => {
+    expect(has(withQuestions({ text: 'Why were you not unhappy with the delivery?' }), 'QLT-L7')).toBe(true)
+    expect(has(withQuestions({ text: 'Don’t you think the service never improved?' }), 'QLT-L7')).toBe(true)
+    expect(none(withQuestions({ text: 'Why did you cancel your subscription?' }), 'QLT-L7')).toBe(true)
+    expect(none(withQuestions({ text: 'What would you not change about the delivery?' }), 'QLT-L7')).toBe(true)
+    expect(none(withQuestions({ text: 'How happy are you with the delivery?' }), 'QLT-L7')).toBe(true)
+  })
+
   it('QLT-L5 a vague time word with no timeframe', () => {
     expect(has(withQuestions({ text: 'Do you often use the app?' }), 'QLT-L5')).toBe(true)
     expect(none(withQuestions({ text: 'How often did you use the app in the last month?' }), 'QLT-L5')).toBe(true)

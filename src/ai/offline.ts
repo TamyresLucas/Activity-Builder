@@ -56,6 +56,19 @@ const numberFrom = (word: string, count: number): number | undefined => {
   return undefined
 }
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const ORDINAL_WORDS = ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+const numberWord = '(' + NUMBER_WORDS.slice(1).join('|') + ')'
+const ordinalWord = '(' + ORDINAL_WORDS.slice(1).join('|') + ')'
+
+/** Numbers written as words become digits where a command names a question or a position: "question three", "the second question", "to position four". "first" and "last" stay as they are for "the last question". */
+function withDigits(line: string): string {
+  return line
+    .replace(new RegExp(`\\bthe\\s+${ordinalWord}\\s+question\\b`, 'gi'), (_, w: string) => (w.toLowerCase() === 'first' ? 'the first question' : `question ${ORDINAL_WORDS.indexOf(w.toLowerCase())}`))
+    .replace(new RegExp(`\\b(question|position|follow[- ]?ups?\\s+(?:of|for|on|in)\\s+question)\\s+${numberWord}\\b`, 'gi'), (_, lead: string, w: string) => `${lead} ${NUMBER_WORDS.indexOf(w.toLowerCase())}`)
+    .replace(new RegExp(`\\bto\\s+${numberWord}$`, 'i'), (_, w: string) => `to ${NUMBER_WORDS.indexOf(w.toLowerCase())}`)
+}
+
 /** Reads one request ("add a rating question about delivery", "delete question 3") into the tool calls it stands for. */
 function interpretLine(line: string, activity: Activity): OfflineCall[] {
   const text = line.trim().replace(/^(?:please|can you|could you|i want you to|i'd like you to|go ahead and)\s+/i, '').replace(/[.!]+$/, '')
@@ -147,7 +160,7 @@ export function interpretRequest(request: string, activity: Activity): OfflineCa
   let working = activity
   const calls: OfflineCall[] = []
   for (const line of request.split(/\n|;|(?<=[.!?])\s+(?=[A-Z])/).map((l) => l.trim()).filter(Boolean)) {
-    const found = interpretLine(line, working)
+    const found = interpretLine(withDigits(line), working)
     for (const c of found) {
       calls.push(c)
       // Later commands in the same request count from the numbering the earlier ones leave behind.
