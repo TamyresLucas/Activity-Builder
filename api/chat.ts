@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
-import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/qwen.ts'
+import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/qwen.js'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
