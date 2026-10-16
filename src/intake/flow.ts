@@ -1,5 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { applyAnswer, briefSource, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { applyAnswer, briefSource, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
@@ -35,13 +35,18 @@ interface Input {
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
-  const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'languageConflict'> = {}): FlowResult => {
+  const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'languageConflict'> = {}): FlowResult => {
     const proposal = { ...r.proposal }
-    if (flags.inferredBrief) proposal.inferredBrief = true
+    if (flags.inferredBrief) {
+      proposal.inferredBrief = true
+      const fields = flags.inferredFields ?? (wrote.length ? wrote : undefined)
+      if (fields && !proposal.inferredFields) proposal.inferredFields = fields
+    }
     if (flags.languageConflict) proposal.languageConflict = true
     return { ...r, proposal }
   }
   let inferred = false
+  let wrote: ('goal' | 'audience')[] = []
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     // Auto mode, with the questions known (or a goal): the AI writes the goal and the audience the researcher didn't give (one read),
@@ -49,7 +54,9 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (mode === 'review' && (!d.goal.trim() || !d.audience.trim()) && (d.questions.length || d.goal.trim()) && !usedAi.includes('document')) {
       usedAi.push('document')
       try {
+        const missing = missingBrief(d)
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audience })
+        wrote = missing
         d = { ...d, goal: d.goal || read.goal, audience: d.audience || read.audience, name: d.name || read.name || nameFromGoal(read.goal) }
         inferred = true
       } catch {
@@ -77,6 +84,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     const proposal = replyFor(d, ask, note)
     if (inferred) {
       proposal.inferredBrief = true
+      if (wrote.length) proposal.inferredFields = wrote
       // Auto mode doesn't stop to confirm what it inferred: it says so and goes on to the method.
       if (mode === 'review' && !ask) proposal.intro = 'Thanks. I wrote the research goal and the target audience from your questions: you can review them in the activity’s Summary once it’s built.'
     }
@@ -129,8 +137,10 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (!draft.goal || !draft.audience) {
       usedAi.push('document')
       try {
+        const missing = missingBrief(draft)
         const doc = await ai.fromDocument(file, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience })
         inferredBrief = true
+        wrote = missing
         const goal = draft.goal || doc.goal
         draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
       } catch {

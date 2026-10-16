@@ -374,6 +374,9 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
   return { ...draft, questions: draft.questions.map((q, i) => (i === at ? { ...q, options } : q)) }
 }
 
+/** Which of the goal and the audience are still empty (the ones the AI would write). */
+export const missingBrief = (draft: Draft): ('goal' | 'audience')[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.audience.trim() ? [] : (['audience'] as const))]
+
 /** What the AI reads to write the goal and the audience in Auto mode: the questions as the researcher listed them, with their options, and the goal when there is one. */
 export function briefSource(draft: Draft, written: string): string {
   const listed = draft.questions.map((q, i) => [`${i + 1}. ${q.text}`, ...(q.options ?? []).map((o) => `   - ${o}`)].join('\n'))

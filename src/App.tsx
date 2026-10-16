@@ -288,6 +288,24 @@ export default function App() {
     setAskAiIds([])
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
   }
+  /** The goal or audience the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
+  const BRIEF_NAMES = { goal: 'research goal', audience: 'target audience' } as const
+  const briefText = (field: 'goal' | 'audience') => (field === 'goal' ? activity.goal : activity.audienceDescription ?? '')
+  const resolveBrief = (field: 'goal' | 'audience') => {
+    const left = activity.inferredBrief?.filter((f) => f !== field)
+    dispatch({ type: 'UPDATE_META', updates: { inferredBrief: left?.length ? left : undefined } })
+  }
+  const confirmBrief = (field: 'goal' | 'audience') => {
+    recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'up' })
+    resolveBrief(field)
+  }
+  const rejectBrief = (field: 'goal' | 'audience', wanted: string) => {
+    recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'down', wanted })
+    resolveBrief(field)
+    openChat()
+    setAskAiIds([])
+    void chat.send(`I don't want the ${BRIEF_NAMES[field]} you wrote (“${briefText(field)}”). I want this instead: ${wanted}`, missing, null)
+  }
   const confirmInferredOption = (key: keyof ActivityOptions) => {
     recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'up' })
     const left = activity.inferredOptions?.filter((k) => k !== key)
@@ -635,6 +653,8 @@ export default function App() {
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
+                onConfirmBrief={confirmBrief}
+                onRejectBrief={rejectBrief}
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onConfirmInferred={confirmInferredOption}
                 onRejectInferred={rejectInferredOption}

@@ -127,7 +127,8 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
 
 const aiInterviewActivity = (): Activity => {
   const a = aiInterviewBase()
-  return { ...a, creationChat: autoModeCreationChat(a) }
+  // What the AI inferred instead of asking, still tagged Inferred: the goal and audience it wrote, and each question's label, type, follow-ups and Context for AI.
+  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'audience'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
 }
 
 
@@ -217,6 +218,7 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
 export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
   creationChat: undefined,
+  inferredBrief: undefined,
   id: 'ai-interview-issues',
   name: 'Needs Review: Subscriber Study',
   goal: 'Understand why subscribers stay with the meal kit service instead of switching to a competitor, and which factors (price, recipe variety, ingredient quality, convenience) matter most to that decision.',

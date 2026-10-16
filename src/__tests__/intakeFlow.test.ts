@@ -176,6 +176,7 @@ describe('Auto mode', () => {
     expect(proposal.goal).toBe(GOAL)
     expect(proposal.audience).toBe('Adults who subscribe to a meal kit')
     expect(proposal.inferredBrief).toBe(true)
+    expect(proposal.inferredFields).toEqual(['audience'])
   })
 
   it('asks what the study is about when nothing usable was given, then takes the words as the goal', async () => {

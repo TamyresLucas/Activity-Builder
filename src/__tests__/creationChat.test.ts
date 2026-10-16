@@ -98,3 +98,25 @@ describe('the name of that conversation', () => {
     expect(title('')).toBe('AI Interview setup')
   })
 })
+
+describe('what Auto mode inferred in the Decision Drivers sample', () => {
+  const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
+
+  it('is tagged Inferred: the goal, the audience and each question’s label, type, follow-ups and Context for AI', () => {
+    expect(drivers.inferredBrief).toEqual(['goal', 'audience'])
+    for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
+    expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
+    expect(issuesSeedActivity().inferredBrief).toBeUndefined()
+  })
+
+  it('loses a goal or audience tag once the researcher rewrites that text, and only that one', async () => {
+    const { activityReducer } = await import('../state/activityReducer')
+    const state = { activity: drivers, past: [] }
+    const goal = activityReducer(state, { type: 'UPDATE_META', updates: { goal: 'A new goal' } })
+    expect(goal.activity.inferredBrief).toEqual(['audience'])
+    const same = activityReducer(state, { type: 'UPDATE_META', updates: { goal: drivers.goal } })
+    expect(same.activity.inferredBrief).toEqual(['goal', 'audience'])
+    const both = activityReducer(goal, { type: 'UPDATE_META', updates: { audienceDescription: 'New audience' } })
+    expect(both.activity.inferredBrief).toBeUndefined()
+  })
+})

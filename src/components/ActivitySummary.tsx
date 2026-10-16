@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
@@ -6,6 +7,7 @@ import { useQuality } from '../quality/QualityContext'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
+import { InferredTag } from './InferredTag'
 import { LANGUAGES } from '../options'
 import type { Activity } from '../types'
 
@@ -13,6 +15,9 @@ interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
   onAudienceChange: (text: string) => void
+  /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
+  onConfirmBrief?: (field: 'goal' | 'audience') => void
+  onRejectBrief?: (field: 'goal' | 'audience', wanted: string) => void
   /** The language being viewed: the written one, or one the content is shown translated into. */
   viewLanguage: string
   /** Set while the AI is translating into this language. */
@@ -38,7 +43,7 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-function TextCard({ label, value, max, onChange, target, proofreadKey }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string; proofreadKey: string }) {
+function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode }) {
   const findings = useQuality().report.byTarget[target ?? ''] ?? []
   const proofread = useProofread()
   return (
@@ -52,7 +57,10 @@ function TextCard({ label, value, max, onChange, target, proofreadKey }: { label
       }}
     >
       <div className="flex flex-col gap-2 p-4">
-        <p className="text-ui-label text-surface-foreground">{label}</p>
+        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+          {label}
+          {tag}
+        </p>
         <InlineEdit
           multiline
           minLength={MIN_CHARS}
@@ -132,7 +140,9 @@ function QualityStat() {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+  const briefTag = (field: 'goal' | 'audience') =>
+    activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
   const { report } = useQuality()
   const aiNotice = useAiNotice()
@@ -189,8 +199,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, view
           </div>
         )}
       </div>
-      <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} />
-      <TextCard label="Target Audience" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} />
+      <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <TextCard label="Target Audience" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} />
     </div>
   )
 }

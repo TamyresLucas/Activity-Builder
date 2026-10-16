@@ -4,7 +4,7 @@ import { allFindings } from '../quality/evaluate'
 import type { Activity, Question, QuestionField, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -46,8 +46,12 @@ const touch = (a: Activity): Activity => ({ ...a, updatedAt: new Date().toISOStr
 
 function applyAction(a: Activity, action: ActivityAction): Activity {
   switch (action.type) {
-    case 'UPDATE_META':
-      return { ...a, ...action.updates }
+    case 'UPDATE_META': {
+      // Rewriting the goal or the audience makes it the researcher's own: its Inferred tag goes.
+      const changed = (['goal', 'audienceDescription'] as const).filter((k) => action.updates[k] !== undefined && action.updates[k] !== a[k])
+      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'audienceDescription'))
+      return { ...a, ...(changed.length && !('inferredBrief' in action.updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...action.updates }
+    }
     case 'ADD_TAG':
       return a.audience.includes(action.tag) || !action.tag.trim()
         ? a

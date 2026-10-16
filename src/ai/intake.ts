@@ -71,6 +71,8 @@ export interface Proposal {
   clarifications: Clarification[]
   /** The goal or the audience was written by the AI (from a document, or its own reading) rather than by the researcher: the chat asks to confirm them before the method. */
   inferredBrief?: boolean
+  /** Which of the goal and the audience the AI wrote (all of them when it isn't known). */
+  inferredFields?: ('goal' | 'audience')[]
   /** The text and the document are written in more than one language, so the default language is not decided: the chat asks for it. */
   languageConflict?: boolean
 }
@@ -337,6 +339,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     consentForm: undefined,
     options,
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
+    inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : ['goal', 'audience']) : undefined,
     redirectUrl: '',
     collectInterest: false,
     updatedAt: new Date().toISOString(),

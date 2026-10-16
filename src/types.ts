@@ -188,6 +188,8 @@ export interface Activity {
   creationChat?: CreationMessage[]
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
+  /** The research goal and target audience the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
+  inferredBrief?: ('goal' | 'audience')[]
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */
