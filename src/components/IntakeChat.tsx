@@ -69,11 +69,8 @@ function SettingsConfirmation({ method, proposal, mode, onConfirm }: { method: R
   const shown = (q: Proposal['questions'][number]) => has(q, 'label') || (probed(q) && (has(q, 'followUps') || has(q, 'aiContext')))
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-body-base text-surface-foreground">
-        Before I build your {RESEARCH_METHOD_LABELS[method]} activity, please confirm the settings that have the biggest impact on how it runs.
-      </p>
-      <div className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4">
+    <div className="flex max-h-96 flex-col gap-5 overflow-y-auto px-6 py-1">
+      <div className="flex flex-col gap-5">
         <Field
           label={<span className="flex items-center gap-2">Language{mode === 'review' && proposedLanguage && !proposedLanguage.stated && <InferredTag />}</span>}
           description="The language your activity is written in. Required for text and transcript processing."
@@ -238,7 +235,6 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
               </Button>
             </div>
           )}
-          {method && !awaitingAnswers && !building && status === 'idle' && <SettingsConfirmation key={method} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />}
         </div>
 
         <input
@@ -279,7 +275,11 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   />
                 ))}
               </ChatChoices>
-            ) : proposal ? (
+            ) : proposal && method && !building && status === 'idle' ? (
+              <ChatChoices title={`Before I build your ${RESEARCH_METHOD_LABELS[method]} activity, please confirm the settings that have the biggest impact on how it runs.`}>
+                <SettingsConfirmation key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
+              </ChatChoices>
+            ) : proposal && !method ? (
               <ChatChoices title="If everything is correct, please choose your research method.">
                 {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
                 <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">

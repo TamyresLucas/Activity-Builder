@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { inferFromDocument, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import type { Ask } from '../intake/system'
-import type { ResearchMethod } from '../types'
+import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 
 export interface IntakeMessage {
   id: string
@@ -13,6 +13,10 @@ export interface IntakeMessage {
   /** The goal and audience the AI proposed (AI messages). */
   proposal?: Proposal
 }
+
+/** The research method a message names ("make it self-paced"), if any. */
+export const methodNamedIn = (text: string): ResearchMethod | null =>
+  /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
 
 export type IntakeStatus = 'idle' | 'thinking'
 
@@ -27,7 +31,12 @@ export function useIntake() {
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
   /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
-  const [method, setMethod] = useState<ResearchMethod | null>(null)
+  const [method, setMethodState] = useState<ResearchMethod | null>(null)
+  const methodRef = useRef<ResearchMethod | null>(null)
+  const setMethod = useCallback((m: ResearchMethod | null) => {
+    methodRef.current = m
+    setMethodState(m)
+  }, [])
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
   const modeRef = useRef<IntakeMode>('as-written')
@@ -82,11 +91,22 @@ export function useIntake() {
         text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,
         verifiable: sourceRef.current.verifiable && (!file || file.text !== undefined),
       }
+      // Until the activity is created the method can still be changed by writing it.
+      const named = methodNamedIn(text)
+      if (named && methodRef.current) {
+        setMethod(named)
+      }
       push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current)
     },
-    [ask, status],
+    [ask, setMethod, status],
   )
+
+  /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
+  const chooseMethod = useCallback((picked: ResearchMethod) => {
+    setMethod(picked)
+    push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
+  }, [setMethod])
 
   /** Asks again for the last message, starting from the same understanding as before it. */
   const regenerate = useCallback(async () => {
@@ -110,7 +130,7 @@ export function useIntake() {
     priorPendingRef.current = null
     setError(null)
     setStatus('idle')
-  }, [])
+  }, [setMethod])
 
-  return { messages, status, error, proposal, method, setMethod, mode, send, regenerate, reset }
+  return { messages, status, error, proposal, method, chooseMethod, mode, send, regenerate, reset }
 }

@@ -554,7 +554,7 @@ export default function App() {
                 onRegenerate={() => void intake.regenerate()}
                 method={intake.method}
                 proposal={intake.proposal}
-                onChooseMethod={intake.setMethod}
+                onChooseMethod={intake.chooseMethod}
                 onConfirmSettings={finishIntake}
               />
             )
