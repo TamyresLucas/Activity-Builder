@@ -2,16 +2,17 @@
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai'
 
 /**
- * The fallback when Gemini can't answer (rate limit, busy, key problem): the same request goes to a Qwen model over the OpenAI-style chat API, which
- * OpenRouter (its free Qwen models), Alibaba Cloud Model Studio and local servers such as Ollama all speak. The app talks Gemini's format, so the request is
- * converted going out and the answer converted coming back, including the tool calls the chat assistant relies on.
+ * The fallback when Gemini can't answer (rate limit, busy, key problem): the same request goes to free models on OpenRouter, over the OpenAI-style chat API
+ * (Alibaba Cloud Model Studio and local servers such as Ollama speak it too). The app talks Gemini's format, so the request is converted going out and the
+ * answer converted coming back, including the tool calls the chat assistant relies on.
  */
 
 export interface FallbackConfig {
   apiKey: string
   /** Up to and including the version, e.g. https://openrouter.ai/api/v1 */
   baseUrl: string
-  model: string
+  /** Tried in order: the first that answers wins. */
+  models: string[]
 }
 
 export interface FallbackResult {
@@ -19,12 +20,25 @@ export interface FallbackResult {
   body: Record<string, unknown>
 }
 
-/** The fallback is on only when a key and a model are set (there is no default model: free model ids change). */
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1'
+
+/** OpenRouter's free models end in ":free"; "openrouter/free" is its router over them. Anything else can cost money. */
+export const isFreeModel = (id: string) => id.endsWith(':free') || id === 'openrouter/free'
+
+/**
+ * The fallback is on only when a key and at least one model are set (there is no default model: free model ids change). On OpenRouter only free models are
+ * ever called: a paid id in the list is dropped (and says so in the log), and with none left the fallback stays off rather than risk a charge.
+ * Variables: OPENROUTER_API_KEY and OPENROUTER_MODELS (comma separated, in order); the older QWEN_API_KEY, QWEN_MODEL and QWEN_BASE_URL still work.
+ */
 export function fallbackFromEnv(env: Record<string, string | undefined>): FallbackConfig | undefined {
-  const apiKey = env.QWEN_API_KEY?.trim()
-  const model = env.QWEN_MODEL?.trim()
-  if (!apiKey || !model) return undefined
-  return { apiKey, model, baseUrl: (env.QWEN_BASE_URL?.trim() || 'https://openrouter.ai/api/v1').replace(/\/+$/, '') }
+  const apiKey = (env.OPENROUTER_API_KEY || env.QWEN_API_KEY)?.trim()
+  const listed = (env.OPENROUTER_MODELS || env.QWEN_MODEL || '').split(',').map((m) => m.trim()).filter(Boolean)
+  if (!apiKey || !listed.length) return undefined
+  const baseUrl = ((env.OPENROUTER_BASE_URL || env.QWEN_BASE_URL)?.trim() || OPENROUTER_URL).replace(/\/+$/, '')
+  const onOpenRouter = new URL(baseUrl).hostname.endsWith('openrouter.ai')
+  const models = onOpenRouter ? listed.filter(isFreeModel) : listed
+  if (models.length < listed.length) console.warn(`Fallback: ignoring models that are not free: ${listed.filter((m) => !models.includes(m)).join(', ')}`)
+  return models.length ? { apiKey, baseUrl, models } : undefined
 }
 
 const TIMEOUT_MS = 30_000
@@ -90,11 +104,11 @@ export function toOpenAiMessages(systemInstruction: string, contents: Content[])
   return messages
 }
 
-/** Some Qwen models print their reasoning in <think> tags first; the reader wants only the answer. */
+/** Some models print their reasoning in <think> tags first; the reader wants only the answer. */
 const withoutThinking = (text: string) => text.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 
 /** The answer in the shape the app reads for Gemini: the text, the function calls, and the model's turn for the conversation history. */
-export function fromOpenAiResponse(json: unknown): FallbackResult | null {
+export function fromOpenAiResponse(json: unknown, model?: string): FallbackResult | null {
   const message = (json as { choices?: { message?: { content?: string | null; tool_calls?: { function?: { name?: string; arguments?: string } }[] } }[] })?.choices?.[0]?.message
   if (!message) return null
   const text = withoutThinking(message.content ?? '')
@@ -108,32 +122,36 @@ export function fromOpenAiResponse(json: unknown): FallbackResult | null {
   })
   if (!text && !functionCalls.length) return null
   const parts = [...(text ? [{ text }] : []), ...functionCalls.map((functionCall) => ({ functionCall }))]
-  return { status: 200, body: { content: { role: 'model', parts }, text, functionCalls, provider: 'qwen' } }
+  return { status: 200, body: { content: { role: 'model', parts }, text, functionCalls, provider: 'openrouter', ...(model ? { model } : {}) } }
 }
 
-/** Asks the Qwen model for the same thing Gemini was asked. Returns null when it can't answer either (the caller then reports Gemini's reason). */
+/** Asks the models in turn for the same thing Gemini was asked. Returns null when none can answer (the caller then reports Gemini's reason). */
 export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackResult | null> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
   if (!messages) return null
-  try {
-    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
-      body: JSON.stringify({
-        model: config.model,
-        messages,
-        ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : {}),
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!response.ok) {
-      // Only a coarse reason is logged: never the key or the provider's raw answer.
-      console.error(`Qwen fallback failed (${config.model}): HTTP ${response.status}`)
-      return null
+  for (const model of config.models) {
+    try {
+      const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+        body: JSON.stringify({
+          model,
+          messages,
+          ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : {}),
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+      if (!response.ok) {
+        // Only a coarse reason is logged: never the key or the provider's raw answer. Free models are often busy: the next one is tried.
+        console.error(`Fallback failed (${model}): HTTP ${response.status}`)
+        continue
+      }
+      const answer = fromOpenAiResponse(await response.json(), model)
+      if (answer) return answer
+      console.error(`Fallback failed (${model}): empty answer`)
+    } catch (err) {
+      console.error(`Fallback failed (${model}):`, err instanceof Error ? err.name : 'error')
     }
-    return fromOpenAiResponse(await response.json())
-  } catch (err) {
-    console.error('Qwen fallback failed:', err instanceof Error ? err.name : 'error')
-    return null
   }
+  return null
 }

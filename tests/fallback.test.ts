@@ -8,20 +8,37 @@ vi.mock('@google/genai', () => ({
 }))
 
 import { handleChat } from '../api/chat.ts'
-import { fallbackFromEnv, fromOpenAiResponse, toOpenAiMessages, toOpenAiTools } from '../server/qwen.ts'
+import { fallbackFromEnv, fromOpenAiResponse, isFreeModel, toOpenAiMessages, toOpenAiTools } from '../server/openrouter.ts'
 
-const config = { apiKey: 'qwen-key', baseUrl: 'https://qwen.example/v1', model: 'qwen/test:free' }
+const config = { apiKey: 'or-key', baseUrl: 'https://fallback.example/v1', models: ['qwen/test:free'] }
 const valid = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }], systemInstruction: 'be brief', functionDeclarations: [] }
 const upstream = (status: number) => Object.assign(new Error(`status ${status}`), { status })
 const qwenReply = (message: Record<string, unknown>) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message }] }) }) as Response
 
 describe('fallbackFromEnv', () => {
+  beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => undefined))
+
   it('is on only with a key and a model, and defaults the address to OpenRouter', () => {
     expect(fallbackFromEnv({})).toBeUndefined()
-    expect(fallbackFromEnv({ QWEN_API_KEY: 'k' })).toBeUndefined()
-    expect(fallbackFromEnv({ QWEN_MODEL: 'm' })).toBeUndefined()
-    expect(fallbackFromEnv({ QWEN_API_KEY: ' k ', QWEN_MODEL: ' m ' })).toEqual({ apiKey: 'k', model: 'm', baseUrl: 'https://openrouter.ai/api/v1' })
-    expect(fallbackFromEnv({ QWEN_API_KEY: 'k', QWEN_MODEL: 'm', QWEN_BASE_URL: 'https://x.test/v1/' })?.baseUrl).toBe('https://x.test/v1')
+    expect(fallbackFromEnv({ OPENROUTER_API_KEY: 'k' })).toBeUndefined()
+    expect(fallbackFromEnv({ OPENROUTER_MODELS: 'a:free' })).toBeUndefined()
+    expect(fallbackFromEnv({ OPENROUTER_API_KEY: ' k ', OPENROUTER_MODELS: ' a:free , b:free ' })).toEqual({ apiKey: 'k', models: ['a:free', 'b:free'], baseUrl: 'https://openrouter.ai/api/v1' })
+  })
+
+  it('still reads the older Qwen names', () => {
+    expect(fallbackFromEnv({ QWEN_API_KEY: 'k', QWEN_MODEL: 'qwen/x:free' })).toEqual({ apiKey: 'k', models: ['qwen/x:free'], baseUrl: 'https://openrouter.ai/api/v1' })
+  })
+
+  it('calls only free models on OpenRouter: a paid one is dropped, and with none left the fallback stays off', () => {
+    expect(isFreeModel('qwen/qwen3-coder:free')).toBe(true)
+    expect(isFreeModel('openrouter/free')).toBe(true)
+    expect(isFreeModel('anthropic/claude-sonnet-4')).toBe(false)
+    expect(fallbackFromEnv({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODELS: 'anthropic/claude-sonnet-4,qwen/x:free' })?.models).toEqual(['qwen/x:free'])
+    expect(fallbackFromEnv({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODELS: 'openai/gpt-5' })).toBeUndefined()
+  })
+
+  it('leaves the model names alone on another service, whose pricing is not OpenRouter\'s', () => {
+    expect(fallbackFromEnv({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODELS: 'qwen-plus', OPENROUTER_BASE_URL: 'https://x.test/v1/' })).toEqual({ apiKey: 'k', models: ['qwen-plus'], baseUrl: 'https://x.test/v1' })
   })
 })
 
@@ -57,11 +74,12 @@ describe('the answer back in the app\'s format', () => {
       content: { role: 'model', parts: [{ text: 'Done.' }, { functionCall: { name: 'add_question', args: { text: 'Why?' } } }] },
       text: 'Done.',
       functionCalls: [{ name: 'add_question', args: { text: 'Why?' } }],
-      provider: 'qwen',
+      provider: 'openrouter',
     })
+    expect(fromOpenAiResponse({ choices: [{ message: { content: 'ok' } }] }, 'a:free')?.body.model).toBe('a:free')
   })
 
-  it('drops the reasoning some Qwen models print first, and refuses an empty answer', () => {
+  it('drops the reasoning some models print first, and refuses an empty answer', () => {
     expect(fromOpenAiResponse({ choices: [{ message: { content: '<think>hmm\nlet me see</think>{"ok":true}' } }] })?.body.text).toBe('{"ok":true}')
     expect(fromOpenAiResponse({ choices: [{ message: { content: '  ' } }] })).toBeNull()
     expect(fromOpenAiResponse({})).toBeNull()
@@ -84,23 +102,23 @@ describe('the fallback rule', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('uses Qwen when Gemini is rate limited, busy, or rejects the key', async () => {
+  it('uses the free models when Gemini is rate limited, busy, or rejects the key', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(qwenReply({ content: 'from qwen' }))
     for (const status of [429, 503, 403, 500]) {
       generateContent.mockReset()
       generateContent.mockRejectedValue(upstream(status))
       const result = await handleChat(valid, 'g-key', config)
-      expect(result, String(status)).toMatchObject({ status: 200, body: { text: 'from qwen', provider: 'qwen' } })
+      expect(result, String(status)).toMatchObject({ status: 200, body: { text: 'from qwen', provider: 'openrouter', model: 'qwen/test:free' } })
     }
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('https://qwen.example/v1/chat/completions')
-    expect((init!.headers as Record<string, string>).authorization).toBe('Bearer qwen-key')
+    expect(url).toBe('https://fallback.example/v1/chat/completions')
+    expect((init!.headers as Record<string, string>).authorization).toBe('Bearer or-key')
     expect(JSON.parse(String(init!.body)).model).toBe('qwen/test:free')
   })
 
-  it('uses Qwen straight away when there is no Gemini key', async () => {
+  it('uses the free models straight away when there is no Gemini key', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(qwenReply({ content: 'from qwen' }))
-    expect(await handleChat(valid, undefined, config)).toMatchObject({ status: 200, body: { provider: 'qwen' } })
+    expect(await handleChat(valid, undefined, config)).toMatchObject({ status: 200, body: { provider: 'openrouter' } })
     expect(generateContent).not.toHaveBeenCalled()
   })
 
@@ -111,6 +129,18 @@ describe('the fallback rule', () => {
     expect(await handleChat(valid, 'g-key', config)).toEqual({ status: 429, body: { error: 'rate_limited' } })
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network'))
     expect(await handleChat(valid, 'g-key', config)).toEqual({ status: 429, body: { error: 'rate_limited' } })
+  })
+
+  it('tries the next free model when one is busy, in the order listed, and stops at the first answer', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({ ok: false, status: 429 } as Response)
+      .mockResolvedValueOnce(qwenReply({ content: '  ' }))
+      .mockResolvedValueOnce(qwenReply({ content: 'third answered' }))
+    generateContent.mockRejectedValue(upstream(429))
+    const result = await handleChat(valid, 'g-key', { ...config, models: ['a:free', 'b:free', 'c:free', 'd:free'] })
+    expect(result).toMatchObject({ status: 200, body: { text: 'third answered', model: 'c:free' } })
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init!.body)).model)).toEqual(['a:free', 'b:free', 'c:free'])
   })
 
   it('does not forward a malformed request to the fallback', async () => {

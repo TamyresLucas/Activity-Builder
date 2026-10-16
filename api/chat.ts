@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
-import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/qwen.js'
+import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/openrouter.js'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
@@ -44,7 +44,7 @@ function parse(input: unknown): ChatRequest | null {
 
 /**
  * Pure request handler, shared by the Vercel function and the dev server. When Gemini can't answer (no key, rate limit, busy, key rejected, anything else) and a
- * fallback is configured (QWEN_API_KEY and QWEN_MODEL), the same request goes to the Qwen model; the caller can tell by `provider: 'qwen'` in the reply.
+ * fallback is configured (OPENROUTER_API_KEY and OPENROUTER_MODELS), the same request goes to those free models in turn; the caller can tell by `provider: 'openrouter'` in the reply.
  */
 export async function handleChat(input: unknown, apiKey: string | undefined, fallback?: FallbackConfig): Promise<ChatResult> {
   const request = parse(input)

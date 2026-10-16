@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { handleChat } from './api/chat.ts'
-import { fallbackFromEnv, type FallbackConfig } from './server/qwen.ts'
+import { fallbackFromEnv, type FallbackConfig } from './server/openrouter.ts'
 
 /** Serves POST /api/chat in `pnpm dev` the way the Vercel function does in production, with the keys read from .env.local. */
 function geminiDevApi(key: string | undefined, fallback: FallbackConfig | undefined): Plugin {
