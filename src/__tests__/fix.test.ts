@@ -43,13 +43,14 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
     expect(await fixWithAI(a, findings)).toBeNull()
   })
 
-  it('writes a Context for AI of at least 20 characters, and a research goal of 150 to 500', async () => {
-    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }))
+  it('writes a Context for AI by rules, from how the question is asked, and a research goal of 150 to 500 with the AI', async () => {
+    const a = activityWith(q({ id: 'o1', text: 'Why did you cancel your subscription to the meal kit?', followUps: 2, aiContext: 'Why.' }))
     const findings = findingsOf(a, 'o1', 'ERR-18')
-    ask.mockResolvedValue({ text: 'Listen for the main trigger and an example; probe if vague.' })
-    expect(await fixWithAI(a, findings)).toEqual({ kind: 'question-context', questionId: 'o1', value: 'Listen for the main trigger and an example; probe if vague.' })
-    ask.mockResolvedValue({ text: 'Too short' })
-    expect(await fixWithAI(a, findings)).toBeNull()
+    const context = await fixWithAI(a, findings)
+    expect(context).toMatchObject({ kind: 'question-context', questionId: 'o1' })
+    expect((context as { value: string }).value).toContain('Listen for the main reasons behind the answer and a concrete example')
+    expect((context as { value: string }).value.length).toBeGreaterThanOrEqual(20)
+    expect(ask).not.toHaveBeenCalled()
     const noGoal = { ...a, goal: '' }
     const goalFindings = allFindings(noGoal).filter((f) => f.rule === 'ERR-1')
     const goal = 'Understand why subscribers choose to stay with the meal kit service rather than switch to a competitor, and which factors such as price, variety and convenience most influence that decision.'
@@ -123,7 +124,6 @@ describe('when no AI model can answer', () => {
 
   it('still fixes the Context for AI, the welcome and goodbye wording and an option list by rules', async () => {
     const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
-    out()
     expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context', questionId: 'o1' })
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
     const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
@@ -174,9 +174,10 @@ describe('Fix and Apply do by rules whatever needs no inferring', () => {
   })
 
   it('still asks the AI when the fix takes understanding', async () => {
-    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }))
-    ask.mockResolvedValueOnce({ text: 'Listen for the main trigger and an example; probe if vague.' })
-    expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context' })
+    const a = activityWith(q({ id: 'q1', text: 'Obviously you like the delivery of your meal kit, so how satisfied are you with it?' }))
+    expect(findingsOf(a, 'q1', 'QLT-L2')).toHaveLength(1)
+    ask.mockResolvedValueOnce({ text: 'How satisfied are you with the delivery of your meal kit?' })
+    expect(await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L2'))).toMatchObject({ kind: 'question-text', questionId: 'q1' })
     expect(ask).toHaveBeenCalledTimes(1)
   })
 })

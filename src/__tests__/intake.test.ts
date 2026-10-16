@@ -146,3 +146,17 @@ describe('the messages of a new activity', () => {
     expect(made.goodbye).toContain('Your answers will help us improve retention.')
   })
 })
+
+describe('what a new question gets when nobody wrote it', () => {
+  it('has a label from its key words and a Context for AI from how it is asked and what the goal is about', () => {
+    const made = buildActivity(proposal({ goal: 'Understand why subscribers cancel a meal kit so that we can improve retention.', questions: [{ text: 'Why did you cancel your subscription to the meal kit?', kind: 'open-end', options: [] }] }), 'ai-interview', 'P')
+    expect(made.questions[0].label).toBe('Cancel subscription meal kit')
+    expect(made.questions[0].aiContext).toBe('Listen for the main reasons behind the answer and a concrete example, as it relates to why subscribers cancel a meal kit. If the answer is vague or lacks a concrete example, probe for it.')
+  })
+
+  it('keeps the label and context the researcher or the AI wrote', () => {
+    const made = buildActivity(proposal({ questions: [{ text: 'Why did you cancel?', kind: 'open-end', options: [], label: 'Reason', context: 'Listen for price talk and ask for the amount.' }] }), 'ai-interview', 'P')
+    expect(made.questions[0].label).toBe('Reason')
+    expect(made.questions[0].aiContext).toBe('Listen for price talk and ask for the amount.')
+  })
+})

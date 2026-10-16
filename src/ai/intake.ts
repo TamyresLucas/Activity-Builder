@@ -1,3 +1,4 @@
+import { contextFor, labelFrom } from '../intake/templates'
 import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
@@ -288,7 +289,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     const blank = blankQuestion(q.kind)
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
-    const label = q.label ?? ''
+    const label = q.label?.trim() || labelFrom(q.text)
     // The context for the AI moderator is always filled; it is Inferred unless the researcher wrote it themselves.
     const inferred = FIELDS.filter((f) => !stated.has(f) && (f !== 'label' || label !== ''))
     return {
@@ -297,7 +298,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       label,
       options: needsOptions ? (q.options?.length ? q.options : blank.options) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
-      aiContext: q.context?.trim() || defaultContext(),
+      aiContext: q.context?.trim() || contextFor(q.text, q.kind, proposal.goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0),
       inferred: mode === 'review' && inferred.length ? inferred : undefined,

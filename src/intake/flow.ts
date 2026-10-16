@@ -1,4 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import { standardOptions } from './templates'
 import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
@@ -44,19 +45,30 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     let ask = nextAsk(d, mode)
-    // Auto mode, with the goal and audience known: one call proposes the options that are missing (placeholders to edit when no model can answer).
+    // Auto mode, with the goal and audience known: the options that are the same in every study (age, how often, yes or no …) are filled in by rules, and one call proposes the
+    // ones that depend on the study (placeholders to edit when no model can answer).
     if (!ask && mode === 'review') {
       const missing = questionsWithoutOptions(d)
       if (missing.length) {
-        usedAi.push('options')
-        let lists: string[][]
-        try {
-          lists = await ai.options(missing.map((i) => ({ text: d.questions[i].text, kind: d.questions[i].kind })), d.goal, d.audience)
-        } catch {
-          lists = missing.map((i) => placeholderOptions(d.questions[i].text))
-          note = 'I filled in generic answer options: please edit them.'
+        const lists = new Map<number, string[]>()
+        for (const i of missing) {
+          const standard = standardOptions(d.questions[i].text)
+          if (standard) lists.set(i, standard)
         }
-        d = { ...d, questions: d.questions.map((q, i) => (missing.includes(i) && lists[missing.indexOf(i)]?.length >= 2 ? { ...q, options: lists[missing.indexOf(i)] } : q)) }
+        const asked = missing.filter((i) => !lists.has(i))
+        if (asked.length) {
+          usedAi.push('options')
+          try {
+            const proposed = await ai.options(asked.map((i) => ({ text: d.questions[i].text, kind: d.questions[i].kind })), d.goal, d.audience)
+            asked.forEach((i, n) => {
+              if (proposed[n]?.length >= 2) lists.set(i, proposed[n])
+            })
+          } catch {
+            for (const i of asked) lists.set(i, placeholderOptions(d.questions[i].text))
+            note = 'I filled in generic answer options: please edit them.'
+          }
+        }
+        d = { ...d, questions: d.questions.map((q, i) => (lists.has(i) ? { ...q, options: lists.get(i)! } : q)) }
         ask = nextAsk(d, mode)
       }
     }

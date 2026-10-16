@@ -220,6 +220,16 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'How happy are you with the delivery?' }), 'QLT-L7')).toBe(true)
   })
 
+  it('QLT-L8 a question that reads at a high grade level', () => {
+    const hard = 'To what extent do you perceive the organoleptic characteristics of our commercially prepared ingredient assortments to be commensurate with your expectations?'
+    expect(has(withQuestions({ text: hard }), 'QLT-L8')).toBe(true)
+    expect(none(withQuestions({ text: 'How important is price when choosing a meal kit subscription?' }), 'QLT-L8')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about your role in choosing and managing your meal kit subscription.' }), 'QLT-L8')).toBe(true)
+    // Too short to judge, and the formula is for English.
+    expect(none(withQuestions({ text: 'Commensurate organoleptic characteristics?' }), 'QLT-L8')).toBe(true)
+    expect(none({ ...withQuestions({ text: hard }), options: { ...withQuestions({ text: hard }).options, language: 'es-ES' } }, 'QLT-L8')).toBe(true)
+  })
+
   it('QLT-L5 a vague time word with no timeframe', () => {
     expect(has(withQuestions({ text: 'Do you often use the app?' }), 'QLT-L5')).toBe(true)
     expect(none(withQuestions({ text: 'How often did you use the app in the last month?' }), 'QLT-L5')).toBe(true)

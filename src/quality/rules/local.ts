@@ -1,4 +1,5 @@
 import type { Finding } from '../types'
+import rs from 'text-readability'
 import { finding, quote, type Rule } from './helpers'
 
 /**
@@ -98,4 +99,20 @@ const doubleNegative: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-L7', category: 'quality', impact: 'medium', target: q.id, headline: `Reword ${quote(hit)} without the double negative (for example “not unhappy” → “happy”): respondents often answer the opposite of what they mean.`, fix: 'text', about: q.text })]
   })
 
-export const localRules: Rule[] = [doubleBarrelled, leading, noEscapeOption, unanchoredScale, vagueTerms, unexplainedAbbreviation, doubleNegative]
+/** The reading grade above which a question is hard for most respondents: ordinary survey questions read at grade 3 to 7, jargon-heavy ones at 20 and more. */
+const HARD_TO_READ_GRADE = 12
+const HARD_TO_READ_WORDS = 10
+
+/** QLT-L8: a question that reads at a high grade level (long words, long sentence), measured with the Flesch-Kincaid formula, which is for English (low). */
+const hardToRead: Rule = ({ activity }) =>
+  activity.options.language.toLowerCase().startsWith('en')
+    ? activity.questions.flatMap((q): Finding[] => {
+        const words = q.text.trim().split(/\s+/).filter(Boolean).length
+        if (words < HARD_TO_READ_WORDS) return []
+        const grade = Math.round(rs.fleschKincaidGrade(q.text))
+        if (!(grade >= HARD_TO_READ_GRADE)) return []
+        return [finding({ rule: 'QLT-L8', category: 'quality', impact: 'low', target: q.id, headline: `Use plainer words and shorter sentences: this question reads at about grade ${grade}, and respondents answer best at grade 8 or lower.`, fix: 'text', about: q.text })]
+      })
+    : []
+
+export const localRules: Rule[] = [doubleBarrelled, leading, noEscapeOption, unanchoredScale, vagueTerms, unexplainedAbbreviation, doubleNegative, hardToRead]

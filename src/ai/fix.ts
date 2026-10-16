@@ -2,7 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
-import { defaultContext } from './intake'
+import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
@@ -104,6 +104,8 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   const local = localFix(activity, findings)
   if (local) return local
   const question = activity.questions.find((q) => q.id === f0.target)
+  // A Context for AI that is too short: the briefing is written from how the question is asked and what the goal is about.
+  if (question && findings.every((f) => f.rule === 'ERR-18')) return { kind: 'question-context', questionId: question.id, value: contextFor(question.text, question.kind, activity.goal) }
   if (question && findings.every((f) => f.rule === 'QLT-L3')) {
     const filled = question.options.filter((o) => o.trim())
     return filled.length < MAX_CHOICES ? { kind: 'question-options', questionId: question.id, value: [...filled, 'None of these'] } : null
@@ -155,7 +157,7 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
   }
   const question = activity.questions.find((q) => q.id === f0.target)
   if (!question) return null
-  if (f0.fix === 'context') return { kind: 'question-context', questionId: question.id, value: defaultContext() }
+  if (f0.fix === 'context') return { kind: 'question-context', questionId: question.id, value: contextFor(question.text, question.kind, activity.goal) }
   if (f0.fix === 'options') {
     const seen = new Set<string>()
     const kept = question.options.map((o) => o.trim().replace(/\s+/g, ' ')).filter((o) => {

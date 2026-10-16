@@ -136,6 +136,26 @@ describe('which goal and audience the researcher is asked to confirm', () => {
   })
 })
 
+describe('Auto mode and the standard options', () => {
+  it('fills the options that are the same in every study by rules and asks the AI only for the rest', async () => {
+    const ai = noAi()
+    ai.options = vi.fn(async () => [['Price', 'Variety', 'Quality']])
+    const { proposal } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. What is your age group? Select one\n2. Which factor mattered most? Select one` }], 'review', ai)
+    expect(proposal.questions[0].options).toEqual(['Under 18', '18–24', '25–34', '35–44', '45–54', '55–64', '65 or older'])
+    expect(proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
+    expect(ai.options).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(ai.options).mock.calls[0][0].map((x) => x.text)).toEqual(['Which factor mattered most? Select one'])
+  })
+
+  it('does not call the AI at all when every missing list is a standard one', async () => {
+    const ai = noAi()
+    const { proposal, log } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. What is your gender? Select one\n2. How often do you cook at home? Select one` }], 'review', ai)
+    expect(proposal.questions[0].options).toContain('Non-binary')
+    expect(proposal.questions[1].options).toEqual(['Never', 'Rarely', 'Sometimes', 'Often', 'Always'])
+    expect(log).toEqual([{ asked: undefined, used: [] }])
+  })
+})
+
 describe('Auto mode', () => {
   it('fills rating scales itself and asks the AI once for the options that are missing, after the goal and audience are known', async () => {
     const ai = noAi()

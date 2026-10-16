@@ -1,3 +1,4 @@
+import { standardOptions } from './templates'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
 import type { QuestionKind } from '../types'
 
@@ -391,15 +392,9 @@ export function readDocumentBrief(text: string, fileName = ''): { goal: string; 
   return { goal, audience, name }
 }
 
-/** Answer options for a choice question that came with none, when no model can propose them: the usual scale for the usual wording, otherwise numbered placeholders to edit. */
+/** Answer options for a choice question that came with none, when no model can propose them: the standard list if there is one, otherwise numbered placeholders to edit. */
 export function placeholderOptions(text: string): string[] {
-  const t = text.trim().toLowerCase()
-  if (/^(?:do|does|did|is|are|was|were|have|has|would|will|can|could|should)\b/.test(t)) return ['Yes', 'No', 'Not sure']
-  if (/\bhow\s+often\b/.test(t)) return ['Never', 'Rarely', 'Sometimes', 'Often', 'Always']
-  if (/\bhow\s+(?:satisfied|happy|pleased)\b/.test(t)) return ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied']
-  if (/\bhow\s+(?:likely|probable)\b/.test(t)) return ['Very unlikely', 'Unlikely', 'Neutral', 'Likely', 'Very likely']
-  if (/\bhow\s+(?:important|valuable)\b/.test(t)) return ['Not important', 'Slightly important', 'Moderately important', 'Very important']
-  return ['Option 1', 'Option 2', 'Option 3']
+  return standardOptions(text) ?? ['Option 1', 'Option 2', 'Option 3']
 }
 
 /** A request for changes to the goal, the audience or the name, read by rules ("change the audience to US adults"); null for anything else. */
