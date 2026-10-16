@@ -12,8 +12,7 @@ const wasDismissed = () => {
 }
 
 /**
- * Under the top bar on every screen: AI features run on daily usage limits (the usual wording of AI tools: what is limited, that it resets, what keeps
- * working), so reaching one is expected and not a fault. The Info Persistent Message of the design system; closing it is remembered in this browser.
+ * Under the top bar on every screen: AI features run on daily usage limits (the usual wording of AI tools: what is limited and that it resets), so reaching one is expected and not a fault. The Info Persistent Message of the design system; closing it is remembered in this browser.
  */
 export function UsageNotice() {
   const [open, setOpen] = useState(() => !wasDismissed())
@@ -29,7 +28,7 @@ export function UsageNotice() {
   return (
     <div className="px-4 py-2">
       <ToastInline variant="info" onClose={close} closeLabel="Close usage notice" role="note" className="w-full">
-        AI features have daily usage limits. If you reach the limit, they pause until it resets. Editing and checks keep working.
+        AI features, including the chat and quality checks, have daily usage limits. If you reach the limit, they pause until it resets.
       </ToastInline>
     </div>
   )
