@@ -127,7 +127,7 @@ export function fromOpenAiResponse(json: unknown, model?: string): FallbackResul
 }
 
 /** The answer of the first model that has one, or, when none does, when the daily limit resets if that is why (OpenRouter's free models share one daily allowance, so one daily 429 ends the attempt). */
-export type FallbackOutcome = { answer: FallbackResult } | { answer: null; dailyResetAt: number | null }
+export type FallbackOutcome = { answer: FallbackResult; dailyResetAt?: undefined } | { answer: null; dailyResetAt: number | null }
 
 /** Asks the models in turn for the same thing Gemini was asked. */
 export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
