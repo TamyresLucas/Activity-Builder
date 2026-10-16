@@ -174,9 +174,10 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   })
 
   return (
-    <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
-      <div className="flex min-h-0 w-full max-w-188 flex-col gap-8">
-        <div ref={log} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-4" role="log" aria-live="polite">
+    <main className="flex min-h-0 flex-1 flex-col pb-4">
+      {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
+      <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
+        <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -241,7 +242,9 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
             </div>
           )}
         </div>
+      </div>
 
+      <div className="mx-auto flex w-full max-w-188 flex-col gap-8 px-6 pt-8">
         <input
           ref={picker}
           type="file"
