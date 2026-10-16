@@ -65,6 +65,8 @@ export interface Proposal {
   outro: string
   /** Missing details about the questions' format. While any remain, the AI asks them before it confirms the goal and audience. */
   clarifications: Clarification[]
+  /** The goal or the audience was written by the AI (from a document, or its own reading) rather than by the researcher: the chat asks to confirm them before the method. */
+  inferredBrief?: boolean
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]

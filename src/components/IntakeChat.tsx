@@ -34,6 +34,11 @@ interface Props {
   /** The research method picked so far (the chat then asks to confirm settings). */
   method: ResearchMethod | null
   proposal: Proposal | null
+  /** The goal and audience the AI wrote were confirmed, or the researcher is about to write what to change. */
+  briefConfirmed: boolean
+  adjusting: boolean
+  onConfirmBrief: () => void
+  onAskAdjustments: () => void
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
@@ -141,7 +146,7 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and target audience, ending in the choice of research method. */
-export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, onChooseMethod, onConfirmSettings, building }: Props) {
+export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -250,7 +255,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
-          placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
+          placeholder={awaitingAnswers ? 'Answer the questions above...' : adjusting ? 'Describe what to change...' : 'Add context or ask for changes...'}
           aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
@@ -271,10 +276,18 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   />
                 ))}
               </ChatChoices>
+            ) : proposal?.inferredBrief && !briefConfirmed && !building && status === 'idle' ? (
+              adjusting ? undefined : (
+                <ChatChoices title="Are the research goal and target audience correct?">
+                  {/* Either answer is sent as a message; continuing moves on to the method. */}
+                  <ChatOption title="Continue to method selection" description="The goal and audience are right." onClick={onConfirmBrief} />
+                  <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />
+                </ChatChoices>
+              )
             ) : proposal && method && !building && status === 'idle' ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
             ) : proposal && !method ? (
-              <ChatChoices title="If everything is correct, please choose your research method.">
+              <ChatChoices title={briefConfirmed ? 'Choose your research method.' : 'If everything is correct, please choose your research method.'}>
                 {/* Choosing a method sends it as a message and brings up the settings to confirm; confirming them opens the builder. */}
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />

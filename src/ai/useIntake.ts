@@ -30,6 +30,9 @@ export function useIntake() {
   /** Set when the AI could not answer the last message; cleared by the next attempt. */
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
+  /** The researcher confirmed the goal and audience the AI wrote (the chat then moves to the method), or asked to adjust them (the next thing they write is the adjustment). */
+  const [briefConfirmed, setBriefConfirmed] = useState(false)
+  const [adjusting, setAdjusting] = useState(false)
   /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
   const [method, setMethodState] = useState<ResearchMethod | null>(null)
   const methodRef = useRef<ResearchMethod | null>(null)
@@ -86,6 +89,8 @@ export function useIntake() {
         setMode(startMode)
         modeRef.current = startMode
       }
+      setBriefConfirmed(false)
+      setAdjusting(false)
       last.current = { text, file }
       sourceRef.current = {
         text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,
@@ -109,6 +114,19 @@ export function useIntake() {
     push({ role: 'ai', text: `Before I build your ${RESEARCH_METHOD_LABELS[picked]} activity, please confirm the settings that have the biggest impact on how it runs.` })
   }, [setMethod])
 
+  /** The goal and audience are right: the researcher's choice reads as a message they sent, and the chat moves on to the method. */
+  const confirmBrief = useCallback(() => {
+    push({ role: 'user', text: 'Continue to method selection' })
+    setBriefConfirmed(true)
+  }, [])
+
+  /** The researcher wants changes: the AI asks what to change, and whatever they write next is sent as a request for changes. */
+  const askAdjustments = useCallback(() => {
+    push({ role: 'user', text: 'Ask for adjustments' })
+    push({ role: 'ai', text: 'Sure. What would you like to change about the research goal or the target audience?' })
+    setAdjusting(true)
+  }, [])
+
   /** Asks again for the last message, starting from the same understanding as before it. */
   const regenerate = useCallback(async () => {
     if (status !== 'idle' || !last.current) return
@@ -120,6 +138,8 @@ export function useIntake() {
   const reset = useCallback(() => {
     setMessages([])
     setProposal(null)
+    setBriefConfirmed(false)
+    setAdjusting(false)
     setMethod(null)
     setMode('as-written')
     modeRef.current = 'as-written'
@@ -133,5 +153,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, error, proposal, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
 }

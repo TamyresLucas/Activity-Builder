@@ -114,7 +114,25 @@ describe('nothing that states a goal', () => {
     ai.full = vi.fn(async () => understood)
     const { proposal, log } = await chat([{ text: '', file: { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } } }], 'review', ai)
     expect(log).toEqual([{ asked: undefined, used: ['full'] }])
-    expect(proposal).toBe(understood)
+    expect(proposal).toEqual({ ...understood, inferredBrief: true })
+  })
+})
+
+describe('which goal and audience the researcher is asked to confirm', () => {
+  it('does not ask when the researcher wrote both, in the message or by answering the system', async () => {
+    const stated = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.` }], 'as-written', noAi())
+    expect(stated.proposal.inferredBrief).toBeUndefined()
+    const answered = await chat([{ text: GOAL }, { text: 'Adults in the US who subscribed in the last year' }], 'as-written', noAi())
+    expect(answered.proposal.inferredBrief).toBeUndefined()
+  })
+
+  it('asks when the AI wrote either from a document, and keeps asking through the questions it still has about the document', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers' }))
+    const { proposal } = await chat([{ text: '', file: doc('1. How satisfied were you with delivery? (rating)') }], 'as-written', ai)
+    expect(proposal.inferredBrief).toBe(true)
+    const afterAnswer = await chat([{ text: '', file: doc('1. How satisfied were you with delivery? (rating)') }, { text: '5 points: 1 = Poor, 5 = Excellent' }], 'as-written', ai)
+    expect(afterAnswer.proposal.inferredBrief).toBe(true)
   })
 })
 

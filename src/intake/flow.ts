@@ -34,6 +34,8 @@ interface Input {
  */
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
+  /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
+  const marked = (r: FlowResult, inferred?: boolean): FlowResult => (inferred ? { ...r, proposal: { ...r.proposal, inferredBrief: true } } : r)
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     let ask = nextAsk(d, mode)
@@ -53,24 +55,25 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   // The researcher answered something the system asked.
   if (previous && pending && !file) {
     const next = applyAnswer(draftOf(previous), pending, text)
-    if (next) return finish(next)
-    return { proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }
+    if (next) return marked(await finish(next), previous.inferredBrief)
+    return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous.inferredBrief)
   }
 
   // Anything else once there is an understanding: a request for changes.
   if (previous) {
     usedAi.push('full')
-    return { proposal: await ai.full(text, file, previous), pending: null, usedAi }
+    return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, true)
   }
 
   // The first message.
   const first = readMessage(text)
   let draft = first.draft
+  let inferredBrief = false
   if (file) {
     if (file.text === undefined) {
       // Only the AI can read it (a PDF, or a file the app couldn't open).
       usedAi.push('full')
-      return { proposal: await ai.full(text, file, null), pending: null, usedAi }
+      return marked({ proposal: await ai.full(text, file, null), pending: null, usedAi }, true)
     }
     // The questions in the file are read by rules; the AI is asked only for what the file says the research is about.
     if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(file.text) }
@@ -78,10 +81,11 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     // The AI has to read the document for the goal or the audience: one read fills in all that is still missing of goal, audience and name.
     if (!draft.goal || !draft.audience) {
       usedAi.push('document')
+      inferredBrief = true
       const doc = await ai.fromDocument(file, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience })
       const goal = draft.goal || doc.goal
       draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
     }
   }
-  return finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined)
+  return marked(await finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined), inferredBrief)
 }
