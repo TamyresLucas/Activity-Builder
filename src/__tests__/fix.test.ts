@@ -103,10 +103,13 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
 describe('fixes that need no AI', () => {
   beforeEach(() => ask.mockReset())
 
-  it('drops blank and repeated options when two or more remain', async () => {
+  it('asks the AI to fix blank and repeated options, and drops them in code only when the AI cannot answer', async () => {
     const a = activityWith(q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price ', '', 'Convenience'] }))
+    ask.mockResolvedValue({ options: ['Price', 'Convenience', 'Quality'] })
+    expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Convenience', 'Quality'] })
+    expect(ask).toHaveBeenCalledTimes(1)
+    ask.mockRejectedValueOnce(new Error('busy'))
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Convenience'] })
-    expect(ask).not.toHaveBeenCalled()
   })
 
   it('applies the wording without a scripted lead-in', async () => {

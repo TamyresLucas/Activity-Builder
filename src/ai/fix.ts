@@ -26,7 +26,7 @@ const normOption = (o: string) => o.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /**
  * Fixes that need no AI: a message that already carries the cleaned-up wording (a scripted lead-in), a ready rewrite of the research goal or the target audience, or blank and repeated answer options
- * (drop them, when at least two remain). Returns null when the AI is needed, or when the findings ask for more than one such change.
+ * (drop them, when at least two remain; Fix tries the AI first and uses this as its fallback). Returns null when the AI is needed, or when the findings ask for more than one such change.
  */
 export function localFix(activity: Activity, findings: Finding[]): FixResult | null {
   const [f0] = findings
@@ -55,10 +55,16 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
 
 /** Asks the AI to resolve a message's findings by rewriting the part of the activity they are about. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
+  const local = localFix(activity, findings)
+  if (!local) return askFix(activity, findings)
+  // Blank or repeated options: Fix asks the AI to rewrite the list; the code-only cleanup is the fallback when the AI can't answer or its list doesn't hold up.
+  if (findings.every((f) => f.rule === 'ERR-5')) return (await askFix(activity, findings).catch(() => null)) ?? local
+  return local
+}
+
+async function askFix(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const f0 = findings[0]
   if (!f0) return null
-  const local = localFix(activity, findings)
-  if (local) return local
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Target audience: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
