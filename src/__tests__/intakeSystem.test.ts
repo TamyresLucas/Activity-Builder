@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAnswer, defaultScale, detectSettings, emptyDraft, extractAudience, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
+import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 
@@ -151,9 +151,25 @@ describe('small helpers', () => {
   it('finds audience, settings, a name and default scale ends', () => {
     expect(extractAudience('Among our subscribers in the UK who joined last year.')).toBe('our subscribers in the UK who joined last year')
     expect(extractAudience('We want to learn about price.')).toBe('')
-    expect(detectSettings('Queremos entender por qué los clientes cancelan el servicio para mejorar la experiencia con la entrega').language).toEqual({ value: 'es-ES', stated: false })
+    expect(detectSettings('Please write it in Spanish').language).toEqual({ value: 'es-ES', stated: true })
+    expect(detectSettings('Queremos entender por qué los clientes cancelan el servicio para mejorar la experiencia con la entrega').language).toBeUndefined()
     expect(detectSettings('We want to learn about price.')).toEqual({})
     expect(nameFromGoal('Understand how families decide what to cook each week')).toBe('Families decide what to cook')
     expect(defaultScale('How likely are you to recommend us?')).toEqual({ max: 5, lowLabel: 'Very unlikely', highLabel: 'Very likely' })
+  })
+})
+
+describe('languagesIn', () => {
+  it('reads the languages of a text piece by piece, with no AI', async () => {
+    expect(await languagesIn('Why did you cancel your subscription to the meal kit?')).toEqual(['en-US'])
+    expect(await languagesIn('¿Por qué cancelaste tu suscripción al servicio de comidas?')).toEqual(['es-ES'])
+    expect((await languagesIn('Why did you cancel your subscription to the meal kit?\n¿Qué tan satisfecho estabas con la entrega?')).sort()).toEqual(['en-US', 'es-ES'])
+    expect(await languagesIn('Quelle est la raison principale de votre annulation ?')).toEqual(['other'])
+    expect(await languagesIn('Price. Taste.')).toEqual([])
+  })
+
+  it('ignores a language that is only a sliver of the text', async () => {
+    const english = Array(3).fill('Why did you cancel your subscription to the meal kit? How satisfied were you with the delivery of your boxes? Which part of the service did you enjoy the most? What would make you come back to the service?').join(' ')
+    expect(await languagesIn(`${english}\nQuelle est la raison de votre annulation ?`)).toEqual(['en-US'])
   })
 })

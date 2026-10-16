@@ -164,20 +164,39 @@ export function extractAudience(text: string): string {
   return among ? among[1].trim().replace(/[.;,]+$/, '') : ''
 }
 
-const SPANISH_WORDS = [' el ', ' la ', ' los ', ' las ', ' de ', ' que ', ' para ', ' con ', ' una ', ' por ', ' es ', ' en ', ' como ']
-const ENGLISH_WORDS = [' the ', ' and ', ' of ', ' to ', ' is ', ' for ', ' with ', ' that ', ' this ', ' are ']
+/** A language found in a text: one the app supports, or any other (which the researcher is asked about). */
+export type DetectedLanguage = 'en-US' | 'es-ES' | 'other'
 
-/** Settings the text asks for directly, or shows (the language it is written in). */
+const ISO: Record<string, DetectedLanguage> = { eng: 'en-US', spa: 'es-ES' }
+/** Shorter pieces are too small for the detector to tell languages apart. */
+const MIN_LANGUAGE_CHARS = 20
+
+/** A language that is only a sliver of the text (a stray quoted phrase or brand line) is not the language the researcher writes in. */
+const MIN_LANGUAGE_SHARE = 0.1
+
+/**
+ * The languages a text is written in, read piece by piece (each line and sentence) with a rule-based detector (no AI), so a text that mixes languages shows
+ * all of them. The detector is loaded the first time it is needed, so it is not part of the page's first download.
+ */
+export async function languagesIn(text: string): Promise<DetectedLanguage[]> {
+  const { franc } = await import('franc-min')
+  const chars = new Map<DetectedLanguage, number>()
+  for (const piece of text.split(/[\n.?!¿¡]+/)) {
+    const clean = piece.replace(/\s+/g, ' ').trim()
+    if (clean.length < MIN_LANGUAGE_CHARS) continue
+    const code = franc(clean, { minLength: MIN_LANGUAGE_CHARS })
+    if (code !== 'und') chars.set(ISO[code] ?? 'other', (chars.get(ISO[code] ?? 'other') ?? 0) + clean.length)
+  }
+  const total = [...chars.values()].reduce((a, b) => a + b, 0)
+  return [...chars].filter(([, n]) => n / total >= MIN_LANGUAGE_SHARE).map(([language]) => language)
+}
+
+/** Settings the text asks for directly. */
 export function detectSettings(text: string): ProposedSettings {
   const out: ProposedSettings = {}
   const t = ` ${text.toLowerCase().replace(/\s+/g, ' ')} `
   if (/\b(?:in|using)\s+spanish\b|en español|\bespañol\b/.test(t)) out.language = { value: 'es-ES', stated: true }
   else if (/\bin\s+english\b/.test(t)) out.language = { value: 'en-US', stated: true }
-  else {
-    const es = SPANISH_WORDS.filter((w) => t.includes(w)).length
-    const en = ENGLISH_WORDS.filter((w) => t.includes(w)).length
-    if (es >= 4 && es > en * 2) out.language = { value: 'es-ES', stated: false }
-  }
   const translate = t.match(/\btranslate\b[^.]{0,30}\b(?:to|into)\s+(spanish|english)\b/)
   if (translate) out.translateTo = { value: translate[1] === 'spanish' ? 'es-ES' : 'en-US', stated: true }
   if (/\baudio[- ]only\b|\bwithout video\b|\bno video\b/.test(t)) out.recordVideo = { value: false, stated: true }

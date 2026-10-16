@@ -167,3 +167,48 @@ describe('after the system understood', () => {
     expect(proposal.goal).toBe('changed')
   })
 })
+
+describe('the default language', () => {
+  const EN_Q = 'Why did you cancel your subscription to the meal kit?\nHow satisfied were you with the delivery of your boxes?'
+  const ES_Q = '¿Por qué cancelaste tu suscripción al servicio de comidas?\n¿Qué tan satisfecho estabas con la entrega de tus cajas?'
+  const ES_DOC = '1. ¿Por qué cancelaste tu suscripción al servicio de comidas?\n2. ¿Qué tan satisfecho estabas con la entrega de tus cajas?'
+  const withBrief = (q: string) => `${GOAL}. Target audience: adults who subscribed this year.\n${q}`
+
+  it('is set by the language of the questions pasted in the message', async () => {
+    const en = await chat([{ text: withBrief(EN_Q) }], 'as-written', noAi())
+    expect(en.proposal.settings.language).toEqual({ value: 'en-US', stated: true })
+    const es = await chat([{ text: withBrief(ES_Q) }], 'as-written', noAi())
+    expect(es.proposal.settings.language).toEqual({ value: 'es-ES', stated: true })
+    expect(es.proposal.languageConflict).toBeUndefined()
+  })
+
+  it('is set by the language of the attached document', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'Cancelaciones', goal: 'Entender por qué cancelan.', audience: 'Suscriptores recientes' }))
+    const { proposal } = await chat([{ text: '', file: doc(ES_DOC) }], 'as-written', ai)
+    expect(proposal.settings.language).toEqual({ value: 'es-ES', stated: true })
+  })
+
+  it('is left to the researcher when the document and the message use different languages, or either mixes languages', async () => {
+    const differ = await chat([{ text: withBrief(EN_Q), file: doc(ES_DOC) }], 'as-written', noAi())
+    expect(differ.proposal.settings.language).toBeUndefined()
+    expect(differ.proposal.languageConflict).toBe(true)
+    const mixed = await chat([{ text: withBrief(`${EN_Q}\n${ES_Q}`) }], 'as-written', noAi())
+    expect(mixed.proposal.languageConflict).toBe(true)
+    const mixedDoc = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.`, file: doc(`${EN_Q}\n${ES_DOC}`) }], 'as-written', noAi())
+    expect(mixedDoc.proposal.languageConflict).toBe(true)
+  })
+
+  it('is asked when nothing shows it (no questions and no document), and when it is a language the app does not support', async () => {
+    const none = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.` }], 'as-written', noAi())
+    expect(none.proposal.settings.language).toBeUndefined()
+    expect(none.proposal.languageConflict).toBeUndefined()
+    const french = await chat([{ text: withBrief('Quelle est la raison principale de votre annulation du service ?\nQuel est votre avis sur la livraison de vos repas ?') }], 'as-written', noAi())
+    expect(french.proposal.settings.language).toBeUndefined()
+  })
+
+  it('an explicit request wins over what the text is written in', async () => {
+    const { proposal } = await chat([{ text: `${withBrief(EN_Q)}\nPlease write the activity in Spanish.` }], 'as-written', noAi())
+    expect(proposal.settings.language).toEqual({ value: 'es-ES', stated: true })
+  })
+})

@@ -67,6 +67,8 @@ export interface Proposal {
   clarifications: Clarification[]
   /** The goal or the audience was written by the AI (from a document, or its own reading) rather than by the researcher: the chat asks to confirm them before the method. */
   inferredBrief?: boolean
+  /** The text and the document are written in more than one language, so the default language is not decided: the chat asks for it. */
+  languageConflict?: boolean
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]

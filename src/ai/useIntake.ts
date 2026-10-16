@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { inferFromDocument, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
+import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 
@@ -111,7 +112,14 @@ export function useIntake() {
   const chooseMethod = useCallback((picked: ResearchMethod) => {
     setMethod(picked)
     push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
-    push({ role: 'ai', text: `Before I build your ${RESEARCH_METHOD_LABELS[picked]} activity, please confirm the settings that have the biggest impact on how it runs.` })
+    const label = RESEARCH_METHOD_LABELS[picked]
+    // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
+    push({
+      role: 'ai',
+      text: settingsSteps(picked, proposalRef.current, modeRef.current).length
+        ? `Before I build your ${label} activity, please confirm the settings that have the biggest impact on how it runs.`
+        : `Thanks. I have everything I need to build your ${label} activity.`,
+    })
   }, [setMethod])
 
   /** The goal and audience are right: the researcher's choice reads as a message they sent, and the chat moves on to the method. */

@@ -19,7 +19,7 @@ import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
-import { METHODS, hasFollowUps } from '../methods'
+import { questionDetails, settingsSteps } from '../intake/steps'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MAX_CONTEXT_LENGTH, MAX_FOLLOW_UPS, MAX_LABEL_LENGTH, type ResearchMethod } from '../types'
 
@@ -52,19 +52,15 @@ interface Props {
  * is pre-selected and tagged. In Manual mode the details it chose for each question are confirmed last, so nothing is tagged Inferred afterwards.
  */
 function SettingsChoices({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
-  const asksVideo = METHODS[method].options.recordVideo
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
-  const aiModerator = METHODS[method].aiModerator
-  const asked = mode === 'as-written' ? (proposal?.questions ?? []) : []
+  const { asked, has, probed, shown } = questionDetails(method, mode, proposal)
   const [answers, setAnswers] = useState(() => asked.map((q) => ({ label: q.label ?? '', context: q.context ?? '', followUps: q.followUps ?? (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0) })))
   const edit = (i: number, patch: Partial<(typeof answers)[number]>) => setAnswers((a) => a.map((x, j) => (j === i ? { ...x, ...patch } : x)))
-  const has = (q: Proposal['questions'][number], f: 'label' | 'aiContext' | 'followUps') => !q.stated?.includes(f) && (f !== 'label' || !!q.label)
-  const probed = (q: Proposal['questions'][number]) => aiModerator && hasFollowUps(method, q.kind)
-  const shown = (q: Proposal['questions'][number]) => has(q, 'label') || (probed(q) && (has(q, 'followUps') || has(q, 'aiContext')))
-  const hasDetails = asked.some(shown)
-  const steps = ['language', ...(asksVideo ? ['video'] : []), ...(hasDetails ? ['details'] : [])] as const
+  const steps = settingsSteps(method, proposal, mode)
+  const asksVideo = steps.includes('video')
+  const hasDetails = steps.includes('details')
   const [step, setStep] = useState(0)
   const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), ...(hasDetails ? { questions: answers } : {}) })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
@@ -73,7 +69,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (
-      <ChatChoices title={<span className="flex items-center gap-2">Confirm the default language: it improves text and transcript processing{inferred(proposedLanguage)}</span>}>
+      <ChatChoices title={<span className="flex items-center gap-2">{proposal?.languageConflict ? 'More than one language found. ' : ''}Confirm the default language: it improves text and transcript processing{inferred(proposedLanguage)}</span>}>
         {LANGUAGES.map((l) => (
           <ChatOption
             key={l.value}
@@ -168,6 +164,14 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
   const awaitingAnswers = !!pending
+  /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
+  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal, mode).length === 0
+  const built = useRef(false)
+  useEffect(() => {
+    if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
+    built.current = true
+    onConfirmSettings({ language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language })
+  })
 
   return (
     <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
@@ -284,7 +288,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />
                 </ChatChoices>
               )
-            ) : proposal && method && !building && status === 'idle' ? (
+            ) : proposal && method && !building && status === 'idle' && !nothingToConfirm ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
             ) : proposal && !method ? (
               <ChatChoices title={briefConfirmed ? 'Choose your research method.' : 'If everything is correct, please choose your research method.'}>

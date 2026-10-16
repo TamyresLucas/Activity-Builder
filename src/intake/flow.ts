@@ -1,5 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, questionsWithoutOptions, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, questionsWithoutOptions, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
@@ -35,7 +35,12 @@ interface Input {
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
-  const marked = (r: FlowResult, inferred?: boolean): FlowResult => (inferred ? { ...r, proposal: { ...r.proposal, inferredBrief: true } } : r)
+  const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'languageConflict'> = {}): FlowResult => {
+    const proposal = { ...r.proposal }
+    if (flags.inferredBrief) proposal.inferredBrief = true
+    if (flags.languageConflict) proposal.languageConflict = true
+    return { ...r, proposal }
+  }
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     let ask = nextAsk(d, mode)
@@ -55,25 +60,26 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   // The researcher answered something the system asked.
   if (previous && pending && !file) {
     const next = applyAnswer(draftOf(previous), pending, text)
-    if (next) return marked(await finish(next), previous.inferredBrief)
-    return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous.inferredBrief)
+    if (next) return marked(await finish(next), previous)
+    return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous)
   }
 
   // Anything else once there is an understanding: a request for changes.
   if (previous) {
     usedAi.push('full')
-    return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, true)
+    return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, { inferredBrief: true })
   }
 
   // The first message.
   const first = readMessage(text)
   let draft = first.draft
   let inferredBrief = false
+  const messageQuestions = draft.questions
   if (file) {
     if (file.text === undefined) {
       // Only the AI can read it (a PDF, or a file the app couldn't open).
       usedAi.push('full')
-      return marked({ proposal: await ai.full(text, file, null), pending: null, usedAi }, true)
+      return marked({ proposal: await ai.full(text, file, null), pending: null, usedAi }, { inferredBrief: true })
     }
     // The questions in the file are read by rules; the AI is asked only for what the file says the research is about.
     if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(file.text) }
@@ -87,5 +93,12 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
     }
   }
-  return marked(await finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined), inferredBrief)
+  // The default language: read from the document and from the questions in the message. One language sets it; more than one (or a language the app doesn't support) leaves it to the researcher.
+  let languageConflict = false
+  if (!draft.settings.language && (file || messageQuestions.length)) {
+    const found = [...new Set([...(file?.text ? await languagesIn(file.text) : []), ...(await languagesIn(messageQuestions.length ? messageQuestions.map((q) => q.text).join('\n') : text))])]
+    if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
+    else if (found.length > 1) languageConflict = true
+  }
+  return marked(await finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined), { inferredBrief, languageConflict })
 }
