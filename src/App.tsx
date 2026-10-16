@@ -1,3 +1,4 @@
+import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
@@ -63,7 +64,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 }
 
 export default function App() {
-  const { activity, activities, switchTo, addActivity, dispatch } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, dispatch } = useActivity()
   const intake = useIntake()
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
@@ -136,6 +137,7 @@ export default function App() {
     dispatch,
     translatedInto ? { getView: () => viewRef.current, dispatch: viewDispatch, name: translatedInto } : null,
     otherNames.length ? { defaultName, others: otherNames, shown: translatedInto } : null,
+    chatSources,
   )
   /**
    * Switching language: the first time into a language the whole activity is translated at once; after that the translation is just shown, as it was left. What changed in the
@@ -436,12 +438,13 @@ export default function App() {
     )
     // What was confirmed on the settings step reads as the researcher's own last message.
     history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
-    addActivity(created)
+    // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
+    addActivity({ ...created, creationChat: toStored(history) })
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])
     openChat()
-    chat.seed(history)
+    chat.seed(history, created.id)
     intake.reset()
     // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
     aiReview.run()

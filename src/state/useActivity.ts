@@ -3,6 +3,7 @@ import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/see
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
+import { withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
@@ -22,7 +23,7 @@ function restoreStimulus(q: Question): Question {
 /** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
 function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
-  return {
+  return withCreationChat({
     ...saved,
     questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
     goodbye: saved.goodbye ?? seed.goodbye,
@@ -34,7 +35,7 @@ function restore(saved: Activity): Activity {
     collectInterest: saved.collectInterest ?? seed.collectInterest,
     welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
     goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
-  }
+  })
 }
 
 interface Store {
@@ -46,7 +47,7 @@ interface Store {
 
 /** The sample activities (one per research method) every store starts with, in display order. */
 /** The per-method samples, then the one with deliberate issues. */
-const allSeeds = () => [...seedActivities(), issuesSeedActivity()]
+const allSeeds = () => [...seedActivities(), issuesSeedActivity()].map(withCreationChat)
 const SEED_IDS = allSeeds().map((a) => a.id)
 
 function load(): Store {
@@ -76,6 +77,13 @@ function load(): Store {
     /* storage unavailable or corrupt — fall back to the samples */
   }
   return { currentId, activities, order }
+}
+
+/** What the shared chat needs to know about each activity. */
+export interface ChatSource {
+  id: string
+  name: string
+  creationChat?: Activity['creationChat']
 }
 
 export interface ActivityListItem {
@@ -128,13 +136,15 @@ export function useActivity() {
     window.location.reload()
   }, [])
 
-  const activities: ActivityListItem[] = order.map((id) => (id === state.activity.id ? state.activity : others[id])).map(
-    (a) => ({ id: a.id, name: a.name, method: a.method }),
-  )
+  const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
+  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method }))
+  /** Every activity's name and the conversation that led to it: the shared chat lists them all. */
+  const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, name: a.name, creationChat: a.creationChat }))
 
   return {
     activity: state.activity,
     activities,
+    chatSources,
     switchTo,
     addActivity,
     canUndo: state.past.length > 0,

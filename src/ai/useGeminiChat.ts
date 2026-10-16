@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
@@ -11,6 +11,8 @@ import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
+import { fromStored } from '../state/creationChat'
+import type { ChatSource } from '../state/useActivity'
 import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
 
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
@@ -78,7 +80,12 @@ const MISSING_RULES: Record<MissingInputs, string> = {
 interface Conversation {
   id: string
   messages: ChatMessage[]
+  /** The activity this conversation led to creating (its title is that activity's name). */
+  activityId?: string
 }
+
+/** The conversation that led to an activity being built has a fixed id, so it is found again. */
+const creationId = (activityId: string) => `creation:${activityId}`
 
 let counter = 0
 const newId = () => `chat-${Date.now()}-${counter++}`
@@ -102,13 +109,31 @@ export type ChatStatus = 'idle' | 'thinking' | 'executing'
  * default language version. `languages` is set when the activity exists in more than one language, so the assistant says which
  * version each change was made in.
  */
-export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null) {
-  // Conversations are kept for the session; the active one is what the panel shows. The model's history is kept per conversation.
-  const [convos, setConvos] = useState<Conversation[]>(() => [{ id: newId(), messages: [] }])
+export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null, sources: ChatSource[] = []) {
+  // One chat for every activity. Its conversations start with the one that led to each activity being built (the current activity's first, and the one shown); the others are
+  // the researcher's own, kept for the session. The model's history is kept per conversation.
+  const [convos, setConvos] = useState<Conversation[]>(() => {
+    const own = sources.find((s) => s.id === activity.id)
+    const ordered = own ? [own, ...sources.filter((s) => s.id !== activity.id)] : sources
+    const made = ordered.filter((s) => s.creationChat?.length).map((s): Conversation => ({ id: creationId(s.id), activityId: s.id, messages: fromStored(s.creationChat ?? []) }))
+    return made.length ? made : [{ id: newId(), messages: [] }]
+  })
   const [activeId, setActiveId] = useState(() => convos[0].id)
   const activeRef = useRef(activeId)
   activeRef.current = activeId
   const histories = useRef<Record<string, Content[]>>({})
+  // Opening another activity shows the conversation that led to it.
+  const shownActivity = useRef(activity.id)
+  useEffect(() => {
+    if (shownActivity.current === activity.id) return
+    shownActivity.current = activity.id
+    const id = creationId(activity.id)
+    setConvos((all) => (all.some((c) => c.id === id) || !activity.creationChat?.length ? all : [...all, { id, activityId: activity.id, messages: fromStored(activity.creationChat) }]))
+    if (activity.creationChat?.length) {
+      activeRef.current = id
+      setActiveId(id)
+    }
+  }, [activity.id, activity.creationChat])
   const messages = convos.find((c) => c.id === activeId)?.messages ?? []
   const setMessages = useCallback((update: (all: ChatMessage[]) => ChatMessage[]) => {
     const id = activeRef.current
@@ -217,13 +242,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   const say = useCallback((text: string) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text, at: new Date() }]), [])
 
-  /** Replaces the conversation, e.g. with the one that led to creating the activity. */
-  const seed = useCallback((next: ChatMessage[]) => {
-    const id = newId()
-    histories.current = {}
+  /** Adds the conversation that led to creating an activity, and shows it. The researcher's other conversations are kept. */
+  const seed = useCallback((next: ChatMessage[], activityId: string) => {
+    const id = creationId(activityId)
+    delete histories.current[id]
+    shownActivity.current = activityId
     activeRef.current = id
     setActiveId(id)
-    setConvos([{ id, messages: next }])
+    setConvos((all) => [{ id, activityId, messages: next }, ...all.filter((c) => c.id !== id)])
   }, [])
 
   /** Starts a new conversation (an empty one is reused). */
@@ -351,6 +377,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [runReview],
   )
 
-  const conversations = convos.map((c) => ({ id: c.id, title: conversationTitle(c.messages) }))
+  const names = new Map(sources.map((s) => [s.id, s.name]))
+  const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && names.get(c.activityId)) || conversationTitle(c.messages) }))
   return { messages, status, send, say, act, seed, markAdded, markApplied, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }

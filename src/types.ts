@@ -165,12 +165,27 @@ export interface MessageReview {
   goodbye?: { note: string; suggestion?: string }
 }
 
+/** One message of the conversation that led to an activity being built, as it is kept with the activity (dates as text, so it can be saved). */
+export interface CreationMessage {
+  id: string
+  role: 'user' | 'ai'
+  text: string
+  at: string
+  file?: { name: string; type: string }
+  /** The research goal and target audience the AI proposed, shown under its text. */
+  proposal?: { goal: string; audience: string }
+  /** Text shown after the goal and audience cards. */
+  after?: string
+}
+
 export interface Activity {
   id: string
   name: string
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
   options: ActivityOptions
+  /** The conversation that led to this activity being built: it opens the activity's chat. Kept with the activity; reconstructed for activities that were not made in the New activity chat. */
+  creationChat?: CreationMessage[]
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
   /** Shown above the welcome message once attached; not movable. */
