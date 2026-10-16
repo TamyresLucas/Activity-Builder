@@ -6,6 +6,7 @@ import type { ActivityAction } from './state/activityReducer'
 import type { Activity, ActivityOptions, Question, QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext } from './ai/intake'
+import { settingsSteps } from './intake/steps'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
@@ -436,8 +437,8 @@ export default function App() {
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
         : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && !m.proposal.clarifications.length ? { goal: m.proposal.goal, audience: m.proposal.audience } : undefined, after: m.proposal?.outro },
     )
-    // What was confirmed on the settings step reads as the researcher's own last message.
-    history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
+    // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
+    if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
     // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
     addActivity({ ...created, creationChat: toStored(history) })
     setCreating(false)

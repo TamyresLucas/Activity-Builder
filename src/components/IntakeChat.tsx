@@ -17,6 +17,7 @@ import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps } from '../intake/steps'
+import { METHODS } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import type { ResearchMethod } from '../types'
 
@@ -52,7 +53,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
-  const steps = settingsSteps(method, proposal)
+  const steps = settingsSteps(method, proposal, mode)
   const asksVideo = steps.includes('video')
   const [step, setStep] = useState(0)
   const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
@@ -135,12 +136,16 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   const pending = lastAi?.proposal?.clarifications[0]
   const awaitingAnswers = !!pending
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
-  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal).length === 0
+  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal, mode).length === 0
   const built = useRef(false)
   useEffect(() => {
     if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
     built.current = true
-    onConfirmSettings({ language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language })
+    // Auto mode inherits the project's settings for what wasn't said (here, recording); what was said or inferred wins.
+    onConfirmSettings({
+      language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
+      ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+    })
   })
 
   return (

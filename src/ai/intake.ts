@@ -1,4 +1,5 @@
 import { contextFor, labelFrom } from '../intake/templates'
+import { settingsSteps } from '../intake/steps'
 import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
@@ -313,11 +314,11 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     ;(options as unknown as Record<string, unknown>)[key] = setting.value
     if (!setting.stated && mode === 'review') inferredOptions.push(key)
   }
-  // What the researcher confirmed is their own decision: it is no longer Inferred.
+  // What the researcher confirmed is their own decision: it is no longer Inferred. Auto mode confirms nothing, so what the AI inferred stays tagged.
   if (confirmed) {
     options.language = confirmed.language
     if (confirmed.recordVideo !== undefined) options.recordVideo = confirmed.recordVideo
-    for (const key of ['language', 'recordVideo'] as const) {
+    for (const key of settingsSteps(method, proposal, mode).length ? (['language', 'recordVideo'] as const) : []) {
       const at = inferredOptions.indexOf(key)
       if (at >= 0) inferredOptions.splice(at, 1)
     }
@@ -349,7 +350,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
 
 const DOC_FIELDS = {
   name: '"name": a short name for the activity (3 to 5 words).',
-  goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document. Never invent a goal the document does not support.',
+  goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
   audience: '"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption.',
 } as const
 
@@ -368,7 +369,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || !known[k]?.trim())
   const system = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {${wanted.map((k) => `"${k}": string`).join(', ')}}.\n${wanted.map((k) => `- ${DOC_FIELDS[k]}`).join('\n')}`
   const already = (['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`)
-  const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `Attached file "${file.name}":\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
+  const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
   const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true)
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   return { name: str(raw.name), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '' }

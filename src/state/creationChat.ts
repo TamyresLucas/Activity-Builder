@@ -1,5 +1,6 @@
 import { confirmedSettingsText } from '../ai/intake'
 import { METHODS } from '../methods'
+import { topicOf } from '../messages'
 import { RESEARCH_METHOD_LABELS, type Activity, type CreationMessage } from '../types'
 import type { ChatMessage } from '../ai/useGeminiChat'
 
@@ -37,3 +38,27 @@ export function reconstructCreationChat(a: Activity): CreationMessage[] {
 
 /** The activity with its creation conversation: the one it has, or the one it would have had. */
 export const withCreationChat = (a: Activity): Activity => (a.creationChat?.length ? a : { ...a, creationChat: reconstructCreationChat(a) })
+
+const TRAILING = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'than', 'that', 'who', 'is', 'are'])
+const MAX_TITLE_WORDS = 9
+
+/**
+ * The name of the conversation that led to an activity, written the way Claude and Gemini name a chat: a short, sentence-case phrase about what the conversation is for
+ * (here, the research question), never the activity's own name and with no closing punctuation. It is cut at a natural break (a comma) when the goal runs long.
+ */
+export function creationChatTitle(a: Pick<Activity, 'goal' | 'name' | 'method'>): string {
+  const topic = topicOf(a.goal ?? '').replace(/\s+/g, ' ').trim()
+  if (!topic) return `${RESEARCH_METHOD_LABELS[a.method]} setup`
+  let words = topic.split(' ')
+  if (words.length > MAX_TITLE_WORDS) {
+    const comma = words.slice(0, MAX_TITLE_WORDS).findLastIndex((w) => /,$/.test(w))
+    const clause = topic.split(/\s+(?:rather than|instead of|and which|so that)\s+/i)[0].split(' ')
+    words = comma >= 3 ? words.slice(0, comma + 1) : clause.length <= MAX_TITLE_WORDS && clause.length >= 3 ? clause : words.slice(0, MAX_TITLE_WORDS)
+    // Cut mid-sentence, a trailing "to the meal" is dropped rather than left half said.
+    const tail = words.findLastIndex((w, i) => i >= 4 && /^(?:to|of|in|for|with|at|on|from|about)$/i.test(w))
+    if (words.length === MAX_TITLE_WORDS && tail >= 4) words = words.slice(0, tail)
+  }
+  while (words.length > 3 && TRAILING.has(words[words.length - 1].replace(/[,;:]+$/, '').toLowerCase())) words = words.slice(0, -1)
+  const title = words.join(' ').replace(/[,;:.!?]+$/, '')
+  return `${title.charAt(0).toUpperCase()}${title.slice(1)}`
+}

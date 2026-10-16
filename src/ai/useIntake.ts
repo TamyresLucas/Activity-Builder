@@ -116,9 +116,11 @@ export function useIntake() {
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
     push({
       role: 'ai',
-      text: settingsSteps(picked, proposalRef.current).length
+      text: settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? `Before I build your ${label} activity, please confirm the settings that have the biggest impact on how it runs.`
-        : `Thanks. I have everything I need to build your ${label} activity.`,
+        : modeRef.current === 'review'
+          ? `Thanks. I’m building your ${label} activity, with everything you didn’t specify taken from your project’s settings.`
+          : `Thanks. I have everything I need to build your ${label} activity.`,
     })
   }, [setMethod])
 

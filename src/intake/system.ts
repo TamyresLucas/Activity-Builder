@@ -251,7 +251,7 @@ export function readMessage(text: string): FirstMessage {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Gaps: what to ask next
 
-export type AskKind = 'goal' | 'audience' | 'scale' | 'options'
+export type AskKind = 'goal' | 'audience' | 'scale' | 'options' | 'questions'
 
 export interface Ask {
   kind: AskKind
@@ -272,10 +272,10 @@ const FORMAT_INTRO = 'I read your questions and need a detail about how one of t
 
 /**
  * The next thing the system has to ask, or null when the draft is complete. In Manual mode the gaps in how questions are answered come first (a rating's scale, a
- * choice question's options, one at a time), then the goal, then the audience. In Auto mode the system fills those gaps itself, so only the goal and the audience
- * are asked.
+ * choice question's options, one at a time), then the goal, then the audience. In Auto mode the system fills those gaps itself and the AI infers the goal and the audience, so the only ask is the question
+ * list (or what the study is about, when nothing was given); the goal and the audience are asked only when no model could infer them.
  */
-export function nextAsk(draft: Draft, mode: IntakeMode): Ask | null {
+export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask | null {
   if (mode === 'as-written') {
     const ratings = draft.questions.flatMap((q, i) => (needsScale(q) ? [i] : []))
     if (ratings.length)
@@ -296,6 +296,13 @@ export function nextAsk(draft: Draft, mode: IntakeMode): Ask | null {
         questions: [choice],
         clarification: { question: `Question ${choice + 1} asks respondents to choose or rank, but I can’t find the answer options. What are they? Type them separated by commas or on separate lines.` },
       }
+  }
+  // Auto mode infers the goal and the audience, so the only thing it asks for is the question list (or, with nothing given at all, what the study is about). Asked once: whatever
+  // the researcher answers is used, so the chat never loops on it.
+  if (mode === 'review' && !draft.questions.length && answered !== 'questions') {
+    return draft.goal.trim()
+      ? { kind: 'questions', intro: 'Thanks, that gives me the research goal. Do you already have the questions you want to ask?', clarification: { question: 'Paste your questions here or attach a file with them. If you don’t have any yet, tell me so and I’ll suggest some.' } }
+      : { kind: 'questions', intro: 'Let’s start with what you want to ask.', clarification: { question: 'Paste your questions or attach a file with them, or tell me what you are trying to learn.' } }
   }
   if (!draft.goal.trim()) return { kind: 'goal', intro: 'Let’s start with your research goal.', clarification: { question: 'What are you trying to learn, and why does it matter?' } }
   if (!draft.audience.trim()) return { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
@@ -339,6 +346,20 @@ export function parseOptionList(text: string): string[] {
 export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null {
   const answer = text.trim()
   if (!answer) return null
+  if (ask.kind === 'questions') {
+    // "No, not yet": the goal stays as it is and the AI suggests questions afterwards.
+    if (draft.goal.trim() && /^(?:no\b|none\b|nope\b|not yet|i (?:don['’]?t|do not) have|i have none|nothing yet)/i.test(answer)) return draft
+    // Questions pasted, or only words: those are then the goal.
+    const read = readMessage(answer).draft
+    return {
+      ...draft,
+      questions: read.questions,
+      goal: draft.goal || read.goal || (read.questions.length ? '' : answer),
+      audience: draft.audience || read.audience,
+      name: draft.name || read.name,
+      settings: { ...detectSettings(answer), ...draft.settings },
+    }
+  }
   if (ask.kind === 'goal') {
     const audience = draft.audience || extractAudience(answer)
     return { ...draft, goal: answer, name: draft.name || nameFromGoal(answer), audience, settings: { ...detectSettings(answer), ...draft.settings } }
@@ -356,6 +377,12 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
   const at = ask.questions?.[0]
   if (options.length < 2 || at === undefined) return null
   return { ...draft, questions: draft.questions.map((q, i) => (i === at ? { ...q, options } : q)) }
+}
+
+/** What the AI reads to write the goal and the audience in Auto mode: the questions as the researcher listed them, with their options, and the goal when there is one. */
+export function briefSource(draft: Draft, written: string): string {
+  const listed = draft.questions.map((q, i) => [`${i + 1}. ${q.text}`, ...(q.options ?? []).map((o) => `   - ${o}`)].join('\n'))
+  return [draft.goal ? `Research goal: ${draft.goal}` : '', listed.length ? `Questions:\n${listed.join('\n')}` : written].filter(Boolean).join('\n\n')
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromStored, reconstructCreationChat, toStored, withCreationChat } from '../state/creationChat'
+import { creationChatTitle, fromStored, reconstructCreationChat, toStored, withCreationChat } from '../state/creationChat'
 import { issuesSeedActivity, seedActivities } from '../data/seed'
 import type { Activity } from '../types'
 
@@ -50,5 +50,44 @@ describe('the conversation that led to an activity', () => {
     expect(back[1].after).toBe(chat[1].after)
     expect(toStored(back)).toEqual(chat.map((m) => ({ file: undefined, ...m })))
     expect(JSON.parse(JSON.stringify(toStored(back)))).toEqual(JSON.parse(JSON.stringify(chat)))
+  })
+
+  it('shows Auto mode in the Decision Drivers sample: the questions, the goal and audience the AI inferred, the method, and no settings asked', () => {
+    const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
+    const chat = drivers.creationChat!
+    expect(chat.map((m) => m.role)).toEqual(['user', 'ai', 'user', 'user', 'ai'])
+    for (const q of drivers.questions) expect(chat[0].text).toContain(q.text)
+    expect(chat[0].text).not.toMatch(/goal|audience/i)
+    expect(chat[1].proposal).toEqual({ goal: drivers.goal, audience: drivers.audienceDescription })
+    expect(chat.map((m) => m.text).join('\n')).not.toMatch(/Default language|please confirm the settings/)
+    expect(chat[3].text).toBe('AI Interview')
+    expect(chat[4].text).toContain('project’s settings')
+    expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
+    // The other samples (and the one with issues) keep the conversation reconstructed for them.
+    expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)
+    expect(issuesSeedActivity().creationChat).toBeUndefined()
+  })
+})
+
+describe('the name of that conversation', () => {
+  const title = (goal: string) => creationChatTitle({ goal, name: 'Decision Drivers', method: 'ai-interview' })
+
+  it('is a short sentence-case phrase about the research, not the activity’s name', () => {
+    for (const a of all) {
+      const t = creationChatTitle(a)
+      expect(t, a.name).not.toBe(a.name)
+      expect(t.split(' ').length, t).toBeLessThanOrEqual(9)
+      expect(t, t).toMatch(/^[A-Z].*[^.!?,;:\s]$/)
+    }
+    expect(creationChatTitle(all[0])).toBe('Why subscribers choose to remain subscribed')
+  })
+
+  it('cuts a long goal at a natural break and never ends on a dangling word', () => {
+    expect(title('Understand how new parents decide between brands of baby formula, and what would make them switch.')).toBe('How new parents decide between brands of baby formula')
+    expect(title('I want to understand why people cancel their gym membership after the first three months of the year')).not.toMatch(/\b(?:the|of|after|to|a)$/i)
+  })
+
+  it('falls back to what the conversation is for when there is no goal', () => {
+    expect(title('')).toBe('AI Interview setup')
   })
 })

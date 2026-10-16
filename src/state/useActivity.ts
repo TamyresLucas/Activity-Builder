@@ -3,7 +3,7 @@ import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/see
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
-import { withCreationChat } from './creationChat'
+import { creationChatTitle, withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
@@ -23,8 +23,12 @@ function restoreStimulus(q: Question): Question {
 /** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
 function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
+  // A sample that has its own conversation (the Auto mode one) replaces the one reconstructed for it before it had.
+  const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
+  const reconstructed = saved.creationChat?.[0]?.id.startsWith('creation-')
   return withCreationChat({
     ...saved,
+    ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
     questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
@@ -82,7 +86,8 @@ function load(): Store {
 /** What the shared chat needs to know about each activity. */
 export interface ChatSource {
   id: string
-  name: string
+  /** The name of the conversation that led to the activity. */
+  title: string
   creationChat?: Activity['creationChat']
 }
 
@@ -138,8 +143,8 @@ export function useActivity() {
 
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
   const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method }))
-  /** Every activity's name and the conversation that led to it: the shared chat lists them all. */
-  const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, name: a.name, creationChat: a.creationChat }))
+  /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
+  const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, title: creationChatTitle(a), creationChat: a.creationChat }))
 
   return {
     activity: state.activity,

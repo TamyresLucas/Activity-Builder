@@ -47,8 +47,10 @@ describe('a goal in the text', () => {
   })
 
   it('goes straight to the cards when the text also names the audience', async () => {
-    const { log } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.` }], 'review', noAi())
+    const { log } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.` }], 'as-written', noAi())
     expect(log).toEqual([{ asked: undefined, used: [] }])
+    const auto = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.\n1. Why did you subscribe?` }], 'review', noAi())
+    expect(auto.log).toEqual([{ asked: undefined, used: [] }])
   })
 })
 
@@ -159,20 +161,60 @@ describe('Auto mode', () => {
   it('fills rating scales itself and asks the AI once for the options that are missing, after the goal and audience are known', async () => {
     const ai = noAi()
     ai.options = vi.fn(async () => [['Price', 'Variety', 'Quality']])
-    const { proposal, log } = await chat([{ text: `${GOAL}. Target audience: subscribers.` }], 'review', ai)
-    expect(log).toEqual([{ asked: undefined, used: [] }])
     const withQuestions = await chat([{ text: `${GOAL}. Audience: subscribers.\n1. How satisfied are you with delivery?\n2. Which of the following mattered most?` }], 'review', ai)
     expect(withQuestions.log).toEqual([{ asked: undefined, used: ['options'] }])
     expect(ai.options).toHaveBeenCalledTimes(1)
     expect(withQuestions.proposal.questions[0].scale).toMatchObject({ max: 5, lowLabel: 'Very dissatisfied' })
     expect(withQuestions.proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
-    expect(proposal.questions).toEqual([])
   })
 
-  it('does not call the AI for options when the goal is still to be asked', async () => {
+  it('asks for the question list, once, when only a goal was given, and the AI then writes the audience', async () => {
     const ai = noAi()
-    const { log } = await chat([{ text: '1. Which of the following mattered most?' }], 'review', ai)
-    expect(log).toEqual([{ asked: 'goal', used: [] }])
+    ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'Adults who subscribe to a meal kit' }))
+    const first = await chat([{ text: GOAL }], 'review', ai)
+    expect(first.log).toEqual([{ asked: 'questions', used: [] }])
+    const answered = await chat([{ text: GOAL }, { text: 'I don’t have any yet' }], 'review', ai)
+    expect(answered.log).toEqual([{ asked: 'questions', used: [] }, { asked: undefined, used: ['document'] }])
+    expect(answered.proposal.goal).toBe(GOAL)
+    expect(answered.proposal.audience).toBe('Adults who subscribe to a meal kit')
+    expect(answered.proposal.inferredBrief).toBe(true)
+    const pasted = await chat([{ text: GOAL }, { text: '1. Why did you subscribe?\n2. Which factor mattered most? Price, Variety, Quality' }], 'review', ai)
+    expect(pasted.proposal.questions.map((q) => q.text)).toEqual(['Why did you subscribe?', 'Which factor mattered most? Price, Variety, Quality'])
+    expect(pasted.pending).toBeNull()
+  })
+
+  it('asks what the study is about when nothing usable was given, then takes the words as the goal', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'n', goal: '', audience: 'Adults' }))
+    const first = await chat([{ text: 'Hi' }], 'review', ai)
+    expect(first.log).toEqual([{ asked: 'questions', used: [] }])
+    const answered = await chat([{ text: 'Hi' }, { text: 'I want to understand why people cancel their gym membership' }], 'review', ai)
+    expect(answered.proposal.goal).toBe('I want to understand why people cancel their gym membership')
+    expect(answered.pending).toBeNull()
+  })
+
+  it('infers the goal and the audience from the questions alone (one AI read) and asks nothing else', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.' }))
+    const { proposal, log } = await chat([{ text: '1. Why did you subscribe?\n2. Walk me through a time you thought about cancelling.' }], 'review', ai)
+    expect(log).toEqual([{ asked: undefined, used: ['document'] }])
+    expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text).toContain('Why did you subscribe?')
+    expect(proposal).toMatchObject({ goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.', name: 'Meal kit retention', inferredBrief: true })
+  })
+
+  it('asks for the goal and audience only when no model can write them', async () => {
+    const down = noAi()
+    const { pending } = await chat([{ text: '1. Why did you subscribe?' }], 'review', down)
+    expect(pending?.kind).toBe('goal')
+  })
+
+  it('uses the project’s default language when the questions are in more than one, where Manual asks', async () => {
+    const mixed = `${GOAL}. Target audience: adults who subscribed this year.\nWhy did you cancel your subscription to the meal kit?\n¿Qué tan satisfecho estabas con la entrega de tus cajas de comida?\nHow satisfied were you with the delivery of your boxes?`
+    const auto = await chat([{ text: mixed }], 'review', noAi())
+    expect(auto.proposal.languageConflict).toBeUndefined()
+    expect(auto.proposal.settings.language).toBeUndefined()
+    const manual = await chat([{ text: mixed }], 'as-written', noAi())
+    expect(manual.proposal.languageConflict).toBe(true)
   })
 })
 

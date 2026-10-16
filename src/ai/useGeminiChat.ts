@@ -80,7 +80,7 @@ const MISSING_RULES: Record<MissingInputs, string> = {
 interface Conversation {
   id: string
   messages: ChatMessage[]
-  /** The activity this conversation led to creating (its title is that activity's name). */
+  /** The activity this conversation led to creating (its title is written from the activity's research goal). */
   activityId?: string
 }
 
@@ -377,7 +377,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     [runReview],
   )
 
-  const names = new Map(sources.map((s) => [s.id, s.name]))
-  const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && names.get(c.activityId)) || conversationTitle(c.messages) }))
+  const titles = new Map(sources.map((s) => [s.id, s.title]))
+  const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && titles.get(c.activityId)) || conversationTitle(c.messages) }))
   return { messages, status, send, say, act, seed, markAdded, markApplied, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }

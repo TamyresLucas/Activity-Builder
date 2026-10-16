@@ -129,7 +129,7 @@ describe('the system asks what is missing', () => {
 
 describe('the reply looks like the AI\'s', () => {
   it('is the next question while something is missing, and the goal and audience to confirm when it is complete', () => {
-    const asking = replyFor(emptyDraft(), nextAsk(emptyDraft(), 'review'))
+    const asking = replyFor(emptyDraft(), nextAsk(emptyDraft(), 'as-written'))
     expect(asking.clarifications).toHaveLength(1)
     expect(asking.intro).toContain('research goal')
     const done = replyFor({ ...emptyDraft(), goal: GOAL, audience: 'subscribers', questions: parseQuestions('1. Why did you subscribe?') }, null)

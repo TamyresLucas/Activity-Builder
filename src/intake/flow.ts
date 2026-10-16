@@ -1,5 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { applyAnswer, briefSource, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
@@ -41,9 +41,22 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (flags.languageConflict) proposal.languageConflict = true
     return { ...r, proposal }
   }
+  let inferred = false
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
-    let ask = nextAsk(d, mode)
+    // Auto mode, with the questions known (or the researcher having answered that they have none): the AI writes the goal and the audience the researcher didn't give (one read),
+    // to be confirmed. If no model can, the chat asks for what is still missing.
+    if (mode === 'review' && (!d.goal.trim() || !d.audience.trim()) && (d.questions.length || (d.goal.trim() && pending?.kind === 'questions')) && !usedAi.includes('document')) {
+      usedAi.push('document')
+      try {
+        const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audience })
+        d = { ...d, goal: d.goal || read.goal, audience: d.audience || read.audience, name: d.name || read.name || nameFromGoal(read.goal) }
+        inferred = true
+      } catch {
+        // The chat asks for what is still missing.
+      }
+    }
+    let ask = nextAsk(d, mode, pending?.kind)
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
     if (!ask && mode === 'review') {
@@ -58,10 +71,12 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         }
         const lists = new Map<number, string[]>(missing.map((i, n) => [i, proposed[n]?.length >= 2 ? proposed[n] : placeholderOptions(d.questions[i].text)]))
         d = { ...d, questions: d.questions.map((q, i) => (lists.has(i) ? { ...q, options: lists.get(i)! } : q)) }
-        ask = nextAsk(d, mode)
+        ask = nextAsk(d, mode, pending?.kind)
       }
     }
-    return { proposal: replyFor(d, ask, note), pending: ask, usedAi }
+    const proposal = replyFor(d, ask, note)
+    if (inferred) proposal.inferredBrief = true
+    return { proposal, pending: ask, usedAi }
   }
 
   // The researcher answered something the system asked.
@@ -124,7 +139,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   if (!draft.settings.language && (file || messageQuestions.length)) {
     const found = [...new Set([...(file?.text ? await languagesIn(file.text) : []), ...(await languagesIn(messageQuestions.length ? messageQuestions.map((q) => q.text).join('\n') : text))])]
     if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
-    else if (found.length > 1) languageConflict = true
+    // More than one language: Manual asks which is the default; Auto uses the project's.
+    else if (found.length > 1 && mode !== 'review') languageConflict = true
   }
   return marked(await finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined), { inferredBrief, languageConflict })
 }

@@ -1,5 +1,5 @@
 import { DEFAULT_OPTIONS } from '../options'
-import { isUploadKind, type Activity, type Question } from '../types'
+import { isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
 
 let counter = 0
 export const newId = () => `q-${Date.now().toString(36)}-${counter++}`
@@ -21,7 +21,7 @@ const q = (p: Partial<Question> & Pick<Question, 'id' | 'kind' | 'text'>): Quest
   ...p,
 })
 
-const aiInterviewActivity = (): Activity => ({
+const aiInterviewBase = (): Activity => ({
   id: 'ai-interview',
   name: 'Decision Drivers',
   projectName: 'Meal kit retention',
@@ -102,6 +102,37 @@ const aiInterviewActivity = (): Activity => ({
     }),
   ],
 })
+
+
+/**
+ * The New activity chat as it goes in Auto mode, for the sample that shows it: the researcher gives the question list and nothing else, the AI writes the research goal and
+ * the target audience (the researcher only confirms them), the method is the one thing it asks for, and the language and the recording come from the project's settings, so no
+ * settings are asked. Written from the activity, so the goal and audience in the chat are the ones it has.
+ */
+const autoModeCreationChat = (a: Activity): CreationMessage[] => {
+  const asked = a.questions.map((x, i) => [`${i + 1}. ${x.text}`, ...(x.kind === 'select-one' || x.kind === 'select-multiple' ? x.options.map((o) => `   - ${o}`) : [])].join('\n'))
+  const method = RESEARCH_METHOD_LABELS[a.method]
+  const start = Date.parse(a.updatedAt) - 4 * 60_000
+  const at = (i: number) => new Date(start + i * 50_000).toISOString()
+  const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
+    { role: 'user', text: `Here are the questions for our meal kit subscribers in the US and Canada:\n\n${asked.join('\n')}` },
+    {
+      role: 'ai',
+      text: `Based on your ${a.questions.length} questions, here’s the bigger picture I think you’re after:`,
+      proposal: { goal: a.goal, audience: a.audienceDescription ?? '' },
+      after: 'Let me know if I understood correctly, or ask me to make adjustments.',
+    },
+    { role: 'user', text: 'Continue to method selection' },
+    { role: 'user', text: method },
+    { role: 'ai', text: `Thanks. I’m building your ${method} activity, with everything you didn’t specify taken from your project’s settings.` },
+  ]
+  return messages.map((m, i) => ({ ...m, id: `creation-${a.id}-${i}`, at: at(i) }))
+}
+
+const aiInterviewActivity = (): Activity => {
+  const a = aiInterviewBase()
+  return { ...a, creationChat: autoModeCreationChat(a) }
+}
 
 
 const selfPacedActivity = (): Activity => ({
@@ -189,6 +220,7 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
  */
 export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
+  creationChat: undefined,
   id: 'ai-interview-issues',
   name: 'Needs Review: Subscriber Study',
   goal: 'Understand why subscribers stay with the meal kit service instead of switching to a competitor, and which factors (price, recipe variety, ingredient quality, convenience) matter most to that decision.',

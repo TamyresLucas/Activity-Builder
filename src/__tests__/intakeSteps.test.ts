@@ -19,4 +19,9 @@ describe('settingsSteps', () => {
   it('still asks for a language the AI only guessed', () => {
     expect(settingsSteps('self-paced', proposal({ language: { value: 'es-ES', stated: false } }))).toEqual(['language'])
   })
+
+  it('asks nothing in Auto mode: the project’s settings fill in what was not said', () => {
+    expect(settingsSteps('ai-interview', proposal(), 'review')).toEqual([])
+    expect(settingsSteps('self-paced', proposal({ language: { value: 'es-ES', stated: false } }), 'review')).toEqual([])
+  })
 })
