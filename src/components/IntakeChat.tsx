@@ -8,11 +8,6 @@ import {
   FileAttachment,
   Input,
   NumberInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Textarea,
   Timestamp,
   TopicCard,
@@ -66,29 +61,25 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   const hasDetails = asked.some(shown)
   const steps = ['language', ...(asksVideo ? ['video'] : []), ...(hasDetails ? ['details'] : [])] as const
   const [step, setStep] = useState(0)
-  const finish = (recordVideo?: boolean) => onConfirm({ language, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), ...(hasDetails ? { questions: answers } : {}) })
+  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), ...(hasDetails ? { questions: answers } : {}) })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'language') {
+    // Picking a language confirms it, like the method.
     return (
-      <ChatChoices title={<span className="flex items-center gap-2">Confirm default language{inferred(proposedLanguage)}</span>}>
-        <div className="flex flex-col gap-3 px-6 pb-3">
-          <p className="text-body-sm text-muted-foreground">The language your activity is written in. It improves text and transcript processing.</p>
-          <Select value={language} onValueChange={setLanguage}>
-            <SelectTrigger aria-label="Default language">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LANGUAGES.map((l) => (
-                <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div>
-            <Button onClick={() => next()}>{steps.length === 1 ? 'Confirm and continue' : 'Confirm'}</Button>
-          </div>
-        </div>
+      <ChatChoices title={<span className="flex items-center gap-2">Confirm the default language: it improves text and transcript processing{inferred(proposedLanguage)}</span>}>
+        {LANGUAGES.map((l) => (
+          <ChatOption
+            key={l.value}
+            title={l.label}
+            onClick={() => {
+              setLanguage(l.value)
+              if (steps.length === 1) finish(undefined, l.value)
+              else setStep(step + 1)
+            }}
+          />
+        ))}
       </ChatChoices>
     )
   }
