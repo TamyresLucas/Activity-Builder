@@ -5,12 +5,9 @@ import {
   ChatChoices,
   ChatInput,
   ChatOption,
-  Field,
   FileAttachment,
   Input,
   NumberInput,
-  RadioGroup,
-  RadioGroupFieldItem,
   Select,
   SelectContent,
   SelectItem,
@@ -29,7 +26,7 @@ import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { METHODS, hasFollowUps } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { MAX_CONTEXT_LENGTH, MAX_FOLLOW_UPS, MAX_LABEL_LENGTH, RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
+import { MAX_CONTEXT_LENGTH, MAX_FOLLOW_UPS, MAX_LABEL_LENGTH, type ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -50,16 +47,15 @@ interface Props {
 }
 
 /**
- * After the method is chosen and before the builder opens, the AI asks about the settings with the biggest impact (language and,
- * for an AI interview, video recording) instead of applying defaults silently. What the AI inferred is pre-selected and tagged.
+ * After the method is chosen and before the builder opens, the AI asks about the settings with the biggest impact (language and, for an AI interview,
+ * video recording) instead of applying defaults silently: one input at a time in the message box, like the method and the scale. What the AI inferred
+ * is pre-selected and tagged. In Manual mode the details it chose for each question are confirmed last, so nothing is tagged Inferred afterwards.
  */
-function SettingsConfirmation({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
   const asksVideo = METHODS[method].options.recordVideo
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
-  const [video, setVideo] = useState<'video' | 'audio'>(proposedVideo?.value ? 'video' : 'audio')
-  // Manual mode: what the AI inferred for each question is confirmed here, so nothing is tagged Inferred afterwards.
   const aiModerator = METHODS[method].aiModerator
   const asked = mode === 'as-written' ? (proposal?.questions ?? []) : []
   const [answers, setAnswers] = useState(() => asked.map((q) => ({ label: q.label ?? '', context: q.context ?? '', followUps: q.followUps ?? (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0) })))
@@ -67,59 +63,68 @@ function SettingsConfirmation({ method, proposal, mode, onConfirm }: { method: R
   const has = (q: Proposal['questions'][number], f: 'label' | 'aiContext' | 'followUps') => !q.stated?.includes(f) && (f !== 'label' || !!q.label)
   const probed = (q: Proposal['questions'][number]) => aiModerator && hasFollowUps(method, q.kind)
   const shown = (q: Proposal['questions'][number]) => has(q, 'label') || (probed(q) && (has(q, 'followUps') || has(q, 'aiContext')))
+  const hasDetails = asked.some(shown)
+  const steps = ['language', ...(asksVideo ? ['video'] : []), ...(hasDetails ? ['details'] : [])] as const
+  const [step, setStep] = useState(0)
+  const finish = (recordVideo?: boolean) => onConfirm({ language, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), ...(hasDetails ? { questions: answers } : {}) })
+  const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
+  const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
-  return (
-    <div className="flex max-h-96 flex-col gap-5 overflow-y-auto px-6 py-1">
-      <div className="flex flex-col gap-5">
-        <Field
-          label={<span className="flex items-center gap-2">Language{mode === 'review' && proposedLanguage && !proposedLanguage.stated && <InferredTag />}</span>}
-          description="The language your activity is written in. Required for text and transcript processing."
-        >
-          {(control) => (
-            <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger {...control}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LANGUAGES.map((l) => (
-                  <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </Field>
-        {asksVideo && (
-          <RadioGroup aria-label="Record video" value={video} onValueChange={(v) => setVideo(v as 'video' | 'audio')}>
-            <span className="flex items-center gap-2 text-ui-label text-surface-foreground">Record video{mode === 'review' && proposedVideo && !proposedVideo.stated && <InferredTag />}</span>
-            <RadioGroupFieldItem value="video" label="Yes, the respondent will be visible on video" />
-            <RadioGroupFieldItem value="audio" label="No, record audio-only" />
-          </RadioGroup>
-        )}
-        {asked.some(shown) && (
-          <div className="flex flex-col gap-4">
-            <p className="text-body-base text-surface-foreground">I chose these details for your questions. Check them and change anything you like.</p>
-            {asked.map((q, i) => shown(q) && (
-              <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                <p className="text-ui-label text-surface-foreground">
-                  {i + 1}. {q.text}
-                </p>
-                {has(q, 'label') && <Input label="Label (not seen by respondents)" value={answers[i].label} maxLength={MAX_LABEL_LENGTH} onChange={(e) => edit(i, { label: e.target.value })} />}
-                {probed(q) && has(q, 'followUps') && (
-                  <div className="flex items-center gap-3 text-sm text-surface-foreground">
-                    <span>Follow-up questions: ask up to</span>
-                    <NumberInput aria-label={`Follow-up questions for question ${i + 1}`} value={answers[i].followUps} min={0} max={MAX_FOLLOW_UPS} unit={answers[i].followUps === 1 ? 'follow-up' : 'follow-ups'} onValueChange={(followUps) => edit(i, { followUps })} />
-                  </div>
-                )}
-                {probed(q) && has(q, 'aiContext') && <Textarea label="Context for AI" rows={2} value={answers[i].context} maxLength={MAX_CONTEXT_LENGTH} onChange={(e) => edit(i, { context: e.target.value })} />}
-              </div>
-            ))}
+  if (steps[step] === 'language') {
+    return (
+      <ChatChoices title={<span className="flex items-center gap-2">Confirm default language{inferred(proposedLanguage)}</span>}>
+        <div className="flex flex-col gap-3 px-6 pb-3">
+          <p className="text-body-sm text-muted-foreground">The language your activity is written in. It improves text and transcript processing.</p>
+          <Select value={language} onValueChange={setLanguage}>
+            <SelectTrigger aria-label="Default language">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((l) => (
+                <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div>
+            <Button onClick={() => next()}>{steps.length === 1 ? 'Confirm and continue' : 'Confirm'}</Button>
           </div>
-        )}
+        </div>
+      </ChatChoices>
+    )
+  }
+  if (steps[step] === 'video') {
+    const last = step + 1 === steps.length
+    // Picking an answer confirms it, like the method and the scale.
+    return (
+      <ChatChoices title={<span className="flex items-center gap-2">Confirm whether the respondent is recorded on video{inferred(proposedVideo)}</span>}>
+        <ChatOption title="Yes, record video" description="The respondent will be visible on video." onClick={() => (last ? finish(true) : next(true))} />
+        <ChatOption title="No, record audio only" description="Only the respondent's voice is recorded." onClick={() => (last ? finish(false) : next(false))} />
+      </ChatChoices>
+    )
+  }
+  return (
+    <ChatChoices title="I chose these details for your questions. Check them and change anything you like.">
+      <div className="flex max-h-80 flex-col gap-4 overflow-y-auto px-6 pb-3">
+        {asked.map((q, i) => shown(q) && (
+          <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <p className="text-ui-label text-surface-foreground">
+              {i + 1}. {q.text}
+            </p>
+            {has(q, 'label') && <Input label="Label (not seen by respondents)" value={answers[i].label} maxLength={MAX_LABEL_LENGTH} onChange={(e) => edit(i, { label: e.target.value })} />}
+            {probed(q) && has(q, 'followUps') && (
+              <div className="flex items-center gap-3 text-sm text-surface-foreground">
+                <span>Follow-up questions: ask up to</span>
+                <NumberInput aria-label={`Follow-up questions for question ${i + 1}`} value={answers[i].followUps} min={0} max={MAX_FOLLOW_UPS} unit={answers[i].followUps === 1 ? 'follow-up' : 'follow-ups'} onValueChange={(followUps) => edit(i, { followUps })} />
+              </div>
+            )}
+            {probed(q) && has(q, 'aiContext') && <Textarea label="Context for AI" rows={2} value={answers[i].context} maxLength={MAX_CONTEXT_LENGTH} onChange={(e) => edit(i, { context: e.target.value })} />}
+          </div>
+        ))}
         <div>
-          <Button onClick={() => onConfirm({ language, ...(asksVideo ? { recordVideo: video === 'video' } : {}), ...(asked.some(shown) ? { questions: answers } : {}) })}>Confirm and continue</Button>
+          <Button onClick={() => finish()}>Confirm and continue</Button>
         </div>
       </div>
-    </div>
+    </ChatChoices>
   )
 }
 
@@ -163,7 +168,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
     setDraft('')
     setFile(null)
   }
-  const lastAi = [...messages].reverse().find((m) => m.role === 'ai')
+  const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
   const awaitingAnswers = !!pending
@@ -206,7 +211,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   </>
                 )}
                 <Timestamp time={time(m.at)} timePosition="after">
-                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(`${m.proposal?.goal ?? ''}\n${m.proposal?.audience ?? ''}`)}>
+                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? `${m.proposal.goal}\n${m.proposal.audience}` : m.text)}>
                     <Copy size={14} />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label="Good reply" aria-pressed={rating[m.id] === 'up'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'up' ? undefined : 'up' }))}>
@@ -215,7 +220,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   <Button variant="ghost" size="icon-sm" aria-label="Bad reply" aria-pressed={rating[m.id] === 'down'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'down' ? undefined : 'down' }))}>
                     <ThumbsDown size={14} weight={rating[m.id] === 'down' ? 'fill' : 'regular'} />
                   </Button>
-                  {m.id === lastAi?.id && (
+                  {m.proposal && m.id === messages[messages.length - 1]?.id && (
                     <Button variant="ghost" size="icon-sm" aria-label="Ask again" disabled={status !== 'idle' || building} onClick={onRegenerate}>
                       <ArrowClockwise size={14} />
                     </Button>
@@ -276,17 +281,13 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                 ))}
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' ? (
-              <ChatChoices title={`Before I build your ${RESEARCH_METHOD_LABELS[method]} activity, please confirm the settings that have the biggest impact on how it runs.`}>
-                <SettingsConfirmation key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
-              </ChatChoices>
+              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
             ) : proposal && !method ? (
               <ChatChoices title="If everything is correct, please choose your research method.">
-                {/* Choosing a method brings up the settings to confirm; confirming them opens the builder. */}
-                <RadioGroup aria-label="Research method" value={method ?? ''} onValueChange={(v) => onChooseMethod(v as ResearchMethod)} className="gap-0">
-                  {METHOD_CHOICES.map((c) => (
-                    <ChatOption key={c.value} kind="radio" value={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} />
-                  ))}
-                </RadioGroup>
+                {/* Choosing a method sends it as a message and brings up the settings to confirm; confirming them opens the builder. */}
+                {METHOD_CHOICES.map((c) => (
+                  <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
+                ))}
               </ChatChoices>
             ) : undefined
           }

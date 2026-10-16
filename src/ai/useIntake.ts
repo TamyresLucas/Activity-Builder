@@ -106,6 +106,7 @@ export function useIntake() {
   const chooseMethod = useCallback((picked: ResearchMethod) => {
     setMethod(picked)
     push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
+    push({ role: 'ai', text: `Before I build your ${RESEARCH_METHOD_LABELS[picked]} activity, please confirm the settings that have the biggest impact on how it runs.` })
   }, [setMethod])
 
   /** Asks again for the last message, starting from the same understanding as before it. */
