@@ -106,7 +106,7 @@ const aiInterviewBase = (): Activity => ({
 
 /**
  * The New activity chat as it goes in Auto mode, for the sample that shows it: the researcher gives the question list and nothing else, the AI writes the research goal and
- * the target audience (the researcher only confirms them), the method is the one thing it asks for, and the language and the recording come from the project's settings, so no
+ * the target audience (not shown or confirmed: they are in the Summary), the method is the one thing it asks for, and the language and the recording come from the project's settings, so no
  * settings are asked. Written from the activity, so the goal and audience in the chat are the ones it has.
  */
 const autoModeCreationChat = (a: Activity): CreationMessage[] => {
@@ -116,13 +116,7 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
   const at = (i: number) => new Date(start + i * 50_000).toISOString()
   const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
     { role: 'user', text: `Here are the questions for our meal kit subscribers in the US and Canada:\n\n${asked.join('\n')}` },
-    {
-      role: 'ai',
-      text: `Based on your ${a.questions.length} questions, here’s the bigger picture I think you’re after:`,
-      proposal: { goal: a.goal, audience: a.audienceDescription ?? '' },
-      after: 'Let me know if I understood correctly, or ask me to make adjustments.',
-    },
-    { role: 'user', text: 'Continue to method selection' },
+    { role: 'ai', text: 'Thanks. I wrote the research goal and the target audience from your questions: you can review them in the activity’s Summary once it’s built.' },
     { role: 'user', text: method },
     { role: 'ai', text: `Thanks. I’m building your ${method} activity, with everything you didn’t specify taken from your project’s settings.` },
   ]

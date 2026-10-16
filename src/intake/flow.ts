@@ -75,7 +75,11 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       }
     }
     const proposal = replyFor(d, ask, note)
-    if (inferred) proposal.inferredBrief = true
+    if (inferred) {
+      proposal.inferredBrief = true
+      // Auto mode doesn't stop to confirm what it inferred: it says so and goes on to the method.
+      if (mode === 'review' && !ask) proposal.intro = 'Thanks. I wrote the research goal and the target audience from your questions: you can review them in the activity’s Summary once it’s built.'
+    }
     return { proposal, pending: ask, usedAi }
   }
 

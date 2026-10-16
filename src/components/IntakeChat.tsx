@@ -136,7 +136,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   const pending = lastAi?.proposal?.clarifications[0]
   const awaitingAnswers = !!pending
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
-  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal, mode).length === 0
+  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   const built = useRef(false)
   useEffect(() => {
     if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
@@ -179,7 +179,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                     {c.question}
                   </p>
                 ))}
-                {m.proposal && m.proposal.clarifications.length === 0 && (
+                {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
                     <TopicCard icon={<Users size={24} aria-hidden />} title="Target Audience" description={m.proposal.audience} />
@@ -258,7 +258,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   />
                 ))}
               </ChatChoices>
-            ) : proposal?.inferredBrief && !briefConfirmed && !building && status === 'idle' ? (
+            ) : proposal?.inferredBrief && !briefConfirmed && mode !== 'review' && !building && status === 'idle' ? (
               adjusting ? undefined : (
                 <ChatChoices title="Are the research goal and target audience correct?">
                   {/* Either answer is sent as a message; continuing moves on to the method. */}

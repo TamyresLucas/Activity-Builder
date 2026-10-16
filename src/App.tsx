@@ -5,7 +5,7 @@ import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
 import type { Activity, ActivityOptions, Question, QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
-import { defaultContext } from './ai/intake'
+import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
@@ -432,10 +432,12 @@ export default function App() {
     if (!intake.proposal || !method) return
     const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
+    /** The goal and audience cards were on screen: Auto mode doesn't show what it inferred. */
+    const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && !(intake.mode === 'review' && p.inferredBrief)
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
-        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: m.proposal && !m.proposal.clarifications.length ? { goal: m.proposal.goal, audience: m.proposal.audience } : undefined, after: m.proposal?.outro },
+        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
     )
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
