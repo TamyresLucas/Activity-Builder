@@ -168,19 +168,14 @@ describe('Auto mode', () => {
     expect(withQuestions.proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
   })
 
-  it('asks for the question list, once, when only a goal was given, and the AI then writes the audience', async () => {
+  it('asks nothing when only a goal was given: the AI writes the audience and the first review suggests questions', async () => {
     const ai = noAi()
     ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'Adults who subscribe to a meal kit' }))
-    const first = await chat([{ text: GOAL }], 'review', ai)
-    expect(first.log).toEqual([{ asked: 'questions', used: [] }])
-    const answered = await chat([{ text: GOAL }, { text: 'I don’t have any yet' }], 'review', ai)
-    expect(answered.log).toEqual([{ asked: 'questions', used: [] }, { asked: undefined, used: ['document'] }])
-    expect(answered.proposal.goal).toBe(GOAL)
-    expect(answered.proposal.audience).toBe('Adults who subscribe to a meal kit')
-    expect(answered.proposal.inferredBrief).toBe(true)
-    const pasted = await chat([{ text: GOAL }, { text: '1. Why did you subscribe?\n2. Which factor mattered most? Price, Variety, Quality' }], 'review', ai)
-    expect(pasted.proposal.questions.map((q) => q.text)).toEqual(['Why did you subscribe?', 'Which factor mattered most? Price, Variety, Quality'])
-    expect(pasted.pending).toBeNull()
+    const { proposal, log } = await chat([{ text: GOAL }], 'review', ai)
+    expect(log).toEqual([{ asked: undefined, used: ['document'] }])
+    expect(proposal.goal).toBe(GOAL)
+    expect(proposal.audience).toBe('Adults who subscribe to a meal kit')
+    expect(proposal.inferredBrief).toBe(true)
   })
 
   it('asks what the study is about when nothing usable was given, then takes the words as the goal', async () => {

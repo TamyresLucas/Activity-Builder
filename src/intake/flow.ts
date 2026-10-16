@@ -44,9 +44,9 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   let inferred = false
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
-    // Auto mode, with the questions known (or the researcher having answered that they have none): the AI writes the goal and the audience the researcher didn't give (one read),
+    // Auto mode, with the questions known (or a goal): the AI writes the goal and the audience the researcher didn't give (one read),
     // to be confirmed. If no model can, the chat asks for what is still missing.
-    if (mode === 'review' && (!d.goal.trim() || !d.audience.trim()) && (d.questions.length || (d.goal.trim() && pending?.kind === 'questions')) && !usedAi.includes('document')) {
+    if (mode === 'review' && (!d.goal.trim() || !d.audience.trim()) && (d.questions.length || d.goal.trim()) && !usedAi.includes('document')) {
       usedAi.push('document')
       try {
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audience })

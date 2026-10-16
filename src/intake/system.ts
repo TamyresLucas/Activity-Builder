@@ -272,8 +272,8 @@ const FORMAT_INTRO = 'I read your questions and need a detail about how one of t
 
 /**
  * The next thing the system has to ask, or null when the draft is complete. In Manual mode the gaps in how questions are answered come first (a rating's scale, a
- * choice question's options, one at a time), then the goal, then the audience. In Auto mode the system fills those gaps itself and the AI infers the goal and the audience, so the only ask is the question
- * list (or what the study is about, when nothing was given); the goal and the audience are asked only when no model could infer them.
+ * choice question's options, one at a time), then the goal, then the audience. In Auto mode the system fills those gaps itself and the AI infers the goal and the audience, so it asks only when nothing was given
+ * at all (the questions or what the study is about); the goal and the audience are asked only when no model could infer them.
  */
 export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask | null {
   if (mode === 'as-written') {
@@ -297,13 +297,10 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
         clarification: { question: `Question ${choice + 1} asks respondents to choose or rank, but I can’t find the answer options. What are they? Type them separated by commas or on separate lines.` },
       }
   }
-  // Auto mode infers the goal and the audience, so the only thing it asks for is the question list (or, with nothing given at all, what the study is about). Asked once: whatever
-  // the researcher answers is used, so the chat never loops on it.
-  if (mode === 'review' && !draft.questions.length && answered !== 'questions') {
-    return draft.goal.trim()
-      ? { kind: 'questions', intro: 'Thanks, that gives me the research goal. Do you already have the questions you want to ask?', clarification: { question: 'Paste your questions here or attach a file with them. If you don’t have any yet, tell me so and I’ll suggest some.' } }
-      : { kind: 'questions', intro: 'Let’s start with what you want to ask.', clarification: { question: 'Paste your questions or attach a file with them, or tell me what you are trying to learn.' } }
-  }
+  // Auto mode never asks for input while there is something to build from: the AI infers the goal and the audience, and suggests the questions when there are none. It asks
+  // only when nothing usable was given at all, once, so the chat never loops on it.
+  if (mode === 'review' && !draft.questions.length && !draft.goal.trim() && answered !== 'questions')
+    return { kind: 'questions', intro: 'Let’s start with what you want to ask.', clarification: { question: 'Paste your questions or attach a file with them, or tell me what you are trying to learn.' } }
   if (!draft.goal.trim()) return { kind: 'goal', intro: 'Let’s start with your research goal.', clarification: { question: 'What are you trying to learn, and why does it matter?' } }
   if (!draft.audience.trim()) return { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
   return null
@@ -347,8 +344,6 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
   const answer = text.trim()
   if (!answer) return null
   if (ask.kind === 'questions') {
-    // "No, not yet": the goal stays as it is and the AI suggests questions afterwards.
-    if (draft.goal.trim() && /^(?:no\b|none\b|nope\b|not yet|i (?:don['’]?t|do not) have|i have none|nothing yet)/i.test(answer)) return draft
     // Questions pasted, or only words: those are then the goal.
     const read = readMessage(answer).draft
     return {
