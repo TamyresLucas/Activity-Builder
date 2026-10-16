@@ -193,15 +193,16 @@ const aiMessageNotes: Rule = ({ activity }) => {
 
 /**
  * QLT-BRIEF: the research goal or the target audience falls short of the built-in best practices (`src/quality/brief.ts`), shown as a note on its card (medium).
- * A practice a pattern can check (a goal set to confirm a belief, an audience that is everybody) is found without the AI and comes first; otherwise the AI's note
- * from the last check stands while the goal, audience and method are as it read them.
+ * The AI's note from the last check stands while the goal, audience and method are as it read them; until there is one, the practices a pattern can check (a goal set to confirm a belief,
+ * an audience that is everybody, no place or criterion …) are noted without the AI.
  */
 const briefNotes: Rule = ({ activity }) => {
   const local = localBriefNotes(activity)
   const ai = activity.briefReview && activity.briefReview.key === briefKey(activity) ? activity.briefReview : undefined
   return (['goal', 'audience'] as const).flatMap((target) => {
     const text = target === 'goal' ? activity.goal : activity.audienceDescription
-    const note = text?.trim() ? (local[target] ?? ai?.[target]) : undefined
+    // The AI's review decides while it stands for this text (including when it found nothing); the patterns stand in until there is one.
+    const note = text?.trim() ? (ai ? ai[target] : local[target]) : undefined
     if (!note) return []
     return [
       finding({

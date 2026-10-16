@@ -94,9 +94,9 @@ function fromSuggestion(activity: Activity, f: Finding): FixResult | null {
 }
 
 /**
- * The fixes that need no AI, tried first: the AI (or a rule) already worked out what to change when it wrote the message, so applying it is only carrying it out.
- * A ready suggestion, blank and repeated options, a lead-in to drop, a missing "None of these", the ends of a rating scale, the standard sentences a welcome message lacks.
- * Null when the fix takes understanding (rewording a question, writing a context) or the messages ask for more than one change.
+ * The fixes that are purely mechanical, tried first: the AI (or a rule) already worked out what to change when it wrote the message, so applying it is only carrying it out, and
+ * there is nothing for an AI to improve. A ready suggestion, blank and repeated options, a lead-in to drop, a missing "None of these", the ends of a rating scale.
+ * Null for everything where the AI writes better (a context, a split question, the welcome basics, a rewording): those ask the AI, and `fallbackFix` stands in only when no model can answer.
  */
 export function fixByRules(activity: Activity, findings: Finding[]): FixResult | null {
   const [f0] = findings
@@ -104,8 +104,6 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   const local = localFix(activity, findings)
   if (local) return local
   const question = activity.questions.find((q) => q.id === f0.target)
-  // A Context for AI that is too short: the briefing is written from how the question is asked and what the goal is about.
-  if (question && findings.every((f) => f.rule === 'ERR-18')) return { kind: 'question-context', questionId: question.id, value: contextFor(question.text, question.kind, activity.goal) }
   if (question && findings.every((f) => f.rule === 'QLT-L3')) {
     const filled = question.options.filter((o) => o.trim())
     return filled.length < MAX_CHOICES ? { kind: 'question-options', questionId: question.id, value: [...filled, 'None of these'] } : null
@@ -114,22 +112,11 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
     const scale = defaultScale(question.text, question.rating.max)
     return scale.lowLabel && scale.highLabel ? { kind: 'question-scale', questionId: question.id, lowLabel: scale.lowLabel, highLabel: scale.highLabel } : null
   }
-  if (question && question.kind === 'open-end' && findings.every((f) => f.rule === 'QLT-L1')) {
-    const parts = splitTwoQuestions(question.text)
-    return parts && parts.every((p) => p.length >= MIN_QUESTION_LENGTH && p.length <= MAX_QUESTION_LENGTH) ? { kind: 'split-question', questionId: question.id, first: parts[0], second: parts[1] } : null
-  }
-  if (f0.rule === 'QLT-WEL' && findings.length === 1 && !f0.suggestion) {
-    const missing = missingWelcomeItems(activity)
-    const sentences = missing.map((m) => welcomeSentence(activity, m.id))
-    if (!missing.length || sentences.some((x) => !x)) return null
-    const added = sentences.join(' ')
-    return { kind: 'meta', field: 'welcome', value: `${(activity.welcome ?? '').trim()}\n\n${added}`.trim() }
-  }
   if (findings.length === 1 && f0.suggestion) return fromSuggestion(activity, f0)
   return null
 }
 
-/** Resolves a message's findings: by rules where nothing needs inferring (see `fixByRules`), otherwise by asking the AI to rewrite the part of the activity they are about, with the rules' simpler version as the stand-in if no model can answer. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer and no rule can help. */
+/** Resolves a message's findings: mechanical fixes by rules (see `fixByRules`), otherwise by asking the AI to rewrite the part of the activity they are about, with the rules' simpler version (`fallbackFix`) only if no model can answer. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer and no rule can help. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const ruled = fixByRules(activity, findings)
   if (ruled) return ruled
@@ -147,6 +134,12 @@ export async function fixWithAI(activity: Activity, findings: Finding[]): Promis
 export function fallbackFix(activity: Activity, findings: Finding[]): FixResult | null {
   const [f0] = findings
   if (!f0) return null
+  // The welcome message lacks some basics: the standard sentences for each, in the words of the study, added to the researcher's own text.
+  if (f0.rule === 'QLT-WEL' && findings.length === 1) {
+    const missing = missingWelcomeItems(activity)
+    const sentences = missing.map((m) => welcomeSentence(activity, m.id))
+    if (missing.length && sentences.every(Boolean)) return { kind: 'meta', field: 'welcome', value: `${(activity.welcome ?? '').trim()}\n\n${sentences.join(' ')}`.trim() }
+  }
   if (f0.target === 'welcome' || f0.target === 'goodbye') {
     const title = f0.part === 'title'
     const field = (f0.target === 'welcome' ? (title ? 'welcomeTitle' : 'welcome') : title ? 'goodbyeTitle' : 'goodbye') as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle'
@@ -157,6 +150,11 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
   }
   const question = activity.questions.find((q) => q.id === f0.target)
   if (!question) return null
+  // A question that asks two: split where the second question starts.
+  if (question.kind === 'open-end' && findings.every((f) => f.rule === 'QLT-L1')) {
+    const parts = splitTwoQuestions(question.text)
+    if (parts && parts.every((p) => p.length >= MIN_QUESTION_LENGTH && p.length <= MAX_QUESTION_LENGTH)) return { kind: 'split-question', questionId: question.id, first: parts[0], second: parts[1] }
+  }
   if (f0.fix === 'context') return { kind: 'question-context', questionId: question.id, value: contextFor(question.text, question.kind, activity.goal) }
   if (f0.fix === 'options') {
     const seen = new Set<string>()

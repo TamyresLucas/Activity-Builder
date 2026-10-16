@@ -43,14 +43,14 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
     expect(await fixWithAI(a, findings)).toBeNull()
   })
 
-  it('writes a Context for AI by rules, from how the question is asked, and a research goal of 150 to 500 with the AI', async () => {
+  it('asks the AI for a Context for AI (with the rule-based one only when no model can answer), and for a research goal of 150 to 500', async () => {
     const a = activityWith(q({ id: 'o1', text: 'Why did you cancel your subscription to the meal kit?', followUps: 2, aiContext: 'Why.' }))
     const findings = findingsOf(a, 'o1', 'ERR-18')
-    const context = await fixWithAI(a, findings)
-    expect(context).toMatchObject({ kind: 'question-context', questionId: 'o1' })
-    expect((context as { value: string }).value).toContain('Listen for the main reasons behind the answer and a concrete example')
-    expect((context as { value: string }).value.length).toBeGreaterThanOrEqual(20)
-    expect(ask).not.toHaveBeenCalled()
+    ask.mockResolvedValueOnce({ text: 'Listen for the main trigger and an example; probe if vague.' })
+    expect(await fixWithAI(a, findings)).toEqual({ kind: 'question-context', questionId: 'o1', value: 'Listen for the main trigger and an example; probe if vague.' })
+    expect(ask).toHaveBeenCalledTimes(1)
+    ask.mockResolvedValueOnce({ text: 'Too short' })
+    expect(await fixWithAI(a, findings)).toBeNull()
     const noGoal = { ...a, goal: '' }
     const goalFindings = allFindings(noGoal).filter((f) => f.rule === 'ERR-1')
     const goal = 'Understand why subscribers choose to stay with the meal kit service rather than switch to a competitor, and which factors such as price, variety and convenience most influence that decision.'
@@ -124,12 +124,15 @@ describe('when no AI model can answer', () => {
 
   it('still fixes the Context for AI, the welcome and goodbye wording and an option list by rules', async () => {
     const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
-    expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context', questionId: 'o1' })
+    out()
+    const context = await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))
+    expect(context).toMatchObject({ kind: 'question-context', questionId: 'o1' })
+    expect((context as { value: string }).value).toContain('Listen for the specifics they name') // written from how the question is asked (“What made you…”)
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
     const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
     const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
     expect(welcome).toBeDefined()
-    // The standard sentences are added by rules: the AI is not asked.
+    out()
     expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('It takes about') })
   })
 
@@ -140,7 +143,7 @@ describe('when no AI model can answer', () => {
   })
 })
 
-describe('Fix and Apply do by rules whatever needs no inferring', () => {
+describe('Fix and Apply do by rules only what is mechanical', () => {
   beforeEach(() => ask.mockReset())
 
   it('applies a ready suggestion as it is, with no AI call', async () => {
@@ -159,10 +162,14 @@ describe('Fix and Apply do by rules whatever needs no inferring', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 
-  it('adds the standard sentences a welcome message lacks, when none of them needs the wording of the study', async () => {
+  it('asks the AI for the welcome basics, and adds the standard sentences by rules only when no model can answer', async () => {
     const a = { ...activityWith(q({ id: 'q1' })), welcomeTitle: 'Welcome', welcome: 'Thanks for helping us understand meal kit cancellations in this meal kit research.' }
     const finding = allFindings(a).find((f) => f.rule === 'QLT-WEL')
     expect(finding).toBeDefined()
+    ask.mockResolvedValueOnce({ text: 'Thanks for helping us with this meal kit research. It takes about 10 minutes and your answers stay confidential.' })
+    expect(await fixWithAI(a, [finding!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('about 10 minutes') })
+    expect(ask).toHaveBeenCalledTimes(1)
+    ask.mockRejectedValueOnce(new Error('daily_limit'))
     const result = await fixWithAI(a, [finding!])
     expect(result).toMatchObject({ kind: 'meta', field: 'welcome' })
     const text = (result as { value: string }).value
@@ -170,7 +177,6 @@ describe('Fix and Apply do by rules whatever needs no inferring', () => {
     expect(text).toMatch(/minutes/)
     expect(text).toMatch(/confidential/)
     expect(text).toMatch(/voluntary/)
-    expect(ask).not.toHaveBeenCalled()
   })
 
   it('still asks the AI when the fix takes understanding', async () => {
@@ -185,11 +191,12 @@ describe('Fix and Apply do by rules whatever needs no inferring', () => {
 describe('splitting a question that asks two', () => {
   beforeEach(() => ask.mockReset())
 
-  it('splits it where the second question starts, with no AI call', async () => {
+  it('asks the AI to split it, and splits it where the second question starts only when no model can answer', async () => {
     const a = activityWith(q({ id: 'q1', text: 'How satisfied were you with the delivery of your boxes and what would you change about it?' }))
-    const result = await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))
-    expect(result).toEqual({ kind: 'split-question', questionId: 'q1', first: 'How satisfied were you with the delivery of your boxes?', second: 'What would you change about it?' })
-    expect(ask).not.toHaveBeenCalled()
+    ask.mockResolvedValueOnce({ text: 'How satisfied were you with the delivery of your boxes?' })
+    expect(await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))).toMatchObject({ kind: 'question-text', questionId: 'q1' })
+    ask.mockRejectedValueOnce(new Error('daily_limit'))
+    expect(await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))).toEqual({ kind: 'split-question', questionId: 'q1', first: 'How satisfied were you with the delivery of your boxes?', second: 'What would you change about it?' })
   })
 
   it('leaves a question that names two things without a second question to the AI', async () => {

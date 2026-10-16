@@ -136,23 +136,22 @@ describe('which goal and audience the researcher is asked to confirm', () => {
   })
 })
 
-describe('Auto mode and the standard options', () => {
-  it('fills the options that are the same in every study by rules and asks the AI only for the rest', async () => {
+describe('Auto mode and the options', () => {
+  it('asks the AI for the options of every question that has none, suited to the study', async () => {
     const ai = noAi()
-    ai.options = vi.fn(async () => [['Price', 'Variety', 'Quality']])
+    ai.options = vi.fn(async () => [['Under 30', '30 to 49', '50 and over'], ['Price', 'Variety', 'Quality']])
     const { proposal } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. What is your age group? Select one\n2. Which factor mattered most? Select one` }], 'review', ai)
-    expect(proposal.questions[0].options).toEqual(['Under 18', '18–24', '25–34', '35–44', '45–54', '55–64', '65 or older'])
-    expect(proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
     expect(ai.options).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(ai.options).mock.calls[0][0].map((x) => x.text)).toEqual(['Which factor mattered most? Select one'])
+    expect(vi.mocked(ai.options).mock.calls[0][0].map((x) => x.text)).toEqual(['What is your age group? Select one', 'Which factor mattered most? Select one'])
+    expect(proposal.questions.map((q) => q.options)).toEqual([['Under 30', '30 to 49', '50 and over'], ['Price', 'Variety', 'Quality']])
   })
 
-  it('does not call the AI at all when every missing list is a standard one', async () => {
+  it('uses the standard list (or placeholders) only when no model can answer', async () => {
     const ai = noAi()
-    const { proposal, log } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. What is your gender? Select one\n2. How often do you cook at home? Select one` }], 'review', ai)
+    const { proposal } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. What is your gender? Select one\n2. Which factor mattered most? Select one` }], 'review', ai)
     expect(proposal.questions[0].options).toContain('Non-binary')
-    expect(proposal.questions[1].options).toEqual(['Never', 'Rarely', 'Sometimes', 'Often', 'Always'])
-    expect(log).toEqual([{ asked: undefined, used: [] }])
+    expect(proposal.questions[1].options).toEqual(['Option 1', 'Option 2', 'Option 3'])
+    expect(proposal.outro).toContain('generic answer options')
   })
 })
 
