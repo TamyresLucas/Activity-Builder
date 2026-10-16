@@ -66,6 +66,9 @@ export async function readConsentForm(file: File): Promise<ConsentForm> {
 
 /** Biggest PDF sent to the AI: the request (base64) must stay under the server function's 4.5 MB body limit. */
 const MAX_INLINE_PDF = 2_500_000
+const MAX_PDF_PAGES = 40
+/** Less text than this means a scanned PDF (images): only the AI can read it. */
+const MIN_PDF_TEXT = 40
 
 /** The plain text of a .docx (a zip whose word/document.xml holds the paragraphs), or undefined when it can't be read. */
 async function readDocxText(file: File): Promise<string | undefined> {
@@ -114,7 +117,25 @@ async function readDocxText(file: File): Promise<string | undefined> {
   return undefined
 }
 
-/** Reads what the AI can use of an attached file: text, Word (.docx) and PDF content; anything else by name only. */
+/** The text of a PDF, read in the browser by PDF.js (loaded only when a PDF is attached): no AI is needed to read it. Undefined for a scanned PDF with no text or one that can't be opened. */
+async function readPdfText(file: File): Promise<string | undefined> {
+  try {
+    const pdfjs = await import('pdfjs-dist')
+    pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+    const pages: string[] = []
+    for (let n = 1; n <= Math.min(doc.numPages, MAX_PDF_PAGES); n++) {
+      const content = await (await doc.getPage(n)).getTextContent()
+      pages.push(content.items.map((item) => ('str' in item ? `${item.str}${item.hasEOL ? '\n' : ' '}` : '')).join('').replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' '))
+    }
+    const text = pages.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()
+    return text.length >= MIN_PDF_TEXT ? text : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Reads what the AI (and the rules) can use of an attached file: text, Word (.docx) and PDF content (a PDF without text goes to the AI as it is); anything else by name only. */
 export async function readIntakeFile(file: File): Promise<IntakeFile> {
   const type = (file.name.split('.').pop() ?? 'file').toUpperCase()
   const base = { name: file.name, type }
@@ -122,6 +143,10 @@ export async function readIntakeFile(file: File): Promise<IntakeFile> {
   if (/\.docx$/i.test(file.name)) {
     const text = await readDocxText(file)
     return text ? { ...base, text } : base
+  }
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    const text = await readPdfText(file)
+    if (text) return { ...base, text }
   }
   if (file.type === 'application/pdf' && file.size <= MAX_INLINE_PDF) {
     const data = (await readAsDataUrl(file)).split(',')[1] ?? ''

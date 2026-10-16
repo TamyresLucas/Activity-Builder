@@ -2,6 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
+import { defaultContext } from './intake'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -56,10 +57,53 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
 /** Asks the AI to resolve a message's findings by rewriting the part of the activity they are about. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const local = localFix(activity, findings)
-  if (!local) return askFix(activity, findings)
+  if (!local) {
+    try {
+      return await askFix(activity, findings)
+    } catch (err) {
+      // No model can answer: a few messages still have a rule-based fix (the researcher then sees it applied, and can edit it).
+      const byRules = fallbackFix(activity, findings)
+      if (byRules) return byRules
+      throw err
+    }
+  }
   // Blank or repeated options: Fix asks the AI to rewrite the list; the code-only cleanup is the fallback when the AI can't answer or its list doesn't hold up.
   if (findings.every((f) => f.rule === 'ERR-5')) return (await askFix(activity, findings).catch(() => null)) ?? local
   return local
+}
+
+/** Rewrites that need no AI, for when no model can answer: the default Context for AI, the standard welcome and goodbye wording, and a cleaned-up option list. Null for anything that takes understanding. */
+export function fallbackFix(activity: Activity, findings: Finding[]): FixResult | null {
+  const [f0] = findings
+  if (!f0) return null
+  if (f0.target === 'welcome' || f0.target === 'goodbye') {
+    const title = f0.part === 'title'
+    const field = (f0.target === 'welcome' ? (title ? 'welcomeTitle' : 'welcome') : title ? 'goodbyeTitle' : 'goodbye') as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle'
+    const facts = welcomeFacts(activity)
+    const value =
+      f0.target === 'welcome'
+        ? title
+          ? 'Welcome'
+          : `Thank you for joining! This takes about ${facts.minutes} minutes and has ${facts.questions} ${facts.questions === 1 ? 'question' : 'questions'}. Taking part is voluntary: you can skip any question or stop at any time. Your answers stay confidential${facts.recorded ? ` and the session is recorded (${facts.video ? 'audio and video' : 'audio only'}) for this research only` : ''}.`
+        : title
+          ? 'Thank you'
+          : 'Thank you for taking part! Your answers will help us improve.'
+    return { kind: 'meta', field, value }
+  }
+  const question = activity.questions.find((q) => q.id === f0.target)
+  if (!question) return null
+  if (f0.fix === 'context') return { kind: 'question-context', questionId: question.id, value: defaultContext() }
+  if (f0.fix === 'options') {
+    const seen = new Set<string>()
+    const kept = question.options.map((o) => o.trim().replace(/\s+/g, ' ')).filter((o) => {
+      const k = o.toLowerCase()
+      if (!o || seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    return kept.length >= 2 && kept.length <= MAX_CHOICES ? { kind: 'question-options', questionId: question.id, value: kept } : null
+  }
+  return null
 }
 
 async function askFix(activity: Activity, findings: Finding[]): Promise<FixResult | null> {

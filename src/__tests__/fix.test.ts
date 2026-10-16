@@ -119,3 +119,27 @@ describe('fixes that need no AI', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 })
+
+describe('when no AI model can answer', () => {
+  beforeEach(() => ask.mockReset())
+  const out = () => ask.mockRejectedValueOnce(new Error('daily_limit'))
+
+  it('still fixes the Context for AI, the welcome and goodbye wording and an option list by rules', async () => {
+    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
+    out()
+    expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context', questionId: 'o1' })
+    out()
+    expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
+    const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
+    const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
+    expect(welcome).toBeDefined()
+    out()
+    expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('Thank you for joining') })
+  })
+
+  it('still reports that the AI could not answer for a message that takes understanding', async () => {
+    const a = activityWith(q({ id: 'q1', text: 'Do you ever think about cancelling? You mentioned it earlier.' }))
+    out()
+    await expect(fixWithAI(a, findingsOf(a, 'q1', 'ERR-14'))).rejects.toThrow('daily_limit')
+  })
+})

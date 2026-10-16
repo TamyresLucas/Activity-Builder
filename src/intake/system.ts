@@ -369,7 +369,45 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
     ...draft,
     name: draft.name || 'New research activity',
     intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, here’s the bigger picture I think you’re after:` : 'Here’s the bigger picture I think you’re after:',
-    outro: OUTRO,
+    outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Without AI: what a document says about itself, and fallbacks for when no model can answer
+
+/** The goal, the audience and a name as the document itself states them ("Research goal: …", "Audience: …", "Title: …"), or, failing that, a goal-sounding paragraph and an audience phrase. Whatever it can't find is left empty (the chat then asks for it). */
+export function readDocumentBrief(text: string, fileName = ''): { goal: string; audience: string; name: string } {
+  const labelled = (label: string) => text.match(new RegExp(`^\\s*(?:${label})\\s*[:\\-–]\\s*(\\S.*)$`, 'im'))?.[1].trim().replace(/[.;]+$/, '') ?? ''
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean)
+  const prose = lines.filter((l) => !NUMBERED.test(l) && !OPTION_MARK.test(l) && !endsWithQuestionMark(l))
+  const goal = labelled('(?:research\\s+)?(?:goals?|objectives?|aims?|purpose)') || prose.find((l) => l.split(/\s+/).length >= 6 && looksLikeGoal(l)) || ''
+  const audience = labelled('(?:target\\s+)?(?:audience|respondents|participants|sample|who)') || extractAudience(text)
+  const named = labelled('(?:title|study|project|activity(?:\\s+name)?|name)')
+  const heading = prose[0] && prose[0].split(/\s+/).length <= 8 && !/[:.]$/.test(prose[0]) && !looksLikeGoal(prose[0]) ? prose[0] : ''
+  const fromFile = fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
+  const name = named || heading || (goal ? nameFromGoal(goal) : '') || (fromFile ? `${fromFile.charAt(0).toUpperCase()}${fromFile.slice(1)}` : '')
+  return { goal, audience, name }
+}
+
+/** Answer options for a choice question that came with none, when no model can propose them: the usual scale for the usual wording, otherwise numbered placeholders to edit. */
+export function placeholderOptions(text: string): string[] {
+  const t = text.trim().toLowerCase()
+  if (/^(?:do|does|did|is|are|was|were|have|has|would|will|can|could|should)\b/.test(t)) return ['Yes', 'No', 'Not sure']
+  if (/\bhow\s+often\b/.test(t)) return ['Never', 'Rarely', 'Sometimes', 'Often', 'Always']
+  if (/\bhow\s+(?:satisfied|happy|pleased)\b/.test(t)) return ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied']
+  if (/\bhow\s+(?:likely|probable)\b/.test(t)) return ['Very unlikely', 'Unlikely', 'Neutral', 'Likely', 'Very likely']
+  if (/\bhow\s+(?:important|valuable)\b/.test(t)) return ['Not important', 'Slightly important', 'Moderately important', 'Very important']
+  return ['Option 1', 'Option 2', 'Option 3']
+}
+
+/** A request for changes to the goal, the audience or the name, read by rules ("change the audience to US adults"); null for anything else. */
+export function applyOfflineChange(draft: Draft, request: string): Draft | null {
+  const m = request.trim().replace(/[.!]+$/, '').match(/^(?:please\s+)?(?:change|set|update|rewrite|make|replace)\s+(?:the\s+)?(research goal|goal|target audience|audience|activity name|name)\s*(?:to|as|:|should be|is)\s+(.+)$/i) ?? request.trim().replace(/[.!]+$/, '').match(/^(?:the\s+)?(research goal|goal|target audience|audience|activity name|name)\s*(?:is|:|should be)\s+(.+)$/i)
+  if (!m) return null
+  const value = m[2].trim().replace(/^["“'‘]+|["”'’]+$/g, '')
+  if (!value) return null
+  const field = /goal/i.test(m[1]) ? 'goal' : /audience/i.test(m[1]) ? 'audience' : 'name'
+  return { ...draft, [field]: value }
 }

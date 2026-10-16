@@ -1,5 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, questionsWithoutOptions, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { applyAnswer, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
@@ -44,12 +44,18 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     let ask = nextAsk(d, mode)
-    // Auto mode, with the goal and audience known: one call proposes the options that are missing.
+    // Auto mode, with the goal and audience known: one call proposes the options that are missing (placeholders to edit when no model can answer).
     if (!ask && mode === 'review') {
       const missing = questionsWithoutOptions(d)
       if (missing.length) {
         usedAi.push('options')
-        const lists = await ai.options(missing.map((i) => ({ text: d.questions[i].text, kind: d.questions[i].kind })), d.goal, d.audience)
+        let lists: string[][]
+        try {
+          lists = await ai.options(missing.map((i) => ({ text: d.questions[i].text, kind: d.questions[i].kind })), d.goal, d.audience)
+        } catch {
+          lists = missing.map((i) => placeholderOptions(d.questions[i].text))
+          note = 'I filled in generic answer options: please edit them.'
+        }
         d = { ...d, questions: d.questions.map((q, i) => (missing.includes(i) && lists[missing.indexOf(i)]?.length >= 2 ? { ...q, options: lists[missing.indexOf(i)] } : q)) }
         ask = nextAsk(d, mode)
       }
@@ -67,7 +73,14 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   // Anything else once there is an understanding: a request for changes.
   if (previous) {
     usedAi.push('full')
-    return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, { inferredBrief: true })
+    try {
+      return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, { inferredBrief: true })
+    } catch {
+      // No model can answer: the goal, audience and name can still be changed by rules.
+      const changed = applyOfflineChange(draftOf(previous), text)
+      if (changed) return marked(await finish(changed, 'Done.'), previous)
+      return marked({ proposal: { ...previous, intro: 'I couldn’t make that change. I can change the goal, the audience or the name, for example “change the audience to US adults”.' }, pending: null, usedAi }, previous)
+    }
   }
 
   // The first message.
@@ -79,18 +92,30 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (file.text === undefined) {
       // Only the AI can read it (a PDF, or a file the app couldn't open).
       usedAi.push('full')
-      return marked({ proposal: await ai.full(text, file, null), pending: null, usedAi }, { inferredBrief: true })
+      try {
+        return marked({ proposal: await ai.full(text, file, null), pending: null, usedAi }, { inferredBrief: true })
+      } catch {
+        return finish(draft, 'I couldn’t read this file: paste its questions here, or tell me what you want to learn.')
+      }
     }
     // The questions in the file are read by rules; the AI is asked only for what the file says the research is about.
     if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(file.text) }
     draft = { ...draft, settings: { ...detectSettings(file.text), ...draft.settings } }
-    // The AI has to read the document for the goal or the audience: one read fills in all that is still missing of goal, audience and name.
+    // The goal, the audience and the name as the document states them are read by rules; the AI reads it only for what is still missing (one read), and when it can't the chat asks for it.
+    if (!draft.goal || !draft.audience) {
+      const read = readDocumentBrief(file.text, file.name)
+      draft = { ...draft, goal: draft.goal || read.goal, audience: draft.audience || read.audience, name: draft.name || read.name }
+    }
     if (!draft.goal || !draft.audience) {
       usedAi.push('document')
-      inferredBrief = true
-      const doc = await ai.fromDocument(file, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience })
-      const goal = draft.goal || doc.goal
-      draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
+      try {
+        const doc = await ai.fromDocument(file, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience })
+        inferredBrief = true
+        const goal = draft.goal || doc.goal
+        draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
+      } catch {
+        // The chat asks for whatever the document did not say.
+      }
     }
   }
   // The default language: read from the document and from the questions in the message. One language sets it; more than one (or a language the app doesn't support) leaves it to the researcher.

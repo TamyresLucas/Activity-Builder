@@ -212,3 +212,57 @@ describe('the default language', () => {
     expect(proposal.settings.language).toEqual({ value: 'es-ES', stated: true })
   })
 })
+
+describe('when no AI model can answer', () => {
+  const down = (): IntakeAi => ({
+    fromDocument: vi.fn(async () => {
+      throw new Error('daily_limit')
+    }),
+    options: vi.fn(async () => {
+      throw new Error('daily_limit')
+    }),
+    full: vi.fn(async () => {
+      throw new Error('daily_limit')
+    }),
+  })
+
+  it('reads the goal, audience and name a document states itself, with no AI call at all', async () => {
+    const ai = down()
+    const text = 'Meal kit cancellations\nResearch goal: Understand why subscribers cancel a meal kit and what would bring them back.\nTarget audience: US adults who cancelled in the last 3 months.\n\n1. Why did you cancel your subscription to the meal kit?'
+    const { proposal, log } = await chat([{ text: '', file: doc(text) }], 'as-written', ai)
+    expect(ai.fromDocument).not.toHaveBeenCalled()
+    expect(log).toEqual([{ asked: undefined, used: [] }])
+    expect(proposal).toMatchObject({ goal: 'Understand why subscribers cancel a meal kit and what would bring them back', audience: 'US adults who cancelled in the last 3 months', name: 'Meal kit cancellations' })
+    expect(proposal.inferredBrief).toBeUndefined()
+  })
+
+  it('asks for the goal itself when a document does not state it and the AI cannot read it', async () => {
+    const { proposal, pending } = await chat([{ text: '', file: doc('1. Why did you cancel your subscription to the meal kit?\n2. Which of these would bring you back?\n- Price\n- Recipes') }], 'as-written', down())
+    expect(pending?.kind).toBe('goal')
+    expect(proposal.intro).not.toMatch(/AI|rules/)
+    expect(proposal.questions).toHaveLength(2)
+  })
+
+  it('fills in generic answer options in Auto mode and says so', async () => {
+    const { proposal } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed this year.\n1. Did you ever skip a delivery? Select one\n2. Which of the following mattered most?` }], 'review', down())
+    expect(proposal.questions.map((q) => q.options)).toEqual([['Yes', 'No', 'Not sure'], ['Option 1', 'Option 2', 'Option 3']])
+    expect(proposal.outro).toContain('generic answer options')
+  })
+
+  it('changes the goal, audience or name by rules, and says what it cannot do for anything else', async () => {
+    const ai = down()
+    const first = await chat([{ text: GOAL }, { text: 'Adults who subscribed this year' }, { text: 'Change the audience to US adults who cancelled' }], 'as-written', ai)
+    expect(first.proposal.audience).toBe('US adults who cancelled')
+    expect(first.proposal.goal).toBe(GOAL)
+    const other = await chat([{ text: GOAL }, { text: 'Adults who subscribed this year' }, { text: 'Make it more exciting' }], 'as-written', ai)
+    expect(other.proposal.audience).toBe('Adults who subscribed this year')
+    expect(other.proposal.intro).toContain('change the audience to')
+    expect(other.proposal.intro).not.toMatch(/\bAI\b|rules/)
+  })
+
+  it('asks for the questions when a file cannot be read without AI', async () => {
+    const { proposal, pending } = await chat([{ text: '', file: { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } } }], 'as-written', down())
+    expect(pending?.kind).toBe('goal')
+    expect(proposal.intro).toContain('paste its questions')
+  })
+})

@@ -4,6 +4,8 @@ import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS } from '../methods'
 import { aiError, formatReset, noteAiResult } from './availability'
+import { interpretRequest, OFFLINE_HELP } from './offline'
+import { allFindings } from '../quality/evaluate'
 import { reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
@@ -131,6 +133,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
       setStatus('thinking')
       const history = { current: (histories.current[activeRef.current] ??= []) }
+      let aiAnswered = false
       try {
         const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
         history.current.push({
@@ -145,6 +148,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           const reply = await askGemini(history.current, activityRef.current.method, languagesRef.current)
+          aiAnswered = true
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
 
@@ -166,7 +170,16 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         console.error(err)
         const reason = err instanceof Error ? err.message : ''
         const resetAt = (err as { resetAt?: unknown }).resetAt
-        push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
+        // No model answered at all (nothing was changed yet): the rules still read a few plain commands.
+        if (!aiAnswered && !file) {
+          history.current.pop()
+          const calls = interpretRequest(prompt, activityRef.current)
+          const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
+          for (const c of calls) run(c.name, c.args)
+          push('ai', calls.length ? calls.map((c) => c.done).join(' ') : OFFLINE_HELP)
+        } else {
+          push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
+        }
       } finally {
         setStatus('idle')
       }
@@ -290,7 +303,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         })
       } catch (err) {
         console.error(err)
-        add({ text: 'I couldn’t review your questions for quality and missing topics right now. You can ask me to try again.' })
+        const own = allFindings(created)
+        const errors = own.filter((f) => f.category === 'error').length
+        // The built-in checks need no AI and are always up to date on the cards: they stand in for the review.
+        add({
+          text: `I checked your questions against the built-in checks, which are shown on your cards: ${own.length ? `${errors ? `${errors} ${errors === 1 ? 'issue' : 'issues'} to fix and ` : ''}${own.length - errors} ${own.length - errors === 1 ? 'recommendation' : 'recommendations'}` : 'nothing to fix'}.`,
+        })
       } finally {
         setStatus('idle')
       }
