@@ -105,7 +105,8 @@ const HARD_TO_READ_WORDS = 10
 
 /** QLT-L8: a question that reads at a high grade level (long words, long sentence), measured with the Flesch-Kincaid formula, which is for English (low). */
 const hardToRead: Rule = ({ activity }) =>
-  activity.options.language.toLowerCase().startsWith('en')
+  // The checks also run on a bare activity (the quality context's default has no settings): with no language set it is read as English.
+  (activity.options?.language ?? 'en-US').toLowerCase().startsWith('en')
     ? activity.questions.flatMap((q): Finding[] => {
         const words = q.text.trim().split(/\s+/).filter(Boolean).length
         if (words < HARD_TO_READ_WORDS) return []

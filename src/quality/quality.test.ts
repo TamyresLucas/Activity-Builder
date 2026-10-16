@@ -220,6 +220,11 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'How happy are you with the delivery?' }), 'QLT-L7')).toBe(true)
   })
 
+  it('evaluates a bare activity with no settings (the quality context’s default is one) without throwing', () => {
+    expect(() => evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never)).not.toThrow()
+    expect(() => evaluate({ questions: [{ id: 'q', kind: 'open-end', text: 'A plain question about meal kits and how you use them every week?', options: [] }], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never)).not.toThrow()
+  })
+
   it('QLT-L8 a question that reads at a high grade level', () => {
     const hard = 'To what extent do you perceive the organoleptic characteristics of our commercially prepared ingredient assortments to be commensurate with your expectations?'
     expect(has(withQuestions({ text: hard }), 'QLT-L8')).toBe(true)
