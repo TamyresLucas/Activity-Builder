@@ -541,7 +541,7 @@ export default function App() {
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
           />
-          <UsageNotice />
+          {creating && <UsageNotice />}
           {creating ? (
             intake.messages.length === 0 ? (
               <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} />

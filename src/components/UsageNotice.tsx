@@ -12,9 +12,9 @@ const wasDismissed = () => {
 }
 
 /**
- * Under the top bar on every screen: AI features run on daily usage limits (the usual wording of AI tools: what is limited and that it resets), so reaching one is expected and not a fault. The Info Persistent Message of the design system; closing it is remembered in this browser.
+ * On the New activity screen (under the top bar) and at the top of the activity canvas: AI features run on daily usage limits (the usual wording of AI tools: what is limited and that it resets), so reaching one is expected and not a fault. The Info Persistent Message of the design system; closing it is remembered in this browser.
  */
-export function UsageNotice() {
+export function UsageNotice({ className = 'px-4 py-2' }: { className?: string }) {
   const [open, setOpen] = useState(() => !wasDismissed())
   if (!open) return null
   const close = () => {
@@ -26,7 +26,8 @@ export function UsageNotice() {
     }
   }
   return (
-    <div className="px-4 py-2">
+    // A click here must not deselect the card behind it on the canvas.
+    <div className={className} onClick={(e) => e.stopPropagation()}>
       <ToastInline variant="info" onClose={close} closeLabel="Close usage notice" role="note" className="w-full">
         AI features, including the chat and quality checks, have daily usage limits. If you reach the limit, they pause until it resets.
       </ToastInline>

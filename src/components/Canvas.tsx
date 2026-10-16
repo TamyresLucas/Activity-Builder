@@ -1,3 +1,4 @@
+import { UsageNotice } from './UsageNotice'
 import { useState } from 'react'
 import {
   DndContext,
@@ -97,6 +98,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
 
   return (
     <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
+      <UsageNotice className="mr-10 max-w-200" />
       <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
