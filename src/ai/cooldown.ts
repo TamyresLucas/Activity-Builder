@@ -13,5 +13,5 @@ export async function waitForReviews() {
   for (let left = until - Date.now(); left > 0; left = until - Date.now()) await sleep(left)
 }
 
-/** The pause after an error: a rate limit waits a minute, a busy service half of that, anything else a few seconds. */
-export const pauseAfter = (err: unknown) => pauseReviews(err instanceof Error && err.message === 'rate_limited' ? 60000 : err instanceof Error && err.message === 'busy' ? 30000 : 6000)
+/** The pause after an error: the daily limit ten minutes (nothing changes until it resets), a rate limit a minute, a busy service half of that, anything else a few seconds. */
+export const pauseAfter = (err: unknown) => pauseReviews(err instanceof Error && err.message === 'daily_limit' ? 600000 : err instanceof Error && err.message === 'rate_limited' ? 60000 : err instanceof Error && err.message === 'busy' ? 30000 : 6000)

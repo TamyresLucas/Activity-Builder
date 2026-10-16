@@ -1,3 +1,4 @@
+import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { blankQuestion } from '../data/seed'
@@ -225,7 +226,10 @@ const EMPTY: Proposal = { name: 'New research activity', goal: '', audience: '',
 
 /** Why the AI could not answer, in words for the researcher. */
 export function intakeErrorMessage(err: unknown): string {
+  const resetAt = (err as { resetAt?: unknown } | null)?.resetAt
   switch (err instanceof Error ? err.message : '') {
+    case 'daily_limit':
+      return typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : 'The daily AI limit has been reached.'
     case 'rate_limited':
       return 'The AI service is receiving too many requests right now.'
     case 'busy':

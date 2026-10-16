@@ -2,6 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
 import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/openrouter.js'
+import { geminiDailyReset } from '../server/limits.js'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
@@ -51,18 +52,30 @@ export async function handleChat(input: unknown, apiKey: string | undefined, fal
   if (!apiKey) {
     if (!fallback) return { status: 503, body: { error: 'not_configured' } }
     if (!request) return { status: 400, body: { error: 'bad_request' } }
-    return (await askFallback(request, fallback)) ?? { status: 503, body: { error: 'not_configured' } }
+    const outcome = await askFallback(request, fallback)
+    if (outcome.answer) return outcome.answer
+    return outcome.dailyResetAt ? dailyLimit(outcome.dailyResetAt) : { status: 503, body: { error: 'not_configured' } }
   }
   if (!request) return { status: 400, body: { error: 'bad_request' } }
   const failure = await askGemini(request, apiKey)
   if (failure.status === 200 || !fallback) return failure
-  return (await askFallback(request, fallback)) ?? failure
+  const outcome = await askFallback(request, fallback)
+  if (outcome.answer) return outcome.answer
+  // Everything is out for the day only when Gemini and the free models both are: then the researcher is told when it resets.
+  if (failure.body.error === 'daily_limit') return outcome.dailyResetAt ? dailyLimit(Math.min(Number(failure.body.resetAt), outcome.dailyResetAt)) : { status: 429, body: { error: 'rate_limited' } }
+  return failure
 }
+
+/** Every model has used its allowance for the day: when AI is available again. */
+const dailyLimit = (resetAt: number): ChatResult => ({ status: 429, body: { error: 'daily_limit', resetAt } })
 
 /** The Gemini models in turn; the reply of the first that answers, or the reason the last failure gave. */
 async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResult> {
   const ai = new GoogleGenAI({ apiKey })
   let failure: ChatResult = { status: 502, body: { error: 'upstream_failed' } }
+  // When each model's daily allowance comes back, while every model that failed did so for that reason.
+  const dailyResets: number[] = []
+  let onlyDaily = true
   for (const model of MODELS) {
     try {
       const response = await ai.models.generateContent({
@@ -87,12 +100,17 @@ async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResu
       if (upstream === 400 || upstream === 401 || upstream === 403) return { status: 502, body: { error: 'key_rejected' } }
       // A timeout, an overloaded model (500/503), a rate limit or a model that is gone: try the next model.
       if (upstream === 404) failure = { status: 502, body: { error: 'model_unavailable' } }
-      else if (upstream === 429) failure = { status: 429, body: { error: 'rate_limited' } }
+      else if (upstream === 429) {
+        const reset = geminiDailyReset(err instanceof Error ? err.message : '')
+        if (reset) dailyResets.push(reset)
+        else onlyDaily = false
+        failure = { status: 429, body: { error: 'rate_limited' } }
+      }
       else if (upstream === 500 || upstream === 503 || (err as { name?: string }).name === 'TimeoutError' || (err as { name?: string }).name === 'AbortError') failure = { status: 503, body: { error: 'busy' } }
       else return { status: 502, body: { error: 'upstream_failed' } }
     }
   }
-  return failure
+  return onlyDaily && dailyResets.length === MODELS.length ? dailyLimit(Math.min(...dailyResets)) : failure
 }
 
 function send(res: ServerResponse, { status, body }: ChatResult) {

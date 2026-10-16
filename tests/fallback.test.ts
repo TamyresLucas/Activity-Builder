@@ -143,6 +143,37 @@ describe('the fallback rule', () => {
     expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init!.body)).model)).toEqual(['a:free', 'b:free', 'c:free'])
   })
 
+  it('says when AI is available again only when Gemini and the free models are all out for the day', async () => {
+    const dailyGemini = Object.assign(new Error('Quota exceeded: limit: 20\nPlease retry in 6h57m36s.'), { status: 429 })
+    const dailyOpenRouter = (reset: number) =>
+      ({ ok: false, status: 429, headers: { get: (n: string) => (n === 'x-ratelimit-reset' ? String(reset) : null) }, text: async () => '{"error":{"message":"Rate limit exceeded: free-models-per-day."}}' }) as unknown as Response
+    const geminiReset = Date.now() + (6 * 3600 + 57 * 60 + 36) * 1000
+    generateContent.mockRejectedValue(dailyGemini)
+
+    // Free models out for the day too: the earlier of the two resets is when something is available again.
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(dailyOpenRouter(Date.now() + 3 * 3600 * 1000))
+    const both = await handleChat(valid, 'g-key', config)
+    expect(both.status).toBe(429)
+    expect(both.body.error).toBe('daily_limit')
+    expect(Math.abs(Number(both.body.resetAt) - (Date.now() + 3 * 3600 * 1000))).toBeLessThan(5000)
+
+    // A daily 429 from OpenRouter ends the attempt (the free models share one allowance): the other models are not tried.
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1)
+
+    // Free models only busy: not a daily limit.
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 429, headers: { get: () => null }, text: async () => '{"error":{"message":"busy"}}' } as unknown as Response)
+    expect(await handleChat(valid, 'g-key', config)).toEqual({ status: 429, body: { error: 'rate_limited' } })
+
+    // No fallback set up: Gemini's own daily limit is enough, once every Gemini model is out.
+    const alone = await handleChat(valid, 'g-key')
+    expect(alone.body.error).toBe('daily_limit')
+    expect(Math.abs(Number(alone.body.resetAt) - geminiReset)).toBeLessThan(5000)
+
+    // One Gemini model out for a short while only: not a daily limit.
+    generateContent.mockRejectedValueOnce(dailyGemini).mockRejectedValue(Object.assign(new Error('Please retry in 12s.'), { status: 429 }))
+    expect((await handleChat(valid, 'g-key')).body.error).toBe('rate_limited')
+  })
+
   it('does not forward a malformed request to the fallback', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     expect(await handleChat({ nope: true }, 'g-key', config)).toEqual({ status: 400, body: { error: 'bad_request' } })

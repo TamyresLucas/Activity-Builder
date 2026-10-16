@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { openRouterDailyReset } from './limits.js'
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai'
 
 /**
@@ -125,10 +126,13 @@ export function fromOpenAiResponse(json: unknown, model?: string): FallbackResul
   return { status: 200, body: { content: { role: 'model', parts }, text, functionCalls, provider: 'openrouter', ...(model ? { model } : {}) } }
 }
 
-/** Asks the models in turn for the same thing Gemini was asked. Returns null when none can answer (the caller then reports Gemini's reason). */
-export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackResult | null> {
+/** The answer of the first model that has one, or, when none does, when the daily limit resets if that is why (OpenRouter's free models share one daily allowance, so one daily 429 ends the attempt). */
+export type FallbackOutcome = { answer: FallbackResult } | { answer: null; dailyResetAt: number | null }
+
+/** Asks the models in turn for the same thing Gemini was asked. */
+export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
-  if (!messages) return null
+  if (!messages) return { answer: null, dailyResetAt: null }
   for (const model of config.models) {
     try {
       const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
@@ -144,14 +148,18 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
       if (!response.ok) {
         // Only a coarse reason is logged: never the key or the provider's raw answer. Free models are often busy: the next one is tried.
         console.error(`Fallback failed (${model}): HTTP ${response.status}`)
+        if (response.status === 429) {
+          const dailyResetAt = openRouterDailyReset(await response.text().catch(() => ''), response.headers)
+          if (dailyResetAt) return { answer: null, dailyResetAt }
+        }
         continue
       }
       const answer = fromOpenAiResponse(await response.json(), model)
-      if (answer) return answer
+      if (answer) return { answer }
       console.error(`Fallback failed (${model}): empty answer`)
     } catch (err) {
       console.error(`Fallback failed (${model}):`, err instanceof Error ? err.name : 'error')
     }
   }
-  return null
+  return { answer: null, dailyResetAt: null }
 }

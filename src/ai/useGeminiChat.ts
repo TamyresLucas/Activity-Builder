@@ -3,7 +3,7 @@ import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS } from '../methods'
-import { noteAiResult } from './availability'
+import { aiError, formatReset, noteAiResult } from './availability'
 import { reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
@@ -56,7 +56,7 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
       body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method) }),
     })
     const reply = (await response.json().catch(() => ({}))) as ChatReply
-    if (!response.ok) throw new Error(reply.error ?? 'upstream_failed')
+    if (!response.ok) throw aiError(reply)
     noteAiResult()
     return reply
   } catch (err) {
@@ -165,7 +165,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       } catch (err) {
         console.error(err)
         const reason = err instanceof Error ? err.message : ''
-        push('ai', ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.')
+        const resetAt = (err as { resetAt?: unknown }).resetAt
+        push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
       } finally {
         setStatus('idle')
       }

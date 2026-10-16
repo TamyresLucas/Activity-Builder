@@ -332,7 +332,7 @@ export default function App() {
       }
     } catch (err) {
       console.error(err)
-      limited = err instanceof Error && (err.message === 'rate_limited' || err.message === 'busy')
+      limited = err instanceof Error && (err.message === 'rate_limited' || err.message === 'busy' || err.message === 'daily_limit')
     }
     const ready = findings.find((f) => f.suggestion)
     if (ready) {
@@ -583,7 +583,10 @@ export default function App() {
               </Button>
             )}
 
-            <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
+            {/* The canvas column: the usage notice is its own bar above the canvas (not above the sidebars). */}
+            <div className="flex min-w-0 flex-1 flex-col">
+            <UsageNotice className="px-2 pt-2" />
+            <div ref={scroller} className="min-h-0 min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
               <div className="min-w-[420px] px-8 pt-16">
                 <Canvas
                   activity={view}
@@ -598,6 +601,7 @@ export default function App() {
                   onPreview={() => setPreviewOpen(true)}
                 />
               </div>
+            </div>
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
