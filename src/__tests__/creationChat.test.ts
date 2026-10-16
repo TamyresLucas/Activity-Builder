@@ -36,7 +36,7 @@ describe('the conversation that led to an activity', () => {
   })
 
   it('is given to every activity, and the real one of an activity made in the chat is kept', () => {
-    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBe(a.id === 'ai-interview' ? 4 : 5)
+    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBe(5)
     const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }]
     const made: Activity = { ...all[0], creationChat: real }
     expect(withCreationChat(made).creationChat).toBe(real)
@@ -55,15 +55,20 @@ describe('the conversation that led to an activity', () => {
   it('shows Auto mode in the Decision Drivers sample: the questions, the goal and audience the AI inferred, the method, and no settings asked', () => {
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
     const chat = drivers.creationChat!
-    expect(chat.map((m) => m.role)).toEqual(['user', 'ai', 'user', 'ai'])
+    expect(chat.map((m) => m.role)).toEqual(['user', 'ai', 'user', 'ai', 'ai'])
     for (const q of drivers.questions) expect(chat[0].text).toContain(q.text)
     expect(chat[0].text).not.toMatch(/goal|audience/i)
     // Auto mode doesn't show or ask to confirm the goal and audience it inferred: the chat goes straight to the method.
     expect(chat[1].proposal).toBeUndefined()
     expect(chat.map((m) => m.text)).not.toContain('Continue to method selection')
-    expect(chat.map((m) => m.text).join('\n')).not.toMatch(/Default language|please confirm the settings/)
+    expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Default language|please confirm the settings/)
     expect(chat[2].text).toBe('AI Interview')
     expect(chat[3].text).toContain('project’s settings')
+    // On landing in the builder, the AI says what it created from the first input and what it filled in.
+    expect(chat[4].text).toContain('I have created your Decision Drivers activity from your message, with 8 questions.')
+    expect(chat[4].text).toMatch(/research goal and the target audience, written from what you gave me/)
+    expect(chat[4].text).toContain('Default language: English, from your project’s settings.')
+    expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
     // The other samples (and the one with issues) keep the conversation reconstructed for them.
     expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)

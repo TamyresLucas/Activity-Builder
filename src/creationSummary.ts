@@ -1,0 +1,24 @@
+import { LANGUAGES } from './options'
+import { METHODS } from './methods'
+import type { Activity } from './types'
+
+/** The last thing the AI says on landing in the builder, when the activity has questions. */
+export const FIRST_CHECK = 'I’m running a first quality check against your research goal and target audience.'
+
+/**
+ * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,
+ * and the settings it took from the project because nothing said otherwise), since nothing was asked. Kept with the conversation that led to the activity.
+ */
+export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null): string {
+  const count = a.questions.length
+  const made = `I have created your ${a.name} activity from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
+  if (!auto) return made
+  const language = LANGUAGES.find((l) => l.value === a.options.language)?.label ?? a.options.language
+  const filled = [
+    ...(auto.wroteBrief ? ['The research goal and the target audience, written from what you gave me (they are in the Summary).'] : []),
+    ...(count ? ['A short label, the moderator’s context and the follow-ups for each question.'] : []),
+    ...(auto.fromProject.includes('language') ? [`Default language: ${language}, from your project’s settings.`] : []),
+    ...(auto.fromProject.includes('recordVideo') && METHODS[a.method].options.recordVideo ? [`Recording: ${a.options.recordVideo ? 'audio and video' : 'audio only'}, from your project’s settings.`] : []),
+  ]
+  return [made, ...(filled.length ? [`Here’s what I filled in, since you didn’t specify it:\n${filled.map((f) => `* ${f}`).join('\n')}`] : [])].join('\n\n')
+}

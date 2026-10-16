@@ -7,6 +7,7 @@ import type { Activity, ActivityOptions, Question, QuestionField } from './types
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
+import { creationSummary, FIRST_CHECK } from './creationSummary'
 import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
@@ -442,7 +443,12 @@ export default function App() {
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
     // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
-    addActivity({ ...created, creationChat: toStored(history) })
+    // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
+    const source = attached ? 'the content of your attached file' : 'your message'
+    const proposal = intake.proposal
+    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null)
+    const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}\n\n${FIRST_CHECK}` : summary, at: new Date() }
+    addActivity({ ...created, creationChat: toStored([...history, landed]) })
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])
@@ -451,7 +457,7 @@ export default function App() {
     intake.reset()
     // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
     aiReview.run()
-    void chat.announce(created, attached ? 'the content of your attached file' : 'your message', intake.mode)
+    void chat.announce(created, summary, intake.mode)
   }
 
   // The AI's rewording is only used when the researcher presses Apply.

@@ -12,6 +12,7 @@ import { briefKey } from '../quality/brief'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
+import { FIRST_CHECK } from '../creationSummary'
 import type { ChatSource } from '../state/useActivity'
 import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
 
@@ -352,7 +353,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
    * doesn't offer, then reviews the questions (quality notes on the cards, suggestions for missing ones).
    */
   const announce = useCallback(
-    async (created: Activity, source: string, mode: IntakeMode = 'as-written') => {
+    async (created: Activity, text: string, mode: IntakeMode = 'as-written') => {
       const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       const problems = typeProblems(created)
@@ -360,13 +361,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       const count = created.questions.length
       add({
         text:
-          `I have created your ${created.name} activity from ${source}` +
-          (count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.') +
+          text +
           (problems.length
             ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
             : '') +
           // The first quality check always runs. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
-          (count ? `\n\nI’m running a first quality check against your research goal and target audience.${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
+          (count ? `\n\n${FIRST_CHECK}${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
         blocks: problems.length
           ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
           : undefined,

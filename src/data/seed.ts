@@ -1,3 +1,4 @@
+import { creationSummary, FIRST_CHECK } from '../creationSummary'
 import { DEFAULT_OPTIONS } from '../options'
 import { isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
 
@@ -119,6 +120,7 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
     { role: 'ai', text: 'Thanks. I wrote the research goal and the target audience from your questions: you can review them in the activity’s Summary once it’s built.' },
     { role: 'user', text: method },
     { role: 'ai', text: `Thanks. I’m building your ${method} activity, with everything you didn’t specify taken from your project’s settings.` },
+    { role: 'ai', text: `${creationSummary(a, 'your message', { wroteBrief: true, fromProject: ['language', 'recordVideo'] })}\n\n${FIRST_CHECK}` },
   ]
   return messages.map((m, i) => ({ ...m, id: `creation-${a.id}-${i}`, at: at(i) }))
 }
