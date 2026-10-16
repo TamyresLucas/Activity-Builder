@@ -53,8 +53,8 @@ export function InferredTag({ onConfirm, onReject }: Props) {
         </Button>
       )}
       {open && (
-        // What is written here is sent to the AI chat on the researcher's behalf (the design system's Ask AI input).
-        <div ref={box} role="dialog" aria-label="What do you want instead?" style={{ left: shift }} className="absolute top-full z-20 mt-2 w-84.5">
+        // What is written here is sent to the AI chat on the researcher's behalf (the design system's Ask AI input; its send button is round in the design, so it is rounded here until the design system does it).
+        <div ref={box} role="dialog" aria-label="What do you want instead?" style={{ left: shift }} className="absolute top-full z-20 mt-2 w-84.5 [&_button]:rounded-full">
           <AskAiInput
             autoFocus
             aria-label="What do you want instead?"
