@@ -69,7 +69,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (
-      <ChatChoices title={<span className="flex items-center gap-2">{proposal?.languageConflict ? 'More than one language found. ' : ''}Confirm the default language: it improves text and transcript processing{inferred(proposedLanguage)}</span>}>
+      <ChatChoices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the default language' : 'Please confirm the default language to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
         {LANGUAGES.map((l) => (
           <ChatOption
             key={l.value}
