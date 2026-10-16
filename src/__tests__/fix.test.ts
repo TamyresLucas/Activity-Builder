@@ -103,13 +103,10 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
 describe('fixes that need no AI', () => {
   beforeEach(() => ask.mockReset())
 
-  it('asks the AI to fix blank and repeated options, and drops them in code only when the AI cannot answer', async () => {
+  it('drops blank and repeated options by rules, without asking the AI', async () => {
     const a = activityWith(q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price ', '', 'Convenience'] }))
-    ask.mockResolvedValue({ options: ['Price', 'Convenience', 'Quality'] })
-    expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Convenience', 'Quality'] })
-    expect(ask).toHaveBeenCalledTimes(1)
-    ask.mockRejectedValueOnce(new Error('busy'))
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Convenience'] })
+    expect(ask).not.toHaveBeenCalled()
   })
 
   it('applies the wording without a scripted lead-in', async () => {
@@ -128,7 +125,6 @@ describe('when no AI model can answer', () => {
     const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
     out()
     expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context', questionId: 'o1' })
-    out()
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
     const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
     const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
@@ -141,5 +137,46 @@ describe('when no AI model can answer', () => {
     const a = activityWith(q({ id: 'q1', text: 'Do you ever think about cancelling? You mentioned it earlier.' }))
     out()
     await expect(fixWithAI(a, findingsOf(a, 'q1', 'ERR-14'))).rejects.toThrow('daily_limit')
+  })
+})
+
+describe('Fix and Apply do by rules whatever needs no inferring', () => {
+  beforeEach(() => ask.mockReset())
+
+  it('applies a ready suggestion as it is, with no AI call', async () => {
+    const a = activityWith(q({ id: 'q1', text: 'Tell me about your last order and how it went.', aiContext: 'Listen for the main reason and a concrete example; probe if vague.', reviewNote: 'Ask about one thing.', reviewSuggestion: 'Tell me about your last order.' }))
+    const findings = allFindings(a).filter((f) => f.target === 'q1' && f.suggestion)
+    expect(findings.length).toBeGreaterThan(0)
+    const result = await fixWithAI(a, [findings[0]])
+    expect(result).toMatchObject({ kind: 'question-text', questionId: 'q1', value: 'Tell me about your last order.' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('adds “None of these” to a multiple choice question, and names the ends of a rating scale', async () => {
+    const a = activityWith(q({ id: 'm1', kind: 'select-multiple', text: 'Which of these do you use?', options: ['Email', 'Phone'] }), q({ id: 'r1', kind: 'rating', text: 'How satisfied are you with delivery?', rating: { max: 5, lowLabel: '', highLabel: '' } }))
+    expect(await fixWithAI(a, findingsOf(a, 'm1', 'QLT-L3'))).toEqual({ kind: 'question-options', questionId: 'm1', value: ['Email', 'Phone', 'None of these'] })
+    expect(await fixWithAI(a, findingsOf(a, 'r1', 'QLT-L4'))).toEqual({ kind: 'question-scale', questionId: 'r1', lowLabel: 'Very dissatisfied', highLabel: 'Very satisfied' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('adds the standard sentences a welcome message lacks, when none of them needs the wording of the study', async () => {
+    const a = { ...activityWith(q({ id: 'q1' })), welcomeTitle: 'Welcome', welcome: 'Thanks for helping us understand meal kit cancellations in this meal kit research.' }
+    const finding = allFindings(a).find((f) => f.rule === 'QLT-WEL')
+    expect(finding).toBeDefined()
+    const result = await fixWithAI(a, [finding!])
+    expect(result).toMatchObject({ kind: 'meta', field: 'welcome' })
+    const text = (result as { value: string }).value
+    expect(text.startsWith(a.welcome)).toBe(true)
+    expect(text).toMatch(/minutes/)
+    expect(text).toMatch(/confidential/)
+    expect(text).toMatch(/voluntary/)
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('still asks the AI when the fix takes understanding', async () => {
+    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }))
+    ask.mockResolvedValueOnce({ text: 'Listen for the main trigger and an example; probe if vague.' })
+    expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context' })
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 })

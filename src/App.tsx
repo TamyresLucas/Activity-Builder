@@ -327,7 +327,11 @@ export default function App() {
           dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
           dispatch({ type: 'DELETE_QUESTION', id: result.removeId })
         } else if (result.kind === 'question-context') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } })
-        else dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { options: result.value } })
+        else if (result.kind === 'question-follow-ups') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { followUps: result.value } })
+        else if (result.kind === 'question-scale') {
+          const rated = latestActivity.current.questions.find((q) => q.id === result.questionId)
+          if (rated) dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { rating: { ...rated.rating, lowLabel: result.lowLabel, highLabel: result.highLabel } } })
+        } else dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { options: result.value } })
         return 'ai'
       }
     } catch (err) {

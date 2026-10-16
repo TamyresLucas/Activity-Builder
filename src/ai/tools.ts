@@ -67,6 +67,16 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
     },
   },
   {
+    name: 'duplicate_question',
+    description: 'Duplicate a question: the copy goes right after it.',
+    parameters: { type: Type.OBJECT, properties: { number: numberProp }, required: ['number'] },
+  },
+  {
+    name: 'update_settings',
+    description: 'Change an activity setting: whether the questions are shown in random order.',
+    parameters: { type: Type.OBJECT, properties: { randomize_questions: { type: Type.BOOLEAN, description: 'Show the questions in random order.' } } },
+  },
+  {
     name: 'update_summary',
     description: 'Update the activity summary: research goal, target audience, welcome message, goodbye message or name.',
     parameters: {
@@ -200,6 +210,18 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         const target = byNumber(args.number)
         if (!target || typeof args.to !== 'number') return { ok: false, error: 'Invalid move' }
         apply({ type: 'MOVE_QUESTION', id: target.id, toIndex: args.to - 1 })
+        return { ok: true, ...note(['default']) }
+      }
+      case 'duplicate_question': {
+        const target = byNumber(args.number)
+        if (!target) return { ok: false, error: `No question ${String(args.number)}` }
+        apply({ type: 'DUPLICATE_QUESTION', id: target.id })
+        return { ok: true, number: (args.number as number) + 1, total: working.questions.length, ...note(['default']) }
+      }
+      case 'update_settings': {
+        if (typeof args.randomize_questions !== 'boolean') return { ok: false, error: 'Nothing to change' }
+        if (!METHODS[method()].options.randomizeOrder) return { ok: false, error: `Randomizing the questions isn’t available for this research method.` }
+        apply({ type: 'UPDATE_META', updates: { options: { ...working.options, randomizeOrder: args.randomize_questions } } })
         return { ok: true, ...note(['default']) }
       }
       case 'update_summary': {

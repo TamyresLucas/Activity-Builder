@@ -175,8 +175,13 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           history.current.pop()
           const calls = interpretRequest(prompt, activityRef.current)
           const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
-          for (const c of calls) run(c.name, c.args)
-          push('ai', calls.length ? calls.map((c) => c.done).join(' ') : OFFLINE_HELP)
+          // A command the tools refuse (randomizing questions for a method that has no such setting) says why instead of claiming it was done.
+          const said = calls.map((c) => {
+            if (c.skip) return c.done
+            const result = run(c.name, c.args)
+            return result.ok === false && typeof result.error === 'string' ? result.error : c.done
+          })
+          push('ai', calls.length ? said.join(' ') : OFFLINE_HELP)
         } else {
           push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
         }

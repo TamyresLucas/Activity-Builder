@@ -3,6 +3,8 @@ import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
 import { defaultContext } from './intake'
+import { defaultScale } from '../intake/system'
+import { missingWelcomeItems } from '../quality/welcome'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -10,6 +12,9 @@ export type FixResult =
   | { kind: 'question-text'; questionId: string; value: string }
   | { kind: 'question-context'; questionId: string; value: string }
   | { kind: 'question-options'; questionId: string; value: string[] }
+  | { kind: 'question-follow-ups'; questionId: string; value: number }
+  /** The two ends of a rating scale. */
+  | { kind: 'question-scale'; questionId: string; lowLabel: string; highLabel: string }
   /** Two questions that overlap: the later one is removed and the earlier one takes the merged wording (and options). */
   | { kind: 'merge-questions'; keepId: string; removeId: string; text: string; options?: string[] }
   | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal' | 'audienceDescription'; value: string }
@@ -54,22 +59,86 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
   return null
 }
 
-/** Asks the AI to resolve a message's findings by rewriting the part of the activity they are about. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer. */
-export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
-  const local = localFix(activity, findings)
-  if (!local) {
-    try {
-      return await askFix(activity, findings)
-    } catch (err) {
-      // No model can answer: a few messages still have a rule-based fix (the researcher then sees it applied, and can edit it).
-      const byRules = fallbackFix(activity, findings)
-      if (byRules) return byRules
-      throw err
+/** The standard sentence for each thing a welcome message should say: all but "what it is about", which takes the wording of this study. */
+const WELCOME_SENTENCES: Record<string, (a: Activity) => string> = {
+  time: (a) => `It takes about ${welcomeFacts(a).minutes} minutes.`,
+  confidentiality: () => 'Your answers are kept confidential and only used for this research.',
+  voluntary: () => 'Taking part is voluntary: you can skip any question or stop at any time.',
+  recording: (a) => `This session is recorded (${welcomeFacts(a).video ? 'audio and video' : 'audio only'}) for this research only.`,
+  ai: () => 'An AI moderator will ask you the questions.',
+}
+
+/** A ready suggestion (the AI's own rewrite from the review, or a rule's) as the change it stands for. Null when the part it is about is gone or the value would not be accepted. */
+function fromSuggestion(activity: Activity, f: Finding): FixResult | null {
+  const s = f.suggestion
+  if (!s) return null
+  const question = activity.questions.find((q) => q.id === f.target)
+  switch (s.field) {
+    case 'welcome':
+    case 'goodbye':
+    case 'welcomeTitle':
+    case 'goodbyeTitle':
+      return { kind: 'meta', field: s.field, value: String(s.value) }
+    case 'goal':
+      return { kind: 'meta', field: 'goal', value: String(s.value) }
+    case 'audience':
+      return { kind: 'meta', field: 'audienceDescription', value: String(s.value) }
+    case 'text': {
+      const value = String(s.value).trim()
+      return question && value.length >= MIN_QUESTION_LENGTH && value.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: question.id, value } : null
     }
+    case 'context':
+      return question ? { kind: 'question-context', questionId: question.id, value: String(s.value) } : null
+    case 'followUps':
+      return question ? { kind: 'question-follow-ups', questionId: question.id, value: Number(s.value) } : null
+    case 'option':
+      return question && s.index !== undefined && s.index < question.options.length ? { kind: 'question-options', questionId: question.id, value: question.options.map((o, i) => (i === s.index ? String(s.value) : o)) } : null
+    default:
+      return null
   }
-  // Blank or repeated options: Fix asks the AI to rewrite the list; the code-only cleanup is the fallback when the AI can't answer or its list doesn't hold up.
-  if (findings.every((f) => f.rule === 'ERR-5')) return (await askFix(activity, findings).catch(() => null)) ?? local
-  return local
+}
+
+/**
+ * The fixes that need no AI, tried first: the AI (or a rule) already worked out what to change when it wrote the message, so applying it is only carrying it out.
+ * A ready suggestion, blank and repeated options, a lead-in to drop, a missing "None of these", the ends of a rating scale, the standard sentences a welcome message lacks.
+ * Null when the fix takes understanding (rewording a question, writing a context) or the messages ask for more than one change.
+ */
+export function fixByRules(activity: Activity, findings: Finding[]): FixResult | null {
+  const [f0] = findings
+  if (!f0) return null
+  const local = localFix(activity, findings)
+  if (local) return local
+  const question = activity.questions.find((q) => q.id === f0.target)
+  if (question && findings.every((f) => f.rule === 'QLT-L3')) {
+    const filled = question.options.filter((o) => o.trim())
+    return filled.length < MAX_CHOICES ? { kind: 'question-options', questionId: question.id, value: [...filled, 'None of these'] } : null
+  }
+  if (question && question.kind === 'rating' && findings.every((f) => f.rule === 'QLT-L4')) {
+    const scale = defaultScale(question.text, question.rating.max)
+    return scale.lowLabel && scale.highLabel ? { kind: 'question-scale', questionId: question.id, lowLabel: scale.lowLabel, highLabel: scale.highLabel } : null
+  }
+  if (f0.rule === 'QLT-WEL' && findings.length === 1 && !f0.suggestion) {
+    const missing = missingWelcomeItems(activity)
+    if (!missing.length || missing.some((m) => !WELCOME_SENTENCES[m.id])) return null
+    const added = missing.map((m) => WELCOME_SENTENCES[m.id](activity)).join(' ')
+    return { kind: 'meta', field: 'welcome', value: `${(activity.welcome ?? '').trim()}\n\n${added}`.trim() }
+  }
+  if (findings.length === 1 && f0.suggestion) return fromSuggestion(activity, f0)
+  return null
+}
+
+/** Resolves a message's findings: by rules where nothing needs inferring (see `fixByRules`), otherwise by asking the AI to rewrite the part of the activity they are about, with the rules' simpler version as the stand-in if no model can answer. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer and no rule can help. */
+export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
+  const ruled = fixByRules(activity, findings)
+  if (ruled) return ruled
+  try {
+    return await askFix(activity, findings)
+  } catch (err) {
+    // No model can answer: a few messages still have a rule-based fix (the researcher then sees it applied, and can edit it).
+    const byRules = fallbackFix(activity, findings)
+    if (byRules) return byRules
+    throw err
+  }
 }
 
 /** Rewrites that need no AI, for when no model can answer: the default Context for AI, the standard welcome and goodbye wording, and a cleaned-up option list. Null for anything that takes understanding. */

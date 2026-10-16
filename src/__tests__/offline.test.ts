@@ -3,7 +3,8 @@ import { interpretRequest } from '../ai/offline'
 import { seedActivity } from '../data/seed'
 
 const activity = seedActivity() // 8 questions
-const run = (text: string) => interpretRequest(text, activity).map(({ name, args }) => ({ name, args }))
+const raw = (text: string) => interpretRequest(text, activity)
+const run = (text: string) => raw(text).map(({ name, args }) => ({ name, args }))
 
 describe('commands the assistant reads without AI', () => {
   it('adds a question: a topic, a full question, a type and options', () => {
@@ -55,6 +56,65 @@ describe('commands the assistant reads without AI', () => {
     expect(run('delete the first question')).toEqual([{ name: 'delete_question', args: { number: 1 } }])
     expect(run('set the follow-ups of question one to three')).toEqual([{ name: 'update_question', args: { number: 1, follow_ups: 3 } }])
     expect(run('change question four to How was your first order')).toEqual([{ name: 'update_question', args: { number: 4, text: 'How was your first order?' } }])
+  })
+
+  it('duplicates a question', () => {
+    expect(run('duplicate question 2')).toEqual([{ name: 'duplicate_question', args: { number: 2 } }])
+    expect(run('copy the last question')).toEqual([{ name: 'duplicate_question', args: { number: 8 } }])
+    expect(run('duplicate the third question')).toEqual([{ name: 'duplicate_question', args: { number: 3 } }])
+  })
+
+  it('adds a choice with its exact words, at the end or at a position', () => {
+    // Question 4 is "Which factor mattered most": its choices are the seed's.
+    const options = activity.questions[3].options.filter(Boolean)
+    expect(run('add the choice Other, please specify to question 4')).toEqual([{ name: 'update_question', args: { number: 4, options: [...options, 'Other, please specify'] } }])
+    expect(run('add a choice “Cheap” to question 4 at position 1')).toEqual([{ name: 'update_question', args: { number: 4, options: ['Cheap', ...options] } }])
+    expect(run('add the option Not applicable to question 4 as the first choice')[0].args).toMatchObject({ options: ['Not applicable', ...options] })
+    expect(raw(`add the choice ${options[0].toUpperCase()} to question 4`)[0]).toMatchObject({ skip: true })
+  })
+
+  it('removes a choice by its words or its number, and says when it is not there', () => {
+    const options = activity.questions[3].options.filter(Boolean)
+    expect(run(`remove the choice ${options[1]} from question 4`)).toEqual([{ name: 'update_question', args: { number: 4, options: options.filter((_, i) => i !== 1) } }])
+    expect(run('remove choice 1 from question 4')).toEqual([{ name: 'update_question', args: { number: 4, options: options.slice(1) } }])
+    expect(raw('remove the choice Banana from question 4')[0]).toMatchObject({ skip: true })
+  })
+
+  it('reorders a choice, with the question named before or after', () => {
+    const options = activity.questions[3].options.filter(Boolean)
+    const toFront = [options[2], options[0], options[1], ...options.slice(3)]
+    expect(run('move choice 3 to position 1 in question 4')).toEqual([{ name: 'update_question', args: { number: 4, options: toFront } }])
+    expect(run('move choice 3 in question 4 to position 1')).toEqual([{ name: 'update_question', args: { number: 4, options: toFront } }])
+    expect(run(`move the choice ${options[0]} to the end in question 4`)[0].args).toEqual({ number: 4, options: [...options.slice(1), options[0]] })
+    expect(run('move choice 2 down in question 4')[0].args).toEqual({ number: 4, options: [options[0], options[2], options[1], ...options.slice(3)] })
+  })
+
+  it('turns question randomization on and off', () => {
+    expect(run('turn on randomization')).toEqual([{ name: 'update_settings', args: { randomize_questions: true } }])
+    expect(run('Turn off the question randomization')).toEqual([{ name: 'update_settings', args: { randomize_questions: false } }])
+    expect(run('enable randomization')[0].args).toEqual({ randomize_questions: true })
+    expect(run('randomize the questions')[0].args).toEqual({ randomize_questions: true })
+    expect(run('stop randomizing the questions')[0].args).toEqual({ randomize_questions: false })
+  })
+
+  it('sets or adds to the context for AI', () => {
+    expect(run('set the context for AI of question 1 to listen for the main reason')[0].args).toEqual({ number: 1, ai_context: 'Listen for the main reason.' })
+    expect(run('add context for AI to question 1: probe for a concrete example')[0].args.number).toBe(1)
+    const added = run('add context for AI to question 1: probe for a concrete example')[0].args.ai_context as string
+    expect(added).toContain(activity.questions[0].aiContext.trim().replace(/[.]*$/, '.'))
+    expect(added.endsWith('Probe for a concrete example.')).toBe(true)
+  })
+
+  it('edits the welcome and goodbye title and paragraph', () => {
+    expect(run('change the welcome title to Hello there')).toEqual([{ name: 'update_summary', args: { welcome_title: 'Hello there' } }])
+    expect(run('change the welcome header to Hi')[0].args).toEqual({ welcome_title: 'Hi' })
+    expect(run('set the welcome message to Thanks for joining us')[0].args).toEqual({ welcome: 'Thanks for joining us' })
+    expect(run('rewrite the welcome paragraph as Please answer honestly')[0].args).toEqual({ welcome: 'Please answer honestly' })
+    expect(run('change the goodbye title to See you')[0].args).toEqual({ goodbye_title: 'See you' })
+    expect(run('update the goodbye message to Thank you for your time')[0].args).toEqual({ goodbye: 'Thank you for your time' })
+    const added = run('add Your answers stay confidential to the welcome message')[0].args.welcome as string
+    expect(added.startsWith(activity.welcome!.trim())).toBe(true)
+    expect(added.endsWith('Your answers stay confidential.')).toBe(true)
   })
 
   it('says nothing for what it does not know', () => {
