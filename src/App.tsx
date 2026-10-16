@@ -30,7 +30,7 @@ import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
-import { blankQuestion } from './data/seed'
+import { blankQuestion, newId } from './data/seed'
 import { outOfSync, translateActivity, type TranslateScope } from './ai/translate'
 import { translateErrorMessage } from './translate/engine'
 import { TranslationSyncContext, scopeId, type TranslationSync } from './translationSync'
@@ -327,7 +327,14 @@ export default function App() {
           dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
           dispatch({ type: 'DELETE_QUESTION', id: result.removeId })
         } else if (result.kind === 'question-context') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } })
-        else if (result.kind === 'question-follow-ups') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { followUps: result.value } })
+        else if (result.kind === 'split-question') {
+          const original = latestActivity.current.questions.find((q) => q.id === result.questionId)
+          const at = latestActivity.current.questions.findIndex((q) => q.id === result.questionId)
+          if (original) {
+            dispatch({ type: 'UPDATE_QUESTION', id: original.id, updates: { text: result.first } })
+            dispatch({ type: 'ADD_QUESTION', question: { ...original, id: newId(), text: result.second }, index: at + 1 })
+          }
+        } else if (result.kind === 'question-follow-ups') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { followUps: result.value } })
         else if (result.kind === 'question-scale') {
           const rated = latestActivity.current.questions.find((q) => q.id === result.questionId)
           if (rated) dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { rating: { ...rated.rating, lowLabel: result.lowLabel, highLabel: result.highLabel } } })

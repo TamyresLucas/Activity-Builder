@@ -117,6 +117,17 @@ describe('commands the assistant reads without AI', () => {
     expect(added.endsWith('Your answers stay confidential.')).toBe(true)
   })
 
+  it('writes the welcome or goodbye message from the template', () => {
+    const welcome = run('write the welcome message')
+    expect(welcome).toHaveLength(1)
+    expect(welcome[0].name).toBe('update_summary')
+    expect(welcome[0].args.welcome_title).toBe('Welcome')
+    expect(String(welcome[0].args.welcome)).toContain('an AI moderator will ask you')
+    expect(run('rewrite the goodbye message from the template')[0].args.goodbye_title).toBe('Thank you')
+    // With wording after it, it is a change to that wording, not a request for the template.
+    expect(run('rewrite the welcome message as Thanks for joining')[0].args).toEqual({ welcome: 'Thanks for joining' })
+  })
+
   it('says nothing for what it does not know', () => {
     expect(run('make it more engaging')).toEqual([])
     expect(run('hello')).toEqual([])

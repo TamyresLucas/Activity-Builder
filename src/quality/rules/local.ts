@@ -10,6 +10,22 @@ import { finding, quote, type Rule } from './helpers'
 const SECOND_QUESTION = /\b(?:and|or)\s+(?:also\s+)?(?:how|what|why|when|where|which|who|do you|did you|would you|are you|is it|have you)\b/i
 const TWO_THINGS = /\b(?:with|about|of|on)\s+(?:the|your|our)\s+[a-z-]+(?:\s+[a-z-]+)?\s+(?:and|or)\s+(?:the|your|our)\s+[a-z-]+/i
 
+/**
+ * The two questions inside a question that asks two ("How satisfied were you with delivery and what would you change?"), split where the second interrogative starts;
+ * null when the question isn't of that kind (a second thing named without a second question, like "with the price and the quality", takes rewording).
+ */
+export function splitTwoQuestions(text: string): [string, string] | null {
+  const at = text.search(SECOND_QUESTION)
+  if (at <= 0) return null
+  const tidy = (part: string) => {
+    const t = part.trim().replace(/[,;:\s]+$/, '').replace(/[?.!]+$/, '').trim()
+    return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}?` : ''
+  }
+  const first = tidy(text.slice(0, at))
+  const second = tidy(text.slice(at).replace(/^(?:and|or)\s+(?:also\s+)?/i, ''))
+  return first.length >= 10 && second.length >= 10 ? [first, second] : null
+}
+
 /** QLT-L1: a double-barrelled question: it asks two things, so one answer can't be read as either (medium). */
 const doubleBarrelled: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {

@@ -1,3 +1,4 @@
+import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
@@ -322,7 +323,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   }
   if (options.translateTo === options.language) options.translateTo = 'none'
   options.defaultLanguage = options.language
-  return {
+  const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,
     name: proposal.name,
@@ -330,8 +331,6 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     goal: proposal.goal,
     audience: [],
     audienceDescription: proposal.audience,
-    welcome: 'Thank you for joining this research activity! We will ask you a few questions about your experience.\n\nWe’re excited to hear your thoughts—have fun!',
-    goodbye: 'Thank you for taking part! Your answers will help us a lot.\n\nWe really appreciate your time.',
     questions,
     consentForm: undefined,
     options,
@@ -341,6 +340,10 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     updatedAt: new Date().toISOString(),
     status: 'draft',
   }
+  // The welcome and goodbye follow the best-practice template, in the words of this study (its goal, audience, method and length).
+  const welcome = welcomeMessage(created)
+  const goodbye = goodbyeMessage(created)
+  return { ...created, welcomeTitle: welcome.title, welcome: welcome.body, goodbyeTitle: goodbye.title, goodbye: goodbye.body }
 }
 
 const DOC_FIELDS = {

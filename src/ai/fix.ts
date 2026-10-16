@@ -5,6 +5,8 @@ import type { Finding } from '../quality/types'
 import { defaultContext } from './intake'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
+import { splitTwoQuestions } from '../quality/rules/local'
+import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -13,6 +15,8 @@ export type FixResult =
   | { kind: 'question-context'; questionId: string; value: string }
   | { kind: 'question-options'; questionId: string; value: string[] }
   | { kind: 'question-follow-ups'; questionId: string; value: number }
+  /** A question that asks two things: the first keeps the question, the second becomes the next question. */
+  | { kind: 'split-question'; questionId: string; first: string; second: string }
   /** The two ends of a rating scale. */
   | { kind: 'question-scale'; questionId: string; lowLabel: string; highLabel: string }
   /** Two questions that overlap: the later one is removed and the earlier one takes the merged wording (and options). */
@@ -57,15 +61,6 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
   if (suggestion.field === 'text') return activity.questions.some((q) => q.id === f0.target) && value.length >= MIN_QUESTION_LENGTH && value.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: f0.target, value } : null
   if (suggestion.field === 'welcome' || suggestion.field === 'goodbye' || suggestion.field === 'welcomeTitle' || suggestion.field === 'goodbyeTitle') return { kind: 'meta', field: suggestion.field, value }
   return null
-}
-
-/** The standard sentence for each thing a welcome message should say: all but "what it is about", which takes the wording of this study. */
-const WELCOME_SENTENCES: Record<string, (a: Activity) => string> = {
-  time: (a) => `It takes about ${welcomeFacts(a).minutes} minutes.`,
-  confidentiality: () => 'Your answers are kept confidential and only used for this research.',
-  voluntary: () => 'Taking part is voluntary: you can skip any question or stop at any time.',
-  recording: (a) => `This session is recorded (${welcomeFacts(a).video ? 'audio and video' : 'audio only'}) for this research only.`,
-  ai: () => 'An AI moderator will ask you the questions.',
 }
 
 /** A ready suggestion (the AI's own rewrite from the review, or a rule's) as the change it stands for. Null when the part it is about is gone or the value would not be accepted. */
@@ -117,10 +112,15 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
     const scale = defaultScale(question.text, question.rating.max)
     return scale.lowLabel && scale.highLabel ? { kind: 'question-scale', questionId: question.id, lowLabel: scale.lowLabel, highLabel: scale.highLabel } : null
   }
+  if (question && question.kind === 'open-end' && findings.every((f) => f.rule === 'QLT-L1')) {
+    const parts = splitTwoQuestions(question.text)
+    return parts && parts.every((p) => p.length >= MIN_QUESTION_LENGTH && p.length <= MAX_QUESTION_LENGTH) ? { kind: 'split-question', questionId: question.id, first: parts[0], second: parts[1] } : null
+  }
   if (f0.rule === 'QLT-WEL' && findings.length === 1 && !f0.suggestion) {
     const missing = missingWelcomeItems(activity)
-    if (!missing.length || missing.some((m) => !WELCOME_SENTENCES[m.id])) return null
-    const added = missing.map((m) => WELCOME_SENTENCES[m.id](activity)).join(' ')
+    const sentences = missing.map((m) => welcomeSentence(activity, m.id))
+    if (!missing.length || sentences.some((x) => !x)) return null
+    const added = sentences.join(' ')
     return { kind: 'meta', field: 'welcome', value: `${(activity.welcome ?? '').trim()}\n\n${added}`.trim() }
   }
   if (findings.length === 1 && f0.suggestion) return fromSuggestion(activity, f0)
@@ -148,15 +148,9 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
   if (f0.target === 'welcome' || f0.target === 'goodbye') {
     const title = f0.part === 'title'
     const field = (f0.target === 'welcome' ? (title ? 'welcomeTitle' : 'welcome') : title ? 'goodbyeTitle' : 'goodbye') as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle'
-    const facts = welcomeFacts(activity)
-    const value =
-      f0.target === 'welcome'
-        ? title
-          ? 'Welcome'
-          : `Thank you for joining! This takes about ${facts.minutes} minutes and has ${facts.questions} ${facts.questions === 1 ? 'question' : 'questions'}. Taking part is voluntary: you can skip any question or stop at any time. Your answers stay confidential${facts.recorded ? ` and the session is recorded (${facts.video ? 'audio and video' : 'audio only'}) for this research only` : ''}.`
-        : title
-          ? 'Thank you'
-          : 'Thank you for taking part! Your answers will help us improve.'
+    // The best-practice template, in the words of this study.
+    const message = f0.target === 'welcome' ? welcomeMessage(activity) : goodbyeMessage(activity)
+    const value = title ? message.title : message.body
     return { kind: 'meta', field, value }
   }
   const question = activity.questions.find((q) => q.id === f0.target)

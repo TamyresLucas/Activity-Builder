@@ -1,4 +1,5 @@
 import type { Activity, QuestionKind } from '../types'
+import { goodbyeMessage, welcomeMessage } from '../messages'
 
 /**
  * What the assistant can still do when no AI model can answer: a few plain-English commands, read by rules and applied through the same tools the AI uses.
@@ -76,13 +77,15 @@ function withDigits(line: string): string {
 
 /** What the commands in one request have done so far, so a later command counts from what the earlier ones left. */
 interface State {
+  /** The activity as it was when the request came (the messages are written from its goal, audience, method and length). */
+  activity: Activity
   options: string[][]
   contexts: string[]
   welcome: string
   goodbye: string
 }
 
-const stateOf = (a: Activity): State => ({ options: a.questions.map((q) => [...q.options]), contexts: a.questions.map((q) => q.aiContext), welcome: a.welcome ?? '', goodbye: a.goodbye ?? '' })
+const stateOf = (a: Activity): State => ({ activity: a, options: a.questions.map((q) => [...q.options]), contexts: a.questions.map((q) => q.aiContext), welcome: a.welcome ?? '', goodbye: a.goodbye ?? '' })
 
 /** A choice named by its number ("2", "last") or by its words ("Other"), found among a question's choices. */
 function findChoice(options: string[], ref: string): number {
@@ -251,6 +254,14 @@ function interpretLine(line: string, state: State): OfflineCall[] {
   if (randomize) {
     const on = /^(on|enable|randomi[sz]e)$/i.test(randomize[1])
     return [{ name: 'update_settings', args: { randomize_questions: on }, done: `Turned question randomization ${on ? 'on' : 'off'}.` }]
+  }
+
+  // Write the welcome or goodbye message from the template: "write the welcome message", "rewrite the goodbye message from the template".
+  const template = text.match(/^(?:write|generate|create|draft|rewrite|redo|reset|fill in|use the template for)\s+(?:me\s+)?(?:a\s+|the\s+)?(welcome|goodbye)\s*(?:message|paragraph|text)?(?:\s+(?:from|using|with)\s+(?:the\s+)?template)?$/i)
+  if (template) {
+    const which = template[1].toLowerCase()
+    const message = which === 'welcome' ? welcomeMessage(state.activity) : goodbyeMessage(state.activity)
+    return [{ name: 'update_summary', args: { [`${which}_title`]: message.title, [which]: message.body }, done: `Wrote the ${which} message (title and paragraph) from the template, using your research goal, audience and method.` }]
   }
 
   // Add to the end of the welcome or goodbye message.

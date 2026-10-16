@@ -33,6 +33,29 @@ describe('checks that need no AI', () => {
     expect(localBriefNotes({ goal: GOAL, audienceDescription: AUDIENCE })).toEqual({})
   })
 
+  it('flags a goal that sells, describes the method, is vague, lists topics, or has no learning verb', () => {
+    const goalNote = (goal: string) => localBriefNotes({ goal, audienceDescription: '' }).goal?.practice
+    expect(goalNote('Increase sales of our new box among current subscribers this quarter')).toBe('G1')
+    expect(goalNote('A campaign to promote the new recipes to our subscribers')).toBe('G1')
+    expect(goalNote('Understand churn by surveying customers about the service')).toBe('G6')
+    expect(goalNote('Learn customer feedback about the new app')).toBe('G5')
+    expect(goalNote('Understand price; understand quality; understand delivery; understand brand')).toBe('G3')
+    expect(goalNote('Learn how subscribers plan, cook and share weeknight dinners, and where meal kits fit in.')).toBeUndefined()
+    expect(goalNote(GOAL)).toBeUndefined()
+    // Too short to judge, and a goal that is only missing its reason is the AI's to weigh.
+    expect(goalNote('Learn about churn')).toBeUndefined()
+  })
+
+  it('flags an audience with no behaviour, no checkable criterion, or no place', () => {
+    const audienceNote = (audienceDescription: string) => localBriefNotes({ goal: GOAL, audienceDescription }).audience?.practice
+    expect(audienceNote('People between 25 and 45 years old')).toBe('A1')
+    expect(audienceNote('Customers of a meal kit service in the United States')).toBe('A2')
+    expect(audienceNote('Customers who have subscribed in the last 3 months')).toBe('A3')
+    expect(audienceNote('Adults in the United States and Canada who subscribed to a meal kit service in the last year.')).toBeUndefined()
+    expect(audienceNote(AUDIENCE)).toBeUndefined()
+    expect(audienceNote('Adults in Texas who cook at home every week')).toBeUndefined()
+  })
+
   it('shows each as a note on its card, with no AI note needed', () => {
     const findings = brief(base({ goal: 'Prove that customers love the new box and want to keep it for a long time because it is better than the old one.', audienceDescription: 'All adults who like food and cooking at home, anywhere in the country, whenever they have time.' }))
     expect(findings.map((f) => [f.target, f.summary, f.fix])).toEqual([['goal', 'Improve the research goal.', 'goal'], ['audience', 'Improve the target audience.', 'audience']])

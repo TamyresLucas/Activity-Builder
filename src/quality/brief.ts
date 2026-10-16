@@ -53,13 +53,36 @@ export interface BriefNote {
   suggestion?: string
 }
 
-/** Practices that a pattern can check, so they need no AI: a goal set up to confirm a belief (G4), an audience that is everybody (A4). */
+const LEARN = /\b(?:understand|learn|know|find out|figure out|explore|identify|measure|discover|determine|evaluate|assess|investigate|uncover|gauge|compare|map|examine|study|see how|see why)\b/i
+const SELLING = /\b(?:sell|promote|advertis\w*|launch|announce|market|persuade|convince|increase sales)\b/i
+const ANGLE = /\b(?:why|how|what|which|whether|when|where|who|how much|how many|how often)\b/i
+const VAGUE = /\b(?:insights?|feedback|things|stuff|opinions?|thoughts|perceptions|experiences?)\b/i
+const METHOD_TALK = /\b(?:ask(?:ing)?\s+(?:them|respondents|participants|customers|people|users)|survey(?:ing)?|questionnaire|interview(?:s|ing)?\s+(?:them|customers|people|respondents|users)|focus group|collect(?:ing)?\s+(?:answers|responses|data))\b/i
+const PLACE = /\b(?:u\.?s\.?a?|u\.?k\.?|e\.?u\.?|uae|united states|united kingdom|america|canada|mexico|brazil|argentina|chile|colombia|peru|spain|france|germany|italy|portugal|netherlands|belgium|sweden|norway|denmark|finland|poland|ireland|switzerland|austria|turkey|russia|china|japan|korea|india|indonesia|singapore|thailand|vietnam|philippines|australia|new zealand|south africa|nigeria|kenya|egypt|israel|saudi arabia|north america|south america|latin america|europe|asia|africa|middle east|country|countries|region|nationwide|state|city|urban|rural|worldwide|global(?:ly)?|english|spanish|speaking|language)\b|\b(?:in|across|throughout|within|based in|living in|residents of)\s+(?:the\s+)?[A-Z][a-z]+/
+const CRITERION = /\b(?:(?:last|past|previous)\s+(?:\w+\s+)?(?:days?|weeks?|months?|years?|quarters?)\b|(?:within|since)\s+(?:\d+|a|an|the|one|two|three|six|twelve)\b|(?:at least|more than|over|under|fewer than|for)\s+\d+|\d+\s*(?:day|week|month|year)s?|weekly|daily|monthly|yearly|annually|every\s+\w+|once a|twice a|per\s+(?:day|week|month|year)|recent(?:ly)?|currently|ever|never|have\s+(?:bought|subscribed|used|ordered|visited|tried|owned|purchased|cancelled|canceled|switched))\b/i
+const BEHAVIOUR = /\b(?:who|that|which|have|has|had|use[sd]?|using|buy|bought|buying|purchas\w+|subscrib\w+|order\w*|own\w*|work\w*|live[sd]?|visit\w*|cancel\w*|shop\w*|cook\w*|manage[sd]?|decid\w+|responsible|customers?|users?|subscribers?|members?|owners?|patients?|parents?|drivers?|managers?|employees?|buyers?|shoppers?|travell?ers?|players?|homeowners?|caregivers?|commuters?)\b/i
+
+/**
+ * Practices that a pattern can check, so they need no AI. The first the text fails is the one noted (the order is the order of importance): for the goal G4 (set up to
+ * confirm a belief), G1 (no verb for what to learn), G6 (describes the method), G5 (vague), G3 (a list of topics) (G2, whether it says why it matters, takes judgment: the AI's); for the audience A4 (everybody),
+ * A1 (no behaviour or role), A2 (no criterion that can be checked), A3 (no place or language). Conservative on purpose: a miss is fine, a false alarm is not.
+ */
 export function localBriefNotes(a: Pick<Activity, 'goal' | 'audienceDescription'>): { goal?: BriefNote; audience?: BriefNote } {
   const out: { goal?: BriefNote; audience?: BriefNote } = {}
-  const confirming = a.goal.match(CONFIRMING)?.[0]
+  const goal = a.goal.trim()
+  const audience = a.audienceDescription.trim()
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length
+  const confirming = goal.match(CONFIRMING)?.[0]
   if (confirming) out.goal = { practice: 'G4', note: `Reword ‘${confirming}’ so the goal asks what you want to find out, not what you hope to confirm: a neutral goal keeps the study from leading respondents.` }
-  const broad = a.audienceDescription.match(BROAD)?.[0]
+  else if (words(goal) >= 5 && (SELLING.test(goal) || !LEARN.test(goal))) out.goal = { practice: 'G1', note: `Start with a verb that says what you want to learn (understand, identify, measure, compare)${SELLING.test(goal) ? ', not what you want to sell or announce' : ''}: the goal should name the question the study answers.` }
+  else if (METHOD_TALK.test(goal)) out.goal = { practice: 'G6', note: `Describe what the study should teach, not how it is run: take out ‘${goal.match(METHOD_TALK)![0]}’ and say what you want to find out.` }
+  else if (words(goal) >= 5 && VAGUE.test(goal) && !ANGLE.test(goal)) out.goal = { practice: 'G5', note: `Name the angle you want (why, how, how much) in place of ‘${goal.match(VAGUE)![0]}’: a specific goal makes better questions.` }
+  else if ((goal.match(/;/g) ?? []).length >= 2 || (goal.match(/\band\b/gi) ?? []).length >= 5) out.goal = { practice: 'G3', note: 'Keep one focus: this goal lists several topics. Choose the one question the study must answer, and leave the rest for another study.' }
+  const broad = audience.match(BROAD)?.[0]
   if (broad) out.audience = { practice: 'A4', note: `Narrow ‘${broad}’ to the people who can answer: say what they do or have bought, and where, so recruiting and the results stay meaningful.` }
+  else if (words(audience) >= 3 && !BEHAVIOUR.test(audience)) out.audience = { practice: 'A1', note: 'Say who they are by what they do or have bought (for example “people who have subscribed to a meal kit”), not by age or gender alone.' }
+  else if (words(audience) >= 3 && !CRITERION.test(audience)) out.audience = { practice: 'A2', note: 'Add a criterion that can be checked when recruiting: how recently, how often or how long (for example “in the last 3 months”).' }
+  else if (words(audience) >= 3 && !PLACE.test(audience)) out.audience = { practice: 'A3', note: 'Say where they are (country or region) and, if it matters, which language they speak, so the right people are invited.' }
   return out
 }
 

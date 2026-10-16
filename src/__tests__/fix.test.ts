@@ -129,8 +129,8 @@ describe('when no AI model can answer', () => {
     const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
     const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
     expect(welcome).toBeDefined()
-    out()
-    expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('Thank you for joining') })
+    // The standard sentences are added by rules: the AI is not asked.
+    expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('It takes about') })
   })
 
   it('still reports that the AI could not answer for a message that takes understanding', async () => {
@@ -177,6 +177,25 @@ describe('Fix and Apply do by rules whatever needs no inferring', () => {
     const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }))
     ask.mockResolvedValueOnce({ text: 'Listen for the main trigger and an example; probe if vague.' })
     expect(await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))).toMatchObject({ kind: 'question-context' })
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('splitting a question that asks two', () => {
+  beforeEach(() => ask.mockReset())
+
+  it('splits it where the second question starts, with no AI call', async () => {
+    const a = activityWith(q({ id: 'q1', text: 'How satisfied were you with the delivery of your boxes and what would you change about it?' }))
+    const result = await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))
+    expect(result).toEqual({ kind: 'split-question', questionId: 'q1', first: 'How satisfied were you with the delivery of your boxes?', second: 'What would you change about it?' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('leaves a question that names two things without a second question to the AI', async () => {
+    const a = activityWith(q({ id: 'q1', text: 'How happy are you with the price and the quality of the boxes?' }))
+    expect(findingsOf(a, 'q1', 'QLT-L1')).toHaveLength(1)
+    ask.mockResolvedValueOnce({ text: 'How happy are you with the price of the boxes?' })
+    await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))
     expect(ask).toHaveBeenCalledTimes(1)
   })
 })
