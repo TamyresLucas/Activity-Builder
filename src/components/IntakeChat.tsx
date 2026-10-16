@@ -6,9 +6,6 @@ import {
   ChatInput,
   ChatOption,
   FileAttachment,
-  Input,
-  NumberInput,
-  Textarea,
   Timestamp,
   TopicCard,
   UserMessageBubble,
@@ -19,9 +16,9 @@ import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
-import { questionDetails, settingsSteps } from '../intake/steps'
+import { settingsSteps } from '../intake/steps'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { MAX_CONTEXT_LENGTH, MAX_FOLLOW_UPS, MAX_LABEL_LENGTH, type ResearchMethod } from '../types'
+import type { ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -49,20 +46,16 @@ interface Props {
 /**
  * After the method is chosen and before the builder opens, the AI asks about the settings with the biggest impact (language and, for an AI interview,
  * video recording) instead of applying defaults silently: one input at a time in the message box, like the method and the scale. What the AI inferred
- * is pre-selected and tagged. In Manual mode the details it chose for each question are confirmed last, so nothing is tagged Inferred afterwards.
+ * is tagged.
  */
 function SettingsChoices({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
-  const { asked, has, probed, shown } = questionDetails(method, mode, proposal)
-  const [answers, setAnswers] = useState(() => asked.map((q) => ({ label: q.label ?? '', context: q.context ?? '', followUps: q.followUps ?? (q.kind === 'open-end' || q.kind === 'screen-recording' ? 2 : 0) })))
-  const edit = (i: number, patch: Partial<(typeof answers)[number]>) => setAnswers((a) => a.map((x, j) => (j === i ? { ...x, ...patch } : x)))
-  const steps = settingsSteps(method, proposal, mode)
+  const steps = settingsSteps(method, proposal)
   const asksVideo = steps.includes('video')
-  const hasDetails = steps.includes('details')
   const [step, setStep] = useState(0)
-  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), ...(hasDetails ? { questions: answers } : {}) })
+  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
@@ -94,30 +87,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
       </ChatChoices>
     )
   }
-  return (
-    <ChatChoices title="I chose these details for your questions. Check them and change anything you like.">
-      <div className="flex max-h-80 flex-col gap-4 overflow-y-auto px-6 pb-3">
-        {asked.map((q, i) => shown(q) && (
-          <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
-            <p className="text-ui-label text-surface-foreground">
-              {i + 1}. {q.text}
-            </p>
-            {has(q, 'label') && <Input label="Label (not seen by respondents)" value={answers[i].label} maxLength={MAX_LABEL_LENGTH} onChange={(e) => edit(i, { label: e.target.value })} />}
-            {probed(q) && has(q, 'followUps') && (
-              <div className="flex items-center gap-3 text-sm text-surface-foreground">
-                <span>Follow-up questions: ask up to</span>
-                <NumberInput aria-label={`Follow-up questions for question ${i + 1}`} value={answers[i].followUps} min={0} max={MAX_FOLLOW_UPS} unit={answers[i].followUps === 1 ? 'follow-up' : 'follow-ups'} onValueChange={(followUps) => edit(i, { followUps })} />
-              </div>
-            )}
-            {probed(q) && has(q, 'aiContext') && <Textarea label="Context for AI" rows={2} value={answers[i].context} maxLength={MAX_CONTEXT_LENGTH} onChange={(e) => edit(i, { context: e.target.value })} />}
-          </div>
-        ))}
-        <div>
-          <Button onClick={() => finish()}>Confirm and continue</Button>
-        </div>
-      </div>
-    </ChatChoices>
-  )
+  return null
 }
 
 const METHOD_CHOICES: { value: ResearchMethod; label: string; description: string }[] = [
@@ -165,7 +135,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   const pending = lastAi?.proposal?.clarifications[0]
   const awaitingAnswers = !!pending
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
-  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal, mode).length === 0
+  const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed) && settingsSteps(method, proposal).length === 0
   const built = useRef(false)
   useEffect(() => {
     if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return

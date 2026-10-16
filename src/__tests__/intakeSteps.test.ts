@@ -6,17 +6,17 @@ const proposal = (settings: Proposal['settings'] = {}): Proposal => ({ name: 'n'
 
 describe('settingsSteps', () => {
   it('asks the language, and the video for an AI interview only', () => {
-    expect(settingsSteps('ai-interview', proposal(), 'review')).toEqual(['language', 'video'])
-    expect(settingsSteps('self-paced', proposal(), 'review')).toEqual(['language'])
+    expect(settingsSteps('ai-interview', proposal())).toEqual(['language', 'video'])
+    expect(settingsSteps('self-paced', proposal())).toEqual(['language'])
   })
 
   it('skips the language when it was read from the researcher’s own text', () => {
     const known = proposal({ language: { value: 'es-ES', stated: true } })
-    expect(settingsSteps('ai-interview', known, 'review')).toEqual(['video'])
-    expect(settingsSteps('self-paced', known, 'review')).toEqual([])
+    expect(settingsSteps('ai-interview', known)).toEqual(['video'])
+    expect(settingsSteps('self-paced', known)).toEqual([])
   })
 
   it('still asks for a language the AI only guessed', () => {
-    expect(settingsSteps('self-paced', proposal({ language: { value: 'es-ES', stated: false } }), 'review')).toEqual(['language'])
+    expect(settingsSteps('self-paced', proposal({ language: { value: 'es-ES', stated: false } }))).toEqual(['language'])
   })
 })

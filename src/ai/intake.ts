@@ -265,8 +265,6 @@ export interface ConfirmedSettings {
   language: string
   /** Only asked for an AI interview. */
   recordVideo?: boolean
-  /** Manual mode: the values the researcher confirmed (or edited) for what the AI inferred, by question position. */
-  questions?: { label?: string; context?: string; followUps?: number }[]
 }
 
 /** The confirmed settings as the researcher's own message in the chat history, one bullet per setting. */
@@ -276,14 +274,12 @@ export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
 }
 
 /**
- * Auto ('review') tags everything the AI inferred on its own as Inferred. Manual ('as-written') asks the researcher to confirm
- * what it inferred before building, so nothing is tagged.
+ * Auto ('review') tags everything the AI inferred on its own as Inferred. Manual ('as-written') tags nothing: the researcher's
+ * own wording is kept and the AI's defaults fill in the rest.
  */
 export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
   const base = seedActivityFor(method)
-  const questions: Question[] = proposal.questions.map((q, i) => {
-    const over = confirmed?.questions?.[i]
-    q = { ...q, label: over?.label ?? q.label, context: over?.context ?? q.context, followUps: over?.followUps ?? q.followUps }
+  const questions: Question[] = proposal.questions.map((q) => {
     const blank = blankQuestion(q.kind)
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
