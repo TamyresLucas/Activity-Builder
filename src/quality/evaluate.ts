@@ -32,19 +32,6 @@ export function allFindings(activity: Activity): Finding[] {
   return RULES.flatMap((rule) => rule(ctx)).map((f) => withSeverity(f, activity)).sort(bySeverity)
 }
 
-/**
- * The launch gate: only the Blocking findings, from the deterministic error rules, on the activity as it is now. No AI call and no earlier result is used, so an edit
- * made after the last full check can't slip through. Warnings and advisories never stop launch.
- */
-export function evaluateBlockers(activity: Activity): Finding[] {
-  const ctx = makeCtx(activity)
-  return errorRules
-    .flatMap((rule) => rule(ctx))
-    .map((f) => withSeverity(f, activity))
-    .filter((f) => f.severity === 'blocking')
-    .sort(bySeverity)
-}
-
 /** Runs every check. Warnings and advisories the researcher dismissed (for the text they are still about) stay out of the score; Blocking findings can't be dismissed. */
 export function evaluate(activity: Activity): Report {
   const skip = new Set(activity.dismissed ?? [])

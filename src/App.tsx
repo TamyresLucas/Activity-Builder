@@ -13,9 +13,7 @@ import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
 import { NewActivityScreen } from './components/NewActivityScreen'
-import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
-import { LaunchView } from './components/LaunchView'
-import { revisionOf } from './quality/revision'
+import { NEW_ACTIVITY, TopBar } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
@@ -113,13 +111,6 @@ export default function App() {
   const [previewOpen, setPreviewOpen] = useState(false)
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
-  // Design builds the activity; Launch is the go/no-go check on Blocking findings.
-  const [stage, setStage] = useState<Stage>('design')
-  // Where a finding listed in Launch sends the researcher once Design is showing again.
-  const [goTo, setGoTo] = useState<string | null>(null)
-  // The revision of each activity when its last full quality check finished (this session), so Launch can say the check is out of date.
-  const [checkedRevisions, setCheckedRevisions] = useState<Record<string, string>>({})
-  const markChecked = (checked: Activity) => setCheckedRevisions((r) => ({ ...r, [checked.id]: revisionOf(checked) }))
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
   // The language being viewed (and edited): null is the one the activity is written in. Another language shows the translation of the respondent-facing text.
   const [viewLanguage, setViewLanguage] = useState<string | null>(null)
@@ -238,14 +229,6 @@ export default function App() {
       container.scrollTo({ top: container.scrollTop + offset - 80, behavior: 'smooth' })
     }
   }
-
-  useEffect(() => {
-    if (stage !== 'design' || !goTo) return
-    // Questions and the two messages are scrolled to; the goal, the audience and the activity as a whole live in the side panel, which is already there.
-    if (goTo === 'welcome' || goTo === 'goodbye' || activity.questions.some((q) => q.id === goTo)) scrollTo(goTo)
-    setGoTo(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, goTo])
 
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
   const report = useMemo(() => evaluate(activity), [activity])
@@ -492,7 +475,7 @@ export default function App() {
     intake.reset()
     // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
     aiReview.run()
-    void chat.announce(created, summary, intake.mode).finally(() => markChecked(latestActivity.current))
+    void chat.announce(created, summary, intake.mode)
   }
 
   // The AI's rewording is only used when the researcher presses Apply.
@@ -533,7 +516,7 @@ export default function App() {
     if (chat.status !== 'idle') return
     aiReview.run()
     openChat()
-    void chat.runReview(latestActivity.current).finally(() => markChecked(latestActivity.current))
+    void chat.runReview(latestActivity.current)
   }
   const starters = locked
     ? []
@@ -588,7 +571,6 @@ export default function App() {
               setSelectedId(null)
               setAskAiIds([])
               setCreating(id === NEW_ACTIVITY)
-              setStage('design')
               // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
               intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
@@ -599,8 +581,6 @@ export default function App() {
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
-            stage={stage}
-            onStageChange={setStage}
           />
           {creating && <UsageNotice />}
           {creating ? (
@@ -625,19 +605,6 @@ export default function App() {
                 onConfirmSettings={finishIntake}
               />
             )
-          ) : stage === 'launch' ? (
-            <LaunchView
-              activity={activity}
-              checkedRevision={checkedRevisions[activity.id]}
-              onGo={(target) => {
-                setStage('design')
-                setGoTo(target)
-              }}
-              onRunCheck={() => {
-                setStage('design')
-                runQualityCheck()
-              }}
-            />
           ) : (
           <div className="relative flex min-h-0 flex-1">
             <SlidePanel open={sideOpen} side="left">

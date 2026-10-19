@@ -4,9 +4,7 @@ import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { messagesKey } from '../ai/wording'
-import { allFindings, evaluate, evaluateBlockers, worstOf } from './evaluate'
-import { revisionOf } from './revision'
-import { METHODS, isKindAvailable } from '../methods'
+import { allFindings, evaluate, worstOf } from './evaluate'
 import { missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
@@ -460,44 +458,5 @@ describe('severity: Blocking, Warning, Advisory', () => {
     const dismissed = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_FINDING', key: f.key }).activity
     expect(dismissed.dismissed).toContain(f.key)
     expect(evaluate(dismissed).findings.some((x) => x.rule === 'ERR-15')).toBe(false)
-  })
-})
-
-describe('the launch gate', () => {
-  const clean = () => seedActivity()
-  it('lists only Blocking findings, from the activity as it is now', () => {
-    expect(evaluateBlockers(clean())).toEqual([])
-    const blocked = evaluateBlockers(issuesSeedActivity())
-    expect(blocked.length).toBeGreaterThan(0)
-    expect(blocked.every((f) => f.severity === 'blocking')).toBe(true)
-    expect(blocked.length).toBe(evaluate(issuesSeedActivity()).errors)
-  })
-  it('is blocked by a missing question type introduced after a clean check, using no earlier result', () => {
-    const checked = clean()
-    expect(evaluateBlockers(checked)).toEqual([])
-    // Switch the first question to a type the method doesn't offer.
-    const unavailable = (Object.keys(METHODS) as (keyof typeof METHODS)[]).flatMap((m) => (['open-end', 'select-one', 'select-multiple', 'ranking', 'rating', 'screen-recording'] as const).filter((k) => !isKindAvailable(m, k)).map((k) => [m, k] as const))[0]
-    expect(unavailable).toBeDefined()
-    const wrongKind = { ...checked, method: unavailable[0], questions: [{ ...checked.questions[0], kind: unavailable[1] }] }
-    expect(evaluateBlockers(wrongKind).map((f) => f.rule)).toContain('ERR-K')
-    const emptied = { ...checked, questions: [{ ...checked.questions[0], text: '' }, ...checked.questions.slice(1)] }
-    expect(evaluateBlockers(emptied).map((f) => f.rule)).toContain('ERR-2')
-  })
-  it('is not blocked by a Warning or an Advisory', () => {
-    const a = withQuestions({ text: 'Tell me about the reasons you first subscribed to this meal kit service.' }, { text: 'Tell me about the reasons you first subscribed to this meal kit service please.' })
-    expect(evaluate(a).bySeverity.warning).toBeGreaterThan(0)
-    expect(evaluateBlockers(a)).toEqual([])
-  })
-  it('as-written wording errors do not block, structural errors do', () => {
-    const a = { ...withQuestions({ text: 'Why did you answer question 9 that way?' }), handling: 'as-written' as const }
-    expect(evaluateBlockers(a)).toEqual([])
-    expect(evaluateBlockers({ ...a, questions: [{ ...a.questions[0], text: '' }] }).map((f) => f.rule)).toContain('ERR-2')
-  })
-  it('revisionOf changes with what the researcher wrote, not with the AI notes stored on a question', () => {
-    const a = clean()
-    const noted = { ...a, questions: a.questions.map((q) => ({ ...q, reviewNote: 'A note.', qualityNote: 'Another.' })) }
-    expect(revisionOf(noted)).toBe(revisionOf(a))
-    expect(revisionOf({ ...a, questions: [{ ...a.questions[0], text: `${a.questions[0].text} again` }, ...a.questions.slice(1)] })).not.toBe(revisionOf(a))
-    expect(revisionOf({ ...a, goal: `${a.goal} more` })).not.toBe(revisionOf(a))
   })
 })

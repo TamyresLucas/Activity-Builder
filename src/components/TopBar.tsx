@@ -34,17 +34,12 @@ interface Props {
   onBack?: () => void
   onExport: () => void
   onPreview: () => void
-  /** The stage showing: Design builds the activity; Launch is the go/no-go check. */
-  stage: Stage
-  onStageChange: (stage: Stage) => void
 }
-
-export type Stage = 'design' | 'launch'
 
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onExport, onPreview, stage, onStageChange }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onExport, onPreview }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -101,11 +96,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
       </div>
 
       {!creating && (
-        // Design is where the activity is built; Launch checks that nothing blocks it.
-        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="absolute inset-y-0 left-1/2 -translate-x-1/2">
+        // Design is where the activity is built; Launch is not part of this prototype yet.
+        <Tabs value="design" className="absolute inset-y-0 left-1/2 -translate-x-1/2">
           <TabNavigation variant="underline" aria-label="Activity stages" className="h-16">
             <TabItem value="design">Design</TabItem>
-            <TabItem value="launch">Launch</TabItem>
+            <TabItem value="launch" disabled>
+              Launch
+            </TabItem>
           </TabNavigation>
         </Tabs>
       )}

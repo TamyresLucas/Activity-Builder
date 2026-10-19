@@ -70,8 +70,7 @@ The PRD requires language and record video to be determined or asked about befor
 - `CLAUDE.md` says Preview is disabled but the code has it enabled: correct one of them.
 - Not file changes: R11 (Test screen repeated topics; Preview is parked) and R12 (the memory reset is a separate cause).
 
-## 11. Launch tab as a Blocking-only go/no-go gate — DONE in batch 3 (Decided Oct 19; not yet confirmed with Zolin)
-Built: the Launch tab is enabled (`TopBar` `Stage`, `App` `stage`); `components/LaunchView.tsx` re-runs `evaluateBlockers` (`quality/evaluate.ts`, error rules only, no AI) each time it opens and lists Blocking findings in activity order with a Go to it button, or says No blockers with the warning count and whether the last full check is out of date (`quality/revision.ts` `revisionOf`, ignoring AI notes; kept per activity in App state for the session, so it reads No full check has run yet after a reload). Not built: an actual launch action (not part of the prototype).
+## 11. Launch tab as a Blocking-only go/no-go gate (Decided Oct 19; not yet confirmed with Zolin)
 Spec: Screen 3 (Design Guide), "When it runs". Depends on item 3: only findings mapped to Blocking count. Launch must not rely on the result of the last full check, because the researcher may have edited since.
 - `quality/evaluate.ts`: add an exported `evaluateBlockers(activity)` that runs only the deterministic rules whose severity is Blocking (no AI call, no cached result) against the activity as it is now. `canLaunch` keeps meaning zero blockers.
 - The Launch tab in the top bar's Design | Launch tabs (`components/TopBar.tsx`, `TabItem value="launch"`, disabled today, parked Oct 1): enable it and open the Launch view on selecting it. On entering it call `evaluateBlockers`. If it returns findings, stop, open the Checks panel on them and show "Blocked by N findings". If none, continue and show one non-blocking line: "No blockers. N warnings from the last check."
