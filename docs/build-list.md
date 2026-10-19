@@ -70,16 +70,14 @@ The PRD requires language and record video to be determined or asked about befor
 - `CLAUDE.md` says Preview is disabled but the code has it enabled: correct one of them.
 - Not file changes: R11 (Test screen repeated topics; Preview is parked) and R12 (the memory reset is a separate cause).
 
-## 11. Launch tab as a Blocking-only go/no-go gate (Decided Oct 19; not yet confirmed with Zolin)
-Spec: Screen 3 (Design Guide), "When it runs". Depends on item 3: only findings mapped to Blocking count. Launch must not rely on the result of the last full check, because the researcher may have edited since.
-- `quality/evaluate.ts`: add an exported `evaluateBlockers(activity)` that runs only the deterministic rules whose severity is Blocking (no AI call, no cached result) against the activity as it is now. `canLaunch` keeps meaning zero blockers.
-- The Launch tab in the top bar's Design | Launch tabs (`components/TopBar.tsx`, `TabItem value="launch"`, disabled today, parked Oct 1): enable it and open the Launch view on selecting it. On entering it call `evaluateBlockers`. If it returns findings, stop, open the Checks panel on them and show "Blocked by N findings". If none, continue and show one non-blocking line: "No blockers. N warnings from the last check."
-- Last full check: when **Run quality check** finishes, store its findings and an activity revision (a counter in `state/activityReducer.ts`, or a hash of the questions and settings). At Launch, compare with the current revision and add "out of date" with a link to Run check when they differ. Warnings and advisories never stop launch.
-- Tests: Launch blocked by a missing question type after an edit that follows a clean full check; Launch not blocked by a warning; the warnings line says out of date after an edit.
+## 11. Blockers are shown in the Design tab only (Decided Oct 19; the Launch tab is out of scope) — DONE
+The Launch tab is enabled but its page is blank: a Launch page is out of scope for this project. Every Blocking finding is communicated in Design, attached to what it is about: a question card (text, options, scale, probes, context, type), the welcome or goodbye message card, or the research goal in the Summary. Each carries the red Blocking tag with Fix, the outline marks the question, the card header says Must fix, and the Summary's Blocking stat counts them. Only Blocking findings stop launch (item 3); a first version with a gate on the Launch page (`evaluateBlockers`, `LaunchView`) was built and reverted.
+- Today every Blocking rule targets a question, `welcome`, `goodbye` or `goal`, so none lacks a place to show. When item 8 adds a rule about language or Record video, it must show on that setting in `components/ActivitySettingsPanel.tsx` (not only in the Summary count).
+- Open (Check): the Summary's Blocking count could jump to the first blocker when clicked; not built.
 
 ## Suggested order
 1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).
 2. Decided, larger: item 3 (done), item 7.
 3. After Zolin answers: item 5, the introduction field in item 6, item 8, and the open parts of item 7.
-4. Item 11 (Launch gate) after item 3, since it needs the severity mapping.
+4. Item 11 is done (blockers in Design).
 5. Recommended guardrails (item 9) last, once Zolin confirms the open questions.

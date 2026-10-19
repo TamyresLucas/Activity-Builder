@@ -13,7 +13,7 @@ import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
 import { NewActivityScreen } from './components/NewActivityScreen'
-import { NEW_ACTIVITY, TopBar } from './components/TopBar'
+import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
@@ -111,6 +111,8 @@ export default function App() {
   const [previewOpen, setPreviewOpen] = useState(false)
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
+  // Design is where the activity is built; Launch is out of scope for this project and shows a blank page.
+  const [stage, setStage] = useState<Stage>('design')
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
   // The language being viewed (and edited): null is the one the activity is written in. Another language shows the translation of the respondent-facing text.
   const [viewLanguage, setViewLanguage] = useState<string | null>(null)
@@ -571,6 +573,7 @@ export default function App() {
               setSelectedId(null)
               setAskAiIds([])
               setCreating(id === NEW_ACTIVITY)
+              setStage('design')
               // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
               intake.reset()
               if (id !== NEW_ACTIVITY) switchTo(id)
@@ -581,6 +584,8 @@ export default function App() {
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
+            stage={stage}
+            onStageChange={setStage}
           />
           {creating && <UsageNotice />}
           {creating ? (
@@ -605,6 +610,8 @@ export default function App() {
                 onConfirmSettings={finishIntake}
               />
             )
+          ) : stage === 'launch' ? (
+            <main className="min-h-0 flex-1" aria-label="Launch" />
           ) : (
           <div className="relative flex min-h-0 flex-1">
             <SlidePanel open={sideOpen} side="left">
