@@ -17,6 +17,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
+import { deviceReason, researchTypeInfo } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -48,6 +49,8 @@ const heading = (text: string) => <h3 className="text-base font-semibold text-su
 export function ActivitySettings(props: Props) {
   const { activity } = props
   const { method } = activity
+  const restriction = activity.researchType && method === 'ai-interview' ? researchTypeInfo(activity.researchType).device : 'any'
+  const reason = activity.researchType && method === 'ai-interview' ? deviceReason(activity.researchType) : null
   const config = METHODS[method].options
   const { options, set, tag } = useOptionEditing(props)
   const aiInterview = METHODS[method].aiModerator
@@ -191,8 +194,10 @@ export function ActivitySettings(props: Props) {
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this activity using:</p>
-                <CheckboxField label="Computer" checked={options.computer} onCheckedChange={(c) => set({ computer: c === true })} />
-                <CheckboxField label="Mobile" checked={options.mobile} onCheckedChange={(c) => set({ mobile: c === true })} />
+                {/* A research type that restricts devices switches the other one off, with the reason. */}
+                <CheckboxField label="Computer" checked={options.computer} disabled={restriction === 'mobile'} onCheckedChange={(c) => set({ computer: c === true })} />
+                <CheckboxField label="Mobile" checked={options.mobile} disabled={restriction === 'desktop'} onCheckedChange={(c) => set({ mobile: c === true })} />
+                {reason && <p className="text-ui-caption text-secondary-muted-foreground">{reason}</p>}
               </div>
             )}
           </section>

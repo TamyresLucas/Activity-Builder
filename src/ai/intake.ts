@@ -8,7 +8,8 @@ import { blankQuestion } from '../data/seed'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { DEFAULT_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, type ResearchTypeId } from '../researchTypes'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -73,6 +74,8 @@ export interface Proposal {
   inferredBrief?: boolean
   /** Which of the goal and the audience the AI wrote (all of them when it isn't known). */
   inferredFields?: ('goal' | 'audience')[]
+  /** The kind of study this reads as (a research type id, or 'unknown' when none fits), named by the AI. Rules fill it in when the AI did not. */
+  researchType?: ResearchTypeId
   /** The text and the document are written in more than one language, so the default language is not decided: the chat asks for it. */
   languageConflict?: boolean
 }
@@ -82,6 +85,7 @@ const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
 const SYSTEM = `You help market researchers set up an AI-moderated research activity. The researcher describes what they want to learn, pastes a list of questions, or attaches a file.
 From everything they give you, work out:
 - a short name for the activity (3 to 5 words),
+- "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
 - the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
@@ -89,7 +93,7 @@ From everything they give you, work out:
   - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
   - "label": a short internal label (2 to 4 words),
   - "context": ALWAYS provide this: a briefing for the AI moderator that is generic enough to fit any follow-up question, yet specific enough to hint what to listen for in the answer (what a good answer covers, tied to the research goal), and so tells the moderator to probe with follow-up questions when the answer lacks it. For example "Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it." Never a fixed list of questions or a script,
-  - "followUps": how many follow-up questions the AI moderator may ask (0 to 5): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
+  - "followUps": how many follow-up questions the AI moderator may ask (0 to ${MAX_FOLLOW_UPS}): 2 or 3 for open questions, 0 or 1 for choice and rating questions,
   - "stated": the list of those fields (from "kind", "label", "followUps", "context") that the researcher gave DIRECTLY in their message or file (for example they wrote a moderator note, named the type, or asked for a number of follow-ups). Leave out anything you worked out yourself. Most questions will have an empty list.
 - "settings": options you can justify from what they wrote, each as {"value": ..., "stated": boolean}, where stated is true only if they asked for it directly (for example "in Spanish") and false if you inferred it. Only include options you have a reason for. Allowed: "language" (one of ${LANGUAGES.map((l) => l.value).join(', ')}: the language the activity is written in), "translateTo" (one of those codes, or "none"), "recordVideo" (boolean), "randomizeOrder" (boolean), "oneAtATime" (boolean).
 - "clarifications": ONLY when the researcher brought questions (typed, pasted, or inside an attached file): go through EVERY question and check the high-level details about how it is asked and answered, which do not depend on the research method: (a) the question type is clearly defined (open-ended text, single choice, multiple choice, ranking, rating, upload); (b) every choice, multiple-choice and ranking question lists its answer options, and says whether respondents pick one or several; (c) every rating question says how many points the scale has (only 3 or 5 are supported) and what its ends mean. Do not guess these: when the wording or file does not state a detail, ask. Do NOT ask when it is stated or beyond reasonable doubt (an explicit scale like "1-7", a list of options, "select all that apply", an obvious open question like "Why did you...?" or "Describe..."). Group questions that share the same gap into one item (for example "Questions 2, 4 and 5 ask for a rating: how many points should the scale have, and what do its ends mean?"). Ask for ONE missing input at a time: return at most ONE item, the most important gap, short and answerable in a few words; the researcher's answer comes back to you and you then ask about the next gap, if any. Give the item 2 to 4 "choices", each {"label": a short answer, "description": its detail}; for a rating scale, label is the number of points and description spells out the ends, for example {"label": "5 points", "description": "1 = Poor, 5 = Excellent"}, {"label": "5 points", "description": "1 = Very dissatisfied, 5 = Very satisfied"}, {"label": "3 points", "description": "1 = Very difficult, 3 = Very easy"}, using ends that fit the question's wording. Never ask about follow-ups, moderator briefings, timing, randomization, language, video, the goal or the audience. Never ask when they brought no questions. If the researcher already answered in their latest message, apply the answer (set "kind", "options" and "scale" on the questions) and drop that item; if they say to decide for them, decide (fill in the scale or options yourself) and drop it. Return an empty list when nothing is missing.
@@ -97,7 +101,7 @@ From everything they give you, work out:
 - The attached file is as important as the typed message. When the message is short or generic (for example "create an activity from this", "here is my file"), still read the whole attached file: take the goal, audience, questions and settings from it. When a file is attached but its content can't be read, and the message does not itself contain the questions, make "clarifications" a single item asking the researcher to paste the questions (or the key content) here, and do not invent a goal from the file name.
 Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
-Reply with JSON only: {"name": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
+Reply with JSON only: {"name": string, "researchType": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
 
 /** Appended when the researcher chose "Review and improve": the AI fills in what is missing instead of asking. */
 const REVIEW_RULES = `
@@ -193,6 +197,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     name: str(raw.name, fallback.name),
     goal: str(raw.goal, fallback.goal),
     audience: str(raw.audience, fallback.audience),
+    researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
     settings: normalizeSettings(raw.settings),
     intro: str(raw.intro, fallback.intro),
     outro: str(raw.outro, fallback.outro),
@@ -206,7 +211,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
             options: Array.isArray(q.options) ? q.options.filter((o) => typeof o === 'string') : undefined,
             label: typeof q.label === 'string' ? q.label.trim() : undefined,
             context: typeof q.context === 'string' ? q.context.trim() : undefined,
-            followUps: typeof q.followUps === 'number' ? Math.max(0, Math.min(5, Math.round(q.followUps))) : undefined,
+            followUps: typeof q.followUps === 'number' ? Math.max(0, Math.min(MAX_FOLLOW_UPS, Math.round(q.followUps))) : undefined,
             scale: q.scale && typeof q.scale.max === 'number' ? { max: Math.max(2, Math.min(11, Math.round(q.scale.max))), lowLabel: str(q.scale.lowLabel, ''), highLabel: str(q.scale.highLabel, '') } : undefined,
             // The model names the field "context"; the question stores it as aiContext.
             stated: Array.isArray(q.stated) ? (q.stated as string[]).map((f) => (f === 'context' ? 'aiContext' : f)).filter((f): f is QuestionField => FIELDS.includes(f as QuestionField)) : [],
@@ -327,6 +332,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   }
   if (options.translateTo === options.language) options.translateTo = 'none'
   options.defaultLanguage = options.language
+  // AI interviews: the kind of study, named by the AI or read by rules from the brief when it didn't. It is Inferred until the researcher confirms or changes it, and the device restriction follows it.
+  const researchType = method === 'ai-interview' ? (proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))) : undefined
+  const typedOptions = researchType ? applyDevices(options, undefined, researchType) : options
   const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,
@@ -337,7 +345,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     audienceDescription: proposal.audience,
     questions,
     consentForm: undefined,
-    options,
+    options: typedOptions,
+    researchType,
+    inferredResearchType: researchType ? true : undefined,
     handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : ['goal', 'audience']) : undefined,

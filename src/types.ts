@@ -1,4 +1,5 @@
 import type { QuestionType } from '@discuss-ds/ui'
+import type { ResearchTypeId } from './researchTypes'
 
 /** Matches the design system's QuestionType so icons/nav items map 1:1. */
 export type QuestionKind =
@@ -214,6 +215,10 @@ export interface Activity {
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]
+  /** AI interview: the kind of study this is (concept, ad, packaging, usability …, or 'unknown'), which sets suited and excluded question types and the device restriction. Unset when none was found. */
+  researchType?: ResearchTypeId
+  /** The type was chosen by the AI (or by rules) rather than by the researcher; the tag goes once they confirm or change it. */
+  inferredResearchType?: boolean
   /** How the activity's questions and messages were supplied: 'as-written' (Manual: the researcher's own text is kept exactly, so errors about its wording don't block launch) or 'review' (Auto). Unset means 'review'. */
   handling?: 'as-written' | 'review'
   /** The respondent-facing text in other languages, by language code (see `Translation`). */

@@ -3,6 +3,7 @@ import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ActivitySummary, type AiReviewControls } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
+import type { ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions } from '../types'
 
 type Tab = 'summary' | 'settings' | 'moderator'
@@ -12,6 +13,9 @@ interface Props {
   onGoalChange: (goal: string) => void
   onAudienceChange: (text: string) => void
   onConfirmBrief?: (field: 'goal' | 'audience') => void
+  /** The research type the researcher picked in the Summary, and a thumbs up on the one the AI chose. */
+  onResearchTypeChange?: (type: ResearchTypeId) => void
+  onConfirmResearchType?: () => void
   onRejectBrief?: (field: 'goal' | 'audience', wanted: string) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onConfirmInferred?: (key: keyof ActivityOptions) => void
@@ -27,7 +31,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
@@ -57,6 +61,8 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onConf
           onAudienceChange={onAudienceChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}
+          onResearchTypeChange={onResearchTypeChange}
+          onConfirmResearchType={onConfirmResearchType}
           viewLanguage={viewLanguage}
           translatingTo={translatingTo}
           translateError={translateError}

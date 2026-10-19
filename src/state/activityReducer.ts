@@ -4,7 +4,7 @@ import { allFindings } from '../quality/evaluate'
 import type { Activity, Question, QuestionField, QuestionKind, QuestionTranslation, Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief' | 'researchType' | 'inferredResearchType'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -50,7 +50,9 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       // Rewriting the goal or the audience makes it the researcher's own: its Inferred tag goes.
       const changed = (['goal', 'audienceDescription'] as const).filter((k) => action.updates[k] !== undefined && action.updates[k] !== a[k])
       const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'audienceDescription'))
-      return { ...a, ...(changed.length && !('inferredBrief' in action.updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...action.updates }
+      // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
+      const typeChosen = action.updates.researchType !== undefined && !('inferredResearchType' in action.updates)
+      return { ...a, ...(changed.length && !('inferredBrief' in action.updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...action.updates }
     }
     case 'ADD_TAG':
       return a.audience.includes(action.tag) || !action.tag.trim()

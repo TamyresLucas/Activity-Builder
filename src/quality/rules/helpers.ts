@@ -68,6 +68,8 @@ const SUMMARIES: Record<string, string> = {
   'ERR-K': 'Question type not available.',
   'CNT-6': 'Remove scripted transition.',
   'QLT-4': 'Shorten the interview.',
+  'QLT-RT': 'Question type doesn’t suit the study.',
+  'QLT-DEV': 'Screen recording needs a computer.',
   'QLT-7': 'Rephrase the yes/no question.',
   'ERR-10': 'Skip logic not available.',
   'ERR-13': 'Overlapping options.',

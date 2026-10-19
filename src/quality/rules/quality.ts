@@ -4,6 +4,8 @@ import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { briefKey, localBriefNotes } from '../brief'
 import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
+import { METHODS } from '../../methods'
+import { researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
 
 /** Quality issues: it works, but it hurts data quality or length. Impact sets how many points an open issue deducts. */
@@ -17,6 +19,37 @@ const tooLong: Rule = ({ activity }) => {
   if (minutes <= RECOMMENDED_MAX_MINUTES) return []
   return [finding({ rule: 'QLT-4', category: 'quality', impact: 'high', target: 'interview', headline: `Keep interviews to ${RECOMMENDED_MAX_MINUTES} minutes or less to hold quality; this one is estimated at ${minutes}.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: 'long' })]
 }
+
+/**
+ * QLT-RT: a question whose type the study's research type excludes (the table's "Excluded Question Types": screen recording for the types without a computer
+ * task). The type may be a wrong guess, so this only warns (medium); the researcher's questions are never changed.
+ */
+const kindNotSuited: Rule = ({ activity }) => {
+  if (activity.method !== 'ai-interview' || !activity.researchType) return []
+  const type = researchTypeInfo(activity.researchType)
+  return activity.questions
+    .filter((q) => type.excludes.includes(q.kind))
+    .map((q) =>
+      finding({
+        rule: 'QLT-RT',
+        category: 'quality',
+        impact: 'medium',
+        target: q.id,
+        headline: type.id === 'unknown' ? `A ${METHODS['ai-interview'].labels[q.kind] ?? q.kind} question doesn’t suit a study whose type isn’t known yet.` : `A ${METHODS['ai-interview'].labels[q.kind] ?? q.kind} question doesn’t suit ${type.label}.`,
+        detail: 'Change its type, or change the research type in the Summary.',
+        fix: 'kind',
+        about: `${type.id}:${q.kind}`,
+      }),
+    )
+}
+
+/** QLT-DEV: a screen recording question while Settings doesn't let respondents use a computer: nobody could answer it (high). */
+const needsComputer: Rule = ({ activity }) =>
+  !METHODS[activity.method].options.devices || !activity.options || activity.options.computer
+    ? []
+    : activity.questions
+        .filter((q) => q.kind === 'screen-recording')
+        .map((q) => finding({ rule: 'QLT-DEV', category: 'quality', impact: 'high', target: q.id, headline: 'This question records the respondent’s screen, but Settings doesn’t allow computers.', detail: 'Allow Computer in Settings, or change the question type.', fix: 'kind', about: 'no-computer' }))
 
 const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|will|should)\b/i
 
@@ -217,5 +250,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

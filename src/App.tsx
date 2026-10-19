@@ -22,6 +22,8 @@ import { useWordingCheck } from './ai/useWordingCheck'
 import { useAiReviewMode } from './ai/reviewMode'
 import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
+import { applyDevices, type ResearchTypeId } from './researchTypes'
+import { METHODS } from './methods'
 import { fixWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useMessageReview } from './ai/useMessageReview'
@@ -304,6 +306,15 @@ export default function App() {
     openChat()
     setAskAiIds([])
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
+  }
+  const confirmResearchType = () => {
+    recordFeedback({ subject: 'research type', value: activity.researchType ?? 'none', rating: 'up' })
+    dispatch({ type: 'UPDATE_META', updates: { inferredResearchType: undefined } })
+  }
+  /** The researcher picks a research type: it is theirs now (no Inferred tag) and the devices follow it. */
+  const changeResearchType = (type: ResearchTypeId) => {
+    if (activity.inferredResearchType) recordFeedback({ subject: 'research type', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
+    dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: METHODS[activity.method].options.devices ? applyDevices(activity.options, activity.researchType, type) : activity.options } })
   }
   /** The goal or audience the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
   const BRIEF_NAMES = { goal: 'research goal', audience: 'target audience' } as const
@@ -677,6 +688,8 @@ export default function App() {
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}
+                onResearchTypeChange={changeResearchType}
+                onConfirmResearchType={confirmResearchType}
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onConfirmInferred={confirmInferredOption}
                 onRejectInferred={rejectInferredOption}

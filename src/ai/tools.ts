@@ -2,6 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { RESEARCH_TYPES, applyDevices, isResearchTypeId } from '../researchTypes'
 import { MAX_FOLLOW_UPS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
@@ -78,13 +79,14 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_summary',
-    description: 'Update the activity summary: research goal, target audience, welcome message, goodbye message or name.',
+    description: 'Update the activity summary: research goal, target audience, research type (AI interviews), welcome message, goodbye message or name.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         name: { type: Type.STRING },
         goal: { type: Type.STRING, description: 'Research goal.' },
         audience_description: { type: Type.STRING, description: 'Target audience sentence.' },
+        research_type: { type: Type.STRING, enum: RESEARCH_TYPES.map((t) => t.id), description: `AI interviews only: the kind of study (${RESEARCH_TYPES.map((t) => `${t.id} = ${t.label}`).join('; ')}). It sets the devices and which question types suit the study.` },
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
         welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
         goodbye_title: { type: Type.STRING, description: 'Header of the goodbye card.' },
@@ -237,6 +239,12 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye_title === 'string') into.goodbyeTitle = args.goodbye_title
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
+        if (args.research_type !== undefined) {
+          if (working.method !== 'ai-interview') return { ok: false, error: 'The research type only applies to AI interviews.' }
+          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research type. Use one of: ${RESEARCH_TYPES.map((t) => t.id).join(', ')}.` }
+          apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyDevices(working.options, working.researchType, args.research_type) } })
+          done.push('default')
+        }
         if (Object.keys(summary).length) {
           apply({ type: 'UPDATE_META', updates: summary })
           done.push('default')
