@@ -113,12 +113,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
             }
           >
             {/* One very short first sentence in the label style and the foreground colour, then what is wrong, finding by finding. */}
-            {/* Blocking and Warning need no tag: Blocking has the card's Must fix and Warning the card's High impact (when it is high), and both are coloured. Only an Advisory is labelled. */}
-            {g.variant === 'neutral' && (
-              <Tag variant="neutral" className="mr-2 align-middle">
-                Advisory
-              </Tag>
-            )}
+            {/* Severity is shown by colour (red Blocking, amber Warning, grey Advisory) and by the card's header tag (Must fix, High impact), not by a label here. */}
             <span className="text-ui-label text-surface-foreground">{summaryOf(g)} </span>
             {g.findings.map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`).join(' ')}
           </ToastInline>
