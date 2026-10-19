@@ -232,6 +232,21 @@ export default function App() {
     }
   }
 
+  // Launch can't be opened while a Blocking finding is open: the tab never leaves Design, which already shows each blocker on its card, message or goal. The first one
+  // (welcome message, questions in order, goodbye message) is selected and scrolled to. The check is deterministic (no AI, nothing cached) on the activity as it is now.
+  const changeStage = (next: Stage) => {
+    if (next === 'launch') {
+      const blockers = evaluate(latestActivity.current).findings.filter((f) => f.severity === 'blocking')
+      if (blockers.length) {
+        const at = (target: string) => (target === 'welcome' ? -1 : target === 'goodbye' ? latestActivity.current.questions.length : latestActivity.current.questions.findIndex((q) => q.id === target))
+        const first = [...blockers].sort((a, b) => at(a.target) - at(b.target))[0]
+        if (first.target === 'welcome' || first.target === 'goodbye' || latestActivity.current.questions.some((q) => q.id === first.target)) scrollTo(first.target)
+        return
+      }
+    }
+    setStage(next)
+  }
+
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
   const report = useMemo(() => evaluate(activity), [activity])
   // The latest activity and report, for work that spans several changes (fixing every message one after the other).
@@ -585,7 +600,7 @@ export default function App() {
             onExport={() => exportActivity(activity)}
             onPreview={() => setPreviewOpen(true)}
             stage={stage}
-            onStageChange={setStage}
+            onStageChange={changeStage}
           />
           {creating && <UsageNotice />}
           {creating ? (
