@@ -336,7 +336,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       } catch (err) {
         console.error(err)
         const own = allFindings(created)
-        const errors = own.filter((f) => f.category === 'error').length
+        const errors = own.filter((f) => f.severity === 'blocking').length
         // The built-in checks need no AI and are always up to date on the cards: they stand in for the review.
         add({
           text: `I checked your questions against the built-in checks, which are shown on your cards: ${own.length ? `${errors ? `${errors} ${errors === 1 ? 'issue' : 'issues'} to fix and ` : ''}${own.length - errors} ${own.length - errors === 1 ? 'recommendation' : 'recommendations'}` : 'nothing to fix'}.`,

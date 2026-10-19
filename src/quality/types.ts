@@ -1,6 +1,12 @@
 /** The three kinds of feedback. Errors stop an activity from launching; content mistakes and quality issues only lower the score. */
 export type Category = 'error' | 'content' | 'quality'
 
+/**
+ * How firmly a finding is held against launch: Blocking stops it (the rule is an error); Warning is a content or quality issue of high or medium impact
+ * (review it); Advisory is a low-impact suggestion. Warnings and advisories never stop launch.
+ */
+export type Severity = 'blocking' | 'warning' | 'advisory'
+
 /** How much an open issue deducts from the quality score. Errors have no impact level; each open one deducts like a high-impact issue. */
 export type Impact = 'high' | 'medium' | 'low' | 'none'
 
@@ -22,6 +28,8 @@ export interface Finding {
   rule: string
   category: Category
   impact: Impact
+  /** Derived from the category and impact (see `severityOf`), except that an error about text the researcher supplied as written is only a Warning. */
+  severity: Severity
   /** A question id, or 'welcome', 'goodbye', 'goal', 'audience' or 'interview' (the activity as a whole). */
   target: string
   /** A very short first sentence that sums the finding up ("All capitals.", "Placeholder text."); the message shows it in the label style, then the headline and detail. */
@@ -37,7 +45,7 @@ export interface Finding {
   related?: string
   /** Answer options: the 0-based position of the option the finding is about, so each option gets its own message on the card. */
   option?: number
-  /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes. */
+  /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes (the PRD says it should last for the activity: a known difference). */
   key: string
 }
 
@@ -50,15 +58,17 @@ export interface Report {
   dismissed: Finding[]
   /** Open findings of each target (a question id, 'welcome', 'goodbye', 'goal', 'audience' or 'interview'). */
   byTarget: Record<string, Finding[]>
-  /** The number of open errors. */
+  /** The number of open Blocking findings. */
   errors: number
-  /** Open content mistakes and quality issues by impact. */
+  /** Open findings of each severity. */
+  bySeverity: Record<Severity, number>
+  /** Open findings that are not Blocking, by impact. */
   byImpact: Record<'high' | 'medium' | 'low', number>
   /** 0 to 100. */
   score: number
   band: Band
   /** The message for the band. */
   message: string
-  /** No open errors: the activity could launch. */
+  /** No open Blocking findings: the activity could launch. */
   canLaunch: boolean
 }

@@ -407,3 +407,56 @@ describe('the welcome message basics', () => {
     expect(evaluate(withWelcome('')).findings.some((x) => x.rule === 'QLT-WEL')).toBe(false)
   })
 })
+
+describe('severity: Blocking, Warning, Advisory', () => {
+  it('maps an error to Blocking, high and medium impact to Warning and low impact to Advisory', () => {
+    const f = allFindings(withQuestions({ text: '' }, { text: 'Why did you answer question 9 that way?' }))
+    expect(f.find((x) => x.rule === 'ERR-2')?.severity).toBe('blocking')
+    const issues = allFindings(issuesSeedActivity())
+    for (const x of issues) {
+      if (x.category === 'error') expect(x.severity).toBe('blocking')
+      else expect(x.severity).toBe(x.impact === 'high' || x.impact === 'medium' ? 'warning' : 'advisory')
+    }
+    expect(issues.some((x) => x.severity === 'warning')).toBe(true)
+    expect(issues.some((x) => x.severity === 'advisory')).toBe(true)
+  })
+  it('counts each severity in the report, and only Blocking findings stop launch', () => {
+    const report = evaluate(issuesSeedActivity())
+    expect(report.errors).toBe(report.bySeverity.blocking)
+    expect(report.canLaunch).toBe(false)
+    const warned = evaluate(withQuestions({ text: 'Tell me about the reasons you first subscribed to this meal kit service.' }, { text: 'Tell me about the reasons you first subscribed to this meal kit service please.' }))
+    expect(warned.bySeverity.warning).toBeGreaterThan(0)
+    expect(warned.canLaunch).toBe(true)
+  })
+  it('lists Blocking findings first', () => {
+    const f = allFindings(issuesSeedActivity())
+    const lastBlocking = f.map((x) => x.severity).lastIndexOf('blocking')
+    expect(f.slice(0, lastBlocking + 1).every((x) => x.severity === 'blocking')).toBe(true)
+  })
+  it('an error about wording the researcher supplied as written is a Warning, but structural errors still block', () => {
+    const wording = { text: 'Why did you answer question 9 that way?' }
+    const review = withQuestions(wording, { text: '' })
+    expect(allFindings(review).find((x) => x.rule === 'ERR-15')?.severity).toBe('blocking')
+    const asWritten = { ...review, handling: 'as-written' as const }
+    const f15 = allFindings(asWritten).find((x) => x.rule === 'ERR-15')
+    expect(f15?.severity).toBe('warning')
+    expect(f15?.category).toBe('error')
+    expect(allFindings(asWritten).find((x) => x.rule === 'ERR-2')?.severity).toBe('blocking')
+    // With only the wording error left, launch is allowed.
+    const onlyWording = { ...withQuestions(wording), handling: 'as-written' as const }
+    expect(evaluate(onlyWording).canLaunch).toBe(true)
+    expect(evaluate({ ...onlyWording, handling: 'review' }).canLaunch).toBe(false)
+  })
+  it('the intake sets handling from its mode: Manual is as-written, Auto is review', () => {
+    const proposal: Proposal = { name: 'N', goal: 'Understand why people stay.', audience: 'Subscribers.', questions: [{ text: 'Why did you stay?', kind: 'open-end', label: 'Why', context: 'c' }], settings: {} } as unknown as Proposal
+    expect(buildActivity(proposal, 'ai-interview', 'P', undefined, 'as-written').handling).toBe('as-written')
+    expect(buildActivity(proposal, 'ai-interview', 'P', undefined, 'review').handling).toBe('review')
+  })
+  it('a Warning exempted by as-written can be dismissed; a Blocking finding cannot', () => {
+    const a = { ...withQuestions({ text: 'Why did you answer question 9 that way?' }), handling: 'as-written' as const }
+    const f = allFindings(a).find((x) => x.rule === 'ERR-15')!
+    const dismissed = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_FINDING', key: f.key }).activity
+    expect(dismissed.dismissed).toContain(f.key)
+    expect(evaluate(dismissed).findings.some((x) => x.rule === 'ERR-15')).toBe(false)
+  })
+})

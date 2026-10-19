@@ -19,11 +19,11 @@ export const BAND_MESSAGES: Record<Band, string> = {
 
 export const bandOf = (score: number): Band => (score >= HIGH_FROM ? 'high' : score >= MEDIUM_FROM ? 'medium' : 'low')
 
-/** 100 minus each open issue's deduction: errors, content mistakes and quality issues alike, until they are fixed or dismissed (errors can't be). */
+/** 100 minus each open issue's deduction: Blocking findings, warnings and advisories alike, until they are fixed or dismissed (Blocking ones can't be). */
 export function scoreOf(byTarget: Record<string, Finding[]>): number {
   let deducted = 0
   for (const findings of Object.values(byTarget)) {
-    const sum = findings.reduce((n, f) => n + (f.category === 'error' ? ERROR_DEDUCTION : DEDUCTION[f.impact]), 0)
+    const sum = findings.reduce((n, f) => n + (f.severity === 'blocking' ? ERROR_DEDUCTION : DEDUCTION[f.impact]), 0)
     deducted += Math.min(sum, MAX_DEDUCTION_PER_TARGET)
   }
   return Math.max(0, 100 - deducted)

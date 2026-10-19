@@ -1,6 +1,6 @@
 import { RESEARCH_METHOD_LABELS, type Activity, type Question } from '../../types'
 import { METHODS, type MethodConfig } from '../../methods'
-import type { Category, Finding, FixTarget, Impact, Suggestion } from '../types'
+import type { Category, Finding, FixTarget, Impact, Severity, Suggestion } from '../types'
 
 /** What every rule gets: the written-language activity (never a translated view) and its method's configuration. */
 export interface Ctx {
@@ -30,6 +30,9 @@ export const quote = (text: string, max = 60) => {
 
 /** Lists numbers the way a sentence does: "1", "1 and 3", "1, 3 and 5". */
 export const list = (items: (string | number)[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
+
+/** Blocking for an error; otherwise Warning for high or medium impact and Advisory for low (or no) impact. */
+export const severityOf = (category: Category, impact: Impact): Severity => (category === 'error' ? 'blocking' : impact === 'high' || impact === 'medium' ? 'warning' : 'advisory')
 
 interface Spec {
   rule: string
@@ -94,7 +97,7 @@ const SUMMARIES: Record<string, string> = {
 }
 
 export function finding({ about, impact, summary, ...spec }: Spec): Finding {
-  return { ...spec, summary: summary ?? SUMMARIES[spec.rule] ?? '', impact: impact ?? 'none', key: `${spec.rule}|${spec.target}|${hash(about)}` }
+  return { ...spec, summary: summary ?? SUMMARIES[spec.rule] ?? '', impact: impact ?? 'none', severity: severityOf(spec.category, impact ?? 'none'), key: `${spec.rule}|${spec.target}|${hash(about)}` }
 }
 
 /** The numbered position of a question among all of them, for messages. */

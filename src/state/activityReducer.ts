@@ -16,7 +16,7 @@ export type ActivityAction =
   | { type: 'DUPLICATE_QUESTION'; id: string }
   | { type: 'MOVE_QUESTION'; id: string; toIndex: number }
   | { type: 'SET_STATUS'; status: Activity['status'] }
-  /** Dismisses a content mistake or quality issue until the text it is about changes (errors can't be dismissed). */
+  /** Dismisses a content mistake or quality issue until the text it is about changes (Blocking findings can't be dismissed). */
   | { type: 'DISMISS_FINDING'; key: string }
   | { type: 'RESTORE_FINDING'; key: string }
   /** Merges edits into the translation as it is now: top-level text, parts of questions, and which parts the researcher edited by hand. */
@@ -149,10 +149,10 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       return { ...a, translations: { ...a.translations, [action.language]: merged } }
     }
     case 'DISMISS_FINDING': {
-      // Only a finding that exists and isn't an error can be dismissed; keys of findings that no longer exist are dropped, so the list stays short.
+      // Only a finding that exists and isn't Blocking can be dismissed; keys of findings that no longer exist are dropped, so the list stays short.
       const all = allFindings(a)
       const target = all.find((f) => f.key === action.key)
-      if (!target || target.category === 'error') return a
+      if (!target || target.severity === 'blocking') return a
       const live = new Set(all.map((f) => f.key))
       const dismissed = [...new Set([...(a.dismissed ?? []), action.key])].filter((k) => live.has(k))
       return { ...a, dismissed }

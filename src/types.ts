@@ -214,6 +214,8 @@ export interface Activity {
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]
+  /** How the activity's questions and messages were supplied: 'as-written' (Manual: the researcher's own text is kept exactly, so errors about its wording don't block launch) or 'review' (Auto). Unset means 'review'. */
+  handling?: 'as-written' | 'review'
   /** The respondent-facing text in other languages, by language code (see `Translation`). */
   translations?: Record<string, Translation>
   /** ISO timestamp of the last edit. */

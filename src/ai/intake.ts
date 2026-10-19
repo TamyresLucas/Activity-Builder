@@ -338,6 +338,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     questions,
     consentForm: undefined,
     options,
+    handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : ['goal', 'audience']) : undefined,
     redirectUrl: '',

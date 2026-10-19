@@ -48,7 +48,7 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
   const proofread = useProofread()
   return (
     <QuestionCard
-      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.category === 'error') ? 'border-destructive' : 'border-border'}`}
+      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
@@ -132,7 +132,7 @@ function QualityStat() {
         <span className="flex flex-col gap-1">
           <span>{message}</span>
           <span>{open === 0 ? 'No open issues.' : `Open issues: ${byImpact.high} high, ${byImpact.medium} medium, ${byImpact.low} low impact.`}</span>
-          {report.errors > 0 && <span>Open errors lower the score too.</span>}
+          {report.errors > 0 && <span>Blocking findings lower the score too.</span>}
         </span>
       </TooltipContent>
     </Tooltip>
@@ -184,10 +184,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
         </div>
         <div className="grid grid-cols-2 gap-3">
           <CountStat
-            label="Errors"
+            label="Blocking"
             count={report.errors}
             variant="destructive"
-            why={report.errors === 1 ? 'One error stops this activity from launching. Fix it first.' : `${report.errors} errors stop this activity from launching. Fix them first.`}
+            why={report.errors === 1 ? 'One blocking finding stops this activity from launching. Fix it first.' : `${report.errors} blocking findings stop this activity from launching. Fix them first.`}
           />
           <QualityStat />
         </div>

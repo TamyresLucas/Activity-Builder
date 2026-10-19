@@ -3,8 +3,9 @@ import { Button, Tag, ToastInline } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
 import type { Finding, Impact } from '../quality/types'
 
-/** How a finding looks (the Persistent Message variants): errors red, content mistakes that make the activity wrong for respondents (high impact, like text about the wrong topic) amber, and the quiet grey for everything else: suggestions and text slips (typos, formatting, placeholders, scripted lead-ins). */
-const variantOf = (f: Finding) => (f.category === 'error' ? 'destructive' : f.category === 'content' && f.impact === 'high' ? 'warning' : 'neutral')
+/** How a finding looks (the Persistent Message variants), by severity: Blocking red, Warning amber, Advisory the quiet grey. */
+const variantOf = (f: Finding) => (f.severity === 'blocking' ? 'destructive' : f.severity === 'warning' ? 'warning' : 'neutral')
+const SEVERITY_LABEL = { destructive: 'Blocking', warning: 'Warning', neutral: 'Advisory' } as const
 
 /** The tag in a card's header: its worst open issue. Only an error (Must fix) or a high-impact issue is tagged; medium and low impact are not. */
 export function WorstTag({ worst }: { worst: 'error' | Exclude<Impact, 'none'> | null }) {
@@ -113,6 +114,9 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
             }
           >
             {/* One very short first sentence in the label style and the foreground colour, then what is wrong, finding by finding. */}
+            <Tag variant={g.variant} className="mr-2 align-middle">
+              {SEVERITY_LABEL[g.variant]}
+            </Tag>
             <span className="text-ui-label text-surface-foreground">{summaryOf(g)} </span>
             {g.findings.map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`).join(' ')}
           </ToastInline>

@@ -1,27 +1,30 @@
-# Build list: changes to make in the POC (from the design specs, Oct 19, 2026)
+# Build list: changes to make in the POC (from the design specs, Oct 19, 2026; last synced Oct 19, 2026 with item 11)
 
 Source: the Claude project "UX research - AI-powered research design" (specs and POC doc). The Confluence PRD is the source of truth for scope. Where the POC and the PRD differ, the POC follows the PRD, except where marked Check.
 
 Status words: **Decided** = build it. **Recommended** = from Zolin's repetition guardrails page or a proposal, confirm before shipping. **Check** = needs an answer from Zolin first.
 Paths are under `src/`. Line numbers are from the Oct 19 read and will drift. Update the matching tests in `src/quality/quality.test.ts` and `src/__tests__/` with each change.
 
-## 1. Probes 0 to 3 (Decided)
+## 1. Probes 0 to 3 (Decided) — DONE (batch 1, ec09784)
+Built: `MAX_FOLLOW_UPS` 3, one `DEFAULT_FOLLOW_UPS` of 2 for blank cards and the creation chat, samples capped at 3.
 - `types.ts`: `MAX_FOLLOW_UPS` 5 to 3. This also drives the stepper in `components/EditQuestionPanel.tsx` and ERR-8 in `quality/rules/errors.ts` (update its comment "0 to 5").
 - `ai/review.ts` (the `Math.min(5, ...)` clamp) and `ai/tools.ts` (the `follow_ups` description "0-5" and `clampFollowUps`): use `MAX_FOLLOW_UPS`.
 - `data/seed.ts`: samples with 4 or 5 probes; sample default is 3 (line 16), the creation chat default is 2 (`ai/intake.ts`, `DEFAULT_FOLLOW_UPS`). Pick one default.
 - Known difference to tell Zolin: the Oct 5 Addendum (FR-12) says 0 to 5.
 
-## 2. Repetition findings are never Blocking (Decided)
+## 2. Repetition findings are never Blocking (Decided) — DONE (batch 1)
 - `quality/rules/errors.ts`: ERR-16 (`repeatedQuestion`) from `category: 'error'` to `'quality'`, `impact: 'medium'`. `repeatedQuestionIds` still stops QLT-MERGE reporting the same pair twice.
 - `quality/evaluate.ts`: no change, `canLaunch` stays `errors === 0`.
 
-## 3. Blocking / Warning / Advisory and the verbatim exception (Decided)
+## 3. Blocking / Warning / Advisory and the verbatim exception (Decided) — DONE in batch 2 (dismissal persistence still Check)
+Built: `Finding.severity` and `Report.bySeverity` (`Report.errors` now counts Blocking findings); `Activity.handling` set by `buildActivity` (Manual = 'as-written', Auto = 'review'); `VERBATIM_RULES` in `quality/evaluate.ts` (ERR-9, 10, 13, 14, 15, 17: wording errors) become Warnings under 'as-written', structural errors still block; FeedbackList colours and tags by severity; the Summary's Errors stat reads Blocking. Dismissal still ends when the text changes (the PRD says it persists for the activity).
 - `quality/types.ts`, `quality/evaluate.ts`: derive a `severity` per finding (error = Blocking; content or quality with high or medium impact = Warning; low impact = Advisory). Show it in `components/FeedbackList.tsx`.
 - Verbatim: add `handling` ('as-written' or 'review') to `Activity` (`types.ts`), set it in `buildActivity` (`ai/intake.ts`) from the intake mode. In `evaluate.ts`, an error-category finding about text the researcher supplied under 'as-written' is not blocking. Structural errors (missing type) stay blocking.
 - Dismissal exists (`dismissed` in `types.ts`, actions in `state/activityReducer.ts`) but ends when the text changes; the PRD says it persists for the activity. Keep it and record the difference, or drop the text hash from the key (Check).
 - Keep the score band as a display only.
 
-## 4. Length (Decided)
+## 4. Length (Decided) — DONE (batch 1)
+Open: whether screen recording counts as open-ended (QLT-11 counts plain open-ended only).
 - `methods.ts`: `RECOMMENDED_MAX_MINUTES` 20 to 30. Remove `RECOMMENDED_MAX_QUESTIONS` (the PRD has no recommended total).
 - `quality/rules/quality.ts`: QLT-4 warns once over 30, no two-tier 20/30 split. Remove or repurpose QLT-LEN. Keep QLT-11 (15 open-ended) and decide whether screen recording counts as open-ended.
 - `components/ActivitySummary.tsx` (about lines 174-181): show open-ended count against 15 and minutes against 30.
@@ -32,7 +35,7 @@ The PRD lists six types: open-ended with video, open-ended with audio, screen re
 - Ask Zolin: a video or audio choice per question, or the activity-level setting? If the setting, change nothing.
 - If per question: split `open-end` in `types.ts` (`QuestionKind`, `QUESTION_KIND_LABELS`, `iconType`) and `methods.ts` (`kinds`, `labels`, `followUpKinds`, the `open` test in `estimateMinutes`); update `quality/rules/quality.ts` (`manyOpenEnded`), `components/questions/QuestionBody.tsx`, `components/EditQuestionPanel.tsx`, kind lists in `ai/review.ts` and `ai/tools.ts`, `intake/templates.ts`.
 
-## 6. Message limits and the introduction message (limits Decided; field Check)
+## 6. Message limits and the introduction message — DONE (batch 1); the welcome message is the introduction, so no new field (confirmed by the PM)
 - `types.ts`: add `MAX_INTRODUCTION_LENGTH = 500` and `MAX_EXIT_LENGTH = 800`. Enforce in `components/MessageCard.tsx` and `components/GoodbyeSettingsPanel.tsx` (limit and counter) and add a rule beside ERR-12 in `quality/rules/errors.ts`.
 - Already there: 40 questions (`MAX_QUESTIONS`), 20 options (`MAX_CHOICES`), 3 or 5 point ratings.
 - Introduction field: the PRD lists welcome, introduction (spoken by the AI, up to 500 characters) and exit (up to 800). The POC has a welcome and a goodbye and no separate introduction field. If the welcome does not play both roles, add `introduction` to `Activity` (`types.ts`), default copy in `messages.ts`, a card in `components/Canvas.tsx`, translation in `translation.ts`, and `data/seed.ts`.
@@ -63,12 +66,20 @@ The PRD requires language and record video to be determined or asked about befor
 - **AI first generation:** run `allFindings` on the result in `ai/useIntake.ts` after `buildActivity`.
 - Zolin's open questions: continuous or final-only checks (proposed: both), inline or summary panel (proposed: both), research goal required or suggested (open; ERR-1 already blocks without one).
 
-## 10. Housekeeping
+## 10. Housekeeping — DONE (batch 1: CLAUDE.md now says Preview is enabled)
 - `CLAUDE.md` says Preview is disabled but the code has it enabled: correct one of them.
 - Not file changes: R11 (Test screen repeated topics; Preview is parked) and R12 (the memory reset is a separate cause).
 
+## 11. Launch tab as a Blocking-only go/no-go gate (Decided Oct 19; not yet confirmed with Zolin)
+Spec: Screen 3 (Design Guide), "When it runs". Depends on item 3: only findings mapped to Blocking count. Launch must not rely on the result of the last full check, because the researcher may have edited since.
+- `quality/evaluate.ts`: add an exported `evaluateBlockers(activity)` that runs only the deterministic rules whose severity is Blocking (no AI call, no cached result) against the activity as it is now. `canLaunch` keeps meaning zero blockers.
+- The Launch tab in the top bar's Design | Launch tabs (`components/TopBar.tsx`, `TabItem value="launch"`, disabled today, parked Oct 1): enable it and open the Launch view on selecting it. On entering it call `evaluateBlockers`. If it returns findings, stop, open the Checks panel on them and show "Blocked by N findings". If none, continue and show one non-blocking line: "No blockers. N warnings from the last check."
+- Last full check: when **Run quality check** finishes, store its findings and an activity revision (a counter in `state/activityReducer.ts`, or a hash of the questions and settings). At Launch, compare with the current revision and add "out of date" with a link to Run check when they differ. Warnings and advisories never stop launch.
+- Tests: Launch blocked by a missing question type after an edit that follows a clean full check; Launch not blocked by a warning; the warnings line says out of date after an edit.
+
 ## Suggested order
-1. Decided and small: items 1, 2, 4, 6 (limits), 10.
-2. Decided, larger: items 3 and 7.
+1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).
+2. Decided, larger: item 3 (done), item 7.
 3. After Zolin answers: item 5, the introduction field in item 6, item 8, and the open parts of item 7.
-4. Recommended guardrails (item 9) last, once Zolin confirms the open questions.
+4. Item 11 (Launch gate) after item 3, since it needs the severity mapping.
+5. Recommended guardrails (item 9) last, once Zolin confirms the open questions.
