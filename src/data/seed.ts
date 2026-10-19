@@ -1,6 +1,6 @@
 import { creationSummary, FIRST_CHECK } from '../creationSummary'
 import { DEFAULT_OPTIONS } from '../options'
-import { isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
+import { DEFAULT_FOLLOW_UPS, isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
 
 let counter = 0
 export const newId = () => `q-${Date.now().toString(36)}-${counter++}`
@@ -13,7 +13,7 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' || isUploadKind(kind) ? [] : ['', ''],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
   minutes: 2,
-  followUps: kind === 'open-end' || kind === 'screen-recording' ? 3 : 0,
+  followUps: kind === 'open-end' || kind === 'screen-recording' ? DEFAULT_FOLLOW_UPS : 0,
   aiContext: '',
 })
 
@@ -239,24 +239,24 @@ export const issuesSeedActivity = (): Activity => ({
       kind: 'open-end',
       text: 'Do you ever think about cancelling? You mentioned it earlier.',
       label: 'Yes/no and earlier answer',
-      followUps: 5,
+      followUps: 3,
       aiContext: 'Ask them why they would cancel, then ask what would change their mind, then ask about the competitors they compared.',
       contextNote: 'Name what to listen for instead of the questions to ask: a list of follow-ups reads as a script, so the moderator can’t adapt to the answer.',
       contextSuggestion: 'Listen for what makes them consider cancelling and what would change their mind; if the answer is vague or lacks either, probe for it.',
       qualityNote: 'Ask one thing at a time: whether they think about cancelling, and what they said before.',
       qualitySuggestion: 'Tell me about a time you thought about cancelling.',
     }),
-    q({ id: 'i8', kind: 'open-end', text: 'Now let’s move on to talk about delivery from [brand].', label: 'Transition and placeholder', followUps: 5, aiContext: 'Understand delivery experience.' }),
-    q({ id: 'i9', kind: 'open-end', text: 'WHAT DO YOU THINK OF PRICING??  and  DELIVERY', label: 'Formatting', followUps: 5, aiContext: 'Understand pricing and delivery views.' }),
+    q({ id: 'i8', kind: 'open-end', text: 'Now let’s move on to talk about delivery from [brand].', label: 'Transition and placeholder', followUps: 3, aiContext: 'Understand delivery experience.' }),
+    q({ id: 'i9', kind: 'open-end', text: 'WHAT DO YOU THINK OF PRICING??  and  DELIVERY', label: 'Formatting', followUps: 3, aiContext: 'Understand pricing and delivery views.' }),
     q({ id: 'i10', kind: 'open-end', text: 'Why did you subscribe', label: 'No question mark', followUps: 3, aiContext: 'Understand the trigger.' }),
     q({ id: 'i11', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service.', label: 'Near duplicate A', followUps: 3, aiContext: 'Understand the trigger.' }),
-    q({ id: 'i12', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service please.', label: 'Near duplicate B', followUps: 5, aiContext: 'Understand the trigger.' }),
+    q({ id: 'i12', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service please.', label: 'Near duplicate B', followUps: 3, aiContext: 'Understand the trigger.' }),
     q({
       id: 'i13',
       kind: 'open-end',
       text: 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, walk me through what you remember about each of them and how it made you feel.',
       label: 'Too long',
-      followUps: 5,
+      followUps: 3,
       aiContext: 'Understand the overall experience.',
     }),
     q({
@@ -270,5 +270,9 @@ export const issuesSeedActivity = (): Activity => ({
     }),
     q({ id: 'i14', kind: 'open-end', text: 'Which of the following best describes your primary role?', label: 'Type mismatch', followUps: 2, aiContext: 'Understand their background.' }),
     q({ id: 'i15', kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', label: 'Same options as an earlier question', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] }),
+    q({ id: 'i16', kind: 'open-end', text: 'Describe a recent week when the box made your evenings easier or harder.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how the service fits into the weekly routine.' }),
+    q({ id: 'i17', kind: 'open-end', text: 'Tell me about the last time you considered cancelling and what stopped you.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand the barriers to leaving.' }),
+    q({ id: 'i18', kind: 'open-end', text: 'What would make you recommend the service to a friend or colleague?', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand what drives advocacy.' }),
+    q({ id: 'i19', kind: 'open-end', text: 'Walk me through how you decide which recipes to pick each week.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how recipes are chosen.' }),
   ],
 })

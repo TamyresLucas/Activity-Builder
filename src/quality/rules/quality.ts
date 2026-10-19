@@ -1,4 +1,4 @@
-import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, hasFollowUps, estimateMinutes } from '../../methods'
+import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, hasFollowUps, estimateMinutes } from '../../methods'
 import { messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
@@ -8,23 +8,14 @@ import { finding, quote, words, type Rule } from './helpers'
 
 /** Quality issues: it works, but it hurts data quality or length. Impact sets how many points an open issue deducts. */
 
-export const MAX_MINUTES = 30
-export const MAX_OPEN_ENDED = 15
+export const MAX_OPEN_ENDED = RECOMMENDED_MAX_OPEN_ENDED
 export const MAX_QUESTION_WORDS = 35
 
-/** QLT-4: the interview likely runs long (worst case: every question probed fully): high over 30 minutes, medium over the recommended 20. */
+/** QLT-4: the interview likely runs long (worst case: every question probed fully): high impact over the recommended 30 minutes. */
 const tooLong: Rule = ({ activity }) => {
   const minutes = estimateMinutes(activity)
   if (minutes <= RECOMMENDED_MAX_MINUTES) return []
-  const over = minutes > MAX_MINUTES
-  return [finding({ rule: 'QLT-4', category: 'quality', impact: over ? 'high' : 'medium', target: 'interview', headline: `Keep interviews to ${RECOMMENDED_MAX_MINUTES} minutes or less to hold quality; this one is estimated at ${minutes}.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: `${over}` })]
-}
-
-/** QLT-LEN: more questions than the recommended 20, which lose respondents (medium). */
-const tooManyQuestions: Rule = ({ activity }) => {
-  const n = activity.questions.length
-  if (n <= RECOMMENDED_MAX_QUESTIONS) return []
-  return [finding({ rule: 'QLT-LEN', category: 'quality', impact: 'medium', target: 'interview', headline: `Keep studies to ${RECOMMENDED_MAX_QUESTIONS} questions or fewer; this has ${n}.`, detail: 'Delete or merge some.', fix: 'structure', about: String(n > 30) })]
+  return [finding({ rule: 'QLT-4', category: 'quality', impact: 'high', target: 'interview', headline: `Keep interviews to ${RECOMMENDED_MAX_MINUTES} minutes or less to hold quality; this one is estimated at ${minutes}.`, detail: 'Cut or merge questions, or lower probe depth on lower-priority ones.', fix: 'structure', about: 'long' })]
 }
 
 const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|will|should)\b/i
@@ -226,5 +217,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, tooManyQuestions, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
-import { METHODS } from '../methods'
+import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
 import { aiError, formatReset, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
@@ -359,12 +359,15 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       const problems = typeProblems(created)
       const method = METHODS[created.method]
       const count = created.questions.length
+      const openEnded = created.questions.filter((q) => q.kind === 'open-end').length
       add({
         text:
           text +
           (problems.length
             ? `\n\n${problems.length === 1 ? 'One question uses a type' : `${problems.length} questions use types`} that isn’t available in this method, so I marked ${problems.length === 1 ? 'it' : 'them'} with an error. Change the type or remove ${problems.length === 1 ? 'it' : 'them'}:`
             : '') +
+          // More open-ended questions than recommended is said, never trimmed: the researcher decides what to cut.
+          (openEnded > RECOMMENDED_MAX_OPEN_ENDED ? `\n\nThis has ${openEnded} open-ended questions, and more than ${RECOMMENDED_MAX_OPEN_ENDED} tires respondents. I kept all of them; convert or merge some if you want a shorter interview.` : '') +
           // The first quality check always runs. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
           (count ? `\n\n${FIRST_CHECK}${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
         blocks: problems.length

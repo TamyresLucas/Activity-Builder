@@ -24,7 +24,7 @@ Activity Builder: authoring tool for AI-moderated research activities. Derived f
 - Don't `scrollIntoView` (it scrolls ancestors); scroll the container (see `scrollTo` in `App.tsx`).
 
 ## Out of scope (intentionally)
-Blocks, logic/branching, diagram, blueprint, print, pagination, respondent preview (Preview button is disabled).
+Blocks, logic/branching, diagram, blueprint, print, pagination. (Preview is enabled: the header button opens `PreviewDialog`.)
 
 ## Shipping policy (standing rules, so you don't have to ask each time)
 - **One request = one batch.** Do every change in a request together: all app changes, plus all design-system changes on **one** branch / PR / changeset, verified in **one** local install, released **once**, adopted **once**, deployed **once**. Never release or deploy per tweak inside a request.
@@ -59,3 +59,6 @@ Gotchas these encode: pnpm blocks brand-new releases until whitelisted in `pnpm-
 Deploy smoke test (2026-10-16): a 200 for the page proves nothing: a module-level crash gives a blank page with a 200 (the readability rule once crashed every load because `QualityContext` evaluates a bare activity with no `options`). After every deploy, load the live URL in the browser, check it renders (`[aria-label^="Question title"]` count) and that the console has no new errors from the new bundle. Rules must tolerate a bare activity (`evaluate({questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview'})`).
 Vercel function gotchas (2026-10-16): `api/chat.ts` must import `../server/*.js` (not `.ts`; today `../server/openrouter.js`), or the function crashes on load with `ERR_MODULE_NOT_FOUND` (the site still returns 200, so check `curl -X POST …/api/chat` with a real body after any deploy that touches `api/` or `server/`). After fixing a function's imports deploy with `vercel deploy --prod --yes --force`: the build cache keeps the old compiled `api/chat.js`. Runtime logs: `npx vercel@latest logs --since 10m` (the installed CLI 62 shows none).
 Design-system CI gotchas (2026-10-16): the repo's branch protection requires only `check` (the `risk` check was removed from the required list: the deploy-grouping risk assessment is mine, per the shipping policy above, not a CI gate). CI runs on the bot-opened "Version Packages" PR wait for a human to click **Approve and run** in the Actions tab (I can't approve them), and that PR has no changeset, so `check`'s "Changeset present" step must skip `changeset-release/main` (PR #115). A change to `.github/workflows` is flagged high risk by the Risk workflow: ask before merging it. App commits can use design-system props before they are released, but then `tsc`/build fail: ship the adoption and those commits together.
+
+## Pending design changes
+`docs/build-list.md` lists the changes to make from the design specs (Oct 19, 2026), per file, with what is Decided, Recommended or needs a Check with the PM before building. The Confluence PRD is the source of truth for scope. Read it before changing the quality rules, probes, question types, messages, research type or intake.

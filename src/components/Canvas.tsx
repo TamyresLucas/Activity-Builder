@@ -19,7 +19,7 @@ import { ConsentFormSection } from './ConsentFormSection'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
-import type { Activity, Question, ResearchMethod } from '../types'
+import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -125,6 +125,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         title={activity.welcomeTitle}
         titlePlaceholder="Click to write the welcome header"
         value={activity.welcome}
+        maxLength={MAX_INTRODUCTION_LENGTH}
         placeholder="Click to write a welcome message"
         selected={selectedId === 'welcome'}
         askAiPressed={askAiIds.includes('welcome')}
@@ -211,6 +212,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         title={activity.goodbyeTitle}
         titlePlaceholder="Click to write the goodbye header"
         value={activity.goodbye}
+        maxLength={MAX_EXIT_LENGTH}
         placeholder="Click to write a goodbye message"
         selected={selectedId === 'goodbye'}
         askAiPressed={askAiIds.includes('goodbye')}

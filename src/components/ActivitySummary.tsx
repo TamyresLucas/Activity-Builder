@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
-import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_QUESTIONS, estimateMinutes } from '../methods'
+import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
 import { keepEditing } from '../keepEditing'
@@ -144,6 +144,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
   const briefTag = (field: 'goal' | 'audience') =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
+  const openEnded = activity.questions.filter((q) => q.kind === 'open-end').length
   const { report } = useQuality()
   const aiNotice = useAiNotice()
   return (
@@ -169,10 +170,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <LimitStat
-            label="Total questions"
-            value={activity.questions.length}
-            tooLong={activity.questions.length > RECOMMENDED_MAX_QUESTIONS}
-            why={`More than ${RECOMMENDED_MAX_QUESTIONS} questions lose respondents. Aim for ${RECOMMENDED_MAX_QUESTIONS} or fewer (the limit is ${MAX_QUESTIONS}).`}
+            label="Open-ended questions"
+            value={`${openEnded} of ${RECOMMENDED_MAX_OPEN_ENDED}`}
+            tooLong={openEnded > RECOMMENDED_MAX_OPEN_ENDED}
+            why={`More than ${RECOMMENDED_MAX_OPEN_ENDED} open-ended questions tire respondents and thin out their answers. Convert some to closed-ended or merge similar ones.`}
           />
           <LimitStat
             label="Completion time"

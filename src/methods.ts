@@ -66,11 +66,12 @@ export const questionError = (method: ResearchMethod, kind: QuestionKind): strin
 export const hasFollowUps = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].followUpKinds.includes(kind)
 
 /**
- * Where the Summary starts to warn. Completion drops as surveys grow: abandonment rises past roughly 7-10 minutes and about a third of
- * respondents have gone by 20; AI-moderated interviews are advised at 20-30 minutes at most, and 10-20 questions is the usual sweet spot.
+ * Where the Summary starts to warn: the PRD recommends up to 30 minutes and 15 open-ended questions, and sets no recommended total of questions.
+ * Completion drops as interviews grow, so past this respondents drop out and answers get less careful.
  */
-export const RECOMMENDED_MAX_QUESTIONS = 20
-export const RECOMMENDED_MAX_MINUTES = 20
+export const RECOMMENDED_MAX_MINUTES = 30
+/** Open-ended questions beyond this are flagged (QLT-11). */
+export const RECOMMENDED_MAX_OPEN_ENDED = 15
 /** An activity can never have more questions than this. */
 export const MAX_QUESTIONS = 40
 

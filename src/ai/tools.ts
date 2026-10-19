@@ -2,7 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
-import { RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -20,7 +20,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         text: { type: Type.STRING, description: 'The question text shown to respondents.' },
         label: { type: Type.STRING, description: 'Short internal label.' },
         options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Choices (choice/ranking types).' },
-        follow_ups: { type: Type.INTEGER, description: 'Max AI follow-up questions (0-5).' },
+        follow_ups: { type: Type.INTEGER, description: `Max AI follow-up questions (0-${MAX_FOLLOW_UPS}).` },
         ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator: what to listen for in the answer, generic enough for any follow-up; the moderator probes when the answer lacks it.' },
         url: { type: Type.STRING, description: 'Screen recording type only: optional link shown to respondents via a Copy link button.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
@@ -137,7 +137,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
   }
   const byNumber = (n: unknown): Question | undefined =>
     typeof n === 'number' ? working.questions[n - 1] : undefined
-  const clampFollowUps = (v: unknown) => (typeof v === 'number' ? Math.max(0, Math.min(5, Math.round(v))) : undefined)
+  const clampFollowUps = (v: unknown) => (typeof v === 'number' ? Math.max(0, Math.min(MAX_FOLLOW_UPS, Math.round(v))) : undefined)
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
   const where = (version: 'default' | 'translation') => (version === 'translation' ? `the ${translated?.name} translation` : defaultLanguage ? `the ${defaultLanguage} (default language) version` : undefined)
 
@@ -307,7 +307,7 @@ export const systemInstructionFor = (method: ResearchMethod, languages?: Languag
     `Question types available for this method: ${kinds.join(', ')}. Do not use other types.`,
   ]
   if (kinds.includes('screen-recording')) lines.push('screen-recording is answered like an open end and may carry an optional link (url).')
-  if (followUpKinds.length) lines.push(`The AI moderator can ask follow-ups (0-5) on: ${followUpKinds.join(', ')}. Other types get none.`)
+  if (followUpKinds.length) lines.push(`The AI moderator can ask follow-ups (0-${MAX_FOLLOW_UPS}) on: ${followUpKinds.join(', ')}. Other types get none.`)
   else if (!aiModerator) lines.push('No AI moderator follows up in this method; do not set follow-ups or AI context.')
   if (perQuestionTime) lines.push('Each question has its own time in minutes; the activity time is their sum.')
   lines.push('Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.')

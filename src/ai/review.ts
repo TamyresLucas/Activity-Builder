@@ -1,7 +1,7 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { METHODS, isKindAvailable, questionError } from '../methods'
-import { QUESTION_KIND_LABELS, RESEARCH_METHOD_LABELS, type Activity, type QuestionKind } from '../types'
+import { MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, RESEARCH_METHOD_LABELS, type Activity, type QuestionKind } from '../types'
 
 export interface Recommendation {
   text: string
@@ -37,7 +37,7 @@ const system = (activity: Activity) => {
   return `You are a senior market research methodologist reviewing a draft ${RESEARCH_METHOD_LABELS[activity.method]} research activity.
 Using the research goal and target audience, return two things:
 1. "issues": questions that are valid but weak by market research best practice, such as assumptions about the respondent, vague or ambiguous terms, or answer options that overlap or leave out an obvious choice. Do not report leading or loaded wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "none of these" option, or rating scales whose ends are not named: other checks already find those. Give each a short, specific "note" (one sentence) worded as a market research best-practice recommendation to the researcher that leads with a verb (Avoid, Replace, Name, Use …), names the exact words and says why, and, when you can, a "suggestion": the question reworded with the same meaning (the researcher decides whether to use it). Skip questions whose type is not available in this method (they are handled separately). Return at most 4, only real problems. An empty list is fine.
-2. "recommendations": questions that are missing and would help answer the research goal for this audience. Each has "text", a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to 5). Return at most ${activity.questions.length < 3 ? 6 : 3}, and none that duplicate an existing question.
+2. "recommendations": questions that are missing and would help answer the research goal for this audience. Each has "text", a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). Return at most ${activity.questions.length < 3 ? 6 : 3}, and none that duplicate an existing question.
 Reply with JSON only: {"issues": [{"number": number, "note": string, "suggestion": string}], "recommendations": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
 }
 
@@ -69,7 +69,7 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
         options: Array.isArray(r.options) ? r.options.filter((o) => typeof o === 'string') : undefined,
         label: typeof r.label === 'string' ? r.label.trim() : undefined,
         context: typeof r.context === 'string' ? r.context.trim() : undefined,
-        followUps: typeof r.followUps === 'number' ? Math.max(0, Math.min(5, Math.round(r.followUps))) : undefined,
+        followUps: typeof r.followUps === 'number' ? Math.max(0, Math.min(MAX_FOLLOW_UPS, Math.round(r.followUps))) : undefined,
       }))
       .slice(0, 6),
   }

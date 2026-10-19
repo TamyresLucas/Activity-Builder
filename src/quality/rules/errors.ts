@@ -1,4 +1,4 @@
-import { MAX_CHOICES, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS } from '../../types'
+import { MAX_CHOICES, MAX_EXIT_LENGTH, MAX_FOLLOW_UPS, MAX_INTRODUCTION_LENGTH, QUESTION_KIND_LABELS } from '../../types'
 import { MAX_QUESTIONS, hasFollowUps, isKindAvailable } from '../../methods'
 import type { Finding } from '../types'
 import { finding, isChoice, list, quote, type Rule } from './helpers'
@@ -163,7 +163,7 @@ const shortContext: Rule = ({ activity }) =>
       }),
     )
 
-/** ERR-8: probe depth outside 0 to 5, or probes on a closed question (only where an AI moderator probes). */
+/** ERR-8: probe depth outside 0 to 3, or probes on a closed question (only where an AI moderator probes). */
 const badProbes: Rule = ({ activity, config }) => {
   if (!config.aiModerator) return []
   return activity.questions.flatMap((q) => {
@@ -307,7 +307,8 @@ const repeatedQuestion: Rule = ({ activity }) => {
         return [
           finding({
             rule: 'ERR-16',
-            category: 'error',
+            category: 'quality',
+            impact: 'medium',
             target: q.id,
             headline: words >= DUPLICATE_SIMILARITY ? `It reads almost the same as Question ${i + 1}.` : `It offers the same options as Question ${i + 1}.`,
             detail: 'If respondents answer them differently the data will conflict. Merge them into one question, or reword so each asks something different.',
@@ -350,4 +351,15 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, shortContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit]
+/** ERR-19: the welcome message (the introduction the AI speaks) is over 500 characters, or the goodbye (exit) message over 800. */
+const messageTooLong: Rule = ({ activity }) =>
+  (
+    [
+      { target: 'welcome', label: 'The welcome message', text: activity.welcome ?? '', max: MAX_INTRODUCTION_LENGTH },
+      { target: 'goodbye', label: 'The goodbye message', text: activity.goodbye ?? '', max: MAX_EXIT_LENGTH },
+    ] as const
+  ).flatMap(({ target, label, text, max }) =>
+    text.length <= max ? [] : [finding({ rule: 'ERR-19', category: 'error', target, headline: `${label} is ${text.length} characters. The maximum is ${max}.`, detail: 'Shorten it.', fix: target, about: String(text.length) })],
+  )
+
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, shortContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit, messageTooLong]

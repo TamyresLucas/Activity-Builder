@@ -8,7 +8,7 @@ import { blankQuestion } from '../data/seed'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -266,7 +266,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
 /** What the AI moderator is told when nothing better exists: what to listen for, and to probe when the answer lacks it. */
 export const defaultContext = () => 'Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it.'
 
-const DEFAULT_FOLLOW_UPS: Partial<Record<QuestionKind, number>> = { 'open-end': 2, 'screen-recording': 2 }
+const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFAULT_FOLLOW_UPS, 'screen-recording': DEFAULT_FOLLOW_UPS }
 
 /** Builds the activity the researcher goes on to edit: their goal, audience and questions, with sensible defaults elsewhere. */
 /** The high-impact settings the researcher confirmed in the chat before the activity was built. */
@@ -303,7 +303,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
       aiContext: q.context?.trim() || contextFor(q.text, q.kind, proposal.goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
-      followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_FOLLOW_UPS[q.kind] ?? 0),
+      followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_PROBES[q.kind] ?? 0),
       inferred: mode === 'review' && inferred.length ? inferred : undefined,
     }
   })

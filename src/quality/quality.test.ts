@@ -21,7 +21,7 @@ describe('the sample activities', () => {
   it('have no errors, and no findings but the yes/no phrasing in the AI interview sample', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
-    expect(rules(seedActivityFor('live-interview'))).toEqual(['QLT-4']) // 26 minutes, over the recommended 20
+    expect(rules(seedActivityFor('live-interview'))).toEqual([]) // 26 minutes, under the recommended 30
     expect(rules(seedActivity())).toEqual(['QLT-7'])
   })
 })
@@ -91,7 +91,8 @@ describe('errors', () => {
     const closed = allFindings(withQuestions({ kind: 'select-one', options: ['A', 'B'], followUps: 2 })).find((x) => x.rule === 'ERR-8')
     expect(closed?.suggestion).toMatchObject({ field: 'followUps', value: 0 })
     expect(has(withQuestions({ followUps: 9 }), 'ERR-8')).toBe(true)
-    expect(none(withQuestions({ followUps: 5 }), 'ERR-8')).toBe(true)
+    expect(has(withQuestions({ followUps: 4 }), 'ERR-8')).toBe(true)
+    expect(none(withQuestions({ followUps: 3 }), 'ERR-8')).toBe(true)
     expect(none({ ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion('select-one'), id: 'x', text: 'Pick one.', options: ['A', 'B'], followUps: 3 }] }, 'ERR-8')).toBe(true)
   })
   it('ERR-9 "Other, please specify" options', () => {
@@ -156,21 +157,24 @@ describe('content mistakes', () => {
 
 describe('quality issues', () => {
   it('QLT-4 over 30 minutes at full probing (interview level)', () => {
-    const many = Array.from({ length: 12 }, () => ({ followUps: 5 })) // 12 × (45 s + 125 s) = 34 min, plus 2 for the intro and outro
+    const many = Array.from({ length: 16 }, () => ({ followUps: 3 })) // 16 × (45 s + 75 s) = 32 min, plus 2 for the intro and outro
     const f = allFindings(withQuestions(...many)).find((x) => x.rule === 'QLT-4')
     expect(f?.target).toBe('interview')
     expect(f?.impact).toBe('high')
     expect(none(withQuestions({}), 'QLT-4')).toBe(true)
   })
-  it('QLT-4 is medium between 20 and 30 minutes', () => {
-    const some = Array.from({ length: 10 }, () => ({ followUps: 3 })) // 10 × (45 s + 75 s) = 20 min, plus 2
-    expect(allFindings(withQuestions(...some)).find((x) => x.rule === 'QLT-4')?.impact).toBe('medium')
+  it('QLT-4 stays quiet up to 30 minutes, and there is no recommended number of questions', () => {
+    const some = Array.from({ length: 14 }, () => ({ followUps: 3 })) // 14 × 120 s = 28 min, plus 2 = 30
+    expect(none(withQuestions(...some), 'QLT-4')).toBe(true)
+    expect(rules(withQuestions(...Array.from({ length: 30 }, () => ({ followUps: 0, kind: 'select-one' as const, options: ['A', 'B'] }))))).not.toContain('QLT-LEN')
   })
-  it('QLT-LEN more than 20 questions (interview level, medium)', () => {
-    const f = allFindings(withQuestions(...Array.from({ length: 21 }, () => ({ followUps: 0 })))).find((x) => x.rule === 'QLT-LEN')
-    expect(f?.target).toBe('interview')
-    expect(f?.impact).toBe('medium')
-    expect(none(withQuestions(...Array.from({ length: 20 }, () => ({ followUps: 0 }))), 'QLT-LEN')).toBe(true)
+  it('ERR-19 a welcome message over 500 characters or a goodbye over 800', () => {
+    const base = withQuestions({})
+    expect(none({ ...base, welcome: 'x'.repeat(500), goodbye: 'x'.repeat(800) }, 'ERR-19')).toBe(true)
+    const f = allFindings({ ...base, welcome: 'x'.repeat(501) }).find((x) => x.rule === 'ERR-19')
+    expect(f?.target).toBe('welcome')
+    expect(f?.category).toBe('error')
+    expect(allFindings({ ...base, goodbye: 'x'.repeat(801) }).find((x) => x.rule === 'ERR-19')?.target).toBe('goodbye')
   })
   it('ERR-10 skip logic wording is an error (skip logic not available), quoting it', () => {
     const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')
@@ -260,8 +264,11 @@ describe('quality issues', () => {
     expect(has(withQuestions({ text: 'You mentioned price earlier. Why does it matter?' }), 'ERR-14')).toBe(true)
     expect(none(withQuestions({ text: 'Why does price matter to you?' }), 'ERR-14')).toBe(true)
   })
-  it('ERR-16 repeats an earlier question (the same words)', () => {
+  it('ERR-16 repeats an earlier question (the same words), and never blocks launch', () => {
     const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'ERR-16')
+    expect(f?.category).toBe('quality')
+    expect(f?.impact).toBe('medium')
+    expect(evaluate(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).errors).toBe(0)
     expect(f?.headline).toBe('It reads almost the same as Question 1.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
   })
