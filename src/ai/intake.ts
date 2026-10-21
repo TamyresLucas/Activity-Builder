@@ -74,6 +74,9 @@ export interface Proposal {
   inferredBrief?: boolean
   /** Which of the goal and the audience the AI wrote (all of them when it isn't known). */
   inferredFields?: ('goal' | 'audience')[]
+  /** The welcome (introduction) and goodbye messages the researcher wrote themselves, kept as written. When unset the activity gets the best-practice template for its research type. */
+  welcome?: string
+  goodbye?: string
   /** The kind of study this reads as (a research type id, or 'unknown' when none fits), named by the AI. Rules fill it in when the AI did not. */
   researchType?: ResearchTypeId
   /** The text and the document are written in more than one language, so the default language is not decided: the chat asks for it. */
@@ -86,6 +89,7 @@ const SYSTEM = `You help market researchers set up an AI-moderated research acti
 From everything they give you, work out:
 - a short name for the activity (3 to 5 words),
 - "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
+- "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
 - the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
@@ -101,7 +105,7 @@ From everything they give you, work out:
 - The attached file is as important as the typed message. When the message is short or generic (for example "create an activity from this", "here is my file"), still read the whole attached file: take the goal, audience, questions and settings from it. When a file is attached but its content can't be read, and the message does not itself contain the questions, make "clarifications" a single item asking the researcher to paste the questions (or the key content) here, and do not invent a goal from the file name.
 Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
-Reply with JSON only: {"name": string, "researchType": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
+Reply with JSON only: {"name": string, "researchType": string, "welcome": string, "goodbye": string, "goal": string, "audience": string, "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
 
 /** Appended when the researcher chose "Review and improve": the AI fills in what is missing instead of asking. */
 const REVIEW_RULES = `
@@ -187,6 +191,7 @@ function asChoices(raw: unknown): Clarification['choices'] {
 
 function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
+  const own = (v: unknown) => (typeof v === 'string' && v.trim() && (!source?.verifiable || squash(source.text).includes(squash(v))) ? v.trim() : undefined)
   const asked: Clarification[] = Array.isArray(raw.clarifications)
     ? raw.clarifications
         .filter((c) => typeof c?.question === 'string' && c.question.trim())
@@ -198,6 +203,9 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     goal: str(raw.goal, fallback.goal),
     audience: str(raw.audience, fallback.audience),
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
+    // A message is the researcher's own only when their words really contain it: the AI never writes one here.
+    welcome: own(raw.welcome) ?? fallback.welcome,
+    goodbye: own(raw.goodbye) ?? fallback.goodbye,
     settings: normalizeSettings(raw.settings),
     intro: str(raw.intro, fallback.intro),
     outro: str(raw.outro, fallback.outro),
@@ -374,9 +382,10 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     status: 'draft',
   }
   // The welcome and goodbye follow the best-practice template, in the words of this study (its goal, audience, method and length).
+  // A message the researcher wrote is kept exactly; only the missing ones are written, to suit the research type.
   const welcome = welcomeMessage(created)
   const goodbye = goodbyeMessage(created)
-  return { ...created, welcomeTitle: welcome.title, welcome: welcome.body, goodbyeTitle: goodbye.title, goodbye: goodbye.body }
+  return { ...created, welcomeTitle: welcome.title, welcome: proposal.welcome?.trim() || welcome.body, goodbyeTitle: goodbye.title, goodbye: proposal.goodbye?.trim() || goodbye.body }
 }
 
 const DOC_FIELDS = {

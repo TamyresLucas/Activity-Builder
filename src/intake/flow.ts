@@ -1,6 +1,6 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
 import { detectResearchType, type ResearchTypeId } from '../researchTypes'
-import { applyAnswer, briefSource, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
@@ -136,11 +136,15 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       }
     }
     // The questions in the file are read by rules; the AI is asked only for what the file says the research is about.
-    if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(file.text) }
-    draft = { ...draft, settings: { ...detectSettings(file.text), ...draft.settings } }
+    // A welcome or goodbye the document carries is the researcher's own: it is kept as written and left out of what is read as questions and goal.
+    const fromFile = extractMessages(file.text)
+    const fileText = fromFile.rest
+    draft = { ...draft, ...(fromFile.welcome && !draft.welcome ? { welcome: fromFile.welcome } : {}), ...(fromFile.goodbye && !draft.goodbye ? { goodbye: fromFile.goodbye } : {}) }
+    if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(fileText) }
+    draft = { ...draft, settings: { ...detectSettings(fileText), ...draft.settings } }
     // The goal, the audience and the name as the document states them are read by rules; the AI reads it only for what is still missing (one read), and when it can't the chat asks for it.
     if (!draft.goal || !draft.audience) {
-      const read = readDocumentBrief(file.text, file.name)
+      const read = readDocumentBrief(fileText, file.name)
       draft = { ...draft, goal: draft.goal || read.goal, audience: draft.audience || read.audience, name: draft.name || read.name }
     }
     if (!draft.goal || !draft.audience) {

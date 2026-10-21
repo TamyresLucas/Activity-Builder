@@ -15,10 +15,55 @@ export interface Draft {
   audience: string
   questions: ProposedQuestion[]
   settings: ProposedSettings
+  /** The welcome (introduction) or goodbye message the researcher wrote themselves, kept as written; unset when they gave none. */
+  welcome?: string
+  goodbye?: string
 }
 
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
-export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, questions: p.questions, settings: p.settings })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Messages the researcher wrote
+
+const WELCOME_LABEL = /^\s*(?:welcome(?:\s+(?:message|text|screen))?|intro(?:duction)?(?:\s+(?:message|text))?)\s*(?:[:\-–]\s*(.*))?$/i
+const GOODBYE_LABEL = /^\s*(?:good-?bye(?:\s+(?:message|text|screen))?|thank[\s-]?you(?:\s+(?:message|text|screen|note))?|closing(?:\s+(?:message|text))?|exit(?:\s+(?:message|text))?|end(?:\s+(?:message|text|screen))?|farewell(?:\s+message)?)\s*(?:[:\-–]\s*(.*))?$/i
+/** A line that starts something else: a numbered question or another label ("Research goal: …"). */
+const OTHER_BLOCK = /^\s*(?:(?:q(?:uestion)?\s*)?\d{1,2}\s*[.):\-–]\s+\S|[A-Za-z][A-Za-z\s]{1,34}:\s*\S)/i
+
+/**
+ * The welcome (introduction) and goodbye messages the researcher wrote, found by their label ("Welcome message: …", "Introduction:", "Goodbye message:", "Thank you:"), with the
+ * text after the label (that line only) or, for a label on its own line, the paragraph under it up to a blank line, a numbered question or another label. Returns what is left of the text without them, so they
+ * are not also read as questions or as the goal. Only a label with text is taken: nothing is guessed.
+ */
+export function extractMessages(text: string): { welcome?: string; goodbye?: string; rest: string } {
+  const lines = text.split('\n')
+  const out: { welcome?: string; goodbye?: string } = {}
+  const keep: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const kind = WELCOME_LABEL.test(line) ? 'welcome' : GOODBYE_LABEL.test(line) ? 'goodbye' : null
+    if (!kind || out[kind]) {
+      keep.push(line)
+      continue
+    }
+    const inline = (line.match(kind === 'welcome' ? WELCOME_LABEL : GOODBYE_LABEL)?.[1] ?? '').trim()
+    const body = inline ? [inline] : []
+    let j = i + 1
+    // "Label: text" is that one line. A label on its own line takes the paragraph under it, up to a blank line, a numbered question or another label.
+    if (!inline) {
+      while (j < lines.length && !lines[j].trim()) j++
+      while (j < lines.length && lines[j].trim() && !OTHER_BLOCK.test(lines[j]) && !WELCOME_LABEL.test(lines[j]) && !GOODBYE_LABEL.test(lines[j])) body.push(lines[j++].trim())
+    }
+    if (!body.length) {
+      keep.push(line)
+      continue
+    }
+    out[kind] = body.join('\n')
+    i = j - 1
+  }
+  return { ...out, rest: keep.join('\n') }
+}
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Does the text state a goal?
@@ -230,11 +275,14 @@ export interface FirstMessage {
 }
 
 /** What the researcher's first message gives, by rules: a goal (the text as written), questions, an audience, settings. */
-export function readMessage(text: string): FirstMessage {
+export function readMessage(fullText: string): FirstMessage {
+  const { welcome, goodbye, rest: text } = extractMessages(fullText)
   const { questions, prose } = splitQuestions(text)
   const proseText = prose.join(' ').trim()
   const draft = emptyDraft()
   draft.settings = detectSettings(text)
+  if (welcome) draft.welcome = welcome
+  if (goodbye) draft.goodbye = goodbye
   const single = questions.length === 1 && !questions[0].marked && questions[0].options.length === 0 && !proseText
   // One unmarked line such as "Why do subscribers cancel?" is the research question itself: a goal.
   if (single && /^(?:why|how|what|which|who|when)\b/i.test(questions[0].text) && questions[0].text.split(/\s+/).length >= 6) {

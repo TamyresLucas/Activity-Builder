@@ -1,5 +1,7 @@
 import type { Activity } from './types'
 import { welcomeFacts } from './quality/welcome'
+import { MAX_INTRODUCTION_LENGTH } from './types'
+import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 
 /**
  * The welcome and goodbye messages written from a template that follows best practice (ESOMAR and MRS codes, survey-introduction guides): what the study is about,
@@ -54,26 +56,72 @@ export interface Message {
   body: string
 }
 
-/** The welcome: what it is about, how long it takes, who asks, why they were invited, voluntary, confidential, recorded. */
+/**
+ * What respondents do in each kind of study, and what the goodbye thanks them for, from the research type table (devices, screen recording, camera flip, stimuli): the
+ * template follows the study type when the researcher wrote no message of their own. Only AI interviews have a research type.
+ */
+const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string; thanks: string }>> = {
+  concept: { doing: 'You will see a few ideas and tell us what you think of each.', thanks: 'your reactions to the ideas' },
+  ad: { doing: 'You will see an ad and tell us how it makes you feel.', thanks: 'your reactions to the ad' },
+  packaging: { doing: 'You will look at a package and tell us what you notice and how it feels to you.', thanks: 'your reactions to the packaging' },
+  usability: { doing: 'You will try out a website or prototype and tell us what you think as you go.', screen: 'We will record your screen while you do.', thanks: 'your experience with it' },
+  'website-journey': { doing: 'You will browse a website and tell us what you think as you go.', screen: 'We will record your screen while you do.', thanks: 'your experience on the site' },
+  'digital-shop-along': { doing: 'You will shop online as you normally would and tell us what you are thinking as you go.', screen: 'We will record your screen while you do.', thanks: 'your shopping experience' },
+  'ethnography-shop-along': { doing: 'You will take us along on a shopping trip and show us what you see and choose.', thanks: 'your shopping trip' },
+  'in-home': { doing: 'You will use a product at home and show us how it goes.', thanks: 'your experience at home' },
+  empathy: { doing: 'We want to hear about your everyday life and experiences, in your own words.', thanks: 'your experiences' },
+  sensory: { doing: 'You will try a product and tell us what you notice: how it looks, smells and tastes.', thanks: 'your impressions' },
+  onboarding: { doing: 'You will tell us about your first experience using something new.', thanks: 'your first impressions' },
+  churn: { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
+  unboxing: { doing: 'You will open a package and tell us what you notice, step by step.', thanks: 'your first impressions' },
+}
+const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
+
+/** What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, the camera hint, why they were invited, and last what they will do. */
+const FITS = [
+  { topic: MAX_TOPIC, wrong: true, camera: true, why: true, doing: true },
+  { topic: 80, wrong: true, camera: true, why: true, doing: true },
+  { topic: 60, wrong: true, camera: true, why: true, doing: true },
+  { topic: 60, wrong: false, camera: true, why: true, doing: true },
+  { topic: 60, wrong: false, camera: false, why: true, doing: true },
+  { topic: 60, wrong: false, camera: false, why: false, doing: true },
+  { topic: 60, wrong: false, camera: false, why: false, doing: false },
+]
+
+/** The welcome: what it is about, what they will do in this kind of study, how long it takes, who asks, why they were invited, voluntary, confidential, recorded. Never over 500 characters. */
 export function welcomeMessage(a: Activity): Message {
   const f = welcomeFacts(a)
-  const topic = topicOf(a.goal, a.name)
-  const about = topic ? ` about ${topic}` : ''
+  const copy = typeCopy(a)
+  const type = a.method === 'ai-interview' && a.researchType ? researchTypeInfo(a.researchType) : undefined
+  const fullTopic = topicOf(a.goal, a.name)
   // Until there are questions there is nothing to time or count: it says "a few".
   const length = f.questions ? `about ${f.minutes} ${plural(f.minutes, 'minute', 'minutes')}` : 'a few minutes'
-  const intro =
-    a.method === 'live-interview'
-      ? `Thank you for joining! In ${length}, an interviewer will talk with you${about}.`
-      : a.method === 'self-paced'
-        ? `Thank you for joining! It takes ${length} to answer ${f.questions ? `${f.questions} ${plural(f.questions, 'question', 'questions')}` : 'a few questions'}${about}.`
-        : `Thank you for joining! In ${length}, an AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}.`
   const why = invitedBecause(a.audienceDescription ?? '')
-  const rules = [
-    why ? `You were invited because you ${why}.` : '',
-    'Taking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think.',
-    `Your answers stay confidential and are only used for this research${f.recorded ? `, and the ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded (${f.video ? 'audio and video' : 'audio only'})` : ''}.`,
-  ].filter(Boolean)
-  return { title: 'Welcome', body: `${intro}\n\n${rules.join(' ')}` }
+  const hasScreenTask = a.questions.some((q) => q.kind === 'screen-recording')
+  const doing = copy ? [copy.doing, ...(copy.screen && hasScreenTask ? [copy.screen] : [])].join(' ') : ''
+  const device = type?.device === 'mobile' ? 'Please join on your phone.' : type?.device === 'desktop' ? 'Please join on a computer.' : ''
+  const camera = type?.features.includes('camera-flip') && f.recorded && f.video ? 'You may be asked to turn your camera around to show us something.' : ''
+  const assemble = (use: (typeof FITS)[number]) => {
+    const topic = trimAt(fullTopic, use.topic)
+    const about = topic ? ` about ${topic}` : ''
+    const intro =
+      a.method === 'live-interview'
+        ? `Thank you for joining! In ${length}, an interviewer will talk with you${about}.`
+        : a.method === 'self-paced'
+          ? `Thank you for joining! It takes ${length} to answer ${f.questions ? `${f.questions} ${plural(f.questions, 'question', 'questions')}` : 'a few questions'}${about}.`
+          : `Thank you for joining! In ${length}, an AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}.`
+    const first = [intro, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : [])].filter(Boolean).join(' ')
+    const second = [
+      use.why && why ? `You were invited because you ${why}.` : '',
+      `Taking part is voluntary: you can skip any question or stop at any time.${use.wrong ? ' There are no right or wrong answers, so share what you really think.' : ''}`,
+      `Your answers stay confidential and are only used for this research${f.recorded ? `, and the ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded (${f.video ? 'audio and video' : 'audio only'})` : ''}.`,
+    ]
+      .filter(Boolean)
+      .join(' ')
+    return `${first}\n\n${second}`
+  }
+  const body = FITS.map(assemble).find((b) => b.length <= MAX_INTRODUCTION_LENGTH) ?? assemble(FITS[FITS.length - 1])
+  return { title: 'Welcome', body }
 }
 
 /** The goodbye: thanks, what their answers are for, and appreciation. */
@@ -81,7 +129,8 @@ export function goodbyeMessage(a: Activity): Message {
   const topic = topicOf(a.goal, a.name)
   const purpose = purposeOf(a.goal)
   const use = purpose ? `Your answers will help us ${purpose}.` : topic ? `Your answers will help us understand ${topic}.` : 'Your answers will help us improve.'
-  return { title: 'Thank you', body: `Thank you for taking part! ${use}\n\nWe really appreciate your time.` }
+  const thanks = typeCopy(a)?.thanks
+  return { title: 'Thank you', body: `Thank you for taking part! ${use}\n\n${thanks ? `We really appreciate ${thanks} and your time.` : 'We really appreciate your time.'}` }
 }
 
 /** The standard sentence for each thing a welcome message should say, in this study's words (used to add what an existing message lacks). */

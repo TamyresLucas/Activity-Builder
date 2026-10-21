@@ -356,3 +356,24 @@ describe('the research type', () => {
     expect(proposal.researchType).toBeUndefined()
   })
 })
+
+describe('messages in the researcher’s own text or document', () => {
+  const DOC = `Research goal: understand why subscribers stay with the meal kit service.\nAudience: adults who subscribed in the last year.\n\nWelcome message:\nHi there! Thanks for chatting with us about your meal kit.\n\nGoodbye message: You were great, thank you!\n\n1. Why did you subscribe?\n2. What almost made you cancel?`
+  it('keeps a welcome and goodbye found in a document as written, out of the goal and the questions', async () => {
+    const { proposal } = await chat([{ text: 'Here is my brief.', file: doc(DOC) }], 'as-written', noAi())
+    expect(proposal.welcome).toBe('Hi there! Thanks for chatting with us about your meal kit.')
+    expect(proposal.goodbye).toBe('You were great, thank you!')
+    expect(proposal.questions.map((q) => q.text)).toEqual(['Why did you subscribe?', 'What almost made you cancel?'])
+    expect(proposal.goal).toBe('understand why subscribers stay with the meal kit service')
+  })
+  it('keeps one found in the typed message too, and leaves the other unset', async () => {
+    const { proposal } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.\nGoodbye message: Cheers, and thanks!` }], 'as-written', noAi())
+    expect(proposal.goodbye).toBe('Cheers, and thanks!')
+    expect(proposal.welcome).toBeUndefined()
+  })
+  it('survives the answers to later asks', async () => {
+    const { proposal } = await chat([{ text: `Welcome message: Hello friend, thanks for joining.\n${GOAL}.` }, { text: 'Adults in the US who subscribed in the last year' }], 'as-written', noAi())
+    expect(proposal.welcome).toBe('Hello friend, thanks for joining.')
+    expect(proposal.audience).toBe('Adults in the US who subscribed in the last year')
+  })
+})

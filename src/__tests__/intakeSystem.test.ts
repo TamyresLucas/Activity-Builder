@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
+import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, extractMessages, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 
@@ -171,5 +171,37 @@ describe('languagesIn', () => {
   it('ignores a language that is only a sliver of the text', async () => {
     const english = Array(3).fill('Why did you cancel your subscription to the meal kit? How satisfied were you with the delivery of your boxes? Which part of the service did you enjoy the most? What would make you come back to the service?').join(' ')
     expect(await languagesIn(`${english}\nQuelle est la raison de votre annulation ?`)).toEqual(['en-US'])
+  })
+})
+
+describe('messages the researcher wrote', () => {
+  it('finds a welcome and a goodbye by their labels and leaves the rest of the text', () => {
+    const out = extractMessages('Welcome message: Hello and thanks for joining us today.\n\nGoodbye message: Thanks so much for helping us.\n\n1. Why did you subscribe?')
+    expect(out.welcome).toBe('Hello and thanks for joining us today.')
+    expect(out.goodbye).toBe('Thanks so much for helping us.')
+    expect(out.rest).toContain('1. Why did you subscribe?')
+    expect(out.rest).not.toContain('Hello and thanks')
+  })
+  it('takes only that line after "Label: text", so the next line is never swallowed', () => {
+    const out = extractMessages('Welcome message: Hello and thanks for joining us today.\nI want to understand why people stay.')
+    expect(out.welcome).toBe('Hello and thanks for joining us today.')
+    expect(out.rest).toBe('I want to understand why people stay.')
+  })
+  it('takes the paragraph under a label that stands alone, and stops at a numbered question or another label', () => {
+    const out = extractMessages('Introduction\n\nWelcome to our study of weekly shopping.\n1. How often do you shop?\nThank you:\nSee you next time.\nResearch goal: understand shopping habits')
+    expect(out.welcome).toBe('Welcome to our study of weekly shopping.')
+    expect(out.goodbye).toBe('See you next time.')
+    expect(out.rest).toContain('1. How often do you shop?')
+    expect(out.rest).toContain('Research goal: understand shopping habits')
+  })
+  it('guesses nothing: a label with no text, or the word in a sentence, is not a message', () => {
+    const text = 'Welcome:\n\n1. Why did you subscribe?\nThe welcome flow matters to us.'
+    expect(extractMessages(text)).toEqual({ rest: text })
+  })
+  it('keeps them out of the goal and the questions', () => {
+    const { draft } = readMessage('I want to understand why subscribers stay with us instead of switching.\nWelcome message: Hi! Do you have a few minutes to talk about your meal kit?\n1. Why did you subscribe?')
+    expect(draft.welcome).toBe('Hi! Do you have a few minutes to talk about your meal kit?')
+    expect(draft.questions.map((q) => q.text)).toEqual(['Why did you subscribe?'])
+    expect(draft.goal).toContain('understand why subscribers stay')
   })
 })

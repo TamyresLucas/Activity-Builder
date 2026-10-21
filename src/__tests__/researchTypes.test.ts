@@ -193,3 +193,26 @@ describe('translating is on by default when there is a second language', () => {
     expect(stated.options.translateTo).toBe('none')
   })
 })
+
+describe('the welcome and goodbye of a new activity', () => {
+  it('are written to suit the research type when the researcher gave none', () => {
+    const a = buildActivity(proposal({ researchType: 'packaging' }), 'ai-interview', 'P')
+    expect(a.welcome).toContain('You will look at a package')
+    expect(a.welcome).toContain('Please join on your phone.')
+    expect(a.goodbye).toContain('your reactions to the packaging')
+    expect(a.welcome.length).toBeLessThanOrEqual(500)
+  })
+  it('keep what the researcher wrote exactly, and write only the missing one', () => {
+    const own = 'Hello! We would love your thoughts on this pack.'
+    const a = buildActivity(proposal({ researchType: 'packaging', welcome: own }), 'ai-interview', 'P')
+    expect(a.welcome).toBe(own)
+    expect(a.goodbye).toContain('your reactions to the packaging')
+    const both = buildActivity(proposal({ researchType: 'packaging', welcome: own, goodbye: 'Bye now!' }), 'ai-interview', 'P')
+    expect([both.welcome, both.goodbye]).toEqual([own, 'Bye now!'])
+  })
+  it('follow the type the researcher picked, not only the one the AI read', () => {
+    const a = buildActivity(proposal({ researchType: 'concept' }), 'ai-interview', 'P', { language: 'en-US', researchType: 'usability' }, 'as-written')
+    expect(a.welcome).toContain('You will try out a website or prototype')
+    expect(a.welcome).toContain('Please join on a computer.')
+  })
+})
