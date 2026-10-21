@@ -142,7 +142,7 @@ export function ActivitySettings(props: Props) {
             )}
           </div>
           {config.activityLabel && (
-            <Field label="Activity label" description="Select a label for this activity that best indicates its use case to appear next to this activity's name.">
+            <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">
               {(control) => (
                 <Select value={options.label} onValueChange={(label) => set({ label })}>
                   <SelectTrigger {...control}>
