@@ -94,7 +94,7 @@ const ErrorIcon = <WarningCircle size={20} className="text-destructive-foregroun
 
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
 function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
-  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
+  const card = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
   if (!tooLong) return card
   return (
     <Tooltip>
@@ -173,7 +173,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
-          <StatCard variant="subtle" label="Questions" value={activity.questions.length} />
+          <StatCard variant="default" label="Questions" value={activity.questions.length} />
           <LimitStat
             label="Completion time"
             value={`${minutes} minutes`}
@@ -198,7 +198,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
         )}
         {aiReview && (
           <div className="flex flex-col gap-3">
-            <Button variant="outline" disabled={aiReview.busy} onClick={aiReview.onRun}>
+            <Button variant="subtle" disabled={aiReview.busy} onClick={aiReview.onRun}>
               <Sparkle aria-hidden /> Run quality check
             </Button>
             {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
