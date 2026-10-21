@@ -101,6 +101,23 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
+          {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
+          {config.activityLabel && (
+            <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">
+              {(control) => (
+                <Select value={options.label} onValueChange={(label) => set({ label })}>
+                  <SelectTrigger {...control}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACTIVITY_LABELS.map((l) => (
+                      <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+          )}
           <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
@@ -141,22 +158,6 @@ export function ActivitySettings(props: Props) {
               </Select>
             )}
           </div>
-          {config.activityLabel && (
-            <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">
-              {(control) => (
-                <Select value={options.label} onValueChange={(label) => set({ label })}>
-                  <SelectTrigger {...control}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ACTIVITY_LABELS.map((l) => (
-                      <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
-          )}
         </section>
 
         <section className="flex flex-col gap-4">
