@@ -1,4 +1,4 @@
-import type { ActivityOptions, QuestionKind } from './types'
+import type { ActivityOptions, QuestionKind, ResearchMethod } from './types'
 
 /**
  * The kinds of study inside an AI interview (not the choice of live interview, self-paced survey or AI interview, which is the method). The table is the
@@ -58,6 +58,58 @@ export const RESEARCH_TYPES: ResearchTypeInfo[] = [
   { id: 'unboxing', label: 'Unboxing', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli', 'camera-flip'] },
   { id: 'unknown', label: 'Not sure', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
 ]
+
+/**
+ * How well each method suits each research type (build-list item 13, the "Research Type to Method Fit" draft). `available`: selectable. `note`: selectable with a one-line warning.
+ * `unavailable`: the method cannot do what the type needs (Self-Paced has no screen recording), shown disabled with the reason; never a block on anything else. Desk research plus
+ * inference, not confirmed by Zolin: only the AI interview column is used by the app so far (the type is for AI interviews only); the Self-Paced and Live columns wait for him.
+ */
+export interface MethodFit {
+  status: 'available' | 'note' | 'unavailable'
+  reason?: string
+}
+const ok: MethodFit = { status: 'available' }
+const note = (reason: string): MethodFit => ({ status: 'note', reason })
+const no = (reason: string): MethodFit => ({ status: 'unavailable', reason })
+const NO_PROBING = 'No AI probing'
+
+const FIT: Record<Exclude<ResearchTypeId, 'unknown'>, Record<ResearchMethod, MethodFit>> = {
+  concept: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
+  ad: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
+  packaging: { 'ai-interview': ok, 'self-paced': note('Photo capture, no AI probing'), 'live-interview': ok },
+  usability: { 'ai-interview': ok, 'self-paced': no('Self-Paced has no screen recording'), 'live-interview': ok },
+  'website-journey': { 'ai-interview': ok, 'self-paced': note('No screen recording, so a recalled journey only'), 'live-interview': ok },
+  'digital-shop-along': { 'ai-interview': note('Not real-time observation'), 'self-paced': no('Self-Paced has no screen recording and no live probing'), 'live-interview': ok },
+  'ethnography-shop-along': { 'ai-interview': note('Not in person'), 'self-paced': note('Photo and video capture only'), 'live-interview': note('Depends on in-person support (to confirm)') },
+  'in-home': { 'ai-interview': note('Single session only'), 'self-paced': note('No scheduled check-ins documented'), 'live-interview': note('Repeat sessions are heavy to schedule') },
+  empathy: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
+  sensory: { 'ai-interview': note('Samples must be shipped'), 'self-paced': note('Rate and rank fit, no AI probing'), 'live-interview': ok },
+  onboarding: { 'ai-interview': ok, 'self-paced': note('Capture only, no AI probing'), 'live-interview': ok },
+  churn: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
+  unboxing: { 'ai-interview': note('Single session, mobile only'), 'self-paced': note('Photo and video capture only'), 'live-interview': note('Scheduling') },
+}
+
+/** How the method suits the type. Not sure suits every method. */
+export const methodFit = (method: ResearchMethod, id: ResearchTypeId): MethodFit => (id === 'unknown' ? ok : FIT[id][method])
+export const isTypeAvailable = (method: ResearchMethod, id: ResearchTypeId) => methodFit(method, id).status !== 'unavailable'
+
+/** The types for a method in the table's order, Not sure last, each with how the method suits it. */
+export const typesForMethod = (method: ResearchMethod): (ResearchTypeInfo & MethodFit)[] => RESEARCH_TYPES.map((t) => ({ ...t, ...methodFit(method, t.id) }))
+
+export interface TypeChoice extends ResearchTypeInfo, MethodFit {
+  /** What was read from the brief, offered first (only when the method can do it). */
+  suggested: boolean
+  /** Shown but not selectable: the method cannot do what the type needs. */
+  disabled: boolean
+}
+
+/** The choices of the research type step for a method: the suggested type first when it is available, then the table's order, an unavailable type listed disabled with its reason, Not sure last. */
+export function researchTypeChoices(method: ResearchMethod, suggested?: ResearchTypeId): TypeChoice[] {
+  const all = typesForMethod(method)
+  const first = suggested && suggested !== 'unknown' && isTypeAvailable(method, suggested) ? suggested : undefined
+  const ordered = [...all.filter((t) => t.id === first), ...all.filter((t) => t.id !== first)]
+  return ordered.map((t) => ({ ...t, suggested: t.id === first, disabled: t.status === 'unavailable' }))
+}
 
 export const RESEARCH_TYPE_IDS = RESEARCH_TYPES.map((t) => t.id)
 export const isResearchTypeId = (v: unknown): v is ResearchTypeId => RESEARCH_TYPE_IDS.includes(v as ResearchTypeId)

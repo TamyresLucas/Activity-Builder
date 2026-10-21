@@ -20,7 +20,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
-import { RESEARCH_TYPES, deviceReason, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
+import { deviceReason, methodFit, researchTypeInfo, researchTypeSummary, typesForMethod, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -85,16 +85,22 @@ export function ActivitySettings(props: Props) {
           {method === 'ai-interview' && (
             <Field
               label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
-              description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}`}
+              description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}${activity.researchType && methodFit(method, activity.researchType).reason ? ` Note: ${methodFit(method, activity.researchType).reason}.` : ''}`}
             >
               {(control) => (
                 <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
                   <SelectTrigger {...control} aria-label="Research type">
-                    <SelectValue placeholder="Choose the kind of study" />
+                    {/* The closed field shows the name only; the list also shows what the method makes of each type. */}
+                    <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {RESEARCH_TYPES.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
+                    {typesForMethod(method).map((t) => (
+                      <SelectItem key={t.id} value={t.id} disabled={t.status === 'unavailable'}>
+                        <span className="flex flex-col">
+                          <span>{t.label}</span>
+                          {t.reason && <span className="text-ui-caption text-secondary-muted-foreground">{t.status === 'unavailable' ? `Not available: ${t.reason}` : t.reason}</span>}
+                        </span>
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

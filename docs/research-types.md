@@ -26,3 +26,23 @@ Source: "AI Interviews - Definitions, Structure, and Research Type Reference", s
 - The table has no "required inputs" column. What the builder asks for next (a URL and how many URLs, prototypes or tasks for the Desktop-only screen types; stimulus count and format for concept, ad and packaging) comes from the PRD and the Inputs and Outputs reference, not from this table.
 - The phrases the builder should listen for per type are not listed in the PRD or the references.
 - The reference guide lists thirteen types; this table adds Unboxing and the unknown case.
+
+## Method fit (draft, pending Zolin)
+How well each method suits each type (build-list item 13; desk research plus inference, not client-evidenced). `researchTypes.ts` holds the same data (`methodFit`). Only the AI interview column is used by the app so far. Available = selectable; Note = selectable with a one-line warning; Unavailable = shown disabled with the reason.
+
+| Use Case | AI interview | Self-paced | Live interview |
+|---|---|---|---|
+| Message, Naming or Concept Testing | Available | Note: No AI probing | Available |
+| Ad Testing | Available | Note: No AI probing | Available |
+| Packaging Testing | Available | Note: Photo capture, no AI probing | Available |
+| Usability / Prototype Testing | Available | Unavailable: Self-Paced has no screen recording | Available |
+| Website / Digital Journeys | Available | Note: No screen recording, so a recalled journey only | Available |
+| Digital Shop-a-long | Note: Not real-time observation | Unavailable: Self-Paced has no screen recording and no live probing | Available |
+| Ethnography Shop-a-longs | Note: Not in person | Note: Photo and video capture only | Note: Depends on in-person support (to confirm) |
+| In-Home Usage Testing | Note: Single session only | Note: No scheduled check-ins documented | Note: Repeat sessions are heavy to schedule |
+| Consumer Empathy | Available | Note: No AI probing | Available |
+| Taste / Sensory Testing | Note: Samples must be shipped | Note: Rate and rank fit, no AI probing | Available |
+| Onboarding / First-Use | Available | Note: Capture only, no AI probing | Available |
+| Churn / Exit Interviews | Available | Note: No AI probing | Available |
+| Unboxing | Note: Single session, mobile only | Note: Photo and video capture only | Note: Scheduling |
+| Unknown / Can't Identify | Always available | Always available | Always available |
