@@ -82,7 +82,7 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
-          <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>} description="Required for text and transcript processing.">
+          <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
                 <SelectTrigger {...control}>
@@ -98,7 +98,7 @@ export function ActivitySettings(props: Props) {
           </Field>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <span id="translate-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Translate into{tag('translateTo')}</span>
+              <span id="translate-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Autotranslate{tag('translateTo')}</span>
               <Switch
                 aria-labelledby="translate-title"
                 checked={translating}
@@ -107,7 +107,7 @@ export function ActivitySettings(props: Props) {
               />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">
-              Translates all respondent facing text with a free translation service, once. Review it before launch. Respondent only sees translated text.
+              Translates everything respondents see, once, with a free translation service. Check the translation before you launch. Respondents see only the translated version.
             </p>
             {translating && (
               <Select value={options.translateTo} onValueChange={(translateTo) => set({ translateTo })}>
