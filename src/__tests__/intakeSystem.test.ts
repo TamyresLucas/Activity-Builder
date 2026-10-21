@@ -60,6 +60,16 @@ describe('question rules', () => {
     expect(kindOf('How likely are you to recommend us?', [])).toBe('rating')
     expect(kindOf('Rate our delivery from 1 to 5', [])).toBe('rating')
     expect(kindOf('Select all that apply', ['A', 'B'])).toBe('select-multiple')
+    // What respondents hand over or record.
+    expect(kindOf('Upload a photo of your latest meal kit box', [])).toBe('upload-photo')
+    expect(kindOf('Please share up to 5 pictures of your kitchen.', [])).toBe('upload-photo')
+    expect(kindOf('Take a clear photo of the packaging', [])).toBe('upload-photo')
+    expect(kindOf('Record a short video of yourself unpacking the box', [])).toBe('upload-video')
+    expect(kindOf('Upload a video showing how you store the delivery', [])).toBe('upload-video')
+    expect(kindOf('Attach your weekly meal plan, if you keep one (PDF or DOCX)', [])).toBe('upload-document')
+    expect(kindOf('Upload your last receipt', [])).toBe('upload-document')
+    expect(kindOf('Share your screen and show us how you order.', [])).toBe('screen-recording')
+    expect(kindOf('Please screen record yourself finding the pricing page', [])).toBe('screen-recording')
     expect(kindOf('What do you prefer?', ['A', 'B'])).toBe('select-one')
     expect(kindOf('Which of the following do you use?', [])).toBe('select-one')
     expect(kindOf('Tell me about the last time you ordered.', [])).toBe('open-end')
@@ -203,5 +213,20 @@ describe('messages the researcher wrote', () => {
     expect(draft.welcome).toBe('Hi! Do you have a few minutes to talk about your meal kit?')
     expect(draft.questions.map((q) => q.text)).toEqual(['Why did you subscribe?'])
     expect(draft.goal).toContain('understand why subscribers stay')
+  })
+})
+
+describe('kindOf: a photo, video or file mentioned in a question is not a request to send one', () => {
+  it('keeps questions about them as open questions', () => {
+    for (const text of ['What do you think of the photos on our website?', 'Share your thoughts about the video you just watched.', 'Tell us about the files you keep for your recipes.', 'How do you feel about sending documents by email?', 'Why did you take a break from the service?', 'What is your first impression of the video ad?']) expect(kindOf(text, []), text).toBe('open-end')
+  })
+  it('still lets a closed or rating wording win when nothing is handed over', () => {
+    expect(kindOf('How would you rate the video quality?', [])).toBe('rating')
+    expect(kindOf('Which of these videos do you prefer?', ['A', 'B'])).toBe('select-one')
+  })
+  it('types pasted questions that way, and a numbered list keeps its order', () => {
+    const questions = parseQuestions('1. Why did you subscribe?\n2. Upload a photo of your latest box.\n3. Record a short video of yourself unpacking it.\n4. Attach your meal plan.')
+    expect(questions.map((q) => q.kind)).toEqual(['open-end', 'upload-photo', 'upload-video', 'upload-document'])
+    expect(questions.every((q) => !q.options?.length)).toBe(true)
   })
 })

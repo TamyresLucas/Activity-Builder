@@ -3,7 +3,7 @@ import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { RESEARCH_TYPES, applyDevices, isResearchTypeId } from '../researchTypes'
-import { MAX_FOLLOW_UPS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, VIDEO_LENGTHS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -44,6 +44,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         ai_context: { type: Type.STRING },
         url: { type: Type.STRING, description: 'Screen recording type only: link for the Copy link button. Empty string clears it.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
+        video_minutes: { type: Type.INTEGER, description: `Video upload type only: the longest video respondents may send, in minutes (one of ${VIDEO_LENGTHS.join(', ')}).` },
       },
       required: ['number'],
     },
@@ -185,6 +186,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.ai_context === 'string') defaults.aiContext = args.ai_context
         if (typeof args.url === 'string') defaults.url = args.url || undefined
         if (typeof args.minutes === 'number') defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
+        if (args.video_minutes !== undefined) {
+          if (target.kind !== 'upload-video') return { ok: false, error: 'Only a video upload question has a maximum video length.' }
+          if (typeof args.video_minutes !== 'number' || !VIDEO_LENGTHS.includes(args.video_minutes)) return { ok: false, error: `The maximum video length must be one of ${VIDEO_LENGTHS.join(', ')} minutes.` }
+          defaults.videoMinutes = args.video_minutes
+        }
         const done: ('default' | 'translation')[] = []
         if (Object.keys(defaults).length) {
           apply({ type: 'UPDATE_QUESTION', id: target.id, updates: defaults })

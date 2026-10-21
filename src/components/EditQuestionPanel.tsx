@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Button,
+  Field,
   InlineEdit,
   Input,
   NumberInput,
@@ -22,7 +23,9 @@ import {
   MAX_FOLLOW_UPS,
   MAX_LABEL_LENGTH,
   QUESTION_KIND_LABELS,
+  VIDEO_LENGTHS,
   iconType,
+  videoMinutesOf,
   type Question,
   type QuestionField,
   type QuestionKind,
@@ -113,6 +116,25 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
               value={question.url ?? ''}
               onChange={(e) => onChange({ url: e.target.value.trim() || undefined })}
             />
+          )}
+          {/* A video upload: the longest video respondents may send. */}
+          {question.kind === 'upload-video' && (
+            <Field label="Maximum video length">
+              {(control) => (
+                <Select value={String(videoMinutesOf(question))} onValueChange={(v) => onChange({ videoMinutes: Number(v) })}>
+                  <SelectTrigger {...control} aria-label="Maximum video length">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VIDEO_LENGTHS.map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n} {n === 1 ? 'minute' : 'minutes'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
           )}
           {question.kind === 'rating' && (
             <Select

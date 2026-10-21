@@ -80,6 +80,9 @@ The Launch tab is enabled but its page is blank (a Launch page is out of scope f
 - Today every Blocking rule targets a question, `welcome`, `goodbye` or `goal`, so none lacks a place to show. When item 8 adds a rule about language or Record video, it must show on that setting in `components/ActivitySettingsPanel.tsx` (not only in the Summary count).
 - Open (Check): the Summary's Blocking count could jump to the first blocker when clicked; not built.
 
+## 12. Question cards complete before the question bank (user, Oct 21) — DONE
+All nine question types have a card (open end, single and multiple choice, rating, ranking, screen recording, video, photo, PDF/PPTX/DOCX); self-paced offers the three uploads and ranking, the AI interview offers screen recording, and the POC's layout stays (card on the canvas, label, type and stimulus in the Edit panel; the legacy app's inline card is not copied). Built: the maximum video length of a video upload (`Question.videoMinutes`, `VIDEO_LENGTHS` 1, 2, 3, 5 or 10 minutes, default 3, in the Edit panel, shown in the card's hint, settable in the chat with `video_minutes`); rules typing of pasted questions as video, photo, document or screen recording from the request ("Upload a photo of …", "Record a short video …", "Attach …", "Share your screen"; `kindOf` in `intake/system.ts`, which does not take a question merely about a photo or video for an upload). Uploads count like a single choice question in the time estimate (user: a file already made, not an answer given live). Open: the video length choices (1 to 10 minutes) are my proposal; the legacy dropdown's values were not shown.
+
 ## Suggested order
 1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).
 2. Decided, larger: item 3 (done), item 7.

@@ -82,6 +82,8 @@ export interface Question {
   scopeNote?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
+  /** Video upload only: the longest video respondents may send, in minutes (one of `VIDEO_LENGTHS`); unset means `DEFAULT_VIDEO_MINUTES`. */
+  videoMinutes?: number
 }
 
 /** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
@@ -253,6 +255,11 @@ export const MAX_EXIT_LENGTH = 800
 export const MAX_CHOICES = 20
 /** A choice or ranking question needs at least this many options to pick from. */
 export const MIN_CHOICES = 2
+
+/** The longest video a respondent may upload, in minutes: the choices, and the one used until the researcher picks another. */
+export const VIDEO_LENGTHS = [1, 2, 3, 5, 10]
+export const DEFAULT_VIDEO_MINUTES = 3
+export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinutes ?? DEFAULT_VIDEO_MINUTES
 
 /** Question types where the respondent uploads a file. */
 export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']

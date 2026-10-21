@@ -167,8 +167,23 @@ export function scaleStated(text: string): Scale | undefined {
   return { max, ...(ends ? { lowLabel: ends[2].trim(), highLabel: ends[4].trim() } : {}) }
 }
 
+// A request to hand over a file or a recording, read from the verb and its object: "Upload a photo of …", "Record a short video of yourself", "Attach your receipt". Up to two
+// words may sit between them ("a clear photo"), none of them a word that makes the photo, video or file the subject of the question ("share your thoughts about the photos").
+const NOT_A_FILE_REQUEST = '(?!(?:about|on|of|regarding|thoughts|opinions?|feedback|views?|impressions?|reactions?)\\b)'
+const handOver = (verbs: string, objects: string) => new RegExp(`\\b(?:${verbs})\\s+(?:us\\s+)?(?:(?:a|an|the|your|some|any|one|two|three|several|up to \\d+|\\d+)\\s+)?(?:${NOT_A_FILE_REQUEST}\\w+\\s+){0,2}?(?:${objects})\\b`, 'i')
+const PHOTO_REQUEST = handOver('upload|attach|submit|send|share|take|snap|add', 'photos?|pictures?|images?|selfies?')
+const VIDEO_REQUEST = handOver('upload|attach|submit|send|share|record|film|add', 'videos?|clips?|recordings?')
+const DOCUMENT_REQUEST = handOver('upload|attach|submit|send|share|add', 'documents?|files?|pdfs?|pptx?|docx?|slides|presentations?|spreadsheets?|receipts?|invoices?')
+const SCREEN_REQUEST = /\b(?:record|share|show)\s+(?:us\s+)?(?:your|the)\s+screen\b|\bscreen[-\s]?record(?:ing|ed)?\b/i
+
 /** The kind of question, from its wording and what was listed under it. */
 export function kindOf(text: string, options: string[]): QuestionKind {
+  // What respondents are asked to hand over or record comes first: it is the most specific thing a question can say about how it is answered.
+  if (SCREEN_REQUEST.test(text)) return 'screen-recording'
+  if (PHOTO_REQUEST.test(text)) return 'upload-photo'
+  if (VIDEO_REQUEST.test(text)) return 'upload-video'
+  // "Upload" or "attach" on its own asks for a file, whatever it is called (a meal plan, a menu): a document, once a photo or a video has been ruled out.
+  if (DOCUMENT_REQUEST.test(text) || /\b(?:upload|attach)\b/i.test(text)) return 'upload-document'
   if (/\brank\b|\bin order of\b|\border\b.*\b(?:importance|preference)\b/i.test(text)) return 'ranking'
   if (/\b(?:rate|rating)\b|\bhow (?:satisfied|likely|easy|difficult|important|useful|helpful|would you rate|much do you agree)\b|\bon a scale\b|\bscale of\b|\bagree or disagree\b/i.test(text) || scaleStated(text)) return 'rating'
   if (/\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b/i.test(text)) return 'select-multiple'

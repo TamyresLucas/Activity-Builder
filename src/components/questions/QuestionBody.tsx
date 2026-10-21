@@ -7,7 +7,7 @@ import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, Ques
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
-import { MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
+import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
   question: Question
@@ -28,7 +28,7 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
   // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
   const markFor = (i: number) => markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
 
-  if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} />
+  if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} videoMinutes={videoMinutesOf(question)} />
 
   if (kind === 'screen-recording') {
     return (
@@ -295,9 +295,10 @@ const UPLOAD_COPY: Record<string, { icon: typeof FileText; title: string; hint: 
 const formatSize = (bytes: number) => (bytes >= 1_000_000 ? `${Math.round(bytes / 1_000_000)}MB` : `${Math.max(1, Math.round(bytes / 1000))}KB`)
 
 /** The upload drop zone; in the respondent preview it accepts files and lists them as uploaded. */
-function UploadAnswer({ kind, preview }: { kind: QuestionKind; preview?: boolean }) {
+function UploadAnswer({ kind, preview, videoMinutes }: { kind: QuestionKind; preview?: boolean; videoMinutes: number }) {
   const [files, setFiles] = useState<File[]>([])
-  const copy = UPLOAD_COPY[kind]
+  // A video says how long it may be.
+  const copy = kind === 'upload-video' ? { ...UPLOAD_COPY[kind], hint: `${UPLOAD_COPY[kind].hint}, up to ${videoMinutes} ${videoMinutes === 1 ? 'minute' : 'minutes'}` } : UPLOAD_COPY[kind]
   const Icon = copy.icon
   const full = files.length >= copy.max
 
