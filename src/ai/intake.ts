@@ -74,6 +74,8 @@ export interface Proposal {
   inferredBrief?: boolean
   /** Which of the goal and the audience the AI wrote (all of them when it isn't known). */
   inferredFields?: ('goal' | 'audience')[]
+  /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */
+  aiBriefTried?: boolean
   /** The welcome (introduction) and goodbye messages the researcher wrote themselves, kept as written. When unset the activity gets the best-practice template for its research type. */
   welcome?: string
   goodbye?: string
