@@ -293,6 +293,12 @@ describe('quality issues', () => {
   })
 })
 
+describe('the samples', () => {
+  it('give every question its own id (React keys and selection depend on it)', () => {
+    for (const a of seedActivities()) expect(new Set(a.questions.map((q) => q.id)).size, a.name).toBe(a.questions.length)
+  })
+})
+
 describe('the sample with deliberate issues', () => {
   it('shows errors, content mistakes and quality issues, and a low score', () => {
     const report = evaluate(issuesSeedActivity())

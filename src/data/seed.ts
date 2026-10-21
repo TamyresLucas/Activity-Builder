@@ -270,9 +270,9 @@ export const issuesSeedActivity = (): Activity => ({
     }),
     q({ id: 'i14', kind: 'open-end', text: 'Which of the following best describes your primary role?', label: 'Type mismatch', followUps: 2, aiContext: 'Understand their background.' }),
     q({ id: 'i15', kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', label: 'Same options as an earlier question', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] }),
-    q({ id: 'i16', kind: 'open-end', text: 'Describe a recent week when the box made your evenings easier or harder.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how the service fits into the weekly routine.' }),
-    q({ id: 'i17', kind: 'open-end', text: 'Tell me about the last time you considered cancelling and what stopped you.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand the barriers to leaving.' }),
-    q({ id: 'i18', kind: 'open-end', text: 'What would make you recommend the service to a friend or colleague?', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand what drives advocacy.' }),
-    q({ id: 'i19', kind: 'open-end', text: 'Walk me through how you decide which recipes to pick each week.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how recipes are chosen.' }),
+    q({ id: 'i20', kind: 'open-end', text: 'Describe a recent week when the box made your evenings easier or harder.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how the service fits into the weekly routine.' }),
+    q({ id: 'i21', kind: 'open-end', text: 'Tell me about the last time you considered cancelling and what stopped you.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand the barriers to leaving.' }),
+    q({ id: 'i22', kind: 'open-end', text: 'What would make you recommend the service to a friend or colleague?', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand what drives advocacy.' }),
+    q({ id: 'i23', kind: 'open-end', text: 'Walk me through how you decide which recipes to pick each week.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how recipes are chosen.' }),
   ],
 })
