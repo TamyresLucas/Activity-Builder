@@ -5,14 +5,14 @@ import { settingsSteps } from '../intake/steps'
 const proposal = (settings: Proposal['settings'] = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings, intro: '', outro: '', clarifications: [] })
 
 describe('settingsSteps', () => {
-  it('asks the language, and the video for an AI interview only', () => {
-    expect(settingsSteps('ai-interview', proposal())).toEqual(['language', 'video'])
+  it('asks the research type first (AI interviews only), then the language, and the video for an AI interview only', () => {
+    expect(settingsSteps('ai-interview', proposal())).toEqual(['researchType', 'language', 'video'])
     expect(settingsSteps('self-paced', proposal())).toEqual(['language'])
   })
 
   it('skips the language when it was read from the researcher’s own text', () => {
     const known = proposal({ language: { value: 'es-ES', stated: true } })
-    expect(settingsSteps('ai-interview', known)).toEqual(['video'])
+    expect(settingsSteps('ai-interview', known)).toEqual(['researchType', 'video'])
     expect(settingsSteps('self-paced', known)).toEqual([])
   })
 

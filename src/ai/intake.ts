@@ -8,7 +8,7 @@ import { blankQuestion } from '../data/seed'
 import { DEFAULT_OPTIONS, LANGUAGES, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, type ResearchTypeId } from '../researchTypes'
+import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -273,10 +273,24 @@ export const defaultContext = () => 'Listen for the main reason and a concrete e
 
 const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFAULT_FOLLOW_UPS, 'screen-recording': DEFAULT_FOLLOW_UPS }
 
+/** The research type the AI named, else the one rules read from the brief's words; undefined when neither is sure. */
+export const researchTypeOf = (proposal: Pick<Proposal, 'name' | 'goal' | 'questions' | 'researchType'>): ResearchTypeId | undefined =>
+  proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))
+
+const TYPE_SYSTEM = `You say what kind of study a market researcher is setting up. Choose exactly one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
+
+/** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
+export async function inferResearchType(brief: string): Promise<ResearchTypeId> {
+  const raw = await askJson<{ researchType?: unknown }>(TYPE_SYSTEM, [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true)
+  return isResearchTypeId(raw.researchType) ? raw.researchType : 'unknown'
+}
+
 /** Builds the activity the researcher goes on to edit: their goal, audience and questions, with sensible defaults elsewhere. */
 /** The high-impact settings the researcher confirmed in the chat before the activity was built. */
 export interface ConfirmedSettings {
   language: string
+  /** Manual mode, AI interview only: the research type the researcher picked from the list (possibly Not sure). */
+  researchType?: ResearchTypeId
   /** Only asked for an AI interview. */
   recordVideo?: boolean
 }
@@ -284,7 +298,8 @@ export interface ConfirmedSettings {
 /** The confirmed settings as the researcher's own message in the chat history, one bullet per setting. */
 export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
   const language = LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language
-  return [`* Default language: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
+  const type = confirmed.researchType ? [`* Research type: ${researchTypeInfo(confirmed.researchType).label}`] : []
+  return [...type, `* Default language: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
 }
 
 /**
@@ -334,7 +349,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   if (!proposal.settings.translateTo?.stated || options.translateTo === options.language) options.translateTo = otherLanguage(options.language)
   options.defaultLanguage = options.language
   // AI interviews: the kind of study, named by the AI or read by rules from the brief when it didn't. It is Inferred until the researcher confirms or changes it, and the device restriction follows it.
-  const researchType = method === 'ai-interview' ? (proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))) : undefined
+  // The research type is always set for an AI interview: the one the researcher picked, else what was read from the brief, else Not sure.
+  const researchType = method === 'ai-interview' ? (confirmed?.researchType ?? researchTypeOf(proposal) ?? 'unknown') : undefined
   const typedOptions = researchType ? applyDevices(options, undefined, researchType) : options
   const created: Activity = {
     ...base,
@@ -348,7 +364,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     consentForm: undefined,
     options: typedOptions,
     researchType,
-    inferredResearchType: researchType ? true : undefined,
+    inferredResearchType: researchType && !confirmed?.researchType ? true : undefined,
     handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : ['goal', 'audience']) : undefined,

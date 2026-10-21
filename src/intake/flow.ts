@@ -1,4 +1,5 @@
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import { detectResearchType, type ResearchTypeId } from '../researchTypes'
 import { applyAnswer, briefSource, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
@@ -7,6 +8,8 @@ export interface IntakeAi {
   fromDocument: (file: IntakeFile, note: string, known: { name?: string; goal?: string; audience?: string }) => Promise<{ name: string; goal: string; audience: string }>
   /** Auto mode, once everything else is known: answer options for the choice questions that came without any. */
   options: (items: { text: string; kind: Draft['questions'][number]['kind'] }[], goal: string, audience: string) => Promise<string[][]>
+  /** Auto mode, once everything else is known: the research type the AI reads from the goal and questions (or "unknown"). */
+  researchType: (brief: string) => Promise<ResearchTypeId>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null) => Promise<Proposal>
 }
@@ -16,7 +19,7 @@ export interface FlowResult {
   /** What the system asked, if it asked something: the next answer is read as the answer to it. */
   pending: Ask | null
   /** Which AI calls were made (none when the rules were enough). */
-  usedAi: ('document' | 'options' | 'full')[]
+  usedAi: ('document' | 'options' | 'type' | 'full')[]
 }
 
 interface Input {
@@ -82,6 +85,12 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       }
     }
     const proposal = replyFor(d, ask, note)
+    // Auto mode names the research type itself (the AI reads the goal and questions; rules stand in when no model answers; none sure means Not sure).
+    if (!ask && mode === 'review') {
+      usedAi.push('type')
+      const brief = briefSource(d, text)
+      proposal.researchType = await ai.researchType(brief).catch(() => detectResearchType(brief) ?? 'unknown')
+    }
     if (inferred) {
       proposal.inferredBrief = true
       if (wrote.length) proposal.inferredFields = wrote

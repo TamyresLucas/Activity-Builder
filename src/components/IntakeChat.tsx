@@ -11,7 +11,8 @@ import {
   UserMessageBubble,
 } from '@discuss-ds/ui'
 import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp, Users } from '@phosphor-icons/react'
-import type { ConfirmedSettings, IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import { researchTypeOf, type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
+import { RESEARCH_TYPES, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
@@ -56,10 +57,34 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   const steps = settingsSteps(method, proposal, mode)
   const asksVideo = steps.includes('video')
   const [step, setStep] = useState(0)
-  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
+  const asksType = steps.includes('researchType')
+  const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
+  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}), ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
+  if (steps[step] === 'researchType') {
+    // The research type is mandatory: pick one, or Not sure. What was read from the brief is offered first. Picking one confirms it, like the method.
+    const suggested = proposal ? researchTypeOf(proposal) : undefined
+    const ordered = [...(suggested && suggested !== 'unknown' ? [researchTypeInfo(suggested)] : []), ...RESEARCH_TYPES.filter((t) => t.id !== 'unknown' && t.id !== suggested), researchTypeInfo('unknown')]
+    // 14 types plus Not sure are taller than a screen, so the list scrolls inside its own box.
+    return (
+      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research type, or choose Not sure if none fits">
+        {ordered.map((t) => (
+          <ChatOption
+            key={t.id}
+            title={t.label}
+            description={t.id === 'unknown' ? 'No type fits, or you would rather not choose. You can change it later in Settings.' : `${t.id === suggested ? 'Suggested from what you wrote. ' : ''}${researchTypeSummary(t.id)}`}
+            onClick={() => {
+              setResearchType(t.id)
+              if (steps.length === 1) onConfirm({ language, researchType: t.id })
+              else setStep(step + 1)
+            }}
+          />
+        ))}
+      </ChatChoices>
+    )
+  }
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (

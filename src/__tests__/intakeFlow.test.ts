@@ -13,6 +13,9 @@ const noAi = (): IntakeAi => ({
   options: vi.fn(async () => {
     throw new Error('the AI must not be called')
   }),
+  researchType: vi.fn(async () => {
+    throw new Error('the AI must not be called')
+  }),
   full: vi.fn(async () => {
     throw new Error('the AI must not be called')
   }),
@@ -50,7 +53,8 @@ describe('a goal in the text', () => {
     const { log } = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.` }], 'as-written', noAi())
     expect(log).toEqual([{ asked: undefined, used: [] }])
     const auto = await chat([{ text: `${GOAL}. Target audience: adults who subscribed in the last year.\n1. Why did you subscribe?` }], 'review', noAi())
-    expect(auto.log).toEqual([{ asked: undefined, used: [] }])
+    // Auto names the research type once everything is known (here the AI is down, so rules answer).
+    expect(auto.log).toEqual([{ asked: undefined, used: ['type'] }])
   })
 })
 
@@ -162,7 +166,7 @@ describe('Auto mode', () => {
     const ai = noAi()
     ai.options = vi.fn(async () => [['Price', 'Variety', 'Quality']])
     const withQuestions = await chat([{ text: `${GOAL}. Audience: subscribers.\n1. How satisfied are you with delivery?\n2. Which of the following mattered most?` }], 'review', ai)
-    expect(withQuestions.log).toEqual([{ asked: undefined, used: ['options'] }])
+    expect(withQuestions.log).toEqual([{ asked: undefined, used: ['options', 'type'] }])
     expect(ai.options).toHaveBeenCalledTimes(1)
     expect(withQuestions.proposal.questions[0].scale).toMatchObject({ max: 5, lowLabel: 'Very dissatisfied' })
     expect(withQuestions.proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
@@ -172,7 +176,7 @@ describe('Auto mode', () => {
     const ai = noAi()
     ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'Adults who subscribe to a meal kit' }))
     const { proposal, log } = await chat([{ text: GOAL }], 'review', ai)
-    expect(log).toEqual([{ asked: undefined, used: ['document'] }])
+    expect(log).toEqual([{ asked: undefined, used: ['document', 'type'] }])
     expect(proposal.goal).toBe(GOAL)
     expect(proposal.audience).toBe('Adults who subscribe to a meal kit')
     expect(proposal.inferredBrief).toBe(true)
@@ -193,7 +197,7 @@ describe('Auto mode', () => {
     const ai = noAi()
     ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.' }))
     const { proposal, log } = await chat([{ text: '1. Why did you subscribe?\n2. Walk me through a time you thought about cancelling.' }], 'review', ai)
-    expect(log).toEqual([{ asked: undefined, used: ['document'] }])
+    expect(log).toEqual([{ asked: undefined, used: ['document', 'type'] }])
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text).toContain('Why did you subscribe?')
     expect(proposal).toMatchObject({ goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.', name: 'Meal kit retention', inferredBrief: true })
     expect(proposal.intro).toContain('Summary')
@@ -279,6 +283,9 @@ describe('when no AI model can answer', () => {
     options: vi.fn(async () => {
       throw new Error('daily_limit')
     }),
+    researchType: vi.fn(async () => {
+      throw new Error('daily_limit')
+    }),
     full: vi.fn(async () => {
       throw new Error('daily_limit')
     }),
@@ -322,5 +329,30 @@ describe('when no AI model can answer', () => {
     const { proposal, pending } = await chat([{ text: '', file: { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } } }], 'as-written', down())
     expect(pending?.kind).toBe('goal')
     expect(proposal.intro).toContain('paste its questions')
+  })
+})
+
+describe('the research type', () => {
+  const FULL = `${GOAL}. Target audience: adults who subscribed in the last year.\n1. Why did you subscribe?`
+  it('Auto: the AI names it from the goal and questions, once everything else is known', async () => {
+    const ai = noAi()
+    ai.researchType = vi.fn(async () => 'churn' as const)
+    const { proposal, log } = await chat([{ text: FULL }], 'review', ai)
+    expect(proposal.researchType).toBe('churn')
+    expect(log).toEqual([{ asked: undefined, used: ['type'] }])
+    expect(vi.mocked(ai.researchType).mock.calls[0][0]).toContain('Why did you subscribe?')
+  })
+  it('Auto: when no model answers, rules read it from the words, and Not sure stands in when they find none', async () => {
+    const found = await chat([{ text: `${FULL}\nThis is a packaging test.` }], 'review', noAi())
+    expect(found.proposal.researchType).toBe('packaging')
+    const none = await chat([{ text: FULL }], 'review', noAi())
+    expect(none.proposal.researchType).toBe('unknown')
+  })
+  it('Manual: never asks the AI (the researcher picks from the list)', async () => {
+    const ai = noAi()
+    const { proposal, log } = await chat([{ text: FULL }], 'as-written', ai)
+    expect(ai.researchType).not.toHaveBeenCalled()
+    expect(log).toEqual([{ asked: undefined, used: [] }])
+    expect(proposal.researchType).toBeUndefined()
   })
 })

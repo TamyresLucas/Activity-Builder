@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivity, type Proposal } from '../ai/intake'
+import { buildActivity, confirmedSettingsText, type Proposal } from '../ai/intake'
 import { createToolRunner } from '../ai/tools'
 import { creationSummary } from '../creationSummary'
 import { blankQuestion, seedActivity, seedActivityFor } from '../data/seed'
@@ -75,11 +75,23 @@ describe('building an activity sets its research type', () => {
     expect(a.inferredResearchType).toBe(true)
     expect(a.options).toMatchObject({ computer: false, mobile: true })
   })
-  it('reads the type by rules from the brief when the AI named none, and leaves it unset when nothing is clear', () => {
+  it('reads the type by rules from the brief when the AI named none, and falls back to Not sure when nothing is clear', () => {
     expect(buildActivity(proposal({ name: 'Usability test of the checkout' }), 'ai-interview', 'P').researchType).toBe('usability')
     const none = buildActivity(proposal({ name: 'Subscriber study', goal: 'Understand why subscribers stay.', questions: [] }), 'ai-interview', 'P')
-    expect(none.researchType).toBeUndefined()
-    expect(none.inferredResearchType).toBeUndefined()
+    expect(none.researchType).toBe('unknown')
+    expect(none.inferredResearchType).toBe(true)
+  })
+  it('the type is mandatory for an AI interview: the researcher’s pick wins and is no longer Inferred, even Not sure', () => {
+    const picked = buildActivity(proposal({ researchType: 'concept' }), 'ai-interview', 'P', { language: 'en-US', researchType: 'packaging' }, 'as-written')
+    expect(picked.researchType).toBe('packaging')
+    expect(picked.inferredResearchType).toBeUndefined()
+    expect(picked.options).toMatchObject({ computer: false, mobile: true })
+    const notSure = buildActivity(proposal({ researchType: 'concept' }), 'ai-interview', 'P', { language: 'en-US', researchType: 'unknown' }, 'as-written')
+    expect(notSure.researchType).toBe('unknown')
+    expect(notSure.inferredResearchType).toBeUndefined()
+  })
+  it('the confirmed settings read back the research type as the researcher’s message', () => {
+    expect(confirmedSettingsText({ language: 'en-US', researchType: 'packaging', recordVideo: true })).toBe('* Research type: Packaging Testing\n* Default language: English\n* Record audio and video')
   })
   it('keeps the AI’s "unknown" and applies no device restriction', () => {
     const a = buildActivity(proposal({ researchType: 'unknown' }), 'ai-interview', 'P')
@@ -154,12 +166,14 @@ describe('the chat sets the research type', () => {
 
 describe('what the AI says on landing', () => {
   const a = { name: 'Pack study', method: 'ai-interview' as const, options: DEFAULT_OPTIONS, questions: [] }
-  it('says which type it read, in both modes, and that it can be changed', () => {
-    expect(creationSummary({ ...a, researchType: 'packaging' }, 'your notes', null)).toContain('I read this as Packaging Testing. You can change the research type in the Summary.')
-    expect(creationSummary({ ...a, researchType: 'packaging' }, 'your notes', { wroteBrief: false, fromProject: [] })).toContain('I read this as Packaging Testing.')
+  it('says which type it read when it chose it, and that it can be changed', () => {
+    const inferred = { ...a, researchType: 'packaging' as const, inferredResearchType: true }
+    expect(creationSummary(inferred, 'your notes', null)).toContain('I read this as Packaging Testing. You can change the research type in Settings.')
+    expect(creationSummary(inferred, 'your notes', { wroteBrief: false, fromProject: [] })).toContain('I read this as Packaging Testing.')
   })
-  it('says when no type fits, and says nothing when none was read', () => {
-    expect(creationSummary({ ...a, researchType: 'unknown' }, 'your notes', null)).toContain('open-ended')
+  it('says when no type fits, and says nothing when the researcher picked it or none was set', () => {
+    expect(creationSummary({ ...a, researchType: 'unknown', inferredResearchType: true }, 'your notes', null)).toContain('open-ended')
+    expect(creationSummary({ ...a, researchType: 'packaging' }, 'your notes', null)).not.toContain('research type')
     expect(creationSummary({ ...a }, 'your notes', null)).not.toContain('research type')
   })
 })

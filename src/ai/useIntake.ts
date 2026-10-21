@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { inferFromDocument, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
@@ -57,6 +57,7 @@ export function useIntake() {
   const ai = useRef<IntakeAi>({
     fromDocument: inferFromDocument,
     options: proposeOptions,
+    researchType: inferResearchType,
     full: (text, file, previous) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current),
   })
 
