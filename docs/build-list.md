@@ -28,7 +28,7 @@ Open: whether screen recording counts as open-ended (QLT-11 counts plain open-en
 - `methods.ts`: `RECOMMENDED_MAX_MINUTES` 20 to 30. Remove `RECOMMENDED_MAX_QUESTIONS` (the PRD has no recommended total).
 - `quality/rules/quality.ts`: QLT-4 warns once over 30, no two-tier 20/30 split. Remove or repurpose QLT-LEN. Keep QLT-11 (15 open-ended) and decide whether screen recording counts as open-ended.
 - `components/ActivitySummary.tsx` (about lines 174-181): show open-ended count against 15 and minutes against 30.
-  - Built (user, Oct 21): for the AI interview and self-paced one Questions card shows two numbers in the size of a value, each with a small text under it: open-ended against the 15 recommended and closed-ended against the 40-question limit ("15/15" under Open-ends, "6/40" under Close ends; closed-ended is everything that is not a plain open end, uploads included); the card turns amber past 15 open-ended. The live interview keeps its Open-ended questions card ("3 of 15").
+  - Decided (user, Oct 21): the Summary shows one Questions card with the total number of questions, for every method, and no limit or warning of its own. An earlier version split it into open-ends against 15 and close ends against 40 and was dropped: too many questions, or too many open-ended ones, shows in the completion time. QLT-11 (more than 15 open-ended questions) stays as a finding on the question cards.
 - When supplied content exceeds 15 open-ended, the creation chat says so instead of trimming: `intake/system.ts`, `intake/flow.ts`.
 
 ## 5. Question types (Check, then build)
