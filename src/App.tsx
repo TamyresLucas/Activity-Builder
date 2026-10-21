@@ -124,6 +124,10 @@ export default function App() {
     setViewLanguage(null)
     setTranslateError(null)
   }, [activity.id])
+  // Turning Autotranslate off (or changing the languages) while a translation is showing returns to the written language, which is the only one left.
+  useEffect(() => {
+    if (viewLanguage && !availableLanguages(activity.options).includes(viewLanguage)) setViewLanguage(null)
+  }, [activity.options, viewLanguage])
   const view = useMemo(() => translatedView(activity, viewLanguage), [activity, viewLanguage])
   // Edits made in a translated view go to the translation; structure and settings are shared with the written language.
   const viewDispatch = useCallback(

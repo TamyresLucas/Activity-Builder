@@ -8,7 +8,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { InferredTag } from './InferredTag'
-import { LANGUAGES } from '../options'
+import { LANGUAGES, availableLanguages } from '../options'
 import type { Activity } from '../types'
 
 interface Props {
@@ -149,23 +149,26 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
   const aiNotice = useAiNotice()
   return (
     <div className="flex flex-col gap-6">
-      <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
-        {(control) => (
-          <Select value={viewLanguage} onValueChange={onViewLanguageChange} disabled={!!translatingTo}>
-            {/* No visible label (the dropdown is self-explanatory); screen readers still hear it. */}
-            <SelectTrigger {...control} aria-label="Language">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LANGUAGES.map((l) => (
-                <SelectItem key={l.value} value={l.value}>
-                  {l.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
+      {/* Only when there is a translation to switch to: with Autotranslate off the activity has one language, so there is nothing to choose. */}
+      {availableLanguages(activity.options).length > 1 && (
+        <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
+          {(control) => (
+            <Select value={viewLanguage} onValueChange={onViewLanguageChange} disabled={!!translatingTo}>
+              {/* No visible label (the dropdown is self-explanatory); screen readers still hear it. */}
+              <SelectTrigger {...control} aria-label="Language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.value} value={l.value}>
+                    {l.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
+      )}
       {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
