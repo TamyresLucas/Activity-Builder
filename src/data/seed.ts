@@ -26,6 +26,8 @@ const aiInterviewBase = (): Activity => ({
   id: 'ai-interview',
   name: 'Decision Drivers',
   projectName: 'Meal kit retention',
+  // Not sure: the sample is a study of why subscribers stay, which none of the types describes.
+  researchType: 'unknown',
   welcomeMinutes: 2,
   goodbyeMinutes: 1,
   options: { ...DEFAULT_OPTIONS },

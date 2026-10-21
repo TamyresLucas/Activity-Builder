@@ -21,7 +21,7 @@ function restoreStimulus(q: Question): Question {
 }
 
 /** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
-function restore(saved: Activity): Activity {
+export function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
   // A sample that has its own conversation (the Auto mode one) replaces the one reconstructed for it before it had.
   const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
@@ -33,6 +33,8 @@ function restore(saved: Activity): Activity {
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },
+    // Every AI interview has a research type: one saved before the type existed is Not sure.
+    ...((saved.method ?? seed.method) === 'ai-interview' ? { researchType: saved.researchType ?? 'unknown' } : {}),
     welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,

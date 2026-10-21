@@ -51,7 +51,8 @@ export const VOICES: Voice[] = [
 ]
 
 export const ACTIVITY_LABELS = [
-  { value: 'none', label: 'No Label' },
+  // The value stays 'none' (what activities saved earlier hold); it is shown as Not sure, the same wording as an AI interview's research type.
+  { value: 'none', label: 'Not sure' },
   { value: 'concept-test', label: 'Concept test' },
   { value: 'message-test', label: 'Message test' },
   { value: 'usability-test', label: 'Usability test' },
