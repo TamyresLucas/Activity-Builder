@@ -47,6 +47,13 @@ describe('research methods', () => {
     expect(estimateMinutes({ ...seedActivityFor('ai-interview'), questions: [] })).toBe(2)
   })
 
+  it('counts an upload (video, photo, document) like a single choice question: it is a file already made, not an answer given live', () => {
+    const base = seedActivityFor('self-paced')
+    const minutes = (kind: Parameters<typeof blankQuestion>[0]) => estimateMinutes({ ...base, questions: Array.from({ length: 12 }, () => blankQuestion(kind)) })
+    for (const kind of ['upload-video', 'upload-photo', 'upload-document'] as const) expect(minutes(kind), kind).toBe(minutes('select-one'))
+    expect(minutes('upload-video')).toBeLessThan(minutes('open-end'))
+  })
+
   it('flags a question whose type the method does not offer, in as few words as possible', () => {
     expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-Paced')
     expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI Interview')

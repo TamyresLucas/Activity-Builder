@@ -90,6 +90,7 @@ export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' 
   const config = METHODS[method]
   if (config.perQuestionTime) return Math.max(1, Math.round(questions.reduce((sum, q) => sum + q.minutes, activity.welcomeMinutes + activity.goodbyeMinutes)))
   const seconds = questions.reduce((sum, q) => {
+    // Only an answer given live takes the open allowance. An upload (video, photo, document) is a file the respondent already has, not a recording made in the moment, so it counts as a closed question, like a single choice.
     const open = q.kind === 'open-end' || q.kind === 'screen-recording'
     return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
   }, 0)
