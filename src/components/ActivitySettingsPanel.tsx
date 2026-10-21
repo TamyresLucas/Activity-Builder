@@ -20,7 +20,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
-import { deviceReason, methodFit, researchTypeInfo, researchTypeSummary, typesForMethod, type ResearchTypeId } from '../researchTypes'
+import { deviceReason, methodFit, researchTypeChoices, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -95,7 +95,8 @@ export function ActivitySettings(props: Props) {
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {typesForMethod(method).map((t) => (
+                  {/* Not sure first, like the choices when an activity is created. */}
+                  {researchTypeChoices(method).map((t) => (
                     <SelectItem key={t.id} value={t.id} disabled={t.status === 'unavailable'}>
                       <span className="flex flex-col">
                         <span>{t.label}</span>
