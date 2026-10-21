@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
+import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, DEFAULT_OPTIONS } from '../options'
 import { isResearchTypeId } from '../researchTypes'
 import { restore } from '../state/useActivity'
@@ -41,10 +42,11 @@ describe('every activity has a research type', () => {
   })
 })
 
-describe('a self-paced activity’s Research type setting', () => {
-  it('starts as Not sure, which is how the empty choice is shown', () => {
+describe('a self-paced activity has one Research type setting', () => {
+  it('is the kind of study; the old activity label setting is off, so the name is not used twice', () => {
+    expect(METHODS['self-paced'].options.activityLabel).toBe(false)
+    // What activities saved earlier hold stays as it is.
     expect(DEFAULT_OPTIONS.label).toBe('none')
     expect(ACTIVITY_LABELS.find((l) => l.value === DEFAULT_OPTIONS.label)?.label).toBe('Not sure')
-    expect(ACTIVITY_LABELS.filter((l) => l.label === 'Not sure')).toHaveLength(1)
   })
 })

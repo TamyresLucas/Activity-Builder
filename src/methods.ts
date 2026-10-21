@@ -52,7 +52,8 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     followUpKinds: [],
     aiModerator: false,
     perQuestionTime: false,
-    options: { interviewer: false, recordVideo: false, devices: false, oneAtATime: true, randomizeOrder: true, activityLabel: true },
+    options: { interviewer: false, recordVideo: false, devices: false, // The activity label setting is off: it was never shown anywhere, and the research type (every method has one) is what describes the activity. Turn it back on here to show the old control.
+    oneAtATime: true, randomizeOrder: true, activityLabel: false },
   },
 }
 
