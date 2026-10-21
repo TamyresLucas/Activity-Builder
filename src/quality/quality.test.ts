@@ -4,7 +4,7 @@ import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { messagesKey } from '../ai/wording'
-import { allFindings, evaluate, sizeFindings, worstOf } from './evaluate'
+import { allFindings, evaluate, activityFindings, worstOf } from './evaluate'
 import { missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
@@ -468,27 +468,47 @@ describe('severity: Blocking, Warning, Advisory', () => {
 })
 
 describe('findings about the size of the activity', () => {
-  const rulesOf = (a: Activity) => sizeFindings(evaluate(a).findings).map((f) => f.rule)
+  const rulesOf = (a: Activity) => activityFindings(evaluate(a).findings).map((f) => f.rule)
   it('lists the completion time finding, which sits on the interview and on no card', () => {
     const long = withQuestions(...Array.from({ length: 16 }, () => ({ followUps: 3 })))
     expect(rulesOf(long)).toContain('QLT-4')
-    expect(sizeFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')?.target).toBe('interview')
+    expect(activityFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')?.target).toBe('interview')
     expect(rulesOf(withQuestions({}))).toEqual([])
   })
   it('lists too many open-ended questions once, though each question past 15 has the finding', () => {
     const many = withQuestions(...Array.from({ length: 18 }, () => ({ followUps: 0 })))
     expect(evaluate(many).findings.filter((f) => f.rule === 'QLT-11')).toHaveLength(3)
-    expect(sizeFindings(evaluate(many).findings).filter((f) => f.rule === 'QLT-11')).toHaveLength(1)
+    expect(activityFindings(evaluate(many).findings).filter((f) => f.rule === 'QLT-11')).toHaveLength(1)
   })
   it('lists the question limit once, and leaves other findings out', () => {
     const over = withQuestions(...Array.from({ length: 42 }, () => ({ followUps: 0, kind: 'select-one' as const, options: ['A', 'B'] })))
     expect(rulesOf(over).filter((r) => r === 'ERR-12')).toHaveLength(1)
-    expect(sizeFindings(evaluate(issuesSeedActivity()).findings).every((f) => ['QLT-4', 'QLT-11', 'ERR-12'].includes(f.rule))).toBe(true)
+    expect(activityFindings(evaluate(issuesSeedActivity()).findings).every((f) => ['QLT-4', 'QLT-11', 'ERR-12'].includes(f.rule))).toBe(true)
   })
   it('drops a finding once the researcher dismisses it', () => {
     const long = withQuestions(...Array.from({ length: 16 }, () => ({ followUps: 3 })))
-    const key = sizeFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')!.key
+    const key = activityFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')!.key
     const dismissed = activityReducer({ activity: long, past: [] }, { type: 'DISMISS_FINDING', key }).activity
     expect(rulesOf(dismissed)).not.toContain('QLT-4')
+  })
+})
+
+describe('QLT-RTM: a research type the method cannot do', () => {
+  const selfPaced = (researchType: Activity['researchType']): Activity => ({ ...seedActivityFor('self-paced'), researchType })
+  it('warns once, on the interview, and never changes the researcher’s choice', () => {
+    const a = selfPaced('usability')
+    const f = allFindings(a).find((x) => x.rule === 'QLT-RTM')
+    expect(f?.severity).toBe('warning')
+    expect(f?.target).toBe('interview')
+    expect(f?.headline).toBe('Usability / Prototype Testing doesn’t fit Self-Paced: Self-Paced has no screen recording.')
+    expect(evaluate(a).canLaunch).toBe(true)
+    expect(a.researchType).toBe('usability')
+  })
+  it('is quiet for a type the method can do, a type with only a note, Not sure and no type', () => {
+    for (const t of ['concept', 'packaging', 'unknown', undefined] as const) expect(allFindings(selfPaced(t)).map((x) => x.rule), String(t)).not.toContain('QLT-RTM')
+    expect(allFindings({ ...seedActivity(), researchType: 'in-home' }).map((x) => x.rule)).not.toContain('QLT-RTM')
+  })
+  it('shows in the Summary with the other findings about the whole activity', () => {
+    expect(activityFindings(evaluate(selfPaced('digital-shop-along')).findings).map((f) => f.rule)).toContain('QLT-RTM')
   })
 })

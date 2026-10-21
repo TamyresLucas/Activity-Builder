@@ -33,8 +33,8 @@ export function restore(saved: Activity): Activity {
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },
-    // Every AI interview has a research type: one saved before the type existed is Not sure.
-    ...((saved.method ?? seed.method) === 'ai-interview' ? { researchType: saved.researchType ?? 'unknown' } : {}),
+    // Every activity has a research type: one saved before the type existed is Not sure.
+    researchType: saved.researchType ?? 'unknown',
     welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,

@@ -6,7 +6,7 @@ import { isResearchTypeId } from '../researchTypes'
 import { restore } from '../state/useActivity'
 import type { Activity } from '../types'
 
-describe('every AI interview has a research type', () => {
+describe('every activity has a research type', () => {
   it('the samples have one', () => {
     const interviews = [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview')
     expect(interviews.length).toBeGreaterThanOrEqual(2)
@@ -32,9 +32,12 @@ describe('every AI interview has a research type', () => {
     expect(buildActivity(proposal, 'ai-interview', 'P', { language: 'en-US', researchType: 'concept' }, 'as-written').researchType).toBe('concept')
   })
 
-  it('only AI interviews have one: the other methods are left as they are', () => {
-    expect(restore(seedActivityFor('self-paced')).researchType).toBeUndefined()
-    expect(restore(seedActivityFor('live-interview')).researchType).toBeUndefined()
+  it('whatever the method: the self-paced and live samples have one, and an old saved one is Not sure', () => {
+    for (const m of ['self-paced', 'live-interview'] as const) {
+      expect(seedActivityFor(m).researchType).toBe('unknown')
+      const { researchType: _dropped, ...saved } = seedActivityFor(m)
+      expect(restore(saved as Activity).researchType).toBe('unknown')
+    }
   })
 })
 

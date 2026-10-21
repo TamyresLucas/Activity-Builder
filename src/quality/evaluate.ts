@@ -50,14 +50,14 @@ export function evaluate(activity: Activity): Report {
   return { findings, dismissed, byTarget, errors, byImpact, score, band, message: BAND_MESSAGES[band], canLaunch: errors === 0, bySeverity: bySev }
 }
 
-/** The rules about how big the activity is: its completion time (QLT-4), too many open-ended questions (QLT-11) and the question limit (ERR-12). */
-export const SIZE_RULES = ['QLT-4', 'QLT-11', 'ERR-12']
+/** The rules about the activity as a whole, shown in the Summary: how big it is (its completion time QLT-4, too many open-ended questions QLT-11, the question limit ERR-12) and whether its method can do its research type (QLT-RTM). */
+export const ACTIVITY_RULES = ['QLT-4', 'QLT-11', 'ERR-12', 'QLT-RTM']
 
 /**
- * The open findings about the size of the activity, one per rule (the first, which is the one the others follow), for the Summary under the metric cards. QLT-11 and ERR-12 sit on a
+ * The open findings about the activity as a whole, one per rule (the first, which is the one the others follow), for the Summary under the metric cards. QLT-11 and ERR-12 sit on a
  * question each, so the Summary shows them once; their cards keep them too.
  */
-export const sizeFindings = (findings: Finding[]): Finding[] => SIZE_RULES.flatMap((rule) => findings.filter((f) => f.rule === rule).slice(0, 1))
+export const activityFindings = (findings: Finding[]): Finding[] => ACTIVITY_RULES.flatMap((rule) => findings.filter((f) => f.rule === rule).slice(0, 1))
 
 /** The worst thing open on a target, for the tag on its card: a Blocking finding, else the highest impact. */
 export function worstOf(findings: Finding[] | undefined): 'error' | Exclude<Impact, 'none'> | null {

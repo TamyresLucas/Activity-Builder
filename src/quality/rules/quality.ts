@@ -3,9 +3,9 @@ import { messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { briefKey, localBriefNotes } from '../brief'
-import { RECOMMENDED_QUESTION_LENGTH } from '../../types'
+import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS } from '../../types'
 import { METHODS } from '../../methods'
-import { researchTypeInfo } from '../../researchTypes'
+import { isTypeAvailable, methodFit, researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
 
 /** Quality issues: it works, but it hurts data quality or length. Impact sets how many points an open issue deducts. */
@@ -41,6 +41,27 @@ const kindNotSuited: Rule = ({ activity }) => {
         about: `${type.id}:${q.kind}`,
       }),
     )
+}
+
+/**
+ * QLT-RTM: the research type is one the activity's method cannot do (Self-Paced has no screen recording). It sits on the interview (Dismiss only, no card to fix) and never changes the
+ * researcher's choice: it covers an activity saved before the method fit was known, or a method changed after creation.
+ */
+const typeNotForMethod: Rule = ({ activity }) => {
+  if (!activity.researchType || isTypeAvailable(activity.method, activity.researchType)) return []
+  const fit = methodFit(activity.method, activity.researchType)
+  return [
+    finding({
+      rule: 'QLT-RTM',
+      category: 'quality',
+      impact: 'medium',
+      target: 'interview',
+      headline: `${researchTypeInfo(activity.researchType).label} doesn’t fit ${RESEARCH_METHOD_LABELS[activity.method]}: ${fit.reason}.`,
+      detail: 'Change the research type in Settings, or the method.',
+      fix: 'structure',
+      about: `${activity.method}:${activity.researchType}`,
+    }),
+  ]
 }
 
 /** QLT-DEV: a screen recording question while Settings doesn't let respondents use a computer: nobody could answer it (high). */
@@ -250,5 +271,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

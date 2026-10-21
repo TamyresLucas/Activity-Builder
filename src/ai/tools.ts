@@ -2,7 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
-import { RESEARCH_TYPES, applyDevices, isResearchTypeId } from '../researchTypes'
+import { RESEARCH_TYPES, applyDevices, isResearchTypeId, methodFit, researchTypeInfo } from '../researchTypes'
 import { MAX_FOLLOW_UPS, VIDEO_LENGTHS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
@@ -246,9 +246,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
         if (args.research_type !== undefined) {
-          if (working.method !== 'ai-interview') return { ok: false, error: 'The research type only applies to AI interviews.' }
           if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research type. Use one of: ${RESEARCH_TYPES.map((t) => t.id).join(', ')}.` }
-          apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyDevices(working.options, working.researchType, args.research_type) } })
+          // A type the method cannot do is refused, with the reason (Self-Paced has no screen recording); any other type is set, with its note when it has one.
+          const fit = methodFit(working.method, args.research_type)
+          if (fit.status === 'unavailable') return { ok: false, error: `${researchTypeInfo(args.research_type).label} isn't available for this method: ${fit.reason}.` }
+          apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
           done.push('default')
         }
         if (Object.keys(summary).length) {

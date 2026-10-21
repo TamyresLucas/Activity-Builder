@@ -17,7 +17,7 @@ export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' 
   // Only when the AI chose it: a type the researcher picked from the list needs no comment.
   const type = a.researchType && a.inferredResearchType
     ? a.researchType === 'unknown'
-      ? 'I couldn’t tell which kind of study this is, so the research type is Not sure: it starts with open-ended questions. You can pick one in Settings.'
+      ? 'I left the research type on Not sure, so it starts with open-ended questions. You can pick one in Settings.'
       : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the research type in Settings.`
     : null
   if (!auto) return type ? `${made}\n\n${type}` : made

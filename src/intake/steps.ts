@@ -12,5 +12,6 @@ export type SettingsStep = 'researchType' | 'language' | 'video'
  */
 export function settingsSteps(method: ResearchMethod, proposal: Proposal | null, mode: IntakeMode = 'as-written'): SettingsStep[] {
   if (mode === 'review') return []
-  return [...(method === 'ai-interview' ? (['researchType'] as const) : []), ...(proposal?.settings.language?.stated ? [] : (['language'] as const)), ...(METHODS[method].options.recordVideo ? (['video'] as const) : [])]
+  // Every method has a research type to pick (build-list item 13): the list for the method says what it cannot do and what to note.
+  return [...(['researchType'] as const), ...(proposal?.settings.language?.stated ? [] : (['language'] as const)), ...(METHODS[method].options.recordVideo ? (['video'] as const) : [])]
 }

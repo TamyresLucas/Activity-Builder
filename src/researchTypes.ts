@@ -96,6 +96,17 @@ export const isTypeAvailable = (method: ResearchMethod, id: ResearchTypeId) => m
 /** The types for a method in the table's order, Not sure last, each with how the method suits it. */
 export const typesForMethod = (method: ResearchMethod): (ResearchTypeInfo & MethodFit)[] => RESEARCH_TYPES.map((t) => ({ ...t, ...methodFit(method, t.id) }))
 
+/**
+ * A type read or named for a method, made to fit it: no type read means Not sure; a type the method cannot do (Self-Paced has no screen recording) is left as Not sure too, with the
+ * one line that says why, never a block. A type with only a note stays.
+ */
+export function typeForMethod(method: ResearchMethod, type: ResearchTypeId | undefined): { type: ResearchTypeId; note?: string } {
+  if (!type || type === 'unknown') return { type: 'unknown' }
+  const fit = methodFit(method, type)
+  if (fit.status !== 'unavailable') return { type }
+  return { type: 'unknown', note: `This looks like ${researchTypeInfo(type).label}, but ${fit.reason}, so I left the research type on Not sure.` }
+}
+
 export interface TypeChoice extends ResearchTypeInfo, MethodFit {
   /** What was read from the brief, offered first (only when the method can do it). */
   suggested: boolean

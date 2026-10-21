@@ -136,6 +136,7 @@ const aiInterviewActivity = (): Activity => {
 
 const selfPacedActivity = (): Activity => ({
   id: 'self-paced',
+  researchType: 'unknown',
   name: 'Weeknight Dinner Survey',
   projectName: 'Meal kit retention',
   welcomeMinutes: 2,
@@ -178,6 +179,7 @@ const selfPacedActivity = (): Activity => ({
 
 const liveInterviewActivity = (): Activity => ({
   id: 'live-interview',
+  researchType: 'unknown',
   name: 'Subscriber Interview Guide',
   projectName: 'Meal kit retention',
   welcomeMinutes: 2,

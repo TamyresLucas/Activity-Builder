@@ -71,9 +71,10 @@ const heading = (text: string) => <h3 className="text-base font-semibold text-su
 export function ActivitySettings(props: Props) {
   const { activity } = props
   const { method } = activity
-  const restriction = activity.researchType && method === 'ai-interview' ? researchTypeInfo(activity.researchType).device : 'any'
-  const reason = activity.researchType && method === 'ai-interview' ? deviceReason(activity.researchType) : null
   const config = METHODS[method].options
+  // The device restriction only means something where respondents choose devices (the AI interview).
+  const restriction = activity.researchType && config.devices ? researchTypeInfo(activity.researchType).device : 'any'
+  const reason = activity.researchType && config.devices ? deviceReason(activity.researchType) : null
   const { options, set, tag } = useOptionEditing(props)
   const aiInterview = METHODS[method].aiModerator
   const translating = options.translateTo !== 'none'
@@ -82,31 +83,30 @@ export function ActivitySettings(props: Props) {
     <div className="flex flex-col gap-8" aria-label="Activity settings" role="group">
         <section className="flex flex-col gap-4">
           {heading('General')}
-          {method === 'ai-interview' && (
-            <Field
-              label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
-              description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}${activity.researchType && methodFit(method, activity.researchType).reason ? ` Note: ${methodFit(method, activity.researchType).reason}.` : ''}`}
-            >
-              {(control) => (
-                <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
-                  <SelectTrigger {...control} aria-label="Research type">
-                    {/* The closed field shows the name only; the list also shows what the method makes of each type. */}
-                    <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {typesForMethod(method).map((t) => (
-                      <SelectItem key={t.id} value={t.id} disabled={t.status === 'unavailable'}>
-                        <span className="flex flex-col">
-                          <span>{t.label}</span>
-                          {t.reason && <span className="text-ui-caption text-secondary-muted-foreground">{t.status === 'unavailable' ? `Not available: ${t.reason}` : t.reason}</span>}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
-          )}
+          {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). */}
+          <Field
+            label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
+            description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}${activity.researchType && methodFit(method, activity.researchType).reason ? ` Note: ${methodFit(method, activity.researchType).reason}.` : ''}`}
+          >
+            {(control) => (
+              <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
+                <SelectTrigger {...control} aria-label="Research type">
+                  {/* The closed field shows the name only; the list also shows what the method makes of each type. */}
+                  <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {typesForMethod(method).map((t) => (
+                    <SelectItem key={t.id} value={t.id} disabled={t.status === 'unavailable'}>
+                      <span className="flex flex-col">
+                        <span>{t.label}</span>
+                        {t.reason && <span className="text-ui-caption text-secondary-muted-foreground">{t.status === 'unavailable' ? `Not available: ${t.reason}` : t.reason}</span>}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </Field>
           {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
             <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">

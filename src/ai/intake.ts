@@ -8,7 +8,7 @@ import { blankQuestion } from '../data/seed'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, typeForMethod, type ResearchTypeId } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -356,10 +356,10 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   // With more than one language available, translating is on by default (into the second one), unless the researcher said otherwise.
   if (!proposal.settings.translateTo?.stated || options.translateTo === options.language) options.translateTo = otherLanguage(options.language)
   options.defaultLanguage = options.language
-  // AI interviews: the kind of study, named by the AI or read by rules from the brief when it didn't. It is Inferred until the researcher confirms or changes it, and the device restriction follows it.
-  // The research type is always set for an AI interview: the one the researcher picked, else what was read from the brief, else Not sure.
-  const researchType = method === 'ai-interview' ? (confirmed?.researchType ?? researchTypeOf(proposal) ?? 'unknown') : undefined
-  const typedOptions = researchType ? applyDevices(options, undefined, researchType) : options
+  // The kind of study, for every method: the one the researcher picked, else what the AI named (Auto, after the method pick) or rules read from the brief, else Not sure. A type the
+  // method cannot do is Not sure. It is Inferred until the researcher confirms or changes it, and the device restriction follows it where the method has devices.
+  const researchType = confirmed?.researchType ?? typeForMethod(method, researchTypeOf(proposal)).type
+  const typedOptions = METHODS[method].options.devices ? applyDevices(options, undefined, researchType) : options
   const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,
@@ -372,7 +372,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     consentForm: undefined,
     options: typedOptions,
     researchType,
-    inferredResearchType: researchType && !confirmed?.researchType ? true : undefined,
+    inferredResearchType: confirmed?.researchType ? undefined : true,
     handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : ['goal', 'audience']) : undefined,
