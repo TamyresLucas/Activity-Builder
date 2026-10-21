@@ -132,7 +132,7 @@ function QualityStat() {
         <span className="flex flex-col gap-1">
           <span>{message}</span>
           <span>{open === 0 ? 'No open issues.' : `Open issues: ${byImpact.high} high, ${byImpact.medium} medium, ${byImpact.low} low impact.`}</span>
-          {report.errors > 0 && <span>Blocking findings lower the score too.</span>}
+          {report.errors > 0 && <span>Errors lower the score too.</span>}
         </span>
       </TooltipContent>
     </Tooltip>
@@ -187,10 +187,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
         </div>
         <div className="grid grid-cols-2 gap-3">
           <CountStat
-            label="Blocking"
+            label="Errors"
             count={report.errors}
             variant="destructive"
-            why={report.errors === 1 ? 'One blocking finding stops this activity from launching. Fix it first.' : `${report.errors} blocking findings stop this activity from launching. Fix them first.`}
+            why={report.errors === 1 ? 'One error stops this activity from launching. Fix it first.' : `${report.errors} errors stop this activity from launching. Fix them first.`}
           />
           <QualityStat />
         </div>
