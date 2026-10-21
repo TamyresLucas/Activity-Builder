@@ -3,7 +3,7 @@ import { buildActivity, type Proposal } from '../ai/intake'
 import { createToolRunner } from '../ai/tools'
 import { creationSummary } from '../creationSummary'
 import { blankQuestion, seedActivity, seedActivityFor } from '../data/seed'
-import { DEFAULT_OPTIONS } from '../options'
+import { DEFAULT_OPTIONS, otherLanguage } from '../options'
 import { allFindings } from '../quality/evaluate'
 import { RESEARCH_TYPES, applyDevices, detectResearchType, deviceReason, researchTypeInfo, researchTypeSummary } from '../researchTypes'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
@@ -161,5 +161,21 @@ describe('what the AI says on landing', () => {
   it('says when no type fits, and says nothing when none was read', () => {
     expect(creationSummary({ ...a, researchType: 'unknown' }, 'your notes', null)).toContain('open-ended')
     expect(creationSummary({ ...a }, 'your notes', null)).not.toContain('research type')
+  })
+})
+
+describe('translating is on by default when there is a second language', () => {
+  it('new activities translate into the other language, and the default language is the written one', () => {
+    expect(DEFAULT_OPTIONS.translateTo).toBe('es-ES')
+    expect(otherLanguage('en-US')).toBe('es-ES')
+    expect(otherLanguage('es-ES')).toBe('en-US')
+    const a = buildActivity(proposal(), 'ai-interview', 'P')
+    expect(a.options).toMatchObject({ language: 'en-US', defaultLanguage: 'en-US', translateTo: 'es-ES' })
+  })
+  it('follows the language the activity is written in, and keeps what the researcher stated', () => {
+    const spanish = buildActivity(proposal({ settings: { language: { value: 'es-ES', stated: false } } }), 'ai-interview', 'P')
+    expect(spanish.options).toMatchObject({ language: 'es-ES', defaultLanguage: 'es-ES', translateTo: 'en-US' })
+    const stated = buildActivity(proposal({ settings: { translateTo: { value: 'none', stated: true } } }), 'ai-interview', 'P')
+    expect(stated.options.translateTo).toBe('none')
   })
 })

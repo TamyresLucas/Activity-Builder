@@ -1,8 +1,18 @@
 import type { ActivityOptions } from './types'
 
+/** The languages an activity can be written in (and translated to). */
+export const LANGUAGES = [
+  { value: 'en-US', label: 'English' },
+  { value: 'es-ES', label: 'Spanish' },
+]
+
+/** The language an activity is translated into by default: the first one that is not its default language, or 'none' when there is no other. */
+export const otherLanguage = (language: string) => LANGUAGES.find((l) => l.value !== language)?.value ?? 'none'
+
 export const DEFAULT_OPTIONS: ActivityOptions = {
   language: 'en-US',
-  translateTo: 'none',
+  // With more than one language available, translating is on from the start, into the second one.
+  translateTo: otherLanguage('en-US'),
   defaultLanguage: 'en-US',
   endDate: '',
   limitRespondents: false,
@@ -15,12 +25,6 @@ export const DEFAULT_OPTIONS: ActivityOptions = {
   mobile: true,
   label: 'none',
 }
-
-/** The languages an activity can be written in (and translated to). */
-export const LANGUAGES = [
-  { value: 'en-US', label: 'English' },
-  { value: 'es-ES', label: 'Spanish' },
-]
 
 export interface Voice {
   value: string

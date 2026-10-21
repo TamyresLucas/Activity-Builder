@@ -18,7 +18,7 @@ import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
 import { RESEARCH_TYPES, deviceReason, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
-import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
+import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
 interface Props {
@@ -82,9 +82,9 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
-          <Field label={<span className="flex items-center gap-2">Written in{tag('language')}</span>} description="Required for text and transcript processing.">
+          <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>} description="Required for text and transcript processing.">
             {(control) => (
-              <Select value={options.language} onValueChange={(language) => set({ language, translateTo: options.translateTo === language ? 'none' : options.translateTo })}>
+              <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
                 <SelectTrigger {...control}>
                   <SelectValue />
                 </SelectTrigger>
@@ -103,7 +103,7 @@ export function ActivitySettings(props: Props) {
                 aria-labelledby="translate-title"
                 checked={translating}
                 // Turning it on picks the first other language, so there is always something to show in the dropdown.
-                onCheckedChange={(on) => set({ translateTo: on ? (LANGUAGES.find((l) => l.value !== options.language)?.value ?? 'none') : 'none' })}
+                onCheckedChange={(on) => set({ translateTo: on ? otherLanguage(options.language) : 'none' })}
               />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">

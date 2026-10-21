@@ -5,7 +5,7 @@ import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { blankQuestion } from '../data/seed'
-import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
+import { DEFAULT_OPTIONS, LANGUAGES, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, type ResearchTypeId } from '../researchTypes'
@@ -330,7 +330,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       if (at >= 0) inferredOptions.splice(at, 1)
     }
   }
-  if (options.translateTo === options.language) options.translateTo = 'none'
+  // With more than one language available, translating is on by default (into the second one), unless the researcher said otherwise.
+  if (!proposal.settings.translateTo?.stated || options.translateTo === options.language) options.translateTo = otherLanguage(options.language)
   options.defaultLanguage = options.language
   // AI interviews: the kind of study, named by the AI or read by rules from the brief when it didn't. It is Inferred until the researcher confirms or changes it, and the device restriction follows it.
   const researchType = method === 'ai-interview' ? (proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))) : undefined
