@@ -1,3 +1,4 @@
+import { PROJECT_MARKET } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 /**
@@ -24,7 +25,7 @@ export const GOAL_PRACTICES: Practice[] = [
 export const AUDIENCE_PRACTICES: Practice[] = [
   { id: 'A1', rule: 'Defines who by behaviour or role (what they do, use or have bought), not by demographics alone.' },
   { id: 'A2', rule: 'Gives screening criteria that can be checked: recency, frequency, tenure or a clear qualifying experience.' },
-  { id: 'A3', rule: 'Says where and in which language when it matters (country, region, language).' },
+  { id: 'A3', rule: `Says where and in which language when it matters (country, region, language). The project's market is ${PROJECT_MARKET}, so an audience that names no country is understood to be there: that is not a problem.` },
   { id: 'A4', rule: 'Is neither too broad ("everyone", "all adults") nor so narrow that recruiting would be hard.' },
   { id: 'A5', rule: 'Matches the goal: these are people who can actually answer what the goal asks.' },
   { id: 'A6', rule: 'Keeps out people with a conflict of interest when it applies (employees, competitors, agencies).' },
@@ -58,14 +59,13 @@ const SELLING = /\b(?:sell|promote|advertis\w*|launch|announce|market|persuade|c
 const ANGLE = /\b(?:why|how|what|which|whether|when|where|who|how much|how many|how often)\b/i
 const VAGUE = /\b(?:insights?|feedback|things|stuff|opinions?|thoughts|perceptions|experiences?)\b/i
 const METHOD_TALK = /\b(?:ask(?:ing)?\s+(?:them|respondents|participants|customers|people|users)|survey(?:ing)?|questionnaire|interview(?:s|ing)?\s+(?:them|customers|people|respondents|users)|focus group|collect(?:ing)?\s+(?:answers|responses|data))\b/i
-const PLACE = /\b(?:u\.?s\.?a?|u\.?k\.?|e\.?u\.?|uae|united states|united kingdom|america|canada|mexico|brazil|argentina|chile|colombia|peru|spain|france|germany|italy|portugal|netherlands|belgium|sweden|norway|denmark|finland|poland|ireland|switzerland|austria|turkey|russia|china|japan|korea|india|indonesia|singapore|thailand|vietnam|philippines|australia|new zealand|south africa|nigeria|kenya|egypt|israel|saudi arabia|north america|south america|latin america|europe|asia|africa|middle east|country|countries|region|nationwide|state|city|urban|rural|worldwide|global(?:ly)?|english|spanish|speaking|language)\b|\b(?:in|across|throughout|within|based in|living in|residents of)\s+(?:the\s+)?[A-Z][a-z]+/
 const CRITERION = /\b(?:(?:last|past|previous)\s+(?:\w+\s+)?(?:days?|weeks?|months?|years?|quarters?)\b|(?:within|since)\s+(?:\d+|a|an|the|one|two|three|six|twelve)\b|(?:at least|more than|over|under|fewer than|for)\s+\d+|\d+\s*(?:day|week|month|year)s?|weekly|daily|monthly|yearly|annually|every\s+\w+|once a|twice a|per\s+(?:day|week|month|year)|recent(?:ly)?|currently|ever|never|have\s+(?:bought|subscribed|used|ordered|visited|tried|owned|purchased|cancelled|canceled|switched))\b/i
 const BEHAVIOUR = /\b(?:who|that|which|have|has|had|use[sd]?|using|buy|bought|buying|purchas\w+|subscrib\w+|order\w*|own\w*|work\w*|live[sd]?|visit\w*|cancel\w*|shop\w*|cook\w*|manage[sd]?|decid\w+|responsible|customers?|users?|subscribers?|members?|owners?|patients?|parents?|drivers?|managers?|employees?|buyers?|shoppers?|travell?ers?|players?|homeowners?|caregivers?|commuters?)\b/i
 
 /**
  * Practices that a pattern can check, so they need no AI. The first the text fails is the one noted (the order is the order of importance): for the goal G4 (set up to
  * confirm a belief), G1 (no verb for what to learn), G6 (describes the method), G5 (vague), G3 (a list of topics) (G2, whether it says why it matters, takes judgment: the AI's); for the audience A4 (everybody),
- * A1 (no behaviour or role), A2 (no criterion that can be checked), A3 (no place or language). Conservative on purpose: a miss is fine, a false alarm is not.
+ * A1 (no behaviour or role), A2 (no criterion that can be checked), (A3, no place, is not checked: the project's market applies). Conservative on purpose: a miss is fine, a false alarm is not.
  */
 export function localBriefNotes(a: Pick<Activity, 'goal' | 'audienceDescription'>): { goal?: BriefNote; audience?: BriefNote } {
   const out: { goal?: BriefNote; audience?: BriefNote } = {}
@@ -82,7 +82,6 @@ export function localBriefNotes(a: Pick<Activity, 'goal' | 'audienceDescription'
   if (broad) out.audience = { practice: 'A4', note: `Narrow ‘${broad}’ to the people who can answer: say what they do or have bought, and where, so recruiting and the results stay meaningful.` }
   else if (words(audience) >= 3 && !BEHAVIOUR.test(audience)) out.audience = { practice: 'A1', note: 'Say who they are by what they do or have bought (for example “people who have subscribed to a meal kit”), not by age or gender alone.' }
   else if (words(audience) >= 3 && !CRITERION.test(audience)) out.audience = { practice: 'A2', note: 'Add a criterion that can be checked when recruiting: how recently, how often or how long (for example “in the last 3 months”).' }
-  else if (words(audience) >= 3 && !PLACE.test(audience)) out.audience = { practice: 'A3', note: 'Say where they are (country or region) and, if it matters, which language they speak, so the right people are invited.' }
   return out
 }
 

@@ -18,6 +18,19 @@ describe('inferFromDocument: one read for everything still missing', () => {
     expect(system).toContain('"name": string, "goal": string, "audience": string')
   })
 
+  it('tells the AI the project market (the United States) for an audience the document does not place', async () => {
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'US adults who subscribe to a meal kit' })
+    await inferFromDocument(file, '')
+    const system = askJson.mock.calls[0][0] as string
+    expect(system).toContain('The project\'s market is the United States')
+    expect(system).toContain('never replace a country it names')
+    // Not asked for when the audience is already known: nothing to place.
+    askJson.mockClear()
+    askJson.mockResolvedValue({ name: 'n' })
+    await inferFromDocument(file, '', { goal: 'Learn why subscribers stay.', audience: 'Adults in Canada who subscribe.' })
+    expect(askJson.mock.calls[0][0] as string).not.toContain('The project\'s market')
+  })
+
   it('asks only for what is missing, hands over what is known, and keeps the known value', async () => {
     askJson.mockResolvedValue({ name: 'Meal kit retention', audience: 'US subscribers' })
     const out = await inferFromDocument(file, 'for the Q3 review', { goal: 'Learn why subscribers stay.' })

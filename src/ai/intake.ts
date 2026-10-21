@@ -5,7 +5,7 @@ import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { blankQuestion } from '../data/seed'
-import { DEFAULT_OPTIONS, LANGUAGES, otherLanguage } from '../options'
+import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
@@ -87,7 +87,7 @@ From everything they give you, work out:
 - a short name for the activity (3 to 5 words),
 - "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
-- the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption,
+- the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "kind": the closest type from: ${KINDS.join(', ')},
   - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
@@ -382,7 +382,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
 const DOC_FIELDS = {
   name: '"name": a short name for the activity (3 to 5 words).',
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
-  audience: '"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption.',
+  audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
 } as const
 
 /** What is already known about the activity: the AI is told, and only writes what is missing. */

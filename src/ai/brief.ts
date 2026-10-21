@@ -1,5 +1,6 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
+import { PROJECT_MARKET } from '../options'
 import { AUDIENCE_LENGTH, AUDIENCE_PRACTICES, GOAL_LENGTH, GOAL_PRACTICES, briefKey, checklistText, reviewMethodLine, type BriefNote } from '../quality/brief'
 import type { Activity, BriefReview } from '../types'
 
@@ -34,7 +35,7 @@ function clean(raw: unknown, ids: Set<string>, length: { min: number; max: numbe
  */
 export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | 'audienceDescription'>): Promise<BriefReview | null> {
   if (!activity.goal.trim() && !activity.audienceDescription.trim()) return null
-  const prompt = [reviewMethodLine(activity), `Research goal: ${activity.goal.trim() || '(empty)'}`, `Target audience: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
+  const prompt = [reviewMethodLine(activity), `Project market: ${PROJECT_MARKET} (it applies when the audience names no country).`, `Research goal: ${activity.goal.trim() || '(empty)'}`, `Target audience: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
   const raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[])
   return {
     key: briefKey(activity),

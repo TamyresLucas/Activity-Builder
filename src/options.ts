@@ -9,6 +9,12 @@ export const LANGUAGES = [
 /** The language an activity is translated into by default: the first one that is not its default language, or 'none' when there is no other. */
 export const otherLanguage = (language: string) => LANGUAGES.find((l) => l.value !== language)?.value ?? 'none'
 
+/**
+ * The market of the project the activity belongs to. Project settings are out of scope for this POC, so every project's market is the United States: the audience the AI
+ * writes (or checks) assumes it when the researcher names no country.
+ */
+export const PROJECT_MARKET = 'the United States'
+
 export const DEFAULT_OPTIONS: ActivityOptions = {
   language: 'en-US',
   // With more than one language available, translating is on from the start, into the second one.

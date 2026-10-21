@@ -20,6 +20,8 @@ describe('the checklist', () => {
   it('is a fixed list with an id for each practice, handed to the AI as text', () => {
     expect(GOAL_PRACTICES.map((p) => p.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'])
     expect(AUDIENCE_PRACTICES.map((p) => p.id)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'])
+    // The AI is told the project's market, so an audience with no country is not an unmet practice.
+    expect(AUDIENCE_PRACTICES.find((p) => p.id === 'A3')?.rule).toContain('the United States')
     const text = checklistText()
     for (const p of [...GOAL_PRACTICES, ...AUDIENCE_PRACTICES]) expect(text).toContain(`${p.id}. ${p.rule}`)
   })
@@ -46,11 +48,12 @@ describe('checks that need no AI', () => {
     expect(goalNote('Learn about churn')).toBeUndefined()
   })
 
-  it('flags an audience with no behaviour, no checkable criterion, or no place', () => {
+  it('flags an audience with no behaviour or no checkable criterion, and never for a missing place (the project market, the United States, applies)', () => {
     const audienceNote = (audienceDescription: string) => localBriefNotes({ goal: GOAL, audienceDescription }).audience?.practice
     expect(audienceNote('People between 25 and 45 years old')).toBe('A1')
     expect(audienceNote('Customers of a meal kit service in the United States')).toBe('A2')
-    expect(audienceNote('Customers who have subscribed in the last 3 months')).toBe('A3')
+    // No country named: the project's market applies, so there is nothing to flag.
+    expect(audienceNote('Customers who have subscribed in the last 3 months')).toBeUndefined()
     expect(audienceNote('Adults in the United States and Canada who subscribed to a meal kit service in the last year.')).toBeUndefined()
     expect(audienceNote(AUDIENCE)).toBeUndefined()
     expect(audienceNote('Adults in Texas who cook at home every week')).toBeUndefined()
