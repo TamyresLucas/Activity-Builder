@@ -195,8 +195,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
               onlyOpenEnded
                 ? undefined
                 : [
-                    { value: `${openEnded}/${RECOMMENDED_MAX_OPEN_ENDED}`, caption: 'open-ended' },
-                    { value: `${closedEnded}/${MAX_QUESTIONS}`, caption: 'closed-ended' },
+                    { value: `${openEnded}/${RECOMMENDED_MAX_OPEN_ENDED}`, caption: 'Open-ends' },
+                    { value: `${closedEnded}/${MAX_QUESTIONS}`, caption: 'Close ends' },
                   ]
             }
             tooLong={openEnded > RECOMMENDED_MAX_OPEN_ENDED}
