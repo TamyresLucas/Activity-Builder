@@ -17,7 +17,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
-import { deviceReason, researchTypeInfo } from '../researchTypes'
+import { RESEARCH_TYPES, deviceReason, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -28,10 +28,13 @@ interface Props {
   /** The researcher answered an option the AI inferred: a thumbs up, or a thumbs down with what they want instead. */
   onConfirmInferred?: (key: keyof ActivityOptions) => void
   onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void
+  /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
+  onResearchTypeChange?: (type: ResearchTypeId) => void
+  onConfirmResearchType?: () => void
 }
 
 /** Changing an option makes it the researcher's own, so its Inferred tag goes. */
-function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInferred }: Props) {
+function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInferred }: Pick<Props, 'activity' | 'onChange' | 'onConfirmInferred' | 'onRejectInferred'>) {
   const { options } = activity
   const inferred = new Set(activity.inferredOptions)
   const set = (patch: Partial<ActivityOptions>) => {
@@ -60,6 +63,25 @@ export function ActivitySettings(props: Props) {
     <div className="flex flex-col gap-8" aria-label="Activity settings" role="group">
         <section className="flex flex-col gap-4">
           {heading('General')}
+          {method === 'ai-interview' && (
+            <Field
+              label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
+              description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}`}
+            >
+              {(control) => (
+                <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
+                  <SelectTrigger {...control} aria-label="Research type">
+                    <SelectValue placeholder="Choose the kind of study" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RESEARCH_TYPES.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+          )}
           <Field label={<span className="flex items-center gap-2">Written in{tag('language')}</span>} description="Required for text and transcript processing.">
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, translateTo: options.translateTo === language ? 'none' : options.translateTo })}>

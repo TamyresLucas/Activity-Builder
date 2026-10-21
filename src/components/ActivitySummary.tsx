@@ -9,8 +9,6 @@ import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { InferredTag } from './InferredTag'
 import { LANGUAGES } from '../options'
-import { RESEARCH_TYPES, researchTypeSummary } from '../researchTypes'
-import type { ResearchTypeId } from '../researchTypes'
 import type { Activity } from '../types'
 
 interface Props {
@@ -20,9 +18,6 @@ interface Props {
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: 'goal' | 'audience') => void
   onRejectBrief?: (field: 'goal' | 'audience', wanted: string) => void
-  /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
-  onResearchTypeChange?: (type: ResearchTypeId) => void
-  onConfirmResearchType?: () => void
   /** The language being viewed: the written one, or one the content is shown translated into. */
   viewLanguage: string
   /** Set while the AI is translating into this language. */
@@ -145,7 +140,7 @@ function QualityStat() {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const briefTag = (field: 'goal' | 'audience') =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
@@ -205,33 +200,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
           </div>
         )}
       </div>
-      {activity.method === 'ai-interview' && (
-        <QuestionCard className="flex w-full flex-col gap-0 rounded-xl border border-border p-0">
-          <div className="flex flex-col gap-2 p-4">
-            <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
-              Research Type
-              {/* Chosen by the AI (or by rules): a thumbs up keeps it, and picking another in the list replaces it. */}
-              {activity.inferredResearchType && <InferredTag onConfirm={onConfirmResearchType} />}
-            </p>
-            <Select value={activity.researchType} onValueChange={(v) => onResearchTypeChange?.(v as ResearchTypeId)} disabled={!onResearchTypeChange}>
-              <SelectTrigger aria-label="Research type">
-                <SelectValue placeholder="Choose the kind of study" />
-              </SelectTrigger>
-              <SelectContent>
-                {RESEARCH_TYPES.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-ui-caption text-secondary-muted-foreground">
-              {activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}
-              {activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}
-            </p>
-          </div>
-        </QuestionCard>
-      )}
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
       <TextCard label="Target Audience" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} />
     </div>

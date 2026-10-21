@@ -61,8 +61,6 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onConf
           onAudienceChange={onAudienceChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}
-          onResearchTypeChange={onResearchTypeChange}
-          onConfirmResearchType={onConfirmResearchType}
           viewLanguage={viewLanguage}
           translatingTo={translatingTo}
           translateError={translateError}
@@ -70,7 +68,7 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onConf
           aiReview={aiReview}
         />
       )}
-      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} />}
+      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />}
       {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
     </aside>
   )
