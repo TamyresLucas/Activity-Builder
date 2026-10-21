@@ -284,6 +284,8 @@ export default function App() {
       later(q('button[aria-label^="Target Audience:"]'))
       return
     }
+    // A finding about the activity as a whole (its completion time) has no card to go to: the researcher shortens it on the canvas.
+    if (f.target === 'interview') return
     scrollTo(f.target)
     // A header finding opens the header; anything else the paragraph.
     if (f.target === 'welcome') later(q(f.part === 'title' ? '#welcome button[aria-label^="Welcome Message header:"]' : '#welcome button[aria-label^="Welcome Message:"]'))

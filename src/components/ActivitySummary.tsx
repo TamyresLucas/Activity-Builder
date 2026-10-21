@@ -4,6 +4,7 @@ import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/re
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
+import { sizeFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
@@ -189,6 +190,12 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
           />
           <QualityStat />
         </div>
+        {/* What the checks say about the size of the activity (its completion time, too many open-ended questions, the question limit), under the numbers they are about. */}
+        {sizeFindings(report.findings).length > 0 && (
+          <div className="-mx-2">
+            <FeedbackList findings={sizeFindings(report.findings)} />
+          </div>
+        )}
         {aiReview && (
           <div className="flex flex-col gap-3">
             <Button variant="outline" disabled={aiReview.busy} onClick={aiReview.onRun}>

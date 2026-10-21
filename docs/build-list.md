@@ -29,6 +29,7 @@ Open: whether screen recording counts as open-ended (QLT-11 counts plain open-en
 - `quality/rules/quality.ts`: QLT-4 warns once over 30, no two-tier 20/30 split. Remove or repurpose QLT-LEN. Keep QLT-11 (15 open-ended) and decide whether screen recording counts as open-ended.
 - `components/ActivitySummary.tsx` (about lines 174-181): show open-ended count against 15 and minutes against 30.
   - Decided (user, Oct 21): the Summary shows one Questions card with the total number of questions, for every method, and no limit or warning of its own. An earlier version split it into open-ends against 15 and close ends against 40 and was dropped: too many questions, or too many open-ended ones, shows in the completion time. QLT-11 (more than 15 open-ended questions) stays as a finding on the question cards.
+  - Decided (user, Oct 21): what the checks say about the size of the activity shows in the Summary, under the metric cards and above Run quality check (`sizeFindings` in `quality/evaluate.ts`: QLT-4 completion time, which sits on the interview and had no place before, QLT-11 too many open-ended questions and ERR-12 the question limit, each once; QLT-11 and ERR-12 stay on their question cards too). The completion-time message has Dismiss only (no card to fix); the others keep Fix or Apply, which goes to their card.
 - When supplied content exceeds 15 open-ended, the creation chat says so instead of trimming: `intake/system.ts`, `intake/flow.ts`.
 
 ## 5. Question types (Check, then build)

@@ -4,7 +4,7 @@ import { activityReducer } from '../state/activityReducer'
 import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { messagesKey } from '../ai/wording'
-import { allFindings, evaluate, worstOf } from './evaluate'
+import { allFindings, evaluate, sizeFindings, worstOf } from './evaluate'
 import { missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
@@ -464,5 +464,31 @@ describe('severity: Blocking, Warning, Advisory', () => {
     const dismissed = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_FINDING', key: f.key }).activity
     expect(dismissed.dismissed).toContain(f.key)
     expect(evaluate(dismissed).findings.some((x) => x.rule === 'ERR-15')).toBe(false)
+  })
+})
+
+describe('findings about the size of the activity', () => {
+  const rulesOf = (a: Activity) => sizeFindings(evaluate(a).findings).map((f) => f.rule)
+  it('lists the completion time finding, which sits on the interview and on no card', () => {
+    const long = withQuestions(...Array.from({ length: 16 }, () => ({ followUps: 3 })))
+    expect(rulesOf(long)).toContain('QLT-4')
+    expect(sizeFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')?.target).toBe('interview')
+    expect(rulesOf(withQuestions({}))).toEqual([])
+  })
+  it('lists too many open-ended questions once, though each question past 15 has the finding', () => {
+    const many = withQuestions(...Array.from({ length: 18 }, () => ({ followUps: 0 })))
+    expect(evaluate(many).findings.filter((f) => f.rule === 'QLT-11')).toHaveLength(3)
+    expect(sizeFindings(evaluate(many).findings).filter((f) => f.rule === 'QLT-11')).toHaveLength(1)
+  })
+  it('lists the question limit once, and leaves other findings out', () => {
+    const over = withQuestions(...Array.from({ length: 42 }, () => ({ followUps: 0, kind: 'select-one' as const, options: ['A', 'B'] })))
+    expect(rulesOf(over).filter((r) => r === 'ERR-12')).toHaveLength(1)
+    expect(sizeFindings(evaluate(issuesSeedActivity()).findings).every((f) => ['QLT-4', 'QLT-11', 'ERR-12'].includes(f.rule))).toBe(true)
+  })
+  it('drops a finding once the researcher dismisses it', () => {
+    const long = withQuestions(...Array.from({ length: 16 }, () => ({ followUps: 3 })))
+    const key = sizeFindings(evaluate(long).findings).find((f) => f.rule === 'QLT-4')!.key
+    const dismissed = activityReducer({ activity: long, past: [] }, { type: 'DISMISS_FINDING', key }).activity
+    expect(rulesOf(dismissed)).not.toContain('QLT-4')
   })
 })

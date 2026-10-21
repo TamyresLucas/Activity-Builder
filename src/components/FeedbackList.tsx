@@ -95,19 +95,21 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                       Dismiss
                     </Button>
                   )}
-                  {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). */}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy !== null}
-                    aria-busy={busy === g.key}
-                    onClick={() => {
-                      setBusy(g.key)
-                      void fix(g.findings).finally(() => setBusy(null))
-                    }}
-                  >
-                    {busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
-                  </Button>
+                  {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). A finding about the interview as a whole (its completion time) has no card to fix or rewording to apply: only Dismiss. */}
+                  {g.findings.some((f) => f.target !== 'interview') && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy !== null}
+                      aria-busy={busy === g.key}
+                      onClick={() => {
+                        setBusy(g.key)
+                        void fix(g.findings).finally(() => setBusy(null))
+                      }}
+                    >
+                      {busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                    </Button>
+                  )}
                 </>
               )
             }
