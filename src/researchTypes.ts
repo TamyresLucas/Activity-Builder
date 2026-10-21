@@ -114,11 +114,11 @@ export interface TypeChoice extends ResearchTypeInfo, MethodFit {
   disabled: boolean
 }
 
-/** The choices of the research type step for a method: the suggested type first when it is available, then the table's order, an unavailable type listed disabled with its reason, Not sure last. */
+/** The choices of the research type step for a method: Not sure first (the way out is the first thing to see), then the suggested type when it is available, then the table's order, an unavailable type listed disabled with its reason. */
 export function researchTypeChoices(method: ResearchMethod, suggested?: ResearchTypeId): TypeChoice[] {
   const all = typesForMethod(method)
   const first = suggested && suggested !== 'unknown' && isTypeAvailable(method, suggested) ? suggested : undefined
-  const ordered = [...all.filter((t) => t.id === first), ...all.filter((t) => t.id !== first)]
+  const ordered = [...all.filter((t) => t.id === 'unknown'), ...all.filter((t) => t.id === first), ...all.filter((t) => t.id !== first && t.id !== 'unknown')]
   return ordered.map((t) => ({ ...t, suggested: t.id === first, disabled: t.status === 'unavailable' }))
 }
 

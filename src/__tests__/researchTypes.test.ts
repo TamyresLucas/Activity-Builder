@@ -276,20 +276,21 @@ describe('how each method suits each research type (build-list item 13)', () => 
 })
 
 describe('the choices of the research type step', () => {
-  it('offers what was read from the brief first when the method can do it, and Not sure last and never disabled', () => {
+  it('puts Not sure first and never disabled, then what was read from the brief when the method can do it', () => {
     const choices = researchTypeChoices('ai-interview', 'packaging')
-    expect(choices[0]).toMatchObject({ id: 'packaging', suggested: true })
+    expect(choices[0]).toMatchObject({ id: 'unknown', disabled: false, suggested: false })
+    expect(choices[1]).toMatchObject({ id: 'packaging', suggested: true })
     expect(choices.filter((c) => c.suggested)).toHaveLength(1)
-    expect(choices.at(-1)).toMatchObject({ id: 'unknown', disabled: false })
     expect(choices.map((c) => c.id).sort()).toEqual(RESEARCH_TYPES.map((t) => t.id).sort())
   })
-  it('keeps the table’s order when nothing was read, or when it was Not sure', () => {
-    expect(researchTypeChoices('ai-interview').map((c) => c.id)).toEqual(RESEARCH_TYPES.map((t) => t.id))
-    expect(researchTypeChoices('ai-interview', 'unknown').map((c) => c.id)).toEqual(RESEARCH_TYPES.map((t) => t.id))
+  it('keeps the table’s order after Not sure when nothing was read, or when it was Not sure', () => {
+    const inOrder = ['unknown', ...RESEARCH_TYPES.map((t) => t.id).filter((id) => id !== 'unknown')]
+    expect(researchTypeChoices('ai-interview').map((c) => c.id)).toEqual(inOrder)
+    expect(researchTypeChoices('ai-interview', 'unknown').map((c) => c.id)).toEqual(inOrder)
   })
-  it('does not put a suggested type first when the method cannot do it, and lists it disabled', () => {
+  it('does not offer a suggested type when the method cannot do it, and lists it disabled', () => {
     const choices = researchTypeChoices('self-paced', 'usability')
-    expect(choices[0].id).toBe('concept')
+    expect(choices.map((c) => c.id).slice(0, 2)).toEqual(['unknown', 'concept'])
     expect(choices.some((c) => c.suggested)).toBe(false)
     expect(choices.find((c) => c.id === 'usability')).toMatchObject({ disabled: true, status: 'unavailable' })
   })
