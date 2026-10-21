@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
-import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, estimateMinutes } from '../methods'
+import { MAX_QUESTIONS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
 import { keepEditing } from '../keepEditing'
@@ -92,8 +92,21 @@ const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hid
 const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
-function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
-  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
+function LimitStat({ label, value, parts, tooLong, why }: { label: string; value?: string | number; parts?: { value: string; caption: string }[]; tooLong: boolean; why: string }) {
+  // `parts`: several numbers side by side, each in the size of the value with a small text under it saying what it counts.
+  const shown = parts ? (
+    <span className="flex items-start gap-6">
+      {parts.map((p) => (
+        <span key={p.caption} className="flex flex-col">
+          <span>{p.value}</span>
+          <span className="text-ui-caption text-secondary-muted-foreground">{p.caption}</span>
+        </span>
+      ))}
+    </span>
+  ) : (
+    value
+  )
+  const card = <StatCard variant={tooLong ? 'warning' : 'subtle'} label={label} value={shown} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
   if (!tooLong) return card
   return (
     <Tooltip>
@@ -145,6 +158,9 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
   const openEnded = activity.questions.filter((q) => q.kind === 'open-end').length
+  const closedEnded = activity.questions.length - openEnded
+  // A live interview has only open-ended questions, so its card keeps counting those against the 15; the others show the open-ended against the 15 recommended and the closed-ended against the 40-question limit, both in the size of a value.
+  const onlyOpenEnded = activity.method === 'live-interview'
   const { report } = useQuality()
   const aiNotice = useAiNotice()
   return (
@@ -173,8 +189,16 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <LimitStat
-            label="Open-ended questions"
-            value={`${openEnded} of ${RECOMMENDED_MAX_OPEN_ENDED}`}
+            label={onlyOpenEnded ? 'Open-ended questions' : 'Questions'}
+            value={onlyOpenEnded ? `${openEnded} of ${RECOMMENDED_MAX_OPEN_ENDED}` : undefined}
+            parts={
+              onlyOpenEnded
+                ? undefined
+                : [
+                    { value: `${openEnded}/${RECOMMENDED_MAX_OPEN_ENDED}`, caption: 'open-ended' },
+                    { value: `${closedEnded}/${MAX_QUESTIONS}`, caption: 'closed-ended' },
+                  ]
+            }
             tooLong={openEnded > RECOMMENDED_MAX_OPEN_ENDED}
             why={`More than ${RECOMMENDED_MAX_OPEN_ENDED} open-ended questions tire respondents and thin out their answers. Convert some to closed-ended or merge similar ones.`}
           />
