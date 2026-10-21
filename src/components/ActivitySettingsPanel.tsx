@@ -13,6 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@discuss-ds/ui'
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
@@ -44,6 +47,22 @@ function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInfer
   }
   const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(key))} onReject={onRejectInferred && ((wanted) => onRejectInferred(key, wanted))} /> : null)
   return { options, set, tag }
+}
+
+/** A device checkbox; when the research type switches it off, a tooltip on it says why (a disabled control can't be hovered, so the wrapper carries the hover and focus). */
+function DeviceCheckbox({ label, checked, disabledBecause, onChange }: { label: string; checked: boolean; disabledBecause: string | null; onChange: (checked: boolean) => void }) {
+  const box = <CheckboxField label={label} checked={checked} disabled={!!disabledBecause} onCheckedChange={(c) => onChange(c === true)} />
+  if (!disabledBecause) return box
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className="w-fit cursor-not-allowed [&>*]:pointer-events-none">
+          {box}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{disabledBecause}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
@@ -216,10 +235,9 @@ export function ActivitySettings(props: Props) {
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this activity using:</p>
-                {/* A research type that restricts devices switches the other one off, with the reason. */}
-                <CheckboxField label="Computer" checked={options.computer} disabled={restriction === 'mobile'} onCheckedChange={(c) => set({ computer: c === true })} />
-                <CheckboxField label="Mobile" checked={options.mobile} disabled={restriction === 'desktop'} onCheckedChange={(c) => set({ mobile: c === true })} />
-                {reason && <p className="text-ui-caption text-secondary-muted-foreground">{reason}</p>}
+                {/* A research type that restricts devices switches the other one off; hovering or focusing it says why. */}
+                <DeviceCheckbox label="Computer" checked={options.computer} disabledBecause={restriction === 'mobile' ? reason : null} onChange={(computer) => set({ computer })} />
+                <DeviceCheckbox label="Mobile" checked={options.mobile} disabledBecause={restriction === 'desktop' ? reason : null} onChange={(mobile) => set({ mobile })} />
               </div>
             )}
           </section>
