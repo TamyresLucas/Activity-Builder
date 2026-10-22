@@ -84,12 +84,15 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
           <ToastInline
             key={g.key}
             variant={g.variant}
+            // Dismiss, Apply and Fix sit under the text: the messages are long and wrap, and a row of buttons beside them squeezes the words.
+            actionsPlacement="bottom"
             // Recommendations go without the info icon for now.
             className={g.variant === 'neutral' ? '[&>svg:first-child]:hidden' : undefined}
             data-rule={g.findings.map((f) => f.rule).join(' ')}
             actions={
               !readOnly && (
-                <>
+                // Under the text, at its right edge.
+                <div className="flex w-full justify-end gap-2">
                   {g.variant !== 'destructive' && (
                     <Button size="sm" variant="ghost" onClick={() => g.findings.forEach(dismiss)}>
                       Dismiss
@@ -110,7 +113,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                       {busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
                     </Button>
                   )}
-                </>
+                </div>
               )
             }
           >

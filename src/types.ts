@@ -265,5 +265,5 @@ export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinu
 export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']
 export const isUploadKind = (kind: QuestionKind) => UPLOAD_KINDS.includes(kind)
 
-/** The design system's question-type icon for a kind (all upload kinds share one). */
-export const iconType = (kind: QuestionKind): QuestionType => (isUploadKind(kind) ? 'upload' : (kind as Exclude<QuestionKind, 'upload-video' | 'upload-photo' | 'upload-document'>))
+/** The design system's question-type icon for a kind: every kind has its own, a video file, an image and a document file for the three uploads. */
+export const iconType = (kind: QuestionKind): QuestionType => kind
