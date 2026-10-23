@@ -54,32 +54,33 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
   }, [])
 
   return (
-    <header className="relative flex h-16 shrink-0 items-center justify-between border-b border-border bg-surface px-6">
-      <div className="flex items-center gap-4">
+    <header className="relative flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-6">
+      {/* The left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs. */}
+      <div className="flex min-w-0 flex-1 items-center gap-4">
         {!creating && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
+              <Button className="shrink-0" variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
                 <Sidebar size={20} aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
           </Tooltip>
         )}
-        <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
+        <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
+              <button type="button" className="max-w-40 shrink truncate rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
                 {activity.projectName}
               </button>
             </TooltipTrigger>
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
-          <span className="text-muted-foreground">/</span>
-          <span className="font-semibold text-foreground">{creating ? 'New activity' : activity.name || 'Untitled activity'}</span>
+          <span className="shrink-0 text-muted-foreground">/</span>
+          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{creating ? 'New activity' : activity.name || 'Untitled activity'}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Switch activity">
+              <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch activity">
                 <CaretDown size={16} aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -102,7 +103,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
 
       {!creating && (
         // Design is where the activity is built, and where every blocker is shown; Launch is out of scope here, so its page is blank.
-        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="absolute inset-y-0 left-1/2 -translate-x-1/2">
+        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch">
           <TabNavigation variant="underline" aria-label="Activity stages" className="h-16">
             <TabItem value="design">Design</TabItem>
             <TabItem value="launch">Launch</TabItem>
@@ -111,13 +112,14 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
       )}
 
       {!creating && (
-        <div className="flex items-center gap-3">
-          <span className="mr-2 text-sm text-secondary-muted-foreground">Edited {timeAgo(activity.updatedAt)}</span>
-          <Button variant="outline" onClick={onExport}>
-            <DownloadSimple size={16} /> Export
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+          {/* Only when there is room beside the tabs. */}
+          <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[1100px]:inline">Edited {timeAgo(activity.updatedAt)}</span>
+          <Button variant="outline" aria-label="Export" onClick={onExport}>
+            <DownloadSimple size={16} /> <span className="hidden min-[800px]:inline">Export</span>
           </Button>
-          <Button onClick={onPreview}>
-            <Eye size={16} /> Preview
+          <Button aria-label="Preview" onClick={onPreview}>
+            <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
