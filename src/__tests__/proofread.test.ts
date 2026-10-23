@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { bundleMarks, localMarks, replaceRange, type Mark } from '../proofread'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bundleMarks, checkTexts, localMarks, replaceRange, type Mark } from '../proofread'
 
 const wordsOf = (text: string) => localMarks(text).map((m) => text.slice(m.start, m.end))
 
@@ -209,5 +209,29 @@ describe('extra spaces and the words around them', () => {
     expect(bundled).toHaveLength(1)
     expect(bundled[0].replacements[0]).toBe('ordered it')
     expect(replaceRange(t, bundled[0].start, bundled[0].end, bundled[0].replacements[0])).toBe('We ordered it')
+  })
+})
+
+/** What LanguageTool answers for "We was late. Buy a apple. Teh end." (offsets in the one text the checker sends). */
+const answer = {
+  matches: [
+    { offset: 3, length: 3, message: 'Use a first-person plural verb with ‘we’.', replacements: [{ value: 'were' }], rule: { id: 'PERS_PRONOUN_AGREEMENT', category: { id: 'GRAMMAR' } } },
+    { offset: 17, length: 1, message: 'Use “an” instead of ‘a’.', replacements: [{ value: 'an' }], rule: { id: 'EN_A_VS_AN', category: { id: 'MISC' } } },
+    { offset: 26, length: 3, message: 'Possible spelling mistake found.', replacements: [{ value: 'The' }], rule: { id: 'MORFOLOGIK_RULE_EN_US', category: { id: 'TYPOS' } } },
+    { offset: 0, length: 2, message: 'Style: wordy.', replacements: [{ value: 'x' }], rule: { id: 'STYLE_RULE', category: { id: 'STYLE' } } },
+  ],
+}
+
+describe('grammar marks', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('underlines grammar mistakes and typos (with a Grammar label), not style advice', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => answer })))
+    const marks = (await checkTexts([{ key: 'q', text: 'We was late. Buy a apple. Teh end.' }], 'en-US')).q
+    expect(marks.map((m) => [m.start, m.label, m.replacements[0]])).toEqual([
+      [3, 'Grammar', 'were'],
+      [17, 'Grammar', 'an'],
+      [26, undefined, 'The'],
+    ])
   })
 })

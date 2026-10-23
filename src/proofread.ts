@@ -19,8 +19,14 @@ const GAP_MS = 3200
 const RATE_LIMITED_PAUSE_MS = 60000
 /** A question's wording must stay as it is this long before it is checked. */
 const SETTLE_MS = 1200
-/** What counts as a mistake worth underlining: typos, and missing commas and the like. Grammar, capitalisation and style advice are left out. */
-const CATEGORIES = new Set(['TYPOS', 'PUNCTUATION'])
+/**
+ * What counts as a mistake worth underlining: typos, missing commas, grammar mistakes (agreement, tense, "more better") and confused words (their / there).
+ * Spelling and grammar are left to this checker, not to the AI's recommendations. Capitalisation and style advice are left out (sentence case has its own check).
+ */
+const CATEGORIES = new Set(['TYPOS', 'PUNCTUATION', 'GRAMMAR', 'CONFUSED_WORDS'])
+/** Single rules kept from categories that are otherwise left out: "a apple" → "an apple". */
+const EXTRA_RULES = new Set(['EN_A_VS_AN'])
+const GRAMMAR_CATEGORIES = new Set(['GRAMMAR', 'CONFUSED_WORDS'])
 /** A punctuation match counts when its best correction only adds a mark to the word ("However" → "However,"). */
 const addsPunctuation = (word: string, replacement?: string) => !!replacement && replacement.length === word.length + 1 && replacement.startsWith(word) && /[,;:]$/.test(replacement)
 
@@ -41,7 +47,7 @@ interface Match {
   length: number
   message: string
   replacements?: { value: string }[]
-  rule?: { category?: { id?: string } }
+  rule?: { id?: string; category?: { id?: string } }
 }
 
 /** One piece of text to check: where it lives in the activity (see `proofreadItems`) and what it says now. */
@@ -90,7 +96,7 @@ export async function checkTexts(items: ProofreadItem[], language: string): Prom
     if (!response.ok) throw new Error('unreachable')
     const body = (await response.json()) as { matches?: Match[] }
     for (const m of body.matches ?? []) {
-      if (!m.rule?.category?.id || !CATEGORIES.has(m.rule.category.id)) continue
+      if (!m.rule?.category?.id || !(CATEGORIES.has(m.rule.category.id) || EXTRA_RULES.has(m.rule.id ?? ''))) continue
       const at = offsets.findLastIndex((o) => o <= m.offset)
       const item = batch[at]
       if (!item) continue
@@ -106,7 +112,8 @@ export async function checkTexts(items: ProofreadItem[], language: string): Prom
       }
       // A lowercase typo is never meant as a name: suggestions like "Mordred" for "ordred" are noise.
       const keepsCase = (value: string) => !/^[a-z]/.test(word) || !/^[A-Z]/.test(value)
-      result[item.key].push({ start, end, message: m.message, replacements: (m.replacements ?? []).map((r) => r.value).filter(keepsCase).slice(0, 3) })
+      const grammar = GRAMMAR_CATEGORIES.has(m.rule.category.id) || EXTRA_RULES.has(m.rule.id ?? '')
+      result[item.key].push({ start, end, message: m.message, ...(grammar ? { label: 'Grammar' } : {}), replacements: (m.replacements ?? []).map((r) => r.value).filter(keepsCase).slice(0, 3) })
     }
   }
   return result
