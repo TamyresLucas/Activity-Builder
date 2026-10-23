@@ -3,7 +3,7 @@ import { blankQuestion } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { RESEARCH_TYPES, applyDevices, isResearchTypeId, methodFit, researchTypeInfo } from '../researchTypes'
-import { MAX_FOLLOW_UPS, VIDEO_LENGTHS, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, NAME_LENGTH, VIDEO_LENGTHS, fitName, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -84,7 +84,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
     parameters: {
       type: Type.OBJECT,
       properties: {
-        name: { type: Type.STRING },
+        name: { type: Type.STRING, description: `Activity name, ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` },
         goal: { type: Type.STRING, description: 'Research goal.' },
         audience_description: { type: Type.STRING, description: 'Target audience sentence.' },
         research_type: { type: Type.STRING, enum: RESEARCH_TYPES.map((t) => t.id), description: `AI interviews only: the kind of study (${RESEARCH_TYPES.map((t) => `${t.id} = ${t.label}`).join('; ')}). It sets the devices and which question types suit the study.` },
@@ -237,7 +237,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         const summary: Record<string, string> = {}
         // The welcome and goodbye wording is what a translation holds; the name, goal and audience are shared.
         const into = translated ? messages : summary
-        if (typeof args.name === 'string') summary.name = args.name
+        if (typeof args.name === 'string') {
+          const name = fitName(args.name)
+          if (!name) return { ok: false, error: `The name must be ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` }
+          summary.name = name
+        }
         if (typeof args.goal === 'string') summary.goal = args.goal
         if (typeof args.audience_description === 'string') summary.audienceDescription = args.audience_description
         if (typeof args.welcome_title === 'string') into.welcomeTitle = args.welcome_title

@@ -3,6 +3,7 @@ import { createToolRunner } from '../ai/tools'
 import { seedActivities, seedActivity, seedActivityFor } from '../data/seed'
 import { isKindAvailable } from '../methods'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
+import { NAME_LENGTH, fitName } from '../types'
 
 const fresh = (): ActivityState => ({ activity: seedActivity(), past: [] })
 
@@ -118,5 +119,25 @@ describe('switching activities', () => {
     const all = seedActivities()
     expect(all.map((a) => a.method)).toEqual(['ai-interview', 'self-paced', 'live-interview'])
     for (const a of all) for (const q of a.questions) expect(isKindAvailable(a.method, q.kind)).toBe(true)
+  })
+})
+
+describe('activity name length', () => {
+  it('fits a name to 3–50 characters', () => {
+    expect(fitName('  Checkout   flow  ')).toBe('Checkout flow')
+    expect(fitName('ab')).toBe('')
+    expect(fitName('abc')).toBe('abc')
+    const long = fitName('Why subscribers stay with us instead of leaving for a cheaper competitor next year')
+    expect(long.length).toBeLessThanOrEqual(NAME_LENGTH.max)
+    expect(long.endsWith(' ')).toBe(false)
+    expect(fitName('x'.repeat(80))).toHaveLength(NAME_LENGTH.max)
+  })
+
+  it('applies the limits to every edit, and keeps the old name when the new one is too short', () => {
+    const s = fresh()
+    const before = s.activity.name
+    expect(activityReducer(s, { type: 'UPDATE_META', updates: { name: 'ab' } }).activity.name).toBe(before)
+    expect(activityReducer(s, { type: 'UPDATE_META', updates: { name: 'Pilot' } }).activity.name).toBe('Pilot')
+    expect(activityReducer(s, { type: 'UPDATE_META', updates: { name: 'y'.repeat(70) } }).activity.name).toHaveLength(NAME_LENGTH.max)
   })
 })

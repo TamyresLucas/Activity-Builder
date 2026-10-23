@@ -19,7 +19,7 @@ import { ConsentFormSection } from './ConsentFormSection'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
-import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
+import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, NAME_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -104,6 +104,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
           aria-label="Activity name"
           value={activity.name}
           placeholder="Untitled activity"
+          minLength={NAME_LENGTH.min}
+          maxLength={NAME_LENGTH.max}
+          showLimits
           onValueChange={(name) => dispatch({ type: 'UPDATE_META', updates: { name } })}
           textClassName="font-display text-3xl font-semibold text-primary"
         />

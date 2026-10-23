@@ -251,6 +251,17 @@ export const DEFAULT_FOLLOW_UPS = 2
 /** The welcome message (the introduction the AI speaks) may be up to 500 characters and the exit (goodbye) message up to 800. */
 export const MAX_INTRODUCTION_LENGTH = 500
 export const MAX_EXIT_LENGTH = 800
+/** The activity's name: 3 to 50 characters (spaces at the ends don't count). */
+export const NAME_LENGTH = { min: 3, max: 50 }
+/** A name as it may be saved: spaces tidied and, when too long, cut at a word. Empty when it is then too short (the caller keeps the name it had). */
+export function fitName(name: string): string {
+  const tidy = name.replace(/\s+/g, ' ').trim()
+  const head = tidy.slice(0, NAME_LENGTH.max)
+  const lastSpace = head.lastIndexOf(' ')
+  // Cut at a word when there is one to cut at; a single very long word is simply cut.
+  const cut = tidy.length <= NAME_LENGTH.max ? tidy : tidy[NAME_LENGTH.max] === ' ' || lastSpace < NAME_LENGTH.min ? head.trimEnd() : head.slice(0, lastSpace)
+  return cut.length >= NAME_LENGTH.min ? cut : ''
+}
 /** Most answer choices a question can have. */
 export const MAX_CHOICES = 20
 /** A choice or ranking question needs at least this many options to pick from. */

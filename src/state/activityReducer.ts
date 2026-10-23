@@ -1,7 +1,7 @@
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
-import type { Activity, Question, QuestionField, QuestionKind, QuestionTranslation, Translation } from '../types'
+import { fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
   | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief' | 'researchType' | 'inferredResearchType'>> }
@@ -47,12 +47,16 @@ const touch = (a: Activity): Activity => ({ ...a, updatedAt: new Date().toISOStr
 function applyAction(a: Activity, action: ActivityAction): Activity {
   switch (action.type) {
     case 'UPDATE_META': {
+      // The name is 3 to 50 characters whoever changes it (the field, the chat, the creation flow); a name that can't be made to fit leaves the old one.
+      const { name: asked, ...others } = action.updates
+      const fitted = asked === undefined ? undefined : fitName(asked)
+      const updates = asked === undefined ? others : { ...others, ...(fitted ? { name: fitted } : {}) }
       // Rewriting the goal or the audience makes it the researcher's own: its Inferred tag goes.
-      const changed = (['goal', 'audienceDescription'] as const).filter((k) => action.updates[k] !== undefined && action.updates[k] !== a[k])
+      const changed = (['goal', 'audienceDescription'] as const).filter((k) => updates[k] !== undefined && updates[k] !== a[k])
       const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'audienceDescription'))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
-      const typeChosen = action.updates.researchType !== undefined && !('inferredResearchType' in action.updates)
-      return { ...a, ...(changed.length && !('inferredBrief' in action.updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...action.updates }
+      const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
+      return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...updates }
     }
     case 'ADD_TAG':
       return a.audience.includes(action.tag) || !action.tag.trim()

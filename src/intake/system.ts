@@ -1,6 +1,6 @@
 import { standardOptions } from './templates'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
-import type { QuestionKind } from '../types'
+import { fitName, type QuestionKind } from '../types'
 
 /**
  * The system side of creating an activity: everything about the researcher's first message and the questions that follow that a rule can do, so the AI is
@@ -277,7 +277,7 @@ export function nameFromGoal(goal: string): string {
   const words = body.replace(/[.?!]+$/g, '').split(/\s+/).filter(Boolean).slice(0, 5)
   if (words.length < 2) return 'New research activity'
   const name = words.join(' ')
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`
+  return fitName(`${name.charAt(0).toUpperCase()}${name.slice(1)}`) || 'New research activity'
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, typeForMethod, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, fitName, type Activity, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -89,7 +89,7 @@ const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
 
 const SYSTEM = `You help market researchers set up an AI-moderated research activity. The researcher describes what they want to learn, pastes a list of questions, or attaches a file.
 From everything they give you, work out:
-- a short name for the activity (3 to 5 words),
+- a short name for the activity (3 to 5 words, at most 50 characters),
 - "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
 - "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
@@ -201,7 +201,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
         .map((c) => ({ question: c.question.trim(), choices: asChoices(c.choices) }))
     : []
   const proposal: Proposal = {
-    name: str(raw.name, fallback.name),
+    name: fitName(str(raw.name, fallback.name)) || fallback.name,
     goal: str(raw.goal, fallback.goal),
     audience: str(raw.audience, fallback.audience),
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
@@ -365,7 +365,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,
-    name: proposal.name,
+    name: fitName(proposal.name) || 'New research activity',
     projectName,
     goal: proposal.goal,
     audience: [],
@@ -391,7 +391,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
 }
 
 const DOC_FIELDS = {
-  name: '"name": a short name for the activity (3 to 5 words).',
+  name: '"name": a short name for the activity (3 to 5 words, at most 50 characters).',
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
   audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
 } as const
@@ -414,7 +414,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
   const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true)
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-  return { name: str(raw.name), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '' }
+  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '' }
 }
 
 const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and target audience, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`
