@@ -61,7 +61,7 @@ describe('checks that need no AI', () => {
 
   it('shows each as a note on its card, with no AI note needed', () => {
     const findings = brief(base({ goal: 'Prove that customers love the new box and want to keep it for a long time because it is better than the old one.', audienceDescription: 'All adults who like food and cooking at home, anywhere in the country, whenever they have time.' }))
-    expect(findings.map((f) => [f.target, f.summary, f.fix])).toEqual([['goal', 'Improve the research goal.', 'goal'], ['audience', 'Improve the target audience.', 'audience']])
+    expect(findings.map((f) => [f.target, f.summary, f.fix])).toEqual([['goal', 'Make the goal neutral, not confirming.', 'goal'], ['audience', 'Make the audience less broad or narrow.', 'audience']])
     expect(evaluate(base({ goal: 'Prove that x', audienceDescription: AUDIENCE })).byTarget.goal).toHaveLength(1)
   })
 })

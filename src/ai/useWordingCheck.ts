@@ -108,8 +108,8 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
     if (at < 0 || reviewKey(now, at, `${contextOf(latest.current)}|${probeKey(latest.current, now[at])}`) !== key) return
     const q = now[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityTitle: review.text?.title, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityTitle, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityTitle, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
   }
 
   const runQueue = async (gen: number) => {

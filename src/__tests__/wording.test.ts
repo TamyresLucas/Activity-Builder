@@ -9,6 +9,26 @@ import type { Activity, Question } from '../types'
 const choice = (over: Partial<Question> = {}): Question => ({ ...blankQuestion('select-one'), id: 'c0', text: 'Which of these do you value the most in a subscription?', options: ['Price', 'Stuff', 'Convenience'], ...over })
 const withQ = (q: Question): Activity => ({ ...seedActivity(), questions: [q] })
 
+describe('recommendation headers and the spellcheck', () => {
+  const q = blankQuestion('select-one')
+  const sq = { ...q, options: ['Ours', 'Theirs'] }
+
+  it('keeps a precise header written by the AI and drops a vague or overlong one', () => {
+    const w = normalizeWording({ text: { note: 'Ask it in your audience’s words.', title: 'Use plainer words to engage subscribers', kind: 'engagement' }, options: [{ number: 1, note: 'Name the brand.', title: 'x '.repeat(20), kind: 'confusing' }] }, sq)
+    expect(w.text?.title).toBe('Use plainer words to engage subscribers.')
+    expect(w.options[0].title).toBeUndefined()
+  })
+
+  it('leaves spelling and grammar to the spellcheck: such notes are dropped', () => {
+    const w = normalizeWording({ text: { note: 'Fix the grammar of this sentence.', kind: 'confusing' }, options: [{ number: 1, note: 'Correct the spelling of ‘Ours’.', kind: 'confusing' }, { number: 2, note: 'Say whose ‘Theirs’ is.', kind: 'confusing' }] }, sq)
+    expect(w.text).toBeUndefined()
+    expect(w.options.map((o) => o.index)).toEqual([1])
+    const a: Activity = { ...seedActivity(), welcomeTitle: 'WELCOME' }
+    expect(Object.keys(normalizeMessages({ welcomeTitle: { note: 'Add a comma after the greeting: punctuation matters.', suggestion: 'Welcome, all' } }, a))).toEqual(['key'])
+    expect(normalizeMessages({ welcomeTitle: { note: 'Use a warmer header.', title: 'Use a warmer header to increase engagement.', suggestion: 'Welcome, all' } }, a).welcomeTitle?.title).toBe('Use a warmer header to increase engagement.')
+  })
+})
+
 describe('wording review', () => {
   it('keeps only well-formed notes about options that exist', () => {
     const q = choice()
@@ -91,7 +111,7 @@ describe('wording review', () => {
     expect(Object.keys(review).sort()).toEqual(['key', 'welcomeTitle'])
     const shown = evaluate({ ...a, messageReview: review }).findings.filter((f) => f.rule === 'QLT-AI' && f.target === 'welcome')
     expect(shown).toHaveLength(1)
-    expect(shown[0]).toMatchObject({ part: 'title', impact: 'low', summary: 'Improve title engagement.', headline: 'Use a warmer header for subscribers.' })
+    expect(shown[0]).toMatchObject({ part: 'title', impact: 'low', summary: 'Make the header more engaging.', headline: 'Use a warmer header for subscribers.' })
     expect(shown[0].suggestion).toMatchObject({ field: 'welcomeTitle', value: 'Welcome, subscriber' })
     // The study changed since the AI read it (a question was reworded): the recommendation no longer stands.
     const changed = { ...a, messageReview: review, questions: [{ ...a.questions[0], text: 'A completely different question here?' }, ...a.questions.slice(1)] }

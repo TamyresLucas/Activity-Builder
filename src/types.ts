@@ -66,13 +66,16 @@ export interface Question {
   qualityNote?: string
   /** The AI's suggested rewording, offered with the note; the researcher decides whether to apply it. */
   qualitySuggestion?: string
+  /** The header of that note's card: what to change and what it gains, written by the AI. */
+  qualityTitle?: string
   /** A note from the activity-level quality check (the first check, Run quality check); kept apart from `qualityNote`, which the per-question wording check rewrites, so neither erases the other. Cleared when the question text is edited. */
   reviewNote?: string
   reviewSuggestion?: string
+  reviewTitle?: string
   /** The AI found this question asks the same thing as an earlier one (`key` is that question's wording at the time); it stands only while neither question's wording changes. */
   repeatOf?: { id: string; key: string; note: string }
   /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
-  optionNotes?: { index: number; option: string; note: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
+  optionNotes?: { index: number; option: string; note: string; title?: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
   /** Whether the AI's note on the question text is about confusing wording (a medium issue) or a way to engage this audience better (a low-impact recommendation). */
   qualityKind?: 'confusing' | 'engagement'
   /** The AI's note on the Context for AI (too generic to guide probing, a script, or nothing about what a good answer holds) and its rewritten context; cleared when the context is edited. */
@@ -162,10 +165,10 @@ export interface BriefReview {
 /** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience. They stand while `key` matches the text and goal they were made for. */
 export interface MessageReview {
   key: string
-  welcomeTitle?: { note: string; suggestion?: string }
-  welcome?: { note: string; suggestion?: string }
-  goodbyeTitle?: { note: string; suggestion?: string }
-  goodbye?: { note: string; suggestion?: string }
+  welcomeTitle?: { note: string; title?: string; suggestion?: string }
+  welcome?: { note: string; title?: string; suggestion?: string }
+  goodbyeTitle?: { note: string; title?: string; suggestion?: string }
+  goodbye?: { note: string; title?: string; suggestion?: string }
 }
 
 /** One message of the conversation that led to an activity being built, as it is kept with the activity (dates as text, so it can be saved). */

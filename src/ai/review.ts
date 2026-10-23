@@ -1,5 +1,6 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
+import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { METHODS, isKindAvailable, questionError } from '../methods'
 import { MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, RESEARCH_METHOD_LABELS, type Activity, type QuestionKind } from '../types'
 
@@ -17,6 +18,8 @@ export interface QualityIssue {
   /** 1-based question number. */
   number: number
   note: string
+  /** The header of the note's card. */
+  title?: string
   /** Better wording for the question, offered to the researcher, never applied on its own. */
   suggestion?: string
 }
@@ -38,7 +41,9 @@ const system = (activity: Activity) => {
 Using the research goal and target audience, return two things:
 1. "issues": questions that are valid but weak by market research best practice, such as assumptions about the respondent, vague or ambiguous terms, or answer options that overlap or leave out an obvious choice. Do not report leading or loaded wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "none of these" option, or rating scales whose ends are not named: other checks already find those. Give each a short, specific "note" (one sentence) worded as a market research best-practice recommendation to the researcher that leads with a verb (Avoid, Replace, Name, Use …), names the exact words and says why, and, when you can, a "suggestion": the question reworded with the same meaning (the researcher decides whether to use it). Skip questions whose type is not available in this method (they are handled separately). Return at most 4, only real problems. An empty list is fine.
 2. "recommendations": questions that are missing and would help answer the research goal for this audience. Each has "text", a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). Return at most ${activity.questions.length < 3 ? 6 : 3}, and none that duplicate an existing question.
-Reply with JSON only: {"issues": [{"number": number, "note": string, "suggestion": string}], "recommendations": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
+${MECHANICAL_RULE}
+For each issue, ${TITLE_RULE}
+Reply with JSON only: {"issues": [{"number": number, "note": string, "title": string, "suggestion": string}], "recommendations": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
 }
 
 const serialize = (a: Activity) =>
@@ -57,10 +62,10 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
   const kinds = METHODS[activity.method].kinds
   return {
     issues: (raw.issues ?? [])
-      .filter((i) => Number.isInteger(i.number) && i.number >= 1 && i.number <= activity.questions.length && typeof i.note === 'string' && i.note.trim())
+      .filter((i) => Number.isInteger(i.number) && i.number >= 1 && i.number <= activity.questions.length && typeof i.note === 'string' && i.note.trim() && !isMechanical(i.note))
       .filter((i) => isKindAvailable(activity.method, activity.questions[i.number - 1].kind))
       .slice(0, 4)
-      .map((i) => ({ number: i.number, note: i.note.trim(), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
+      .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
     recommendations: (raw.recommendations ?? [])
       .filter((r) => typeof r.text === 'string' && r.text.trim())
       .map((r) => ({

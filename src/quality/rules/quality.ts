@@ -2,7 +2,7 @@ import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, hasFollowUps, esti
 import { messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
-import { briefKey, localBriefNotes } from '../brief'
+import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS } from '../../types'
 import { METHODS } from '../../methods'
 import { isTypeAvailable, methodFit, researchTypeInfo } from '../../researchTypes'
@@ -116,7 +116,7 @@ const longRead: Rule = ({ activity, config }) => {
 const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
-      ? [finding({ rule: 'QLT-AI', summary: q.qualityKind === 'engagement' ? 'Improve question engagement.' : undefined, category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
       : [],
   )
 
@@ -124,7 +124,7 @@ const aiNote: Rule = ({ activity }) =>
 const reviewNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.reviewNote
-      ? [finding({ rule: 'QLT-AI', category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
+      ? [finding({ rule: 'QLT-AI', summary: q.reviewTitle, category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
       : [],
   )
 
@@ -165,7 +165,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
       .map((n) =>
         finding({
           rule: 'QLT-AI',
-          summary: n.kind === 'engagement' ? 'Improve option engagement.' : 'Improve option wording.',
+          summary: n.title ?? (n.kind === 'engagement' ? 'Make the option more engaging.' : 'Make the option clearer.'),
           option: n.index,
           category: 'quality',
           impact: n.kind === 'engagement' ? 'low' : 'medium',
@@ -222,7 +222,7 @@ const aiMessageNotes: Rule = ({ activity }) => {
     return [
       finding({
         rule: 'QLT-AI',
-        summary: part === 'title' ? 'Improve title engagement.' : 'Improve message engagement.',
+        summary: rec.title ?? (part === 'title' ? 'Make the header more engaging.' : 'Make the message more engaging.'),
         category: 'quality',
         impact: 'low',
         target,
@@ -252,7 +252,7 @@ const briefNotes: Rule = ({ activity }) => {
     return [
       finding({
         rule: 'QLT-BRIEF',
-        summary: target === 'goal' ? 'Improve the research goal.' : 'Improve the target audience.',
+        summary: PRACTICE_TITLES[note.practice] ?? (target === 'goal' ? 'Improve the research goal.' : 'Improve the target audience.'),
         category: 'quality',
         impact: 'medium',
         target,

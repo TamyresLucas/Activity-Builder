@@ -32,6 +32,24 @@ export const AUDIENCE_PRACTICES: Practice[] = [
   { id: 'A7', rule: 'Asks for sensitive attributes (health, religion, income, ethnicity) only when the study needs them.' },
 ]
 
+/** The header of a note's card for each practice: what to change, so the card reads without its support text (the AI's own header is used when it gave one). */
+export const PRACTICE_TITLES: Record<string, string> = {
+  G1: 'Start the goal with what you want to learn.',
+  G2: 'Say why the findings matter.',
+  G3: 'Narrow the goal to one focus.',
+  G4: 'Make the goal neutral, not confirming.',
+  G5: 'Name the subject and the angle.',
+  G6: 'Say what to learn, not how.',
+  G7: 'Fit the goal to the research method.',
+  A1: 'Define the audience by behaviour or role.',
+  A2: 'Add criteria you can screen on.',
+  A3: 'Say where and in which language.',
+  A4: 'Make the audience less broad or narrow.',
+  A5: 'Match the audience to the goal.',
+  A6: 'Keep out people with a conflict of interest.',
+  A7: 'Ask for sensitive details only if needed.',
+}
+
 /** The length the editor accepts for each text, so a suggested rewrite can always be applied. */
 export const GOAL_LENGTH = { min: 150, max: 500 }
 export const AUDIENCE_LENGTH = { min: 150, max: 1000 }

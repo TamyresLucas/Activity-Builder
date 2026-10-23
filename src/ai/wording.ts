@@ -1,14 +1,15 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
+import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
 import { QUESTION_KIND_LABELS, type Activity, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
 export interface WordingReview {
   /** A note about the question text, with a clearer rewording when the AI can give one. */
-  text?: { note: string; suggestion?: string; kind: 'confusing' | 'engagement' }
+  text?: { note: string; title?: string; suggestion?: string; kind: 'confusing' | 'engagement' }
   /** Notes about answer options: `index` is 0-based, `option` the option text the note is about. */
-  options: { index: number; option: string; note: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
+  options: { index: number; option: string; note: string; title?: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
   /** The earlier question this one repeats: its id, its wording when the AI read it (the finding stands while that is unchanged), and why. */
   repeatOf?: { id: string; key: string; note: string }
   /** The Context for AI is too generic to guide probing, a script, or silent about what a good answer holds; with a rewritten context. */
@@ -23,39 +24,42 @@ const MAX_OPTION_NOTES = 3
 export const wordingKey = (q: Pick<Question, 'text' | 'options' | 'kind'>) => JSON.stringify([q.kind, q.text.trim(), q.kind === 'open-end' ? [] : q.options.map((o) => o.trim())])
 
 const SYSTEM = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity, given its research goal and target audience.
-1. Flag wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, grammar that makes it hard to follow, a question that is hard to answer as written, or answer options that are unclear, do not read as parallel choices, or overlap in meaning (for example "Cost" and "Price": recommend merging them into one or rephrasing so each is distinct, whichever fits). Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "None of these" option, unnamed rating scale ends, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those). Set "kind" to "confusing" for these.
+1. Flag wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, a question that is hard to answer as written, or answer options that are unclear, do not read as parallel choices, or overlap in meaning (for example "Cost" and "Price": recommend merging them into one or rephrasing so each is distinct, whichever fits). Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "None of these" option, unnamed rating scale ends, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those). Set "kind" to "confusing" for these.
 2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
 3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
 4. Context for AI (only when a "Context for AI" is given below): it briefs the AI moderator, who decides the follow-up questions. A good one is generic enough to fit any follow-up the conversation needs, yet specific enough to hint what to listen for in the answer (what a good answer covers), and so tells the moderator to probe with follow-up questions when the answer does not meet that. Flag it only when it is too generic to guide probing ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI for this question and the research goal, for example "Listen for the main reason price mattered and a concrete example; if the answer is vague or lacks either, probe for it."
 5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
-Reply with JSON only: {"text": {"note": string, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
+${MECHANICAL_RULE}
+For the question text and for each option note, ${TITLE_RULE}
+Reply with JSON only: {"text": {"note": string, "title": string, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
 export function normalizeWording(raw: unknown, question: Pick<Question, 'options'>, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
   const r = (raw ?? {}) as {
-    text?: { note?: unknown; suggestion?: unknown; kind?: unknown } | null
-    options?: { number?: unknown; note?: unknown; suggestion?: unknown; kind?: unknown }[]
+    text?: { note?: unknown; title?: unknown; suggestion?: unknown; kind?: unknown } | null
+    options?: { number?: unknown; note?: unknown; title?: unknown; suggestion?: unknown; kind?: unknown }[]
     repeats?: { number?: unknown; note?: unknown } | null
     scope?: { note?: unknown } | null
     context?: { note?: unknown; suggestion?: unknown } | null
   }
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   const kindOf = (v: unknown) => (v === 'engagement' ? 'engagement' : 'confusing') as 'confusing' | 'engagement'
-  const note = str(r.text?.note)
+  // A note about spelling or grammar is the spellcheck's, not a recommendation.
+  const note = isMechanical(str(r.text?.note)) ? undefined : str(r.text?.note)
   const options = (Array.isArray(r.options) ? r.options : []).flatMap((o) => {
     const n = typeof o.number === 'number' ? Math.round(o.number) : NaN
     const text = str(o.note)
     // A blank option is already reported by its own check; the AI has nothing to add about it.
-    if (!text || !Number.isInteger(n) || n < 1 || n > question.options.length || !question.options[n - 1].trim()) return []
-    return [{ index: n - 1, option: question.options[n - 1], note: text, suggestion: str(o.suggestion), kind: kindOf(o.kind) }]
+    if (!text || isMechanical(text) || !Number.isInteger(n) || n < 1 || n > question.options.length || !question.options[n - 1].trim()) return []
+    return [{ index: n - 1, option: question.options[n - 1], note: text, title: cleanTitle(o.title), suggestion: str(o.suggestion), kind: kindOf(o.kind) }]
   })
   const n = typeof r.repeats?.number === 'number' ? Math.round(r.repeats.number) : NaN
   const target = Number.isInteger(n) ? earlier[n - 1] : undefined
   const repeatNote = str(r.repeats?.note)
   return {
-    text: note ? { note, suggestion: str(r.text?.suggestion), kind: kindOf(r.text?.kind) } : undefined,
+    text: note ? { note, title: cleanTitle(r.text?.title), suggestion: str(r.text?.suggestion), kind: kindOf(r.text?.kind) } : undefined,
     options: options.slice(0, MAX_OPTION_NOTES),
     repeatOf: target && repeatNote ? { id: target.id, key: wordingKey(target), note: repeatNote } : undefined,
     scope: str(r.scope?.note) ? { note: str(r.scope?.note)! } : undefined,
@@ -90,19 +94,21 @@ export const messagesKey = (a: Activity) =>
 const MESSAGES_SYSTEM = `You are a senior market research methodologist. You review the welcome and goodbye messages (a short header and a paragraph each) of an AI-moderated research activity, given its research goal and target audience.
 If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Keep any placeholders or fixed details the text already has, never change the meaning, and leave good wording alone.
 For each recommendation give a short "note" worded as a recommendation to the researcher that LEADS WITH A VERB (Use, Welcome, Thank, Name …), names the exact words in quotes and says why, and a "suggestion": the full reworded text ready to use.
-Reply with JSON only: {"welcomeTitle": {"note": string, "suggestion": string} | null, "welcome": {"note": string, "suggestion": string} | null, "goodbyeTitle": {"note": string, "suggestion": string} | null, "goodbye": {"note": string, "suggestion": string} | null}`
+${MECHANICAL_RULE}
+For each recommendation, ${TITLE_RULE}
+Reply with JSON only: {"welcomeTitle": {"note": string, "title": string, "suggestion": string} | null, "welcome": {"note": string, "title": string, "suggestion": string} | null, "goodbyeTitle": {"note": string, "title": string, "suggestion": string} | null, "goodbye": {"note": string, "title": string, "suggestion": string} | null}`
 
 const FIELDS = ['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye'] as const
 
 /** Turns the AI's JSON into the recommendations for the welcome and goodbye messages, dropping malformed ones and suggestions identical to the text. */
 export function normalizeMessages(raw: unknown, activity: Activity): MessageReview {
-  const r = (raw ?? {}) as Record<string, { note?: unknown; suggestion?: unknown } | null | undefined>
+  const r = (raw ?? {}) as Record<string, { note?: unknown; title?: unknown; suggestion?: unknown } | null | undefined>
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   const out: MessageReview = { key: messagesKey(activity) }
   for (const f of FIELDS) {
     const note = str(r[f]?.note)
     const suggestion = str(r[f]?.suggestion)
-    if (note && suggestion !== (activity[f] ?? '').trim()) out[f] = { note, suggestion }
+    if (note && !isMechanical(note) && suggestion !== (activity[f] ?? '').trim()) out[f] = { note, title: cleanTitle(r[f]?.title), suggestion }
   }
   return out
 }
