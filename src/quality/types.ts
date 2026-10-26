@@ -45,6 +45,8 @@ export interface Finding {
   related?: string
   /** Answer options: the 0-based position of the option the finding is about, so each option gets its own message on the card. */
   option?: number
+  /** A question the AI recommends adding (for a learning objective no question covers): shown as a recommendation to create, like the ones in the chat, and linked to the objective in `related`. */
+  addQuestion?: { text: string }
   /**
    * The exact words of the question text (or of the answer option `option`) the finding is about, and what to write instead when that is known. When the words are
    * still in the text they are underlined there, with the message in a card on them (Dismiss, and Apply when there is a replacement), and the finding is not also listed under the question.

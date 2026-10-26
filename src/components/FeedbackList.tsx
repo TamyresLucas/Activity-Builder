@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button, Tag, ToastInline } from '@discuss-ds/ui'
+import { QuestionTypeIcon } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
+import { RecommendationRow } from './RecommendationRow'
 import type { Finding, Impact } from '../quality/types'
 
 /** How a finding looks (the Persistent Message variants), by severity: Blocking red, Warning amber, Advisory the quiet grey. */
@@ -80,6 +82,37 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
     // The card behind selects on click; the buttons here are the only thing a click in this list should do.
     <div className="flex flex-col gap-2 px-2" onClick={(e) => e.stopPropagation()}>
       {shown.map((g) => {
+        // A question the AI recommends adding (for a learning objective no question covers) is shown the way the recommendations in the chat are: the question, what it is for, and Create.
+        const recommended = g.findings.length === 1 ? g.findings[0].addQuestion : undefined
+        if (recommended)
+          return (
+            <RecommendationRow
+              key={g.key}
+              icon={<QuestionTypeIcon type="open-end" size={16} aria-hidden />}
+              text={recommended.text}
+              note={`${g.findings[0].headline} ${g.findings[0].detail ?? ''}`.trim()}
+              action={
+                !readOnly && (
+                  <div className="flex shrink-0 gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => dismiss(g.findings[0])}>
+                      Dismiss
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busy !== null}
+                      aria-busy={busy === g.key}
+                      onClick={() => {
+                        setBusy(g.key)
+                        void fix(g.findings).finally(() => setBusy(null))
+                      }}
+                    >
+                      {busy === g.key ? 'Creating…' : 'Create'}
+                    </Button>
+                  </div>
+                )
+              }
+            />
+          )
         return (
           <ToastInline
             key={g.key}

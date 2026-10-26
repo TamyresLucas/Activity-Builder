@@ -49,6 +49,7 @@ interface Spec {
   fix: FixTarget
   part?: 'title' | 'body'
   option?: number
+  addQuestion?: { text: string }
   related?: string
   /** The text the finding is about: its hash goes in the key, so editing that text ends a dismissal. */
   about: string

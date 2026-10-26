@@ -4,8 +4,9 @@ import { askJson } from './askJson'
 import { readObjectives } from './intake'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { wordingKey } from './wording'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type LearningObjective } from '../types'
-import { newId } from '../data/seed'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type LearningObjective, type Question } from '../types'
+import { blankQuestion, newId } from '../data/seed'
+import { contextFor } from '../intake/templates'
 
 /** Learning objectives the AI wrote for a study, and for each question in order the number of the objective it serves (null when it fits none). */
 export interface WrittenObjectives {
@@ -71,6 +72,11 @@ export function objectivesFromLines(lines: string[], existing: LearningObjective
     if (reworded) taken.add(reworded.id)
     return { id: (same ?? reworded)?.id ?? makeId(), text: line }
   })
+}
+
+/** The question the AI recommended for a learning objective no question covers, ready to add: an open question linked to the objective, with the AI's wording and a Context for AI (Inferred). */
+export function recommendedQuestion(activity: Pick<Activity, 'goal'>, text: string, objectiveId: string): Question {
+  return { ...blankQuestion('open-end'), id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId, inferred: ['kind', 'followUps', 'aiContext'] }
 }
 
 /** Whether a study is missing its objectives: it has questions and no objectives. */

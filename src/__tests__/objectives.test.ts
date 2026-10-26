@@ -239,7 +239,9 @@ describe('the AI reads the questions against the learning objectives', () => {
     const f = rules({ ...base, coverageReview: review })
     expect(f.map((x) => x.rule)).toEqual(['QLT-OBJGAP'])
     expect(f[0]).toMatchObject({ target: 'objectives', impact: 'medium', headline: 'Ask what keeps them subscribed today.', fix: 'objectives' })
-    expect(f[0].detail).toBe('Learning objective: Identify what keeps them subscribed. A question you could add: What keeps you subscribed today?')
+    expect(f[0].detail).toBe('Learning objective: Identify what keeps them subscribed.')
+    // The question to add is shown as a recommendation to create, one item for each topic with no question.
+    expect(f[0].addQuestion).toEqual({ text: 'What keeps you subscribed today?' })
   })
 
   it('overrules the links: nothing is shown when the AI found every objective covered, even if one has no question linked', () => {
@@ -306,7 +308,7 @@ describe('notes on the learning objectives: questions to combine, and questions 
     const combine = found.find((f) => f.rule === 'QLT-OBJCOMBINE')!
     expect(combine).toMatchObject({ target: 'objectives', impact: 'low', headline: 'Combine Questions 1 and 2: both ask why they signed up.', related: 'o1' })
     expect(combine.detail).toBe('Learning objective: Understand what led them to sign up. Questions 1 and 2. Combined: What made you decide to sign up for the service?')
-    expect(found.find((f) => f.rule === 'QLT-OBJGAP')?.detail).toContain('A question you could add: What keeps you subscribed to the service today?')
+    expect(found.find((f) => f.rule === 'QLT-OBJGAP')?.addQuestion).toEqual({ text: 'What keeps you subscribed to the service today?' })
   })
 
   it('does not say it twice when the two questions are already reported as overlapping', async () => {
@@ -358,5 +360,16 @@ describe('one message per recommendation on the learning objectives', () => {
     const own = allFindings(a).filter((f) => f.target === 'a')
     expect(own.length).toBeGreaterThan(1)
     expect(groupByComponent(own).length).toBeLessThan(own.length)
+  })
+})
+
+describe('one recommendation to create for each topic with no question', () => {
+  it('is one item per objective, each with its own question to add, and none for a topic without one', () => {
+    const a = study()
+    const review = { key: coverageKey(a), gaps: [{ objectiveId: 'o1', note: 'Ask what led them to sign up.', question: 'What led you to sign up?' }, { objectiveId: 'o2', note: 'Ask what keeps them subscribed.', question: 'What keeps you subscribed?' }, { objectiveId: 'o2', note: 'a repeat of the second' }], combine: [] }
+    const gaps = allFindings({ ...a, coverageReview: review }).filter((f) => f.rule === 'QLT-OBJGAP')
+    expect(gaps.map((f) => f.addQuestion?.text)).toEqual(['What led you to sign up?', 'What keeps you subscribed?', undefined])
+    // The groups the card shows are one for each, never "several things".
+    expect(groupByComponent(gaps)).toHaveLength(3)
   })
 })

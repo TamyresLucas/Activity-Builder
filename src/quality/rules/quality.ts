@@ -201,7 +201,8 @@ const objectiveWithoutQuestion: Rule = ({ activity }) => {
   if (review && review.key === coverageKey(activity))
     return review.gaps.flatMap((g) => {
       const o = objectives.find((x) => x.id === g.objectiveId)
-      return o ? [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', target: 'objectives', headline: g.note, detail: [`Learning objective: ${o.text}`, g.question ? `A question you could add: ${g.question}` : ''].filter(Boolean).join(' '), related: o.id, fix: 'objectives', about: `${o.id}:${g.note}` })] : []
+      // One item for each topic with no question; with a question to add it is shown as a recommendation to create it (see `addQuestion`), otherwise as a note.
+      return o ? [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', target: 'objectives', headline: g.note, detail: `Learning objective: ${o.text}`, addQuestion: g.question ? { text: g.question } : undefined, related: o.id, fix: 'objectives', about: `${o.id}:${g.note}` })] : []
     })
   if (!activity.questions.some((q) => q.objectiveId)) return []
   return objectives.flatMap((o) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question is linked to “${o.text.replace(/[.]+$/, '')}”: add one that asks about it, link an existing one, or remove the objective.`, fix: 'objectives', about: o.id })]))

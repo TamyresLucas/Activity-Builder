@@ -2,7 +2,8 @@ import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
-import type { ActivityAction } from './state/activityReducer'
+import { activityReducer, type ActivityAction } from './state/activityReducer'
+import { coverageKey } from './ai/wording'
 import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
@@ -388,7 +389,16 @@ export default function App() {
       const result = await fixWithAI(latestActivity.current, findings)
       if (result) {
         if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
-        else if (result.kind === 'add-question') dispatch({ type: 'ADD_QUESTION', question: result.question })
+        else if (result.kind === 'add-question') {
+          const add = { type: 'ADD_QUESTION', question: result.question } as const
+          const before = latestActivity.current
+          dispatch(add)
+          // The AI's reading of the questions against the objectives still stands for the other topics: only the one this question was added for is done.
+          if (before.coverageReview && before.coverageReview.key === coverageKey(before)) {
+            const after = activityReducer({ activity: before, past: [] }, add).activity
+            dispatch({ type: 'UPDATE_META', updates: { coverageReview: { ...before.coverageReview, key: coverageKey(after), gaps: before.coverageReview.gaps.filter((g) => g.objectiveId !== result.question.objectiveId) } } })
+          }
+        }
         else if (result.kind === 'objectives') {
           // An objective that is kept keeps its id (so the links to it stay); the others are new.
           const had = objectivesOf(latestActivity.current)

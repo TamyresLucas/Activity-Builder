@@ -2,13 +2,12 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
-import { writeObjectives } from './objectives'
+import { recommendedQuestion, writeObjectives } from './objectives'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
-import { blankQuestion, newId } from '../data/seed'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -191,10 +190,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   // A learning objective no question covers: the question the AI already recommended is added, linked to the objective (nothing more to ask the AI).
   if (f0.rule === 'QLT-OBJGAP' && f0.related) {
     const text = activity.coverageReview?.gaps.find((g) => g.objectiveId === f0.related)?.question?.trim()
-    if (text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH) {
-      const base = blankQuestion('open-end')
-      return { kind: 'add-question', question: { ...base, id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId: f0.related } }
-    }
+    if (text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH) return { kind: 'add-question', question: recommendedQuestion(activity, text, f0.related) }
   }
 
   // Learning objectives: written from the goal and the questions when there are none, and every question linked to the objective it serves.
