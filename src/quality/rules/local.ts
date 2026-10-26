@@ -32,7 +32,7 @@ const doubleBarrelled: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     const hit = q.text.match(SECOND_QUESTION)?.[0] ?? q.text.match(TWO_THINGS)?.[0]
     if (!hit || !q.text.includes('?')) return []
-    return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask about one thing at a time: ${quote(hit)} makes this two questions in one.`, detail: 'Split it into two questions so each answer is clear.', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask about one thing at a time: ${quote(hit)} makes this two questions in one.`, detail: 'Split it into two questions so each answer is clear.', inline: { text: hit }, fix: 'text', about: q.text })]
   })
 
 const LEADING = /\b(?:obviously|clearly|surely|of course|everyone knows|don[’']t you (?:agree|think|feel)|wouldn[’']t you|isn[’']t it (?:true|clear)|do you agree that|you must|amazing|terrible|awful|fantastic|awesome|horrible)\b/i
@@ -42,7 +42,7 @@ const leading: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     const hit = q.text.match(LEADING)?.[0]
     if (!hit) return []
-    return [finding({ rule: 'QLT-L2', category: 'quality', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with neutral wording: it pushes respondents towards an answer.`, fix: 'text', about: hit })]
+    return [finding({ rule: 'QLT-L2', category: 'quality', impact: 'medium', target: q.id, headline: `Replace ${quote(hit)} with neutral wording: it pushes respondents towards an answer.`, inline: { text: hit }, fix: 'text', about: hit })]
   })
 
 const ESCAPE = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i
@@ -71,7 +71,7 @@ const vagueTerms: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     const hit = q.text.match(VAGUE)?.[0]
     if (!hit || TIMEFRAME.test(q.text)) return []
-    return [finding({ rule: 'QLT-L5', category: 'quality', impact: 'low', target: q.id, headline: `Replace ${quote(hit)} with a timeframe (“in the last month”, “each week”) so everyone answers about the same period.`, fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-L5', category: 'quality', impact: 'low', target: q.id, headline: `Replace ${quote(hit)} with a timeframe (“in the last month”, “each week”) so everyone answers about the same period.`, inline: { text: hit }, fix: 'text', about: q.text })]
   })
 
 const KNOWN_ABBREVIATIONS = new Set(['AI', 'TV', 'US', 'USA', 'UK', 'EU', 'OK', 'PC', 'ID', 'ATM', 'DIY', 'CEO', 'GP', 'HR', 'IT', 'FAQ', 'GPS', 'SMS', 'USB', 'DVD', 'VIP', 'UN', 'UFO'])
@@ -83,7 +83,7 @@ const unexplainedAbbreviation: Rule = ({ activity }) =>
     if (letters.length >= 12 && letters === letters.toUpperCase()) return []
     const hit = (q.text.match(/\b[A-Z]{2,5}\b/g) ?? []).find((t) => !KNOWN_ABBREVIATIONS.has(t) && !new RegExp(`\\(\\s*${t}\\s*\\)|\\b${t}\\s*\\(`).test(q.text))
     if (!hit) return []
-    return [finding({ rule: 'QLT-L6', category: 'quality', impact: 'low', target: q.id, headline: `Spell out ${quote(hit)} or explain it in brackets: respondents may not know what it stands for.`, fix: 'text', about: hit })]
+    return [finding({ rule: 'QLT-L6', category: 'quality', impact: 'low', target: q.id, headline: `Spell out ${quote(hit)} or explain it in brackets: respondents may not know what it stands for.`, inline: { text: hit }, fix: 'text', about: hit })]
   })
 
 const NEGATION = /\b(?:not|never|nobody|nothing|none|neither|cannot|(?:can|won|don|doesn|didn|isn|aren|wasn|weren|wouldn|shouldn|couldn|hasn|haven|hadn)['’]t)\b/gi

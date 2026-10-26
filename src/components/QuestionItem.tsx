@@ -5,6 +5,7 @@ import { MinutesEdit } from './MinutesEdit'
 import { FeedbackList, WorstTag } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
+import { inlineFindings, withInlineMarks } from '../quality/inline'
 import { useHover } from '../hover'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
@@ -41,14 +42,19 @@ interface Props {
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const { hovered, hoverProps } = useHover(question.id)
-  const findings = useQuality().report.byTarget[question.id] ?? []
+  const quality = useQuality()
+  const findings = quality.report.byTarget[question.id] ?? []
+  // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.
+  const onText = locked ? new Set<(typeof findings)[number]>() : inlineFindings(findings, question)
+  const cardFindings = findings.filter((f) => !onText.has(f))
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
   const outOfSync = !!locked && !!sync.stale?.questions.has(question.id)
   const choices = question.options.length
   const proofread = useProofread()
   // Typos, repeated punctuation, placeholders and sentence case are underlined in the saved text; Apply writes the correction, Dismiss keeps the word from being marked again.
-  const titleProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
+  const spellProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
+  const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss)
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
     <section
@@ -77,14 +83,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
         titlePlaceholderTone="regular"
         note={
-          outOfSync || findings.length ? (
+          outOfSync || cardFindings.length ? (
             <>
               {outOfSync && (
                 <div className="px-2">
                   <TranslateNotice scope={{ question: question.id }} />
                 </div>
               )}
-              {findings.length > 0 && <FeedbackList findings={findings} />}
+              {cardFindings.length > 0 && <FeedbackList findings={cardFindings} />}
             </>
           ) : undefined
         }

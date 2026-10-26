@@ -308,7 +308,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (brief && brief !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: brief } })
         for (const issue of review.issues) {
           const question = created.questions[issue.number - 1]
-          if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewNote: issue.note, reviewSuggestion: issue.suggestion, reviewTitle: issue.title } })
+          if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewNote: issue.note, reviewSuggestion: issue.suggestion, reviewTitle: issue.title, reviewQuote: issue.quote, reviewReplacement: issue.replacement } })
         }
         const parts: string[] = []
         if (brief?.goal || brief?.audience) parts.push(`I also left ${brief.goal && brief.audience ? 'notes' : 'a note'} on your ${[brief.goal && 'research goal', brief.audience && 'target audience'].filter(Boolean).join(' and ')} (on the Summary tab).`)

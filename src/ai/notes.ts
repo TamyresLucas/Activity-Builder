@@ -22,3 +22,13 @@ export function cleanTitle(v: unknown): string | undefined {
   if (!t || t.length > 80 || t.split(' ').length > 12 || isMechanical(t)) return undefined
   return /[.!?…]$/.test(t) ? t : `${t}.`
 }
+
+/** What the AI is asked to add to a note so it can sit on the words it is about (the question's text, or an option): the exact words and what to write instead. */
+export const SPAN_RULE = `Also give "quote": the exact words (copied character for character, at most 8 words) of the question's text that the note is about, and "replacement": those words rewritten as the note recommends, ready to put in their place (not the whole text). Give both or neither: use null for both when the note is about the text as a whole.`
+
+/** The words a note sits on: kept only when they are exactly in the text and a different replacement for just those words came with them (otherwise the note stays a card). */
+export function spanOf(quote: unknown, replacement: unknown, text: string | undefined): { quote?: string; replacement?: string } {
+  const q = typeof quote === 'string' && quote.trim() ? quote.trim() : undefined
+  const r = typeof replacement === 'string' ? replacement.trim() : undefined
+  return q && r !== undefined && r !== q && text?.includes(q) ? { quote: q, replacement: r } : {}
+}

@@ -90,8 +90,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
               ? { optionNotes: x.optionNotes.filter((n) => next.options[n.index] === n.option).length ? x.optionNotes.filter((n) => next.options[n.index] === n.option) : undefined }
               : {}),
             ...(action.updates.inferred === undefined ? { inferred: inferred?.length ? inferred : undefined } : {}),
-            ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined, qualityTitle: undefined } : {}),
-            ...(action.updates.text !== undefined && !('reviewNote' in action.updates) ? { reviewNote: undefined, reviewSuggestion: undefined, reviewTitle: undefined } : {}),
+            ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined, qualityTitle: undefined, qualityQuote: undefined, qualityReplacement: undefined } : {}),
+            ...(action.updates.text !== undefined && !('reviewNote' in action.updates) ? { reviewNote: undefined, reviewSuggestion: undefined, reviewTitle: undefined, reviewQuote: undefined, reviewReplacement: undefined } : {}),
             ...(action.updates.text !== undefined && !('scopeNote' in action.updates) ? { scopeNote: undefined } : {}),
             ...(action.updates.aiContext !== undefined && !('contextNote' in action.updates) ? { contextNote: undefined, contextSuggestion: undefined } : {}),
           }

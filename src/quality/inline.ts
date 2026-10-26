@@ -1,0 +1,81 @@
+import type { Question } from '../types'
+import type { Finding } from './types'
+
+/** Only recommendations about the wording go on the words: an error never does (it is a card that blocks launch), and neither does anything that is not about particular words. */
+const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options')
+
+export interface InlineMark {
+  /** The findings this mark stands for: one, or several that are about overlapping words (the mark shows the first of them that is primary). */
+  findings: Finding[]
+  mark: { start: number; end: number; tone: 'warning'; message: string; suggestions?: string[] }
+}
+
+/**
+ * The warning marks for the findings whose words are in `text`, each with its message and, when the finding has a replacement for those words, an Apply. `pick` selects the
+ * findings that belong to this text (the question text, or one answer option). Findings about overlapping words give ONE mark: the mark of the primary note (the per-question
+ * wording check's, else the first), with its reason and its replacement. The others are covered by it: `findings` lists them all, so none is also listed under the question,
+ * and dismissing the mark dismisses all of them.
+ */
+export function inlineMarks(findings: Finding[], text: string, pick: (f: Finding) => boolean): InlineMark[] {
+  const found = findings
+    .filter((f) => isInlineWording(f) && pick(f) && text.includes(f.inline!.text))
+    .map((f) => {
+      const start = text.indexOf(f.inline!.text)
+      return { finding: f, start, end: start + f.inline!.text.length, replacement: f.inline!.replacement, primary: !!f.inline!.primary }
+    })
+    .sort((a, b) => a.start - b.start)
+  const clusters: (typeof found)[] = []
+  for (const m of found) {
+    const last = clusters[clusters.length - 1]
+    if (last && m.start < Math.max(...last.map((x) => x.end))) last.push(m)
+    else clusters.push([m])
+  }
+  return clusters.map((group) => {
+    const lead = group.find((m) => m.primary) ?? group[0]
+    return {
+      findings: group.map((m) => m.finding),
+      mark: {
+        start: lead.start,
+        end: lead.end,
+        tone: 'warning' as const,
+        message: [lead.finding.headline, lead.finding.detail].filter(Boolean).join(' '),
+        suggestions: lead.replacement !== undefined ? [lead.replacement] : undefined,
+      },
+    }
+  })
+}
+
+/** The findings of a question that are shown on its words (the question text and each answer option), so they are not also listed under it. */
+export function inlineFindings(findings: Finding[], q: Pick<Question, 'text' | 'options'>): Set<Finding> {
+  const shown = new Set<Finding>()
+  for (const { findings: group } of inlineMarks(findings, q.text, (f) => f.option === undefined)) group.forEach((f) => shown.add(f))
+  q.options.forEach((option, i) => {
+    for (const { findings: group } of inlineMarks(findings, option, (f) => f.option === i)) group.forEach((f) => shown.add(f))
+  })
+  return shown
+}
+
+/** `markProps`-style props that add the warning marks to the ones the spellcheck found: a warning mark that overlaps a spelling mark is dropped (the typo comes first). */
+export function withInlineMarks<M extends { start: number; end: number }>(
+  base: { marks?: M[]; onMarkApply: (mark: { start: number; end: number }, replacement: string) => void; onMarkDismiss: (mark: { start: number; end: number }) => void },
+  text: string,
+  findings: Finding[],
+  pick: (f: Finding) => boolean,
+  dismiss: (f: Finding) => void,
+) {
+  const spell = base.marks ?? []
+  const warnings = inlineMarks(findings, text, pick).filter(({ mark }) => !spell.some((s) => mark.start < s.end && s.start < mark.end))
+  if (!warnings.length) return base
+  const warningAt = (m: { start: number; end: number }) => warnings.find((w) => w.mark.start === m.start && w.mark.end === m.end)
+  return {
+    marks: [...spell, ...warnings.map((w) => w.mark)] as (M | (typeof warnings)[number]['mark'])[],
+    // A warning mark applies its replacement for just those words; the note goes with the old text (see the reducer). Anything else is the spellcheck's.
+    onMarkApply: (mark: { start: number; end: number }, replacement: string) => base.onMarkApply(mark, replacement),
+    // Dismissing a mark dismisses every note on it.
+    onMarkDismiss: (mark: { start: number; end: number }) => {
+      const w = warningAt(mark)
+      if (w) w.findings.forEach((f) => dismiss(f))
+      else base.onMarkDismiss(mark)
+    },
+  }
+}

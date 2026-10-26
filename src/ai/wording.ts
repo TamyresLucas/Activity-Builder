@@ -7,9 +7,9 @@ import { QUESTION_KIND_LABELS, type Activity, type MessageReview, type Question 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
 export interface WordingReview {
   /** A note about the question text, with a clearer rewording when the AI can give one. */
-  text?: { note: string; title?: string; suggestion?: string; kind: 'confusing' | 'engagement' }
+  text?: { note: string; title?: string; quote?: string; replacement?: string; suggestion?: string; kind: 'confusing' | 'engagement' }
   /** Notes about answer options: `index` is 0-based, `option` the option text the note is about. */
-  options: { index: number; option: string; note: string; title?: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
+  options: { index: number; option: string; note: string; title?: string; quote?: string; replacement?: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
   /** The earlier question this one repeats: its id, its wording when the AI read it (the finding stands while that is unchanged), and why. */
   repeatOf?: { id: string; key: string; note: string }
   /** The Context for AI is too generic to guide probing, a script, or silent about what a good answer holds; with a rewritten context. */
@@ -32,19 +32,26 @@ For each note give a short "note" worded as a market research best-practice reco
 5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
 ${MECHANICAL_RULE}
 For the question text and for each option note, ${TITLE_RULE}
-Reply with JSON only: {"text": {"note": string, "title": string, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
+For the question text and for each option note also give "quote": the exact words (copied character for character, at most 8 words) of that text or option that the note is about, and "replacement": those words rewritten as the note recommends, ready to put in their place (not the whole text). Give both or neither: use null for both when the note is about the text as a whole.
+Reply with JSON only: {"text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
-export function normalizeWording(raw: unknown, question: Pick<Question, 'options'>, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
+export function normalizeWording(raw: unknown, question: Pick<Question, 'options'> & { text?: string }, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
   const r = (raw ?? {}) as {
-    text?: { note?: unknown; title?: unknown; suggestion?: unknown; kind?: unknown } | null
-    options?: { number?: unknown; note?: unknown; title?: unknown; suggestion?: unknown; kind?: unknown }[]
+    text?: { note?: unknown; title?: unknown; quote?: unknown; replacement?: unknown; suggestion?: unknown; kind?: unknown } | null
+    options?: { number?: unknown; note?: unknown; title?: unknown; quote?: unknown; replacement?: unknown; suggestion?: unknown; kind?: unknown }[]
     repeats?: { number?: unknown; note?: unknown } | null
     scope?: { note?: unknown } | null
     context?: { note?: unknown; suggestion?: unknown } | null
   }
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+  // The words a note sits on: kept only when they are exactly in the text and a replacement for just those words came with them (otherwise the note stays a card).
+  const spanOf = (quote: unknown, replacement: unknown, text: string | undefined) => {
+    const q = str(quote)
+    const r = typeof replacement === 'string' ? replacement.trim() : undefined
+    return q && r !== undefined && r !== q && text?.includes(q) ? { quote: q, replacement: r } : {}
+  }
   const kindOf = (v: unknown) => (v === 'engagement' ? 'engagement' : 'confusing') as 'confusing' | 'engagement'
   // A note about spelling or grammar is the spellcheck's, not a recommendation.
   const note = isMechanical(str(r.text?.note)) ? undefined : str(r.text?.note)
@@ -53,13 +60,13 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
     const text = str(o.note)
     // A blank option is already reported by its own check; the AI has nothing to add about it.
     if (!text || isMechanical(text) || !Number.isInteger(n) || n < 1 || n > question.options.length || !question.options[n - 1].trim()) return []
-    return [{ index: n - 1, option: question.options[n - 1], note: text, title: cleanTitle(o.title), suggestion: str(o.suggestion), kind: kindOf(o.kind) }]
+    return [{ index: n - 1, option: question.options[n - 1], note: text, title: cleanTitle(o.title), ...spanOf(o.quote, o.replacement, question.options[n - 1]), suggestion: str(o.suggestion), kind: kindOf(o.kind) }]
   })
   const n = typeof r.repeats?.number === 'number' ? Math.round(r.repeats.number) : NaN
   const target = Number.isInteger(n) ? earlier[n - 1] : undefined
   const repeatNote = str(r.repeats?.note)
   return {
-    text: note ? { note, title: cleanTitle(r.text?.title), suggestion: str(r.text?.suggestion), kind: kindOf(r.text?.kind) } : undefined,
+    text: note ? { note, title: cleanTitle(r.text?.title), ...spanOf(r.text?.quote, r.text?.replacement, question.text), suggestion: str(r.text?.suggestion), kind: kindOf(r.text?.kind) } : undefined,
     options: options.slice(0, MAX_OPTION_NOTES),
     repeatOf: target && repeatNote ? { id: target.id, key: wordingKey(target), note: repeatNote } : undefined,
     scope: str(r.scope?.note) ? { note: str(r.scope?.note)! } : undefined,

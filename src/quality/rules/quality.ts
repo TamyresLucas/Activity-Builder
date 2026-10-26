@@ -116,7 +116,7 @@ const longRead: Rule = ({ activity, config }) => {
 const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
-      ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, inline: q.qualityQuote && q.qualityReplacement !== undefined && q.text.includes(q.qualityQuote) ? { text: q.qualityQuote, replacement: q.qualityReplacement, primary: true } : undefined, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
       : [],
   )
 
@@ -124,7 +124,7 @@ const aiNote: Rule = ({ activity }) =>
 const reviewNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.reviewNote
-      ? [finding({ rule: 'QLT-AI', summary: q.reviewTitle, category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
+      ? [finding({ rule: 'QLT-AI', summary: q.reviewTitle, category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, inline: q.reviewQuote && q.reviewReplacement !== undefined && q.text.includes(q.reviewQuote) ? { text: q.reviewQuote, replacement: q.reviewReplacement } : undefined, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
       : [],
   )
 
@@ -171,6 +171,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
           impact: n.kind === 'engagement' ? 'low' : 'medium',
           target: q.id,
           headline: `Option ${n.index + 1}: ${n.note}`,
+          inline: n.quote && n.replacement !== undefined && q.options[n.index].includes(n.quote) ? { text: n.quote, replacement: n.replacement, primary: true } : undefined,
           suggestion: n.suggestion ? { field: 'option', index: n.index, value: n.suggestion, label: 'Use the suggested wording' } : undefined,
           fix: 'options',
           about: `${n.index}:${n.option}:${n.note}`,

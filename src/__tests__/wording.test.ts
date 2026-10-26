@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion } from '../data/seed'
+import { spanOf } from '../ai/notes'
 import { messagesKey, normalizeMessages, normalizeWording, wordingKey } from '../ai/wording'
 import { activityReducer } from '../state/activityReducer'
 import { seedActivity } from '../data/seed'
@@ -26,6 +27,18 @@ describe('recommendation headers and the spellcheck', () => {
     const a: Activity = { ...seedActivity(), welcomeTitle: 'WELCOME' }
     expect(Object.keys(normalizeMessages({ welcomeTitle: { note: 'Add a comma after the greeting: punctuation matters.', suggestion: 'Welcome, all' } }, a))).toEqual(['key'])
     expect(normalizeMessages({ welcomeTitle: { note: 'Use a warmer header.', title: 'Use a warmer header to increase engagement.', suggestion: 'Welcome, all' } }, a).welcomeTitle?.title).toBe('Use a warmer header to increase engagement.')
+  })
+})
+
+describe('words a note sits on', () => {
+  it('are kept only when exactly in the text and a different replacement came with them', () => {
+    const text = 'Overall, how satisfied are you with our product/service?'
+    expect(spanOf('our product/service', 'our box', text)).toEqual({ quote: 'our product/service', replacement: 'our box' })
+    expect(spanOf(' product/service ', '', text)).toEqual({ quote: 'product/service', replacement: '' })
+    expect(spanOf('not there', 'x', text)).toEqual({})
+    expect(spanOf('our product/service', undefined, text)).toEqual({})
+    expect(spanOf('our product/service', 'our product/service', text)).toEqual({})
+    expect(spanOf(null, null, text)).toEqual({})
   })
 })
 

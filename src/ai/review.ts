@@ -1,6 +1,6 @@
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
-import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
+import { MECHANICAL_RULE, SPAN_RULE, TITLE_RULE, cleanTitle, isMechanical, spanOf } from './notes'
 import { METHODS, isKindAvailable, questionError } from '../methods'
 import { MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, RESEARCH_METHOD_LABELS, type Activity, type QuestionKind } from '../types'
 
@@ -20,6 +20,9 @@ export interface QualityIssue {
   note: string
   /** The header of the note's card. */
   title?: string
+  /** The exact words of the question's text the note is about, and what to write instead for just those words. */
+  quote?: string
+  replacement?: string
   /** Better wording for the question, offered to the researcher, never applied on its own. */
   suggestion?: string
 }
@@ -43,7 +46,8 @@ Using the research goal and target audience, return two things:
 2. "recommendations": questions that are missing and would help answer the research goal for this audience. Each has "text", a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). Return at most ${activity.questions.length < 3 ? 6 : 3}, and none that duplicate an existing question.
 ${MECHANICAL_RULE}
 For each issue, ${TITLE_RULE}
-Reply with JSON only: {"issues": [{"number": number, "note": string, "title": string, "suggestion": string}], "recommendations": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
+For each issue, ${SPAN_RULE}
+Reply with JSON only: {"issues": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string}], "recommendations": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
 }
 
 const serialize = (a: Activity) =>
@@ -65,7 +69,7 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
       .filter((i) => Number.isInteger(i.number) && i.number >= 1 && i.number <= activity.questions.length && typeof i.note === 'string' && i.note.trim() && !isMechanical(i.note))
       .filter((i) => isKindAvailable(activity.method, activity.questions[i.number - 1].kind))
       .slice(0, 4)
-      .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
+      .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), ...spanOf(i.quote, i.replacement, activity.questions[i.number - 1].text), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
     recommendations: (raw.recommendations ?? [])
       .filter((r) => typeof r.text === 'string' && r.text.trim())
       .map((r) => ({

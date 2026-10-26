@@ -44,6 +44,8 @@ interface Spec {
   headline: string
   detail?: string
   suggestion?: Suggestion
+  /** The exact words in the text the finding is about, and what to write instead (see `Finding.inline`). */
+  inline?: { text: string; replacement?: string; primary?: boolean }
   fix: FixTarget
   part?: 'title' | 'body'
   option?: number
