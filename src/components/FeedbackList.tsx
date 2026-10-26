@@ -88,6 +88,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
           return (
             <RecommendationRow
               key={g.key}
+              actionsPlacement="bottom"
               icon={<QuestionTypeIcon type="open-end" size={16} aria-hidden />}
               text={recommended.text}
               note={`${g.findings[0].headline} ${g.findings[0].detail ?? ''}`.trim()}
