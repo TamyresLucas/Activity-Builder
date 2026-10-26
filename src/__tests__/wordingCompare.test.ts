@@ -33,7 +33,8 @@ const patiently = async <T>(call: () => Promise<T>): Promise<T> => {
       return await call()
     } catch (e) {
       const m = (e as Error).message
-      if (attempt >= 4 || (m !== 'rate_limited' && m !== 'busy')) throw e
+      // `not_configured` is what the server says when every fallback model was out for the minute.
+      if (attempt >= 4 || (m !== 'rate_limited' && m !== 'busy' && m !== 'not_configured')) throw e
       await new Promise((r) => setTimeout(r, m === 'busy' ? 20_000 : 65_000))
     }
   }
@@ -76,16 +77,21 @@ describe.skipIf(!process.env.COMPARE_WORDING)('per-question vs batched wording r
     // A minute's rest, so the second path starts with a fresh rate limit.
     await new Promise((r) => setTimeout(r, 65_000))
     const batched: (WordingReview | string)[] = questions.map(() => 'no item')
-    // The same chunking as the app: 8 per request.
-    for (let from = 0; from < questions.length; from += 8) {
-      const items = questions.slice(from, from + 8).map((x, k) => ({ index: from + k, probing: probing(x) }))
+    // The same handling as the app: 8 per request, and a reply that can't be read is read again as two halves.
+    const readBatch = async (items: { index: number; probing?: ReturnType<typeof probing> }[]): Promise<void> => {
       try {
         const got = await patiently(() => reviewWordingBatch(ctx, questions, items))
         for (const it of items) batched[it.index] = got.get(it.index) ?? 'no item'
       } catch (e) {
+        if (e instanceof SyntaxError && items.length > 1) {
+          const half = Math.ceil(items.length / 2)
+          await readBatch(items.slice(0, half))
+          return readBatch(items.slice(half))
+        }
         for (const it of items) batched[it.index] = `error: ${(e as Error).message}`
       }
     }
+    for (let from = 0; from < questions.length; from += 8) await readBatch(questions.slice(from, from + 8).map((x, k) => ({ index: from + k, probing: probing(x) })))
     const rows = CASES.map((c, i) => `| ${i + 1} | ${c.issue} | ${notes(single[i])} | ${notes(batched[i])} |`)
     process.stdout.write(`\n| # | planted issue | per question | batched |\n|---|---|---|---|\n${rows.join('\n')}\n`)
   })

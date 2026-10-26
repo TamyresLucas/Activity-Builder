@@ -30,6 +30,16 @@ describe('Groq as a second provider', () => {
     expect(bodyOf(f, 0).reasoning).toBeUndefined()
   })
 
+  it('asks Groq for a JSON reply on a JSON request, and OpenRouter and tool requests not', async () => {
+    const f = vi.fn(async (..._args: unknown[]) => ok())
+    await askFallbacks({ ...request, json: true }, [groq], f as unknown as typeof fetch)
+    expect(bodyOf(f, 0).response_format).toEqual({ type: 'json_object' })
+    await askFallbacks({ ...request, json: true }, [router], f as unknown as typeof fetch)
+    expect(bodyOf(f, 1).response_format).toBeUndefined()
+    await askFallbacks({ ...request, json: true, functionDeclarations: [{ name: 't', description: 'd' }] }, [groq], f as unknown as typeof fetch)
+    expect(bodyOf(f, 2).response_format).toBeUndefined()
+  })
+
   it('hands over to OpenRouter when Groq cannot answer', async () => {
     const f = vi.fn().mockResolvedValueOnce(limited('rate limit')).mockResolvedValueOnce(ok())
     const out = await askFallbacks(request, [groq, router], f as unknown as typeof fetch)

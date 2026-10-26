@@ -145,7 +145,7 @@ export function fromOpenAiResponse(json: unknown, model?: string, provider: stri
 export type FallbackOutcome = { answer: FallbackResult; dailyResetAt?: undefined } | { answer: null; dailyResetAt: number | null }
 
 /** Asks the models in turn for the same thing Gemini was asked. */
-export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
+export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
   if (!messages) return { answer: null, dailyResetAt: null }
   const reset = config.name === 'groq' ? groqDailyReset : openRouterDailyReset
@@ -162,6 +162,8 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
           body: JSON.stringify({
             model,
             messages,
+            // Groq checks the reply is valid JSON before sending it (a note quoting words with a stray quote mark otherwise breaks the reader).
+            ...(request.json && !request.functionDeclarations.length && config.name === 'groq' ? { response_format: { type: 'json_object' } } : {}),
             ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : reasoning && canSwitchReasoning ? { reasoning: { enabled: false } } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -188,7 +190,7 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
 }
 
 /** Asks each provider in turn; the daily limit is reported only when every one of them is out for the day (then: when the first comes back). */
-export async function askFallbacks(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, configs: FallbackConfig[], fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
+export async function askFallbacks(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean }, configs: FallbackConfig[], fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const resets: (number | null)[] = []
   for (const config of configs) {
     const outcome = await askFallback(request, config, fetchImpl)
