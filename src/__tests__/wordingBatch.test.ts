@@ -99,7 +99,7 @@ describe('wording review in one request', () => {
     await run(['q2', 'q3'])
     const p = promptOf(0)
     expect(p.match(/Research goal:/g)).toHaveLength(1)
-    expect(p.match(/Target audience:/g)).toHaveLength(1)
+    expect(p.match(/Audience profile:/g)).toHaveLength(1)
     expect(p).toContain('Welcome message shown first: Welcome to the study')
     // The earlier choice question is context: its options are inline. The marked one has them numbered.
     expect(p).toContain('(options: Yes | No)')

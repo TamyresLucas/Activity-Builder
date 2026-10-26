@@ -36,7 +36,7 @@ const FIELDS: { words: string; field: 'name' | 'goal' | 'audience_description' |
   { words: 'welcome (?:message|paragraph|text|body|copy|description)|welcome', field: 'welcome', label: 'welcome message' },
   { words: 'goodbye (?:message|paragraph|text|body|copy)|goodbye|thank[- ]you message', field: 'goodbye', label: 'goodbye message' },
   { words: 'research goal|goal|objective', field: 'goal', label: 'research goal' },
-  { words: 'target audience|audience', field: 'audience_description', label: 'target audience' },
+  { words: 'target audience|audience profile|audience', field: 'audience_description', label: 'audience profile' },
   { words: 'activity name|name|title', field: 'name', label: 'name' },
 ]
 

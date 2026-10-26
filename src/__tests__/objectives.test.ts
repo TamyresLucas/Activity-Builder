@@ -6,7 +6,7 @@ vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...ar
 import { buildActivity, cleanObjectives, inferFromDocument, type Proposal } from '../ai/intake'
 import { fixWithAI } from '../ai/fix'
 import { createToolRunner, serializeActivity } from '../ai/tools'
-import { reviewRepeats, wordingPrompt } from '../ai/wording'
+import { coverageKey, reviewCoverage, reviewRepeats, wordingPrompt } from '../ai/wording'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { extractObjectives, parseObjectiveList } from '../intake/system'
 import { allFindings } from '../quality/evaluate'
@@ -115,7 +115,7 @@ describe('the checks on learning objectives', () => {
   it('name an objective no question serves, once some questions are linked', () => {
     const f = rules(study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] }))
     expect(f.map((x) => [x.rule, x.target])).toEqual([['QLT-OBJGAP', 'objectives']])
-    expect(f[0].headline).toBe('No question serves “Identify what keeps them subscribed”: add one that asks about it, or remove the objective.')
+    expect(f[0].headline).toBe('No question is linked to “Identify what keeps them subscribed”: add one that asks about it, link an existing one, or remove the objective.')
   })
 
   it('drop a question’s link when its objective is removed, and the Inferred tag when the objectives are rewritten', () => {
@@ -197,5 +197,68 @@ describe('the chat reads and writes the learning objectives', () => {
     r.call('update_question', { number: 1, objective: 0 })
     expect(r.activity.questions[0].objectiveId).toBeUndefined()
     expect(r.call('update_question', { number: 1, objective: 9 })).toMatchObject({ ok: false })
+  })
+})
+
+describe('the AI reads the questions against the learning objectives', () => {
+  beforeEach(() => askJson.mockReset())
+  const a = () => study({ goal: 'Understand why subscribers stay.' })
+
+  it('says which objectives no question covers, with a question that would, and leaves out the ones that are covered', async () => {
+    // What a model would say for this study: the second objective is never asked about.
+    askJson.mockResolvedValue({
+      coverage: [
+        { objective: 1, covered: true, questions: [1, 2] },
+        { objective: 2, covered: false, questions: [], note: 'Ask what keeps them subscribed today: no question asks about it.', question: 'What keeps you subscribed to the service today?' },
+        { objective: 9, covered: false, note: 'unknown objective' },
+      ],
+    })
+    const review = await reviewCoverage(a())
+    expect(review.gaps).toEqual([{ objectiveId: 'o2', note: 'Ask what keeps them subscribed today: no question asks about it.', question: 'What keeps you subscribed to the service today?' }])
+    expect(review.key).toBe(coverageKey(a()))
+    const [system, contents] = askJson.mock.calls[0] as [string, { parts: { text: string }[] }[]]
+    expect(system).toContain('whatever the question is linked to')
+    expect(system).toContain('Be conservative')
+    expect(system).not.toMatch(/moderator/i)
+    const text = contents[0].parts[0].text
+    expect(text).toContain('1. Understand what led them to sign up.')
+    expect(text).toContain('[serves objective 2]')
+  })
+
+  it('gives a plain note when the model leaves it out, and treats a reply with no list as unreadable', async () => {
+    askJson.mockResolvedValue({ coverage: [{ objective: 2, covered: false }] })
+    expect((await reviewCoverage(a())).gaps[0].note).toBe('Add a question that covers “Identify what keeps them subscribed”.')
+    askJson.mockResolvedValue({ text: 'x' })
+    await expect(reviewCoverage(a())).rejects.toBeInstanceOf(SyntaxError)
+  })
+
+  it('is what the quality check shows while nothing has changed: a medium finding with the question to add', () => {
+    const base = a()
+    const review = { key: coverageKey(base), gaps: [{ objectiveId: 'o2', note: 'Ask what keeps them subscribed today.', question: 'What keeps you subscribed today?' }] }
+    const f = rules({ ...base, coverageReview: review })
+    expect(f.map((x) => x.rule)).toEqual(['QLT-OBJGAP'])
+    expect(f[0]).toMatchObject({ target: 'objectives', impact: 'medium', headline: 'Ask what keeps them subscribed today.', fix: 'objectives' })
+    expect(f[0].detail).toBe('Learning objective: Identify what keeps them subscribed. A question you could add: What keeps you subscribed today?')
+  })
+
+  it('overrules the links: nothing is shown when the AI found every objective covered, even if one has no question linked', () => {
+    const base = a()
+    const unlinked = { ...base, questions: base.questions.map((x) => (x.id === 'c' ? { ...x, objectiveId: undefined } : x)) }
+    expect(rules(unlinked).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
+    expect(rules({ ...unlinked, coverageReview: { key: coverageKey(unlinked), gaps: [] } }).some((x) => x.rule === 'QLT-OBJGAP')).toBe(false)
+  })
+
+  it('stops standing when the questions or objectives change, and the link-based finding is back', () => {
+    const base = a()
+    const review = { key: coverageKey(base), gaps: [] }
+    const edited = { ...base, coverageReview: review, questions: base.questions.map((x) => (x.id === 'c' ? { ...x, text: 'Tell me about something else entirely, please?', objectiveId: undefined } : x)) }
+    expect(coverageKey(edited)).not.toBe(review.key)
+    expect(rules(edited).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
+  })
+
+  it('does not tell the researcher the objectives are for the moderator', () => {
+    const f = rules(study({ learningObjectives: [] }))[0]
+    expect(f.detail).toContain('quality check')
+    expect(f.detail).not.toMatch(/moderator/i)
   })
 })

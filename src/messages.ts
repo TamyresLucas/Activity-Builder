@@ -7,7 +7,7 @@ import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 /**
  * The welcome and goodbye messages written from a template that follows best practice (ESOMAR and MRS codes, survey-introduction guides): what the study is about,
  * how long it takes, who runs it (an AI moderator is disclosed), that taking part is voluntary, how answers are kept, and that a session is recorded. The wording of
- * the study fills it in: its research goal, its target audience, its method, its length. No AI: it is only putting the study's own words in the right places.
+ * the study fills it in: its research goal, its audience profile, its method, its length. No AI: it is only putting the study's own words in the right places.
  */
 
 const LEAD_IN = /^(?:(?:i|we)(?:['’]d|['’]re)?\s+(?:would\s+)?(?:want|need|aim|hope|like|plan|wish|intend|are trying|am trying|'re trying)\s+to\s+|to\s+)/i

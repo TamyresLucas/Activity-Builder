@@ -30,7 +30,7 @@ export type FixResult =
 const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
 
 const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their activity (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
-Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and target audience, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number.
+Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number.
 Reply with JSON only, in the shape asked for below.`
 
 const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -38,7 +38,7 @@ const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : u
 const normOption = (o: string) => o.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /**
- * Fixes that need no AI: a message that already carries the cleaned-up wording (a scripted lead-in), a ready rewrite of the research goal or the target audience, or blank and repeated answer options
+ * Fixes that need no AI: a message that already carries the cleaned-up wording (a scripted lead-in), a ready rewrite of the research goal or the audience profile, or blank and repeated answer options
  * (drop them, when at least two remain; Fix tries the AI first and uses this as its fallback). Returns null when the AI is needed, or when the findings ask for more than one such change.
  */
 export function localFix(activity: Activity, findings: Finding[]): FixResult | null {
@@ -57,7 +57,7 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
     return kept.length >= 2 && kept.length < question.options.length ? { kind: 'question-options', questionId: question.id, value: kept } : null
   }
   const suggestion = f0.suggestion
-  // A note on the research goal or the target audience that came with its rewrite: that rewrite is applied as it is, with no second AI call.
+  // A note on the research goal or the audience profile that came with its rewrite: that rewrite is applied as it is, with no second AI call.
   if (findings.length === 1 && f0.rule === 'QLT-BRIEF' && suggestion && (suggestion.field === 'goal' || suggestion.field === 'audience')) return { kind: 'meta', field: suggestion.field === 'goal' ? 'goal' : 'audienceDescription', value: String(suggestion.value) }
   if (findings.length !== 1 || !suggestion || f0.rule !== 'CNT-6') return null
   const value = String(suggestion.value).trim()
@@ -175,7 +175,7 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
 async function askFix(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const f0 = findings[0]
   if (!f0) return null
-  const base = [`Research goal: ${activity.goal || '(not given)'}`, `Target audience: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
+  const base = [`Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
 

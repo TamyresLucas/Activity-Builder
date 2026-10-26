@@ -94,7 +94,7 @@ export interface Question {
   objectiveId?: string
   /** The AI found this question builds on a topic an earlier one may already have drawn out (not a repeat): that question (`key` is its wording at the time), the shared topic, and this question reworded to invite new detail. Stands only while neither question's wording changes. */
   topicOverlap?: { id: string; key: string; note: string; suggestion?: string }
-  /** The AI's note that the question seems to address neither the research goal nor the target audience; cleared when the question text is edited. */
+  /** The AI's note that the question seems to address neither the research goal nor the audience profile; cleared when the question text is edited. */
   scopeNote?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
@@ -168,7 +168,7 @@ export interface Translation {
   edited?: string[]
 }
 
-/** The AI's notes on the research goal and the target audience, checked against the built-in checklist (`src/quality/brief.ts`). They stand while `key` matches the goal, audience and method they were made for. */
+/** The AI's notes on the research goal and the audience profile, checked against the built-in checklist (`src/quality/brief.ts`). They stand while `key` matches the goal, audience and method they were made for. */
 export interface BriefReview {
   key: string
   goal?: { practice: string; note: string; suggestion?: string }
@@ -191,7 +191,7 @@ export interface CreationMessage {
   text: string
   at: string
   file?: { name: string; type: string }
-  /** The research goal and target audience the AI proposed, shown under its text. */
+  /** The research goal and audience profile the AI proposed, shown under its text. */
   proposal?: { goal: string; audience: string; objectives?: string[] }
   /** Text shown after the goal and audience cards. */
   after?: string
@@ -199,6 +199,12 @@ export interface CreationMessage {
 
 /** The parts of the brief the AI can write for the researcher and that carry an Inferred tag until they confirm or rewrite them. */
 export type BriefField = 'goal' | 'audience' | 'objectives'
+
+/** What the AI found when it read the questions against the learning objectives: the objectives no question covers (by meaning, whatever the questions are linked to). `key` is what it read; it stands while that is unchanged. */
+export interface CoverageReview {
+  key: string
+  gaps: { objectiveId: string; note: string; question?: string }[]
+}
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
 export interface LearningObjective {
@@ -223,7 +229,7 @@ export interface Activity {
   creationChat?: CreationMessage[]
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
-  /** The research goal and target audience the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
+  /** The research goal and audience profile the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
   inferredBrief?: BriefField[]
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
@@ -246,8 +252,10 @@ export interface Activity {
   audienceDescription: string
   /** The AI's recommendations for the welcome and goodbye messages. */
   messageReview?: MessageReview
-  /** The AI's notes on the research goal and the target audience. */
+  /** The AI's notes on the research goal and the audience profile. */
   briefReview?: BriefReview
+  /** The AI's reading of whether the questions cover every learning objective (Run quality check). */
+  coverageReview?: CoverageReview
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]

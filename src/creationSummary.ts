@@ -4,7 +4,7 @@ import type { Activity } from './types'
 import { researchTypeInfo } from './researchTypes'
 
 /** The last thing the AI says on landing in the builder, when the activity has questions. */
-export const FIRST_CHECK = 'I’m running a first quality check against your research goal and target audience.'
+export const FIRST_CHECK = 'I’m running a first quality check against your research goal and audience profile.'
 
 /**
  * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,
@@ -23,7 +23,7 @@ export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' 
   if (!auto) return type ? `${made}\n\n${type}` : made
   const language = LANGUAGES.find((l) => l.value === a.options.language)?.label ?? a.options.language
   const filled = [
-    ...(auto.wroteBrief ? ['The research goal and the target audience, written from what you gave me (they are in the Summary).'] : []),
+    ...(auto.wroteBrief ? ['The research goal and the audience profile, written from what you gave me (they are in the Summary).'] : []),
     ...(count ? ['A short label, the moderator’s context and the follow-ups for each question.'] : []),
     ...(auto.fromProject.includes('language') ? [`Default language: ${language}, from your project’s settings.`] : []),
     ...(auto.fromProject.includes('recordVideo') && METHODS[a.method].options.recordVideo ? [`Recording: ${a.options.recordVideo ? 'audio and video' : 'audio only'}, from your project’s settings.`] : []),

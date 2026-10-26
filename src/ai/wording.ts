@@ -2,7 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
-import { QUESTION_KIND_LABELS, type Activity, type LearningObjective, type MessageReview, type Question } from '../types'
+import { QUESTION_KIND_LABELS, objectivesOf, type Activity, type CoverageReview, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
 export interface WordingReview {
@@ -14,7 +14,7 @@ export interface WordingReview {
   repeatOf?: { id: string; key: string; note: string }
   /** The Context for AI is too generic to guide probing, a script, or silent about what a good answer holds; with a rewritten context. */
   context?: { note: string; suggestion?: string }
-  /** Set only when the question seems to address neither the research goal nor the target audience. */
+  /** Set only when the question seems to address neither the research goal nor the audience profile. */
   scope?: { note: string }
   /** The question has no single focus to name: what it mixes, and the focus it could have in one line. */
   focus?: { note: string; suggestion?: string }
@@ -27,11 +27,11 @@ const MAX_OPTION_NOTES = 3
 /** Identifies the wording being reviewed: a review is reused until the question text or an option changes. */
 export const wordingKey = (q: Pick<Question, 'text' | 'options' | 'kind'>) => JSON.stringify([q.kind, q.text.trim(), q.kind === 'open-end' ? [] : q.options.map((o) => o.trim())])
 
-const RULES_HEAD = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity, given its research goal and target audience.
+const RULES_HEAD = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity, given its research goal and audience profile.
 1. Flag wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, a question that is hard to answer as written, or answer options that are unclear, do not read as parallel choices, or overlap in meaning (for example "Cost" and "Price": recommend merging them into one or rephrasing so each is distinct, whichever fits). Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "None of these" option, unnamed rating scale ends, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those). Set "kind" to "confusing" for these.
-2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
+2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this audience profile better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
-3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). A question that serves one of the study's learning objectives, when they are listed, addresses the goal. Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
+3. Scope: decide whether the question addresses the research goal and/or serves the audience profile (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). A question that serves one of the study's learning objectives, when they are listed, addresses the goal. Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
 4. Context for AI (only when a "Context for AI" is given): it briefs the AI moderator, who decides the follow-up questions. It can only describe a goal, or what the researcher wants to learn: it cannot say what not to probe. A good one states a narrow, specific goal for this question's own focus (the labels, locations or reasons the researcher wants to learn about), so the follow-ups stay on that and do not drift into topics that other questions in the study cover, and it tells the moderator to probe when the answer does not meet that goal. Flag it only when it is too broad or generic to keep the follow-ups on this question's focus ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, describes a topic that another question in the study covers, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI that states a narrow goal for this question's own focus, for example "Learn which labels or locations on the page made the main action hard to find; if the answer is vague, probe for what they were looking for."`
 /** The repeat rule: the one judgement the batched review leaves to its own call, because it is the one most likely to be missed when questions share a prompt. */
 const RULE_REPEAT = `5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.`
@@ -112,7 +112,7 @@ const describe = (q: Question, i?: number) => {
 /** The review of one question on its own, as before batching: one request per question. Not used by the app; the opt-in comparison runs it against `reviewWordingBatch`. */
 export async function reviewWording(context: { goal: string; audience: string; welcome?: string; later?: Question[]; probing?: { aiContext: string; followUps: number } }, question: Question, earlier: Question[] = []): Promise<WordingReview> {
   const choice = question.kind !== 'open-end' && question.options.length > 0
-  const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
+  const parts = [`Research goal: ${context.goal || '(not given)'}`, `Audience profile: ${context.audience || '(not given)'}`]
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
   if (earlier.length) parts.push('Earlier questions:', ...earlier.map((q, i) => describe(q, i)))
   if (context.later?.length) parts.push('Questions that come later (context only):', ...context.later.map((q) => describe(q)))
@@ -142,7 +142,7 @@ const serves = (q: Question, objectives: LearningObjective[] = []) => {
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
 export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[] }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
   const marked = new Map(items.map((i) => [i.index, i]))
-  const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
+  const parts = [`Research goal: ${context.goal || '(not given)'}`, `Audience profile: ${context.audience || '(not given)'}`]
   if (context.objectives?.length) parts.push('Learning objectives (in the order the interview covers them):', ...context.objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`))
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
   parts.push('Questions in the study, in order:')
@@ -212,12 +212,45 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
   return out
 }
 
+/** What the coverage review was made for: the objectives and the wording of every question. */
+export const coverageKey = (a: Pick<Activity, 'learningObjectives' | 'questions'>) => JSON.stringify([objectivesOf(a).map((o) => o.text.trim()), a.questions.map(wordingKey)])
+
+const COVERAGE_SYSTEM = `You are a senior market research methodologist. You check an AI-moderated research activity against its learning objectives: what the study sets out to learn. You are given the objectives and every question in order.
+For each learning objective, say whether the questions, taken together, cover it: it is covered when at least one question asks for what the objective sets out to learn, in whatever words and whatever the question is linked to (a link is only a hint). A question that touches the topic without asking for what the objective needs does not cover it. Be conservative: when unsure, say it is covered.
+Reply with JSON only: {"coverage": [{"objective": the objective's number, "covered": true | false, "questions": the numbers of the questions that cover it, "note": only when it is not covered, one sentence that LEADS WITH A VERB (Add, Ask …) saying what the study never asks about for this objective, "question": only when it is not covered, one question that would cover it, in plain words the audience uses, ready to use}]} with exactly one item for every objective.`
+
+/**
+ * Asks the AI whether the questions cover every learning objective, and which objective has no question (a topic the study never asks about). One call for the whole study.
+ * Returns the gaps with the key of what it read. Throws when the service can't answer or the reply can't be read.
+ */
+export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learningObjectives' | 'questions'>): Promise<CoverageReview> {
+  const objectives = objectivesOf(activity)
+  const parts = [
+    `Research goal: ${activity.goal || '(not given)'}`,
+    'Learning objectives:',
+    ...objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`),
+    'Questions in the study, in order:',
+    ...activity.questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`),
+  ]
+  const raw = await askJson<unknown>(COVERAGE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const list = (raw as { coverage?: unknown } | null)?.coverage
+  if (!Array.isArray(list)) throw new SyntaxError('no coverage in the reply')
+  const gaps: CoverageReview['gaps'] = []
+  for (const entry of list as ({ objective?: unknown; covered?: unknown; note?: unknown; question?: unknown } | null)[]) {
+    const n = entry && typeof entry.objective === 'number' ? Math.round(entry.objective) - 1 : NaN
+    if (!entry || entry.covered !== false || !objectives[n] || gaps.some((g) => g.objectiveId === objectives[n].id)) continue
+    const note = typeof entry.note === 'string' && entry.note.trim() ? entry.note.trim() : `Add a question that covers “${objectives[n].text.replace(/[.]+$/, '')}”.`
+    gaps.push({ objectiveId: objectives[n].id, note, ...(typeof entry.question === 'string' && entry.question.trim() ? { question: entry.question.trim() } : {}) })
+  }
+  return { key: coverageKey(activity), gaps }
+}
+
 /** Identifies what the message review was made for: the four texts and the goal and audience they should suit. */
 export const messagesKey = (a: Activity) =>
   JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim(), a.welcomeTitle ?? '', a.welcome ?? '', a.goodbyeTitle ?? '', a.goodbye ?? '', a.questions.map((q) => q.text.trim()), missingWelcomeItems(a).map((m) => m.id), welcomeFacts(a)])
 
-const MESSAGES_SYSTEM = `You are a senior market research methodologist. You review the welcome and goodbye messages (a short header and a paragraph each) of an AI-moderated research activity, given its research goal and target audience.
-If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Keep any placeholders or fixed details the text already has, never change the meaning, and leave good wording alone.
+const MESSAGES_SYSTEM = `You are a senior market research methodologist. You review the welcome and goodbye messages (a short header and a paragraph each) of an AI-moderated research activity, given its research goal and audience profile.
+If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this audience profile better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Keep any placeholders or fixed details the text already has, never change the meaning, and leave good wording alone.
 For each recommendation give a short "note" worded as a recommendation to the researcher that LEADS WITH A VERB (Use, Welcome, Thank, Name …), names the exact words in quotes and says why, and a "suggestion": the full reworded text ready to use.
 ${MECHANICAL_RULE}
 For each recommendation, ${TITLE_RULE}
@@ -242,7 +275,7 @@ export function normalizeMessages(raw: unknown, activity: Activity): MessageRevi
 export async function reviewMessages(activity: Activity): Promise<MessageReview> {
   const parts = [
     `Research goal: ${activity.goal || '(not given)'}`,
-    `Target audience: ${activity.audienceDescription || '(not given)'}`,
+    `Audience profile: ${activity.audienceDescription || '(not given)'}`,
     `Welcome header: ${activity.welcomeTitle ?? ''}`,
     `Welcome paragraph: ${activity.welcome ?? ''}`,
     `Goodbye header: ${activity.goodbyeTitle ?? ''}`,

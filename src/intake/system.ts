@@ -248,9 +248,9 @@ export function extractObjectives(text: string): { objectives: string[]; rest: s
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Audience, settings, name
 
-/** The audience, when the text says who it is ("target audience: …", "among …"). */
+/** The audience, when the text says who it is ("audience profile: …", "among …"). */
 export function extractAudience(text: string): string {
-  const named = text.match(/(?:target\s+audience|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i)
+  const named = text.match(/(?:target\s+audience|audience\s+profile|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i)
   if (named) return named[1].trim().replace(/[.;,]+$/, '')
   const among = text.match(/\b(?:among|amongst)\s+((?:our|my|the|us|uk|u\.s\.|[a-z]+)\s[^.\n]{4,160})/i)
   return among ? among[1].trim().replace(/[.;,]+$/, '') : ''
@@ -461,7 +461,7 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
     const objectives = parseObjectiveList(answer)
     return objectives.length ? { ...draft, objectives } : null
   }
-  if (ask.kind === 'audience') return { ...draft, audience: answer.replace(/^(?:for|it is for|it’s for|it's for|my (?:target )?audience is|target audience:?)\s+/i, '') }
+  if (ask.kind === 'audience') return { ...draft, audience: answer.replace(/^(?:for|it is for|it’s for|it's for|my (?:target )?audience is|(?:target )?audience(?: profile)?:?)\s+/i, '') }
   if (ask.kind === 'scale') {
     const stated = scaleStated(answer) ?? (answer.match(/\b(\d{1,2})\b/) ? { max: Number(answer.match(/\b(\d{1,2})\b/)![1]) } : undefined)
     if (!stated || (stated.max !== 3 && stated.max !== 5)) return null
@@ -511,7 +511,7 @@ export function readDocumentBrief(text: string, fileName = ''): { goal: string; 
   const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean)
   const prose = lines.filter((l) => !NUMBERED.test(l) && !OPTION_MARK.test(l) && !endsWithQuestionMark(l))
   const goal = labelled('(?:research\\s+)?(?:goals?|objectives?|aims?|purpose)') || prose.find((l) => l.split(/\s+/).length >= 6 && looksLikeGoal(l)) || ''
-  const audience = labelled('(?:target\\s+)?(?:audience|respondents|participants|sample|who)') || extractAudience(text)
+  const audience = labelled('(?:target\\s+)?(?:audience(?:\\s+profile)?|respondents|participants|sample|who)') || extractAudience(text)
   const named = labelled('(?:title|study|project|activity(?:\\s+name)?|name)')
   const heading = prose[0] && prose[0].split(/\s+/).length <= 8 && !/[:.]$/.test(prose[0]) && !looksLikeGoal(prose[0]) ? prose[0] : ''
   const fromFile = fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
@@ -526,7 +526,7 @@ export function placeholderOptions(text: string): string[] {
 
 /** A request for changes to the goal, the audience or the name, read by rules ("change the audience to US adults"); null for anything else. */
 export function applyOfflineChange(draft: Draft, request: string): Draft | null {
-  const m = request.trim().replace(/[.!]+$/, '').match(/^(?:please\s+)?(?:change|set|update|rewrite|make|replace)\s+(?:the\s+)?(research goal|goal|target audience|audience|learning objectives?|activity name|name)\s*(?:to|as|:|should be|is)\s+(.+)$/i) ?? request.trim().replace(/[.!]+$/, '').match(/^(?:the\s+)?(research goal|goal|target audience|audience|learning objectives?|activity name|name)\s*(?:is|:|should be)\s+(.+)$/i)
+  const m = request.trim().replace(/[.!]+$/, '').match(/^(?:please\s+)?(?:change|set|update|rewrite|make|replace)\s+(?:the\s+)?(research goal|goal|target audience|audience profile|audience|learning objectives?|activity name|name)\s*(?:to|as|:|should be|is)\s+(.+)$/i) ?? request.trim().replace(/[.!]+$/, '').match(/^(?:the\s+)?(research goal|goal|target audience|audience profile|audience|learning objectives?|activity name|name)\s*(?:is|:|should be)\s+(.+)$/i)
   if (!m) return null
   const value = m[2].trim().replace(/^["“'‘]+|["”'’]+$/g, '')
   if (!value) return null

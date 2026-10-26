@@ -63,7 +63,7 @@ describe('a question that has nothing to do with the study', () => {
 
   it('is noted when it is far from both the goal and the audience', async () => {
     const review = await localWordingReview(ctx, q('What is your favourite football team?'), [], embedder(vectors(unit(0, 0, 1))))
-    expect(review?.scope?.note).toContain('unrelated to your research goal and your target audience')
+    expect(review?.scope?.note).toContain('unrelated to your research goal and your audience profile')
   })
 
   it('is not noted when it is close to the goal or to the audience', async () => {

@@ -97,7 +97,7 @@ From everything they give you, work out:
 - "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
 - "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
-- the target audience: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
+- the audience profile: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
 - "objectives": the learning objectives of the study: one to ${MAX_OBJECTIVES}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them. They are the parts of the one research goal. When the researcher listed learning objectives (a section with that name), copy them; otherwise infer them from the goal and the questions. Empty only when there is nothing to infer them from,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "objective": the number of the learning objective the question serves (its position in "objectives"), or null when it fits none,
@@ -462,11 +462,11 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
 }
 
-const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and target audience, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`
+const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and audience profile, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`
 
 /** Answer options for choice questions that came without any (Auto mode): one call for all of them. */
 export async function proposeOptions(items: { text: string; kind: QuestionKind }[], goal: string, audience: string): Promise<string[][]> {
-  const prompt = [`Research goal: ${goal}`, `Target audience: ${audience}`, 'Questions:', ...items.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}`)].join('\n')
+  const prompt = [`Research goal: ${goal}`, `Audience profile: ${audience}`, 'Questions:', ...items.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}`)].join('\n')
   const raw = await askJson<{ options?: unknown }>(OPTIONS_SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[], true)
   const lists = Array.isArray(raw.options) ? raw.options : []
   return items.map((_, i) => {

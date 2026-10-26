@@ -373,7 +373,7 @@ interface Entry {
 }
 
 /**
- * Checks the activity's texts (questions, answer options, Context for AI, welcome and goodbye messages, research goal, target audience) for typos as they
+ * Checks the activity's texts (questions, answer options, Context for AI, welcome and goodbye messages, research goal, audience profile) for typos as they
  * are written. It runs on its own (it is not AI), reads a text again once its wording has been stable for a moment, reads everything that needs it with one
  * request, remembers every answer, and spaces its requests to stay under the free service's limit.
  */

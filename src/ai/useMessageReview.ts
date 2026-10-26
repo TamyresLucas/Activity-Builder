@@ -7,7 +7,7 @@ import { messagesKey, reviewMessages } from './wording'
 const RETRIES = 2
 
 /**
- * Asks the AI how the welcome and goodbye messages (headers and paragraphs) could better suit the research goal and the target audience.
+ * Asks the AI how the welcome and goodbye messages (headers and paragraphs) could better suit the research goal and the audience profile.
  * It reads them only when `runs` goes up (an activity just created, or the researcher's click on Run quality check), and not again while their wording and the
  * goal are what the last review read; the result is kept on the activity. Nothing is changed without the researcher.
  */

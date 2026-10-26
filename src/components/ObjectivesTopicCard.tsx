@@ -1,7 +1,7 @@
 import { TopicCard } from '@discuss-ds/ui'
 import { ListChecks } from '@phosphor-icons/react'
 
-/** The learning objectives as a card in a chat message, beside the research goal and the target audience: one numbered line each, in the order the interview covers them. */
+/** The learning objectives as a card in a chat message, beside the research goal and the audience profile: one numbered line each, in the order the interview covers them. */
 export function ObjectivesTopicCard({ objectives }: { objectives?: string[] }) {
   if (!objectives?.length) return null
   return (

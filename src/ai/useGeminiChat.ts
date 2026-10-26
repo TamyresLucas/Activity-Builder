@@ -28,7 +28,7 @@ export interface ChatMessage {
   at: Date
   /** A file attached to a user message. */
   file?: { name: string; type: string }
-  /** The research goal and target audience the AI proposed, shown under its text. */
+  /** The research goal and audience profile the AI proposed, shown under its text. */
   proposal?: { goal: string; audience: string; objectives?: string[] }
   /** Text shown after the goal and audience cards. */
   after?: string
@@ -293,7 +293,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   }, [])
 
   /**
-   * Reviews the questions against the research goal and target audience (quality notes on the cards, suggestions for missing questions) and says what it found.
+   * Reviews the questions against the research goal and audience profile (quality notes on the cards, suggestions for missing questions) and says what it found.
    * It runs once when an activity is created, and again each time the researcher clicks Run quality check.
    */
   const runReview = useCallback(
@@ -302,7 +302,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       setStatus('thinking')
       try {
-        // The research goal and the target audience are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
+        // The research goal and the audience profile are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
         const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))
         const [review, brief] = await Promise.all([reviewActivity(created), briefDone])
         if (brief && brief !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: brief } })
@@ -311,7 +311,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewNote: issue.note, reviewSuggestion: issue.suggestion, reviewTitle: issue.title, reviewQuote: issue.quote, reviewReplacement: issue.replacement } })
         }
         const parts: string[] = []
-        if (brief?.goal || brief?.audience) parts.push(`I also left ${brief.goal && brief.audience ? 'notes' : 'a note'} on your ${[brief.goal && 'research goal', brief.audience && 'target audience'].filter(Boolean).join(' and ')} (on the Summary tab).`)
+        if (brief?.goal || brief?.audience) parts.push(`I also left ${brief.goal && brief.audience ? 'notes' : 'a note'} on your ${[brief.goal && 'research goal', brief.audience && 'audience profile'].filter(Boolean).join(' and ')} (on the Summary tab).`)
         if (review.issues.length) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         const blocks: ChatBlock[] = []
         if (review.issues.length)
@@ -327,10 +327,10 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         }
         add({
           text: review.recommendations.length
-            ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Based on your research goal and target audience, I noticed some questions are missing. Would you like me to create these for you?`
+            ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Based on your research goal and audience profile, I noticed some questions are missing. Would you like me to create these for you?`
             : parts.length
               ? parts.join(' ')
-              : 'I reviewed your questions against your research goal and target audience and didn’t find anything to fix or add.',
+              : 'I reviewed your questions against your research goal and audience profile and didn’t find anything to fix or add.',
           blocks: blocks.length ? blocks : undefined,
         })
       } catch (err) {

@@ -146,7 +146,7 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-/** The conversation that confirms the research goal and target audience, ending in the choice of research method. */
+/** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
 export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
@@ -217,7 +217,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
                     <ObjectivesTopicCard objectives={m.proposal.objectives} />
-                    <TopicCard icon={<Users size={24} aria-hidden />} title="Target Audience" description={m.proposal.audience} />
+                    <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={m.proposal.audience} />
                     <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>
                   </>
                 )}
@@ -295,7 +295,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
               </ChatChoices>
             ) : proposal?.inferredBrief && !briefConfirmed && mode !== 'review' && !building && status === 'idle' ? (
               adjusting ? undefined : (
-                <ChatChoices title="Are the research goal, learning objectives and target audience correct?">
+                <ChatChoices title="Are the research goal, learning objectives and audience profile correct?">
                   {/* Either answer is sent as a message; continuing moves on to the method. */}
                   <ChatOption title="Continue to method selection" description="The goal, objectives and audience are right." onClick={onConfirmBrief} />
                   <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />

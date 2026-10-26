@@ -26,6 +26,7 @@ import { applyDevices, type ResearchTypeId } from './researchTypes'
 import { METHODS } from './methods'
 import { fixWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
+import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
@@ -204,6 +205,7 @@ export default function App() {
   const proofread = useProofreading(activity, !locked && !creating)
   useWordingCheck(activity, dispatch, !locked && !creating, aiReview.runs)
   useMessageReview(activity, dispatch, !locked && !creating, aiReview.runs)
+  useCoverageReview(activity, dispatch, !locked && !creating, aiReview.runs)
   const selected = selectedIndex >= 0 && !locked ? view.questions[selectedIndex] : null
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
@@ -281,7 +283,7 @@ export default function App() {
       setSelectedId(null)
       setActivityOpen(true)
       setRightPanel('activity')
-      later(q('button[aria-label^="Target Audience:"]'))
+      later(q('button[aria-label^="Audience Profile:"]'))
       return
     }
     if (f.target === 'objectives') {
@@ -331,7 +333,7 @@ export default function App() {
     dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: METHODS[activity.method].options.devices ? applyDevices(activity.options, activity.researchType, type) : activity.options } })
   }
   /** The goal or audience the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
-  const BRIEF_NAMES = { goal: 'research goal', audience: 'target audience', objectives: 'learning objectives' } as const
+  const BRIEF_NAMES = { goal: 'research goal', audience: 'audience profile', objectives: 'learning objectives' } as const
   const briefText = (field: BriefField) => (field === 'goal' ? activity.goal : field === 'objectives' ? objectivesOf(activity).map((o, i) => `${i + 1}. ${o.text}`).join(' ') : activity.audienceDescription ?? '')
   const resolveBrief = (field: BriefField) => {
     const left = activity.inferredBrief?.filter((f) => f !== field)
@@ -576,7 +578,7 @@ export default function App() {
     : [
         ...(issueCount ? [{ title: 'Fix all issues', description: `${issueCount} to fix before launch`, onClick: () => void fixAll('issues') }] : []),
         ...(recommendationCount ? [{ title: 'Incorporate all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
-        ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and target audience.', missing, null) }] : []),
+        ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
       ]
   const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
   const renderChat = () => (

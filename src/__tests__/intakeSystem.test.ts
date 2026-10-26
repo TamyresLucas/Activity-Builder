@@ -15,7 +15,7 @@ describe('looksLikeGoal', () => {
 
 describe('readMessage (the first message)', () => {
   it('uses a stated goal as written, and finds the audience when the text names it', () => {
-    const { draft, note } = readMessage(`${GOAL}. Target audience: adults in the US who subscribed in the last year.`)
+    const { draft, note } = readMessage(`${GOAL}. Audience profile: adults in the US who subscribed in the last year.`)
     expect(draft.goal).toContain('why our subscribers stay')
     expect(draft.audience).toBe('adults in the US who subscribed in the last year')
     expect(draft.questions).toEqual([])

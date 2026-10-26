@@ -1,5 +1,5 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, hasFollowUps, estimateMinutes } from '../../methods'
-import { messagesKey, wordingKey } from '../../ai/wording'
+import { coverageKey, messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
@@ -177,7 +177,7 @@ const sameTopic: Rule = ({ activity }) =>
 const noObjectives: Rule = ({ activity }) =>
   objectivesOf(activity).length || !activity.questions.length
     ? []
-    : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: 'Say what the study should learn: add one or more learning objectives.', detail: 'They give the moderator the overall picture, and each question can then be linked to the one it serves.', fix: 'objectives', about: 'none' })]
+    : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: 'Say what the study should learn: add one or more learning objectives.', detail: 'The quality check reads your questions against them, to see whether every topic has a question and whether questions overlap, and each question can be linked to the one it serves.', fix: 'objectives', about: 'none' })]
 
 /**
  * QLT-OBJLINK: the questions are not linked to the learning objectives. While none is linked, one message on the objectives says to do it; once some are, each question that is not
@@ -190,13 +190,24 @@ const questionNotLinked: Rule = ({ activity }) => {
   return activity.questions.flatMap((q) => (q.objectiveId ? [] : [finding({ rule: 'QLT-OBJLINK', category: 'quality', impact: 'low', target: q.id, headline: 'Link it to the learning objective it serves, or check that it belongs in this study.', detail: 'Choose it in the question’s settings.', fix: 'objectives', about: q.id })]))
 }
 
-/** QLT-OBJGAP: a learning objective no question is linked to, so the interview never asks about it. Only once some questions are linked (low). */
-const objectiveWithoutQuestion: Rule = ({ activity }) =>
-  !activity.questions.some((q) => q.objectiveId)
-    ? []
-    : objectivesOf(activity).flatMap((o) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question serves “${o.text.replace(/[.]+$/, '')}”: add one that asks about it, or remove the objective.`, fix: 'objectives', about: o.id })]))
+/**
+ * QLT-OBJGAP: a learning objective no question covers, so the study never asks about that topic. When the AI has read the questions against the objectives (Run quality check) and
+ * nothing has changed since, its reading decides, by meaning and whatever the questions are linked to; its note says what is missing and a question that would cover it. Without
+ * that (no model answered, or the study changed), it is the objectives no question is linked to, once some questions are linked (low).
+ */
+const objectiveWithoutQuestion: Rule = ({ activity }) => {
+  const objectives = objectivesOf(activity)
+  const review = activity.coverageReview
+  if (review && review.key === coverageKey(activity))
+    return review.gaps.flatMap((g) => {
+      const o = objectives.find((x) => x.id === g.objectiveId)
+      return o ? [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', target: 'objectives', headline: g.note, detail: [`Learning objective: ${o.text}`, g.question ? `A question you could add: ${g.question}` : ''].filter(Boolean).join(' '), fix: 'objectives', about: `${o.id}:${g.note}` })] : []
+    })
+  if (!activity.questions.some((q) => q.objectiveId)) return []
+  return objectives.flatMap((o) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question is linked to “${o.text.replace(/[.]+$/, '')}”: add one that asks about it, link an existing one, or remove the objective.`, fix: 'objectives', about: o.id })]))
+}
 
-/** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
+/** QLT-5: the AI found the question addresses neither the research goal nor the audience profile, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.scopeNote ? [finding({ rule: 'QLT-5', category: 'quality', impact: 'medium', target: q.id, headline: q.scopeNote, fix: 'text', about: q.scopeNote })] : [],
@@ -284,7 +295,7 @@ const aiMessageNotes: Rule = ({ activity }) => {
 }
 
 /**
- * QLT-BRIEF: the research goal or the target audience falls short of the built-in best practices (`src/quality/brief.ts`), shown as a note on its card (medium).
+ * QLT-BRIEF: the research goal or the audience profile falls short of the built-in best practices (`src/quality/brief.ts`), shown as a note on its card (medium).
  * The AI's note from the last check stands while the goal, audience and method are as it read them; until there is one, the practices a pattern can check (a goal set to confirm a belief,
  * an audience that is everybody, no place or criterion …) are noted without the AI.
  */
@@ -299,7 +310,7 @@ const briefNotes: Rule = ({ activity }) => {
     return [
       finding({
         rule: 'QLT-BRIEF',
-        summary: PRACTICE_TITLES[note.practice] ?? (target === 'goal' ? 'Improve the research goal.' : 'Improve the target audience.'),
+        summary: PRACTICE_TITLES[note.practice] ?? (target === 'goal' ? 'Improve the research goal.' : 'Improve the audience profile.'),
         category: 'quality',
         impact: 'medium',
         target,
@@ -312,7 +323,7 @@ const briefNotes: Rule = ({ activity }) => {
   })
 }
 
-/** QLT-AUD: no target audience is written (medium). The AI weighs every question against it, so without one it can't tell whether a question suits the people taking part. */
+/** QLT-AUD: no audience profile is written (medium). The AI weighs every question against it, so without one it can't tell whether a question suits the people taking part. */
 const audienceMissing: Rule = ({ activity }) =>
   (activity.audienceDescription ?? '').trim()
     ? []

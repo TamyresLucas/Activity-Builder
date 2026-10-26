@@ -5,7 +5,7 @@ import { PROJECT_MARKET } from '../options'
 import { AUDIENCE_LENGTH, AUDIENCE_PRACTICES, GOAL_LENGTH, GOAL_PRACTICES, briefKey, checklistText, reviewMethodLine, type BriefNote } from '../quality/brief'
 import type { Activity, BriefReview } from '../types'
 
-const SYSTEM = `You review the research goal and the target audience of a market research study against the checklist below, and only against it: do not use outside sources, do not search, do not apply other standards.
+const SYSTEM = `You review the research goal and the audience profile of a market research study against the checklist below, and only against it: do not use outside sources, do not search, do not apply other standards.
 ${checklistText()}
 
 For the goal and for the audience, report only the single most important unmet item of its checklist, or null when every item is met (do not praise; do not report more than one). Reply with JSON only: {"goal": {"practice": "G3", "note": string, "suggestion": string | null} | null, "audience": {"practice": "A1", "note": string, "suggestion": string | null} | null}.
@@ -38,7 +38,7 @@ function clean(raw: unknown, ids: Set<string>, length: { min: number; max: numbe
  */
 export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | 'audienceDescription'>): Promise<BriefReview | null> {
   if (!activity.goal.trim() && !activity.audienceDescription.trim()) return null
-  const prompt = [reviewMethodLine(activity), `Project market: ${PROJECT_MARKET} (it applies when the audience names no country).`, `Research goal: ${activity.goal.trim() || '(empty)'}`, `Target audience: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
+  const prompt = [reviewMethodLine(activity), `Project market: ${PROJECT_MARKET} (it applies when the audience names no country).`, `Research goal: ${activity.goal.trim() || '(empty)'}`, `Audience profile: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
   const raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[])
   return {
     key: briefKey(activity),

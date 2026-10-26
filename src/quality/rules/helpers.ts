@@ -94,7 +94,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-AI': 'Improve question wording.',
   'QLT-5': 'Align with the research goal.',
   'QLT-WEL': 'Complete the welcome message.',
-  'QLT-AUD': 'Describe the target audience.',
+  'QLT-AUD': 'Describe the audience profile.',
   'QLT-BRIEF': 'Improve the research brief.',
   'QLT-L1': 'Two questions in one.',
   'QLT-L2': 'Leading wording.',

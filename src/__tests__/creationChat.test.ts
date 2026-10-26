@@ -66,7 +66,7 @@ describe('the conversation that led to an activity', () => {
     expect(chat[3].text).toContain('project’s settings')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
     expect(chat[4].text).toContain('I have created your Decision Drivers activity from your message, with 8 questions.')
-    expect(chat[4].text).toMatch(/research goal and the target audience, written from what you gave me/)
+    expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
     expect(chat[4].text).toContain('Default language: English, from your project’s settings.')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)

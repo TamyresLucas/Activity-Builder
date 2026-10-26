@@ -2,7 +2,7 @@ import { PROJECT_MARKET } from '../options'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 /**
- * Best practices for the research goal and the target audience of a study: what an effective brief says. The list is ours and fixed, so nothing has to be looked up:
+ * Best practices for the research goal and the audience profile of a study: what an effective brief says. The list is ours and fixed, so nothing has to be looked up:
  * it is what the AI is told to check against (and only against), what the deterministic checks below are written from, and the one place to edit when a practice
  * is added or changed. Each entry has a short id so a note can say which practice it is about.
  */
