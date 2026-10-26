@@ -4,7 +4,7 @@ const askJson = vi.fn()
 vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...args) }))
 vi.mock('../ai/cooldown', () => ({ pauseAfter: vi.fn(), waitForReviews: async () => {} }))
 
-import { backfillObjectives, needsObjectives, objectivesActions, writeObjectives, type WrittenObjectives } from '../ai/objectives'
+import { backfillObjectives, needsObjectives, objectivesActions, objectivesFromLines, writeObjectives, type WrittenObjectives } from '../ai/objectives'
 import { blankQuestion, seedActivityFor } from '../data/seed'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import type { Activity, Question } from '../types'
@@ -130,5 +130,32 @@ describe('giving every study its objectives', () => {
     expect(w.applied).toEqual([])
     expect(tried.has('a')).toBe(false)
     expect(tried.has('b')).toBe(true)
+  })
+})
+
+describe('the lines a researcher writes become the objectives', () => {
+  const had = [{ id: 'a', text: 'Understand why they sign up.' }, { id: 'b', text: 'Identify what keeps them.' }, { id: 'c', text: 'Learn why they cancel.' }]
+  let n = 0
+  const make = () => `new${++n}`
+
+  it('keeps every objective whose line is unchanged, wherever it moved', () => {
+    expect(objectivesFromLines(['Learn why they cancel.', 'Understand why they sign up.', 'Identify what keeps them.'], had, make).map((o) => o.id)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('keeps the objective of a line reworded in place, so its questions stay linked', () => {
+    const next = objectivesFromLines(['Understand why they sign up.', 'Identify what keeps them, and what they would miss.', 'Learn why they cancel.'], had, make)
+    expect(next.map((o) => o.id)).toEqual(['a', 'b', 'c'])
+    expect(next[1].text).toBe('Identify what keeps them, and what they would miss.')
+  })
+
+  it('makes a new objective for an added line and drops the one whose line was removed', () => {
+    const next = objectivesFromLines(['Understand why they sign up.', 'Learn why they cancel.', 'Compare them with people who never subscribed.'], had, make)
+    expect(next.map((o) => o.id)).toEqual(['a', 'c', 'new1'])
+  })
+
+  it('does not hand a removed objective’s id to an unrelated new line at its position', () => {
+    // b's line is gone and a different line took its place: that is a reword by position, and it is the only way to tell; one that moved elsewhere unchanged is not.
+    const moved = objectivesFromLines(['Understand why they sign up.', 'Learn why they cancel.', 'Identify what keeps them.'], had, make)
+    expect(moved.map((o) => o.id)).toEqual(['a', 'c', 'b'])
   })
 })

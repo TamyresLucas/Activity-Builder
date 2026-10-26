@@ -290,7 +290,7 @@ export default function App() {
       setSelectedId(null)
       setActivityOpen(true)
       setRightPanel('activity')
-      later(q('button[aria-label^="Learning objective 1:"], button[aria-label^="New learning objective"]'))
+      later(q('button[aria-label^="Learning objectives:"]'))
       return
     }
     // A finding about the activity as a whole (its completion time) has no card to go to: the researcher shortens it on the canvas.

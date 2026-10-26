@@ -4,7 +4,7 @@ import { askJson } from './askJson'
 import { readObjectives } from './intake'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { wordingKey } from './wording'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type LearningObjective } from '../types'
 import { newId } from '../data/seed'
 
 /** Learning objectives the AI wrote for a study, and for each question in order the number of the objective it serves (null when it fits none). */
@@ -51,6 +51,26 @@ export function objectivesActions(activity: Activity, written: WrittenObjectives
       return objectiveId !== q.objectiveId ? [{ type: 'UPDATE_QUESTION', id: q.id, updates: { objectiveId } }] : []
     }),
   ]
+}
+
+/**
+ * The objectives for the lines the researcher wrote, keeping each one's id (and so the questions linked to it): a line that is kept word for word keeps its objective wherever it moved
+ * to, and a line reworded in place (the same position, and the old words gone from the text) keeps the objective at that position. Anything else is a new objective.
+ */
+export function objectivesFromLines(lines: string[], existing: LearningObjective[], makeId: () => string = newId): LearningObjective[] {
+  const taken = new Set<string>()
+  const exact = lines.map((line) => {
+    const had = existing.find((o) => o.text === line && !taken.has(o.id))
+    if (had) taken.add(had.id)
+    return had
+  })
+  return lines.map((line, i) => {
+    const same = exact[i]
+    // The old words at this position are gone from the text: this line is that objective, reworded.
+    const reworded = !same && existing[i] && !taken.has(existing[i].id) && !lines.includes(existing[i].text) ? existing[i] : undefined
+    if (reworded) taken.add(reworded.id)
+    return { id: (same ?? reworded)?.id ?? makeId(), text: line }
+  })
 }
 
 /** Whether a study is missing its objectives: it has questions and no objectives. */

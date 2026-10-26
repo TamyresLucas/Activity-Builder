@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { ArrowDown, ArrowUp, CheckCircle, Sparkle, Trash, Warning, WarningCircle } from '@phosphor-icons/react'
+import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
@@ -8,9 +8,11 @@ import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
+import { LineListEdit } from './LineListEdit'
 import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
-import { newId } from '../data/seed'
+import { coverageKey } from '../ai/wording'
+import { objectivesFromLines } from '../ai/objectives'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
@@ -90,78 +92,52 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
 }
 
 /**
- * The learning objectives: what the study sets out to learn, one or several, in the order the interview covers them. Each is a short sentence edited in place; the last row adds one.
- * Under each is how many questions serve it (a question is linked to one in its settings), and what the checks say (no objectives, no question for one, questions not linked) sits under the card.
+ * The learning objectives, written as one line each in the same inline editor the goal and the audience profile use (same character range), listed with a check mark for an objective with at
+ * least one question that covers it and a bullet for one with none yet (`LineListEdit`). A click anywhere on the card edits the text; adding, removing and reordering objectives are just
+ * adding, removing and moving lines. What the checks say (none, not linked, a topic no question covers) sits under the card.
  */
 function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onChange: (objectives: LearningObjective[]) => void; tag?: ReactNode }) {
   const objectives = objectivesOf(activity)
   const findings = useQuality().report.byTarget.objectives ?? []
-  const proofread = useProofread()
-  const served = (id: string) => activity.questions.filter((q) => q.objectiveId === id).length
-  const move = (from: number, to: number) => {
-    const next = [...objectives]
-    next.splice(to, 0, next.splice(from, 1)[0])
-    onChange(next)
+  const [open, setOpen] = useState(false)
+  // An objective is fulfilled when a question is linked to it and, once the AI has read the questions against the objectives, it did not find the topic uncovered.
+  const review = activity.coverageReview && activity.coverageReview.key === coverageKey(activity) ? activity.coverageReview : undefined
+  const fulfilled = (o: LearningObjective) => activity.questions.some((q) => q.objectiveId === o.id) && !review?.gaps.some((g) => g.objectiveId === o.id)
+  /** The lines as objectives: one kept or reworded in place keeps its id, so the questions linked to it stay linked. */
+  const commit = (lines: string[]) => onChange(objectivesFromLines(lines, objectives))
+  const validate = (lines: string[]) => {
+    if (lines.length > MAX_OBJECTIVES) return `At most ${MAX_OBJECTIVES} learning objectives: one per line.`
+    if (lines.some((l) => l.length < MIN_OBJECTIVE_LENGTH)) return `Each line is one learning objective of at least ${MIN_OBJECTIVE_LENGTH} characters.`
+    if (lines.some((l) => l.length > MAX_OBJECTIVE_LENGTH)) return `Keep each learning objective to ${MAX_OBJECTIVE_LENGTH} characters.`
+    return null
   }
   return (
-    <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`} onMouseDown={keepEditing}>
-      <div className="flex flex-col gap-3 p-4">
+    <QuestionCard
+      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      onMouseDown={keepEditing}
+      onClick={(e) => {
+        // A click on the card's padding or label starts the edit, as if the list had been clicked.
+        if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
+      }}
+    >
+      <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
           Learning Objectives
           {tag}
         </p>
-        {objectives.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {objectives.map((o, i) => (
-              <li key={o.id} className="flex items-start gap-2">
-                <span className="mt-2 w-3 shrink-0 text-center text-ui-label text-secondary-foreground" aria-hidden>
-                  •
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <InlineEdit
-                    multiline
-                    minLength={MIN_OBJECTIVE_LENGTH}
-                    maxLength={MAX_OBJECTIVE_LENGTH}
-                    showLimits
-                    submitOnEnter
-                    className="-mx-3 w-auto"
-                    aria-label={`Learning objective ${i + 1}`}
-                    value={o.text}
-                    onValueChange={(text) => onChange(objectives.map((x) => (x.id === o.id ? { ...x, text } : x)))}
-                    textClassName="whitespace-pre-line"
-                    {...markProps(proofread, `objective-${o.id}`, o.text, (text) => onChange(objectives.map((x) => (x.id === o.id ? { ...x, text } : x))))}
-                  />
-                  <p className="text-ui-caption text-secondary-foreground">{served(o.id) === 0 ? 'No question yet' : `${served(o.id)} ${served(o.id) === 1 ? 'question' : 'questions'}`}</p>
-                </div>
-                <div className="flex shrink-0">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move learning objective ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
-                    <ArrowUp aria-hidden />
-                  </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move learning objective ${i + 1} down`} disabled={i === objectives.length - 1} onClick={() => move(i, i + 1)}>
-                    <ArrowDown aria-hidden />
-                  </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Remove learning objective ${i + 1}`} onClick={() => onChange(objectives.filter((x) => x.id !== o.id))}>
-                    <Trash aria-hidden />
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {objectives.length < MAX_OBJECTIVES && (
-          <InlineEdit
-            multiline
-            minLength={MIN_OBJECTIVE_LENGTH}
-            maxLength={MAX_OBJECTIVE_LENGTH}
-            showLimits
-            submitOnEnter
-            className="-mx-3 w-auto"
-            aria-label="New learning objective"
-            value=""
-            placeholder={objectives.length ? 'Add another learning objective' : 'Add a learning objective: what should this study learn?'}
-            onValueChange={(text) => text.trim() && onChange([...objectives, { id: newId(), text: text.trim() }])}
-          />
-        )}
+        <LineListEdit
+          items={objectives.map((o) => ({ key: o.id, text: o.text, checked: fulfilled(o) }))}
+          onCommit={commit}
+          label="Learning objectives"
+          support="Enter one line per learning objective."
+          placeholder="Add the learning objectives"
+          minLength={MIN_CHARS}
+          maxLength={AUDIENCE_MAX_CHARS}
+          validate={validate}
+          proofreadKey="objectives"
+          open={open}
+          onEditingChange={(now) => !now && setOpen(false)}
+        />
       </div>
       {findings.length > 0 && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
