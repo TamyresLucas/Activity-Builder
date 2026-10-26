@@ -1,7 +1,7 @@
 import { confirmedSettingsText } from '../ai/intake'
 import { METHODS } from '../methods'
 import { topicOf } from '../messages'
-import { RESEARCH_METHOD_LABELS, type Activity, type CreationMessage } from '../types'
+import { RESEARCH_METHOD_LABELS, objectivesOf, type Activity, type CreationMessage } from '../types'
 import type { ChatMessage } from '../ai/useGeminiChat'
 
 /**
@@ -28,7 +28,7 @@ export function reconstructCreationChat(a: Activity): CreationMessage[] {
   const about = [a.goal.trim(), a.audienceDescription?.trim() ? `Audience: ${a.audienceDescription.trim()}` : ''].filter(Boolean).join('\n\n')
   const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
     { role: 'user', text: about || `A ${method} activity called ${a.name}.` },
-    { role: 'ai', text: 'Here’s the bigger picture I think you’re after:', proposal: { goal: a.goal, audience: a.audienceDescription ?? '' }, after: OUTRO },
+    { role: 'ai', text: 'Here’s the bigger picture I think you’re after:', proposal: { goal: a.goal, audience: a.audienceDescription ?? '', ...(objectivesOf(a).length ? { objectives: objectivesOf(a).map((o) => o.text) } : {}) }, after: OUTRO },
     { role: 'user', text: method },
     { role: 'ai', text: `Before I build your ${method} activity, please confirm the settings that have the biggest impact on how it runs.` },
     { role: 'user', text: confirmedSettingsText({ language: a.options.language, ...(config.recordVideo ? { recordVideo: a.options.recordVideo } : {}) }) },

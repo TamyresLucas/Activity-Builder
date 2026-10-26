@@ -2,7 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
-import { QUESTION_KIND_LABELS, type Activity, type MessageReview, type Question } from '../types'
+import { QUESTION_KIND_LABELS, type Activity, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
 export interface WordingReview {
@@ -31,7 +31,7 @@ const RULES_HEAD = `You are a senior market research methodologist. You review t
 1. Flag wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, a question that is hard to answer as written, or answer options that are unclear, do not read as parallel choices, or overlap in meaning (for example "Cost" and "Price": recommend merging them into one or rephrasing so each is distinct, whichever fits). Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "None of these" option, unnamed rating scale ends, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those). Set "kind" to "confusing" for these.
 2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
-3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
+3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). A question that serves one of the study's learning objectives, when they are listed, addresses the goal. Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
 4. Context for AI (only when a "Context for AI" is given): it briefs the AI moderator, who decides the follow-up questions. It can only describe a goal, or what the researcher wants to learn: it cannot say what not to probe. A good one states a narrow, specific goal for this question's own focus (the labels, locations or reasons the researcher wants to learn about), so the follow-ups stay on that and do not drift into topics that other questions in the study cover, and it tells the moderator to probe when the answer does not meet that goal. Flag it only when it is too broad or generic to keep the follow-ups on this question's focus ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, describes a topic that another question in the study covers, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI that states a narrow goal for this question's own focus, for example "Learn which labels or locations on the page made the main action hard to find; if the answer is vague, probe for what they were looking for."`
 /** The repeat rule: the one judgement the batched review leaves to its own call, because it is the one most likely to be missed when questions share a prompt. */
 const RULE_REPEAT = `5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.`
@@ -60,7 +60,7 @@ Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for e
 
 /** Finding repeated questions across the whole study, on its own: as one of several judgements per question in a batch it was often missed. Also the later questions that only build on a topic an earlier one may already have drawn out. */
 const REPEATS_SYSTEM = `You are a senior market research methodologist. You are given every question of an AI-moderated research activity in order, and the numbers of the questions to check.
-For each question to check, say whether it asks for essentially the same information as one of the questions before it, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Questions that only share a topic but ask for different things are NOT repeats. A question can repeat only an earlier one.
+For each question to check, say whether it asks for essentially the same information as one of the questions before it, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Questions that only share a topic but ask for different things are NOT repeats. A question can repeat only an earlier one. When learning objectives are listed, questions that serve the same objective are the likeliest to overlap.
 Second, for each question to check that is not a repeat but builds on, or covers, a topic that an earlier question may already have drawn out (so the respondent may already have said it), list it under "topics": the question's number, the number of that earlier question, a short "note" on the shared topic stated plainly as a fact, and a "suggestion": the question reworded so it invites new detail beyond what the respondent has already shared, with the same meaning, ready to use. Do not list a question that is a repeat, and do not list one just because the questions are about the same study.
 Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact}], "topics": [{"number": number, "of": number, "note": string, "suggestion": string}]} with an empty list for each when there are none.`
 
@@ -133,18 +133,25 @@ export interface WordingItem {
 export const MAX_PROMPT_TEXT = 1000
 const clip = (t: string) => (t.length > MAX_PROMPT_TEXT ? `${t.slice(0, MAX_PROMPT_TEXT)}…` : t)
 
+/** The note on a question line that says which learning objective it serves (none when it is not linked or no objectives are listed). */
+const serves = (q: Question, objectives: LearningObjective[] = []) => {
+  const n = q.objectiveId ? objectives.findIndex((o) => o.id === q.objectiveId) + 1 : 0
+  return n ? ` [serves objective ${n}]` : ''
+}
+
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
-export function wordingPrompt(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
+export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[] }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
   const marked = new Map(items.map((i) => [i.index, i]))
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
+  if (context.objectives?.length) parts.push('Learning objectives (in the order the interview covers them):', ...context.objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`))
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
   parts.push('Questions in the study, in order:')
   questions.forEach((full, i) => {
     const q = { ...full, text: clip(full.text), options: full.options.map(clip) }
     const item = marked.get(i)
     // The other questions are context, with the Context for AI they probe by, so a briefing that covers another question's topic can be seen.
-    if (!item) return void parts.push(others.get(i) ? `${describe(q, i)} [Context for AI: ${clip(others.get(i)!.aiContext) || '(empty)'}]` : describe(q, i))
-    parts.push(`${i + 1}. REVIEW [${QUESTION_KIND_LABELS[q.kind]}] ${q.text}`)
+    if (!item) return void parts.push(`${others.get(i) ? `${describe(q, i)} [Context for AI: ${clip(others.get(i)!.aiContext) || '(empty)'}]` : describe(q, i)}${serves(full, context.objectives)}`)
+    parts.push(`${i + 1}. REVIEW [${QUESTION_KIND_LABELS[q.kind]}] ${q.text}${serves(full, context.objectives)}`)
     if (q.kind !== 'open-end' && q.options.length > 0) parts.push('   Answer options:', ...q.options.map((o, n) => `   ${n + 1}. ${o}`))
     if (item.probing) parts.push(`   Context for AI (the moderator may ask up to ${item.probing.followUps} follow-up questions): ${clip(item.probing.aiContext) || '(empty)'}`)
   })
@@ -155,7 +162,7 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Asks the AI, in one request, whether the wording of the given questions is confusing or badly written, and whether each repeats an earlier question.
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
-export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
+export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[] }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
   const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true)
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
@@ -178,10 +185,10 @@ export interface RepeatFindings {
 }
 
 /** The repeats and same-topic questions among the given questions (by index), each pointing to the earlier question. Throws when the service can't answer or the reply can't be read. */
-export async function reviewRepeats(questions: Question[], indexes: number[]): Promise<RepeatFindings> {
+export async function reviewRepeats(questions: Question[], indexes: number[], objectives: LearningObjective[] = []): Promise<RepeatFindings> {
   const asked = new Set(indexes.filter((i) => i > 0))
   const out: RepeatFindings = { repeats: new Map(), topics: new Map() }
-  const parts = ['Questions in the study, in order:', ...questions.map((full, i) => describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
+  const parts = [...(objectives.length ? ['Learning objectives (in the order the interview covers them):', ...objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`)] : []), 'Questions in the study, in order:', ...questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
   const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
   const body = raw as { repeats?: unknown; topics?: unknown } | null
   if (!Array.isArray(body?.repeats)) throw new SyntaxError('no repeats in the reply')

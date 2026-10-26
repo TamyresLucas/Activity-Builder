@@ -2,12 +2,13 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
+import { readObjectives } from './intake'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
-import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
+import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
 export type FixResult =
@@ -21,6 +22,8 @@ export type FixResult =
   | { kind: 'question-scale'; questionId: string; lowLabel: string; highLabel: string }
   /** Two questions that overlap: the later one is removed and the earlier one takes the merged wording (and options). */
   | { kind: 'merge-questions'; keepId: string; removeId: string; text: string; options?: string[] }
+  /** The learning objectives (written when there are none, kept when there are) and, for each question in order, the number of the objective it serves (null when none does). */
+  | { kind: 'objectives'; objectives: string[]; links: (number | null)[] }
   | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal' | 'audienceDescription'; value: string }
 
 /** The messages the AI is asked to resolve: each one's summary, what it says and what it suggests. */
@@ -175,6 +178,19 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Target audience: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
+
+  // Learning objectives: written from the goal and the questions when there are none, and every question linked to the objective it serves.
+  if (f0.fix === 'objectives') {
+    const current = objectivesOf(activity)
+    const raw = await ask(
+      [`Current learning objectives: ${current.length ? current.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') : '(none)'}`, `Questions in order: ${activity.questions.map((q, i) => `${i + 1}. ${q.text || '(empty)'}${q.objectiveId ? ` [serves objective ${current.findIndex((o) => o.id === q.objectiveId) + 1}]` : ''}`).join(' | ') || '(none yet)'}`],
+      `Shape: {"objectives": the learning objectives of the study, 1 to ${MAX_OBJECTIVES}, in the order the interview covers them, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn; keep the current ones unchanged unless a message asks for a change, and add one only for a topic the questions cover that no objective does, "links": for each question in order, the number of the objective it serves, or null when it fits none}`,
+    )
+    const { objectives, renumber } = readObjectives(raw.objectives)
+    if (!objectives.length) return null
+    const links = activity.questions.map((_, i) => renumber(Array.isArray(raw.links) ? raw.links[i] : null))
+    return { kind: 'objectives', objectives, links }
+  }
 
   if (f0.target === 'goal') {
     const raw = await ask([`Questions: ${activity.questions.map((q) => q.text).filter(Boolean).join(' | ') || '(none yet)'}`, `Current goal: ${activity.goal || '(empty)'}`], 'Shape: {"text": the research goal, 150 to 500 characters, one to three sentences that start with an action verb, say what to learn and why}')

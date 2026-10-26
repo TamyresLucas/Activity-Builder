@@ -11,7 +11,7 @@ export type Severity = 'blocking' | 'warning' | 'advisory'
 export type Impact = 'high' | 'medium' | 'low' | 'none'
 
 /** Which control fixes a finding: the "Edit" action opens it. */
-export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'kind' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'structure'
+export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'kind' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'structure' | 'objectives'
 
 /** A change the researcher can approve with one click; it is never applied without them. */
 export interface Suggestion {

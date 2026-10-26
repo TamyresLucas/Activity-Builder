@@ -1,0 +1,23 @@
+import { TopicCard } from '@discuss-ds/ui'
+import { ListChecks } from '@phosphor-icons/react'
+
+/** The learning objectives as a card in a chat message, beside the research goal and the target audience: one numbered line each, in the order the interview covers them. */
+export function ObjectivesTopicCard({ objectives }: { objectives?: string[] }) {
+  if (!objectives?.length) return null
+  return (
+    <TopicCard
+      icon={<ListChecks size={24} aria-hidden />}
+      title="Learning Objectives"
+      // The card wraps its description in a paragraph, so the list is made of spans.
+      description={
+        <span className="flex flex-col gap-1">
+          {objectives.map((o, i) => (
+            <span key={`${i}-${o}`}>
+              {i + 1}. {o}
+            </span>
+          ))}
+        </span>
+      }
+    />
+  )
+}

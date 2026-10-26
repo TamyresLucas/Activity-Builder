@@ -1,0 +1,202 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const askJson = vi.fn()
+vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...args) }))
+
+import { buildActivity, cleanObjectives, inferFromDocument, type Proposal } from '../ai/intake'
+import { fixWithAI } from '../ai/fix'
+import { createToolRunner, serializeActivity } from '../ai/tools'
+import { reviewRepeats, wordingPrompt } from '../ai/wording'
+import { blankQuestion, seedActivity } from '../data/seed'
+import { extractObjectives, parseObjectiveList } from '../intake/system'
+import { allFindings } from '../quality/evaluate'
+import { activityReducer } from '../state/activityReducer'
+import type { Activity, Question } from '../types'
+
+const q = (id: string, over: Partial<Question> = {}): Question => ({ ...blankQuestion('open-end'), id, text: `Tell me about the topic called ${id} please?`, aiContext: 'Understand what stood out to them.', ...over })
+const study = (over: Partial<Activity> = {}): Activity => ({
+  ...seedActivity(),
+  learningObjectives: [
+    { id: 'o1', text: 'Understand what led them to sign up.' },
+    { id: 'o2', text: 'Identify what keeps them subscribed.' },
+  ],
+  questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' }), q('c', { objectiveId: 'o2' })],
+  ...over,
+})
+const rules = (a: Activity) => allFindings(a).filter((f) => f.rule.startsWith('QLT-OBJ'))
+
+describe('reading learning objectives', () => {
+  it('reads a list written as bullets, numbers, lines or semicolons, and leaves out what is too short or too long', () => {
+    expect(parseObjectiveList('- Understand why people cancel.\n- Identify what would bring them back.')).toEqual(['Understand why people cancel', 'Identify what would bring them back'])
+    expect(parseObjectiveList('1. Understand why people cancel.\n2) Identify what would bring them back.')).toHaveLength(2)
+    expect(parseObjectiveList('Understand why people cancel; identify what brings them back; Compare the two')).toHaveLength(3)
+    expect(parseObjectiveList('too short')).toEqual([])
+    expect(parseObjectiveList(`- ${'x'.repeat(250)}`)).toEqual([])
+    expect(parseObjectiveList(Array.from({ length: 9 }, (_, i) => `- Understand topic number ${i}.`).join('\n'))).toHaveLength(6)
+  })
+
+  it('takes the objectives out of a text that lists them under that heading, so they are not read as questions', () => {
+    const text = 'Research goal: why subscribers stay.\nLearning objectives:\n1. Understand what led them to sign up.\n2. Identify what keeps them subscribed.\n1. Why did you subscribe?\n2. What keeps you?'
+    const { objectives, rest } = extractObjectives(text)
+    expect(objectives).toEqual(['Understand what led them to sign up', 'Identify what keeps them subscribed'])
+    expect(rest).toContain('Research goal')
+    expect(rest).toContain('Why did you subscribe?')
+    expect(rest).not.toContain('Identify what keeps them')
+    // On one line, with semicolons.
+    expect(extractObjectives('Learning objectives: Understand why they cancel; Identify what brings them back').objectives).toHaveLength(2)
+    // A bare "Objectives:" is still the goal.
+    expect(extractObjectives('Objectives: understand why subscribers cancel.')).toEqual({ objectives: [], rest: 'Objectives: understand why subscribers cancel.' })
+  })
+
+  it('keeps the sentences the AI gave that fit, without repeats or list markers', () => {
+    expect(cleanObjectives(['1. Understand why they cancel.', 'Understand why they cancel.', 'short', 5, 'Identify what brings them back.'])).toEqual(['Understand why they cancel.', 'Identify what brings them back.'])
+    expect(cleanObjectives('nope')).toEqual([])
+  })
+})
+
+describe('building an activity with learning objectives', () => {
+  const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Retention', goal: 'Understand why subscribers stay.', audience: 'US subscribers', objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], settings: {}, intro: '', outro: '', clarifications: [], questions: [{ text: 'What made you sign up for the service?', kind: 'open-end', objective: 1 }, { text: 'What keeps you subscribed today?', kind: 'open-end', objective: 2 }, { text: 'Anything else you would like to add?', kind: 'open-end' }], ...over })
+
+  it('gives the activity the objectives and links each question to its own, and nothing from the sample', () => {
+    const a = buildActivity(proposal(), 'ai-interview', 'Project')
+    expect(a.learningObjectives?.map((o) => o.text)).toEqual(['Understand what led them to sign up.', 'Identify what keeps them subscribed.'])
+    expect(a.questions.map((x) => x.objectiveId)).toEqual([a.learningObjectives![0].id, a.learningObjectives![1].id, undefined])
+    const none = buildActivity(proposal({ objectives: [], questions: proposal().questions.map((x) => ({ ...x, objective: undefined })) }), 'ai-interview', 'Project')
+    expect(none.learningObjectives).toBeUndefined()
+  })
+
+  it('tags the objectives Inferred in Auto mode when the AI wrote them, and in Manual tags nothing', () => {
+    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['goal', 'audience', 'objectives'])
+    expect(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['objectives'])
+    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written').inferredBrief).toBeUndefined()
+  })
+})
+
+describe('the document read asks for objectives and the question each serves', () => {
+  beforeEach(() => askJson.mockReset())
+  const file = { name: 'brief.docx', type: 'DOCX', text: 'We want to know why people stay.\nQuestions:\n1. Why did you sign up?\n2. What keeps you?' }
+
+  it('asks for them with their links, and keeps only links to an objective that exists', async () => {
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a', objectives: ['Understand what led them to sign up.', 'Identify what keeps them.'], links: [1, 7] })
+    const out = await inferFromDocument(file, '')
+    expect(out.objectives).toHaveLength(2)
+    expect(out.links).toEqual([1, null])
+    const system = askJson.mock.calls[0][0] as string
+    expect(system).toContain('"objectives": string[], "links"')
+  })
+
+  it('does not ask again for objectives the researcher already has', async () => {
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a' })
+    const out = await inferFromDocument(file, '', { objectives: ['Understand why they cancel.'] })
+    expect(askJson.mock.calls[0][0] as string).not.toContain('"objectives": string[]')
+    expect(out.objectives).toEqual(['Understand why they cancel.'])
+  })
+})
+
+describe('the checks on learning objectives', () => {
+  it('say nothing when every objective has a question and every question an objective', () => {
+    expect(rules(study())).toEqual([])
+  })
+
+  it('suggest adding objectives to a study that has questions and none, and never block', () => {
+    const f = rules(study({ learningObjectives: [] }))
+    expect(f.map((x) => x.rule)).toEqual(['QLT-OBJ'])
+    expect(f[0]).toMatchObject({ target: 'objectives', impact: 'medium', severity: 'warning', fix: 'objectives' })
+    expect(rules(study({ learningObjectives: undefined, questions: [] }))).toEqual([])
+  })
+
+  it('say once, on the objectives, to link the questions while none is linked, then each question that is not', () => {
+    const none = study({ questions: [q('a'), q('b'), q('c')] })
+    expect(rules(none).map((x) => [x.rule, x.target])).toEqual([['QLT-OBJLINK', 'objectives']])
+    const some = study({ questions: [q('a', { objectiveId: 'o1' }), q('b'), q('c', { objectiveId: 'o2' })] })
+    expect(rules(some).map((x) => [x.rule, x.target])).toEqual([['QLT-OBJLINK', 'b']])
+  })
+
+  it('name an objective no question serves, once some questions are linked', () => {
+    const f = rules(study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] }))
+    expect(f.map((x) => [x.rule, x.target])).toEqual([['QLT-OBJGAP', 'objectives']])
+    expect(f[0].headline).toContain('objective 2')
+    expect(f[0].detail).toBe('Identify what keeps them subscribed.')
+  })
+
+  it('drop a question’s link when its objective is removed, and the Inferred tag when the objectives are rewritten', () => {
+    const state = { activity: study({ inferredBrief: ['objectives'] }), past: [] }
+    const next = activityReducer(state, { type: 'UPDATE_META', updates: { learningObjectives: [{ id: 'o2', text: 'Identify what keeps them subscribed.' }] } }).activity
+    expect(next.questions.map((x) => x.objectiveId)).toEqual([undefined, undefined, 'o2'])
+    expect(next.inferredBrief).toBeUndefined()
+  })
+})
+
+describe('what the AI reads about the objectives', () => {
+  it('lists them in the wording prompt, with the one each question serves', () => {
+    const a = study()
+    const p = wordingPrompt({ goal: 'g', audience: 'a', objectives: a.learningObjectives }, a.questions, [{ index: 0 }])
+    expect(p).toContain('Learning objectives (in the order the interview covers them):\n1. Understand what led them to sign up.\n2. Identify what keeps them subscribed.')
+    expect(p).toContain('1. REVIEW [Open end]')
+    expect(p).toMatch(/1\. REVIEW .*\[serves objective 1\]/)
+    expect(p).toMatch(/3\. \[Open end\] .*\[serves objective 2\]/)
+    expect(wordingPrompt({ goal: 'g', audience: 'a' }, a.questions, [{ index: 0 }])).not.toContain('Learning objectives')
+  })
+
+  it('lists them in the repeats request too', async () => {
+    askJson.mockReset()
+    askJson.mockResolvedValue({ repeats: [], topics: [] })
+    const a = study()
+    await reviewRepeats(a.questions, [1, 2], a.learningObjectives)
+    const text = (askJson.mock.calls[0][1] as { parts: { text: string }[] }[])[0].parts[0].text
+    expect(text).toContain('1. Understand what led them to sign up.')
+    expect(text).toContain('[serves objective 2]')
+  })
+})
+
+describe('Fix for the objectives', () => {
+  beforeEach(() => askJson.mockReset())
+  const finding = () => rules(study({ learningObjectives: [] }))[0]
+
+  it('writes objectives from the goal and the questions and links every question', async () => {
+    askJson.mockResolvedValue({ objectives: ['Understand what led them to sign up.', 'x', 'Identify what keeps them subscribed.'], links: [1, 2, 3] })
+    const result = await fixWithAI(study({ learningObjectives: [], questions: [q('a'), q('b'), q('c')] }), [finding()])
+    // 'x' is too short to be an objective: the model's objective 3 is now the second, and a question it linked to the dropped one is not linked.
+    expect(result).toEqual({ kind: 'objectives', objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], links: [1, null, 2] })
+  })
+
+  it('does nothing when the AI gave no usable objective', async () => {
+    askJson.mockResolvedValue({ objectives: ['no'], links: [] })
+    expect(await fixWithAI(study({ learningObjectives: [] }), [finding()])).toBeNull()
+  })
+})
+
+describe('the chat reads and writes the learning objectives', () => {
+  const run = (a: Activity) => {
+    let state = { activity: a, past: [] as never[] }
+    const runner = createToolRunner(() => state.activity, (action) => void (state = activityReducer(state, action) as typeof state))
+    return { call: runner, get activity() { return state.activity } }
+  }
+
+  it('shows them to the model, with the one each question serves', () => {
+    const text = serializeActivity(study())
+    expect(text).toContain('Learning objectives:\n1. Understand what led them to sign up.\n2. Identify what keeps them subscribed.')
+    expect(text).toContain('[serves learning objective 2]')
+  })
+
+  it('replaces the list, keeping the id (and so the links) of an objective whose words are kept', () => {
+    const r = run(study())
+    expect(r.call('update_summary', { learning_objectives: ['Understand what led them to sign up.', 'Compare them with people who cancelled.'] })).toMatchObject({ ok: true })
+    expect(r.activity.learningObjectives?.map((o) => o.text)).toEqual(['Understand what led them to sign up.', 'Compare them with people who cancelled.'])
+    expect(r.activity.learningObjectives?.[0].id).toBe('o1')
+    // The question that served the objective that went has no link now; the others keep theirs.
+    expect(r.activity.questions.map((x) => x.objectiveId)).toEqual(['o1', 'o1', undefined])
+    expect(r.call('update_summary', { learning_objectives: ['no'] })).toMatchObject({ ok: false })
+  })
+
+  it('links a new question and relinks or unlinks an existing one by the objective’s number', () => {
+    const r = run(study())
+    r.call('add_question', { kind: 'open-end', text: 'Tell me about the day you signed up for the service.', objective: 1 })
+    expect(r.activity.questions.at(-1)?.objectiveId).toBe('o1')
+    r.call('update_question', { number: 1, objective: 2 })
+    expect(r.activity.questions[0].objectiveId).toBe('o2')
+    r.call('update_question', { number: 1, objective: 0 })
+    expect(r.activity.questions[0].objectiveId).toBeUndefined()
+    expect(r.call('update_question', { number: 1, objective: 9 })).toMatchObject({ ok: false })
+  })
+})

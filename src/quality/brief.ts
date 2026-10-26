@@ -15,12 +15,11 @@ export interface Practice {
 export const GOAL_PRACTICES: Practice[] = [
   { id: 'G1', rule: 'Says what to learn, with a verb such as understand, identify, measure or compare, not what to sell, announce or prove.' },
   { id: 'G2', rule: 'Says why it matters: the decision or action the findings will inform.' },
-  { id: 'G3', rule: 'Is one goal for the whole study. It may have one or several learning objectives, but they belong together under that one aim; it is not a list of unrelated topics, and it is small enough to answer in a single study.' },
+  { id: 'G3', rule: 'Is one goal for the whole study, with one aim. What the study sets out to learn in detail is written as separate learning objectives, so the goal is not a list of unrelated topics, and it is small enough to answer in a single study.' },
   { id: 'G4', rule: 'Is neutral. It does not assume the answer or set out to confirm a belief (no "prove that", "show that", "confirm that").' },
   { id: 'G5', rule: 'Is specific: it names the subject (product, behaviour or segment) and the angle (why, how, how much), and avoids vague words such as "insights", "feedback" or "things".' },
   { id: 'G6', rule: 'Describes what the study should teach, not the method or the questions to ask.' },
   { id: 'G7', rule: 'Fits the research method: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey.' },
-  { id: 'G8', rule: 'Says what the study is trying to learn (its learning objective, or its several learning objectives) and, when there are several, the order the interview covers them in (what is explored first and what is asked about more narrowly after), so the moderator has the overall picture of the study.' },
 ]
 
 export const AUDIENCE_PRACTICES: Practice[] = [
@@ -37,12 +36,11 @@ export const AUDIENCE_PRACTICES: Practice[] = [
 export const PRACTICE_TITLES: Record<string, string> = {
   G1: 'Start the goal with what you want to learn.',
   G2: 'Say why the findings matter.',
-  G3: 'Tie the objectives to one goal.',
+  G3: 'Narrow the goal to one aim.',
   G4: 'Make the goal neutral, not confirming.',
   G5: 'Name the subject and the angle.',
   G6: 'Say what to learn, not how.',
   G7: 'Fit the goal to the research method.',
-  G8: 'Say the learning objectives and their order.',
   A1: 'Define the audience by behaviour or role.',
   A2: 'Add criteria you can screen on.',
   A3: 'Say where and in which language.',
@@ -97,7 +95,7 @@ export function localBriefNotes(a: Pick<Activity, 'goal' | 'audienceDescription'
   else if (words(goal) >= 5 && (SELLING.test(goal) || !LEARN.test(goal))) out.goal = { practice: 'G1', note: `Start with a verb that says what you want to learn (understand, identify, measure, compare)${SELLING.test(goal) ? ', not what you want to sell or announce' : ''}: the goal should name the question the study answers.` }
   else if (METHOD_TALK.test(goal)) out.goal = { practice: 'G6', note: `Describe what the study should teach, not how it is run: take out ‘${goal.match(METHOD_TALK)![0]}’ and say what you want to find out.` }
   else if (words(goal) >= 5 && VAGUE.test(goal) && !ANGLE.test(goal)) out.goal = { practice: 'G5', note: `Name the angle you want (why, how, how much) in place of ‘${goal.match(VAGUE)![0]}’: a specific goal makes better questions.` }
-  else if ((goal.match(/;/g) ?? []).length >= 2 || (goal.match(/\band\b/gi) ?? []).length >= 5) out.goal = { practice: 'G3', note: 'Tie the objectives to one goal: this lists many separate objectives. Say the one aim they serve, or keep the most important and leave the rest for another study.' }
+  else if ((goal.match(/;/g) ?? []).length >= 2 || (goal.match(/\band\b/gi) ?? []).length >= 5) out.goal = { practice: 'G3', note: 'Keep one aim: this goal lists many separate things to learn. Say the one aim they serve and put each thing to learn in the learning objectives, or keep the most important and leave the rest for another study.' }
   const broad = audience.match(BROAD)?.[0]
   if (broad) out.audience = { practice: 'A4', note: `Narrow ‘${broad}’ to the people who can answer: say what they do or have bought, and where, so recruiting and the results stay meaningful.` }
   else if (words(audience) >= 3 && !BEHAVIOUR.test(audience)) out.audience = { practice: 'A1', note: 'Say who they are by what they do or have bought (for example “people who have subscribed to a meal kit”), not by age or gender alone.' }

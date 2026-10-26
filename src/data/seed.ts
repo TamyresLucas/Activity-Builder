@@ -22,6 +22,12 @@ const q = (p: Partial<Question> & Pick<Question, 'id' | 'kind' | 'text'>): Quest
   ...p,
 })
 
+/** The sample with its learning objectives written and each question linked to the one it serves (`links[i]` is the 1-based objective of question i, or null). */
+const withObjectives = (a: Activity, objectives: string[], links: (number | null)[]): Activity => {
+  const learningObjectives = objectives.map((text, i) => ({ id: `obj-${a.id}-${i + 1}`, text }))
+  return { ...a, learningObjectives, questions: a.questions.map((x, i) => (links[i] ? { ...x, objectiveId: learningObjectives[links[i]! - 1].id } : x)) }
+}
+
 const aiInterviewBase = (): Activity => ({
   id: 'ai-interview',
   name: 'Decision Drivers',
@@ -128,13 +134,13 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
 }
 
 const aiInterviewActivity = (): Activity => {
-  const a = aiInterviewBase()
+  const a = withObjectives(aiInterviewBase(), ['Understand what led subscribers to sign up and what mattered most to them.', 'Identify what keeps them subscribed today.', 'Learn what makes them consider cancelling or switching to a competitor.'], [1, 1, 1, 2, 2, 2, 3, 3])
   // What the AI inferred instead of asking, still tagged Inferred: the goal and audience it wrote, and each question's label, type, follow-ups and Context for AI.
-  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'audience'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
+  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'audience', 'objectives'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
 }
 
 
-const selfPacedActivity = (): Activity => ({
+const selfPacedBase = (): Activity => ({
   id: 'self-paced',
   researchType: 'unknown',
   name: 'Weeknight Dinner Survey',
@@ -177,7 +183,7 @@ const selfPacedActivity = (): Activity => ({
   ],
 })
 
-const liveInterviewActivity = (): Activity => ({
+const liveInterviewBase = (): Activity => ({
   id: 'live-interview',
   researchType: 'unknown',
   name: 'Subscriber Interview Guide',
@@ -205,6 +211,9 @@ const liveInterviewActivity = (): Activity => ({
   ],
 })
 
+const selfPacedActivity = (): Activity => withObjectives(selfPacedBase(), ['Understand how subscribers plan and cook weeknight dinners.', 'Learn where meal kits fit into their week.'], [1, 1, 1, 2, 2, 2, 1])
+const liveInterviewActivity = (): Activity => withObjectives(liveInterviewBase(), ['Understand why subscribers stay or cancel.', 'See how they choose their recipes.'], [1, 1, 2])
+
 /** The sample activity for a research method (one activity per method in this prototype). */
 export const seedActivityFor = (method: Activity['method']): Activity =>
   method === 'self-paced' ? selfPacedActivity() : method === 'live-interview' ? liveInterviewActivity() : aiInterviewActivity()
@@ -223,6 +232,11 @@ export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
   creationChat: undefined,
   inferredBrief: undefined,
+  learningObjectives: [
+    { id: 'obj-issues-1', text: 'Understand why subscribers stay with the meal kit service instead of switching.' },
+    { id: 'obj-issues-2', text: 'Identify which factors matter most to that decision.' },
+    { id: 'obj-issues-3', text: 'Learn how delivery shapes their satisfaction.' },
+  ],
   id: 'ai-interview-issues',
   name: 'Needs Review: Subscriber Study',
   goal: 'Understand why subscribers stay with the meal kit service instead of switching to a competitor, and which factors (price, recipe variety, ingredient quality, convenience) matter most to that decision.',
@@ -233,8 +247,8 @@ export const issuesSeedActivity = (): Activity => ({
   questions: [
     q({ id: 'i0', kind: 'open-end', text: '', label: 'Empty', followUps: 3, aiContext: '' }),
     q({ id: 'i1', kind: 'select-one', text: 'Which meal kit do you prefer?', label: 'Valid single select', options: ['Ours', 'A competitor'] }),
-    q({ id: 'i2', kind: 'select-one', text: 'What is the main reason you subscribed?', label: 'Valid single select', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] }),
-    q({ id: 'i3', kind: 'select-multiple', text: 'Which of these matter most to you?', label: 'Option problems', options: ['Price', 'price ', '', 'Other, please specify'] }),
+    q({ id: 'i2', objectiveId: 'obj-issues-2', kind: 'select-one', text: 'What is the main reason you subscribed?', label: 'Valid single select', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] }),
+    q({ id: 'i3', objectiveId: 'obj-issues-2', kind: 'select-multiple', text: 'Which of these matter most to you?', label: 'Option problems', options: ['Price', 'price ', '', 'Other, please specify'] }),
     q({ id: 'i4', kind: 'rating', text: 'How important is price?', label: 'Valid rating', rating: { max: 5, lowLabel: 'Not important', highLabel: 'Very important' } }),
     q({ id: 'i5', kind: 'select-one', text: 'How old are you?', label: 'Overlapping ranges', options: ['18 to 25', '25-34', '35-44'] }),
     q({ id: 'i6', kind: 'open-end', text: 'If you answered yes to the last question, tell us why.', label: 'Skip logic', followUps: 3, aiContext: 'Understand why.' }),
@@ -274,8 +288,8 @@ export const issuesSeedActivity = (): Activity => ({
     }),
     q({ id: 'i14', kind: 'open-end', text: 'Which of the following best describes your primary role?', label: 'Type mismatch', followUps: 2, aiContext: 'Understand their background.' }),
     q({ id: 'i15', kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', label: 'Same options as an earlier question', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] }),
-    q({ id: 'i20', kind: 'open-end', text: 'Describe a recent week when the box made your evenings easier or harder.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how the service fits into the weekly routine.' }),
-    q({ id: 'i21', kind: 'open-end', text: 'Tell me about the last time you considered cancelling and what stopped you.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand the barriers to leaving.' }),
+    q({ id: 'i20', objectiveId: 'obj-issues-1', kind: 'open-end', text: 'Describe a recent week when the box made your evenings easier or harder.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how the service fits into the weekly routine.' }),
+    q({ id: 'i21', objectiveId: 'obj-issues-1', kind: 'open-end', text: 'Tell me about the last time you considered cancelling and what stopped you.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand the barriers to leaving.' }),
     q({ id: 'i22', kind: 'open-end', text: 'What would make you recommend the service to a friend or colleague?', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand what drives advocacy.' }),
     q({ id: 'i23', kind: 'open-end', text: 'Walk me through how you decide which recipes to pick each week.', label: 'Valid open-ended', followUps: 3, aiContext: 'Understand how recipes are chosen.' }),
   ],

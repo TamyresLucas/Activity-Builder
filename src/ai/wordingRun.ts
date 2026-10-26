@@ -1,6 +1,6 @@
 import type { ActivityAction } from '../state/activityReducer'
 import { hasFollowUps, METHODS } from '../methods'
-import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question } from '../types'
 import { aiLimitedNow } from './availability'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { localWordingReview } from './localWording'
@@ -22,12 +22,14 @@ const hash = (text: string) => {
 
 /** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
 const reviewKey = (questions: Question[], index: number, context = '') => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}#${hash(context)}`
-const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}`
+const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}${objectivesOf(a).length ? `|${objectivesOf(a).map((o) => o.text).join('|')}` : ''}`
 /** Questions whose Context for AI is reviewed: where an AI moderator probes and this question can be probed. */
 const probes = (a: Activity, q: Question) => METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && q.followUps > 0
 /** What a question's review depends on besides its wording: the Context for AI and the probe depth, where they apply. */
 const probeKey = (a: Activity, q: Question) => (probes(a, q) ? `${q.aiContext.trim()}|${q.followUps}` : '')
-const keyFor = (a: Activity, index: number) => reviewKey(a.questions, index, `${contextOf(a)}|${probeKey(a, a.questions[index])}`)
+/** The number of the learning objective a question serves, in its key: relinking a question is a new review. */
+const linkKey = (a: Activity, q: Question) => (q.objectiveId ? `|o${objectivesOf(a).findIndex((o) => o.id === q.objectiveId) + 1}` : '')
+const keyFor = (a: Activity, index: number) => reviewKey(a.questions, index, `${contextOf(a)}|${probeKey(a, a.questions[index])}${linkKey(a, a.questions[index])}`)
 
 /** What the effect watches for a question: its wording, plus the Context for AI where that is reviewed. */
 export const watchKey = (a: Activity, q: Question) => `${wordingKey(q)}|${probeKey(a, q)}`
@@ -91,7 +93,7 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     return !hit
   })
 
-  const context = { goal: study.goal, audience: study.audienceDescription, welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  const context = { goal: study.goal, audience: study.audienceDescription, objectives: objectivesOf(study), welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
   /** The Context for AI of the questions that are not being reviewed now, so a briefing that covers another question's topic can be seen. */
   const others = new Map(study.questions.flatMap((q, i) => (probes(study, q) && !misses.some((m) => m.index === i) ? [[i, { aiContext: q.aiContext, followUps: q.followUps }] as const] : [])))
 
@@ -105,7 +107,7 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
       try {
         await waitForReviews()
         if (!current()) return null
-        return await reviewRepeats(study.questions, indexes)
+        return await reviewRepeats(study.questions, indexes, objectivesOf(study))
       } catch (err) {
         // A reply that can't be read is not the service being busy: it gets one more try at once, then the reviews go on without the repeat check. Anything else follows the shared pause.
         if (err instanceof SyntaxError) {

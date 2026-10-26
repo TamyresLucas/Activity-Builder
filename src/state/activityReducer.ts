@@ -4,7 +4,7 @@ import { allFindings } from '../quality/evaluate'
 import { fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief' | 'researchType' | 'inferredResearchType'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'inferredBrief' | 'researchType' | 'inferredResearchType'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -52,11 +52,14 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       const fitted = asked === undefined ? undefined : fitName(asked)
       const updates = asked === undefined ? others : { ...others, ...(fitted ? { name: fitted } : {}) }
       // Rewriting the goal or the audience makes it the researcher's own: its Inferred tag goes.
-      const changed = (['goal', 'audienceDescription'] as const).filter((k) => updates[k] !== undefined && updates[k] !== a[k])
-      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'audienceDescription'))
+      const changed = (['goal', 'audienceDescription', 'learningObjectives'] as const).filter((k) => updates[k] !== undefined && JSON.stringify(updates[k]) !== JSON.stringify(a[k]))
+      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : f === 'objectives' ? 'learningObjectives' : 'audienceDescription'))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
       const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
-      return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...updates }
+      return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...updates,
+        // A question points only at a learning objective that still exists.
+        ...(updates.learningObjectives ? { questions: a.questions.map((q) => (q.objectiveId && !updates.learningObjectives!.some((o) => o.id === q.objectiveId) ? { ...q, objectiveId: undefined } : q)) } : {}),
+      }
     }
     case 'ADD_TAG':
       return a.audience.includes(action.tag) || !action.tag.trim()

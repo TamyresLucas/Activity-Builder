@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import type { ActivityAction } from './state/activityReducer'
-import type { Activity, ActivityOptions, Question, QuestionField } from './types'
+import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -284,6 +284,13 @@ export default function App() {
       later(q('button[aria-label^="Target Audience:"]'))
       return
     }
+    if (f.target === 'objectives') {
+      setSelectedId(null)
+      setActivityOpen(true)
+      setRightPanel('activity')
+      later(q('button[aria-label^="Learning objective 1:"], button[aria-label^="New learning objective"]'))
+      return
+    }
     // A finding about the activity as a whole (its completion time) has no card to go to: the researcher shortens it on the canvas.
     if (f.target === 'interview') return
     scrollTo(f.target)
@@ -293,6 +300,7 @@ export default function App() {
     else if (f.fix === 'text') later(q(`#question-${f.target} button[aria-label^="Question title"]`))
     else if (f.fix === 'options') later(q(`#question-${f.target} input[aria-label="Option label"]`))
     else if (f.fix === 'scale') later(q('aside[aria-label^="Edit question"] [aria-label="Scale points"]'))
+    else if (f.fix === 'objectives') later(q('aside[aria-label^="Edit question"] [aria-label="Learning objective"]'))
     else if (f.fix === 'probes') later(q('aside[aria-label^="Edit question"] [aria-label="Number of follow-up questions"]'))
     else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] button[aria-label^="Context for AI:"]'))
     else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
@@ -323,17 +331,17 @@ export default function App() {
     dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: METHODS[activity.method].options.devices ? applyDevices(activity.options, activity.researchType, type) : activity.options } })
   }
   /** The goal or audience the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
-  const BRIEF_NAMES = { goal: 'research goal', audience: 'target audience' } as const
-  const briefText = (field: 'goal' | 'audience') => (field === 'goal' ? activity.goal : activity.audienceDescription ?? '')
-  const resolveBrief = (field: 'goal' | 'audience') => {
+  const BRIEF_NAMES = { goal: 'research goal', audience: 'target audience', objectives: 'learning objectives' } as const
+  const briefText = (field: BriefField) => (field === 'goal' ? activity.goal : field === 'objectives' ? objectivesOf(activity).map((o, i) => `${i + 1}. ${o.text}`).join(' ') : activity.audienceDescription ?? '')
+  const resolveBrief = (field: BriefField) => {
     const left = activity.inferredBrief?.filter((f) => f !== field)
     dispatch({ type: 'UPDATE_META', updates: { inferredBrief: left?.length ? left : undefined } })
   }
-  const confirmBrief = (field: 'goal' | 'audience') => {
+  const confirmBrief = (field: BriefField) => {
     recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'up' })
     resolveBrief(field)
   }
-  const rejectBrief = (field: 'goal' | 'audience', wanted: string) => {
+  const rejectBrief = (field: BriefField, wanted: string) => {
     recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'down', wanted })
     resolveBrief(field)
     openChat()
@@ -378,6 +386,17 @@ export default function App() {
       const result = await fixWithAI(latestActivity.current, findings)
       if (result) {
         if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
+        else if (result.kind === 'objectives') {
+          // An objective that is kept keeps its id (so the links to it stay); the others are new.
+          const had = objectivesOf(latestActivity.current)
+          const learningObjectives = result.objectives.map((text) => ({ id: had.find((o) => o.text === text)?.id ?? newId(), text }))
+          dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })
+          latestActivity.current.questions.forEach((q, i) => {
+            const n = result.links[i]
+            const objectiveId = n ? learningObjectives[n - 1].id : undefined
+            if (objectiveId !== q.objectiveId) dispatch({ type: 'UPDATE_QUESTION', id: q.id, updates: { objectiveId } })
+          })
+        }
         else if (result.kind === 'question-text') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.value } })
         else if (result.kind === 'merge-questions') {
           dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
@@ -490,7 +509,7 @@ export default function App() {
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
-        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
+        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
     )
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
@@ -692,6 +711,7 @@ export default function App() {
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
+                onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}
                 onResearchTypeChange={changeResearchType}
@@ -721,6 +741,7 @@ export default function App() {
                 number={selectedIndex + 1}
                 onChange={(updates) => viewDispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
+                objectives={objectivesOf(activity)}
                 onConfirmInferred={(field) => confirmInferred(selected, field)}
                 onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
                 onClose={() => select(null)}

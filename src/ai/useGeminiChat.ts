@@ -29,7 +29,7 @@ export interface ChatMessage {
   /** A file attached to a user message. */
   file?: { name: string; type: string }
   /** The research goal and target audience the AI proposed, shown under its text. */
-  proposal?: { goal: string; audience: string }
+  proposal?: { goal: string; audience: string; objectives?: string[] }
   /** Text shown after the goal and audience cards. */
   after?: string
   blocks?: ChatBlock[]

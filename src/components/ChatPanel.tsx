@@ -29,6 +29,7 @@ import { PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
 import { iconType } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
+import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 
 export type ChatLayout = 'floating' | 'sidebar' | 'full'
 
@@ -284,6 +285,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
+                  <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   <TopicCard icon={<Users size={24} aria-hidden />} title="Target Audience" description={m.proposal.audience} />
                   {m.after && <p>{m.after}</p>}
                 </div>

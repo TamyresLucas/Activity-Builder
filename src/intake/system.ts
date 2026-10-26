@@ -1,6 +1,6 @@
 import { standardOptions } from './templates'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
-import { fitName, type QuestionKind } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
 
 /**
  * The system side of creating an activity: everything about the researcher's first message and the questions that follow that a rule can do, so the AI is
@@ -13,6 +13,8 @@ export interface Draft {
   name: string
   goal: string
   audience: string
+  /** The learning objectives, when the researcher wrote them or the AI wrote them to be confirmed. */
+  objectives?: string[]
   questions: ProposedQuestion[]
   settings: ProposedSettings
   /** The welcome (introduction) or goodbye message the researcher wrote themselves, kept as written; unset when they gave none. */
@@ -21,7 +23,7 @@ export interface Draft {
 }
 
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
-export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Messages the researcher wrote
@@ -215,6 +217,35 @@ function toQuestion(raw: RawQuestion): ProposedQuestion {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Learning objectives
+
+/** Learning objectives written as a list: one per line (bullets or numbers allowed) or separated by semicolons; sentences that are too short or too long are left out. */
+export function parseObjectiveList(text: string): string[] {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\(?\d{1,2}[.):]|[-*•–·])\s*/, '').trim()).filter(Boolean)
+  const parts = lines.length > 1 ? lines : (lines[0] ?? '').split(/\s*;\s*/).map((p) => p.trim())
+  return [...new Set(parts.map((p) => p.replace(/[.;]+$/, '')).filter((p) => p.length >= MIN_OBJECTIVE_LENGTH && p.length <= MAX_OBJECTIVE_LENGTH))].slice(0, MAX_OBJECTIVES)
+}
+
+const OBJECTIVES_LABEL = /^\s*(?:learning|research|study)\s+objectives?\s*(?:[:\-–]\s*(.*))?$/i
+const LIST_LINE = /^\s*(?:\(?\d{1,2}[.):]|[-*•–·])\s+\S/
+
+/**
+ * The learning objectives a text lists under a heading of that name ("Learning objectives: …", with the items on the same line separated by semicolons, or as bullets or numbers under it), and the
+ * text without that section (so its numbered lines are not read as questions). A bare "Objectives:" is the goal, as before.
+ */
+export function extractObjectives(text: string): { objectives: string[]; rest: string } {
+  const lines = text.split(/\r?\n/)
+  const at = lines.findIndex((l) => OBJECTIVES_LABEL.test(l))
+  if (at < 0) return { objectives: [], rest: text }
+  const inline = lines[at].match(OBJECTIVES_LABEL)?.[1] ?? ''
+  let end = at + 1
+  // An objective is a statement: a list line that is a question is where the questions start.
+  while (end < lines.length && LIST_LINE.test(lines[end]) && !/\?\s*$/.test(lines[end])) end++
+  const objectives = parseObjectiveList([inline, ...lines.slice(at + 1, end)].filter(Boolean).join('\n'))
+  return { objectives, rest: [...lines.slice(0, at), ...lines.slice(end)].join('\n') }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Audience, settings, name
 
 /** The audience, when the text says who it is ("target audience: …", "among …"). */
@@ -291,13 +322,15 @@ export interface FirstMessage {
 
 /** What the researcher's first message gives, by rules: a goal (the text as written), questions, an audience, settings. */
 export function readMessage(fullText: string): FirstMessage {
-  const { welcome, goodbye, rest: text } = extractMessages(fullText)
+  const { welcome, goodbye, rest: withObjectives } = extractMessages(fullText)
+  const { objectives, rest: text } = extractObjectives(withObjectives)
   const { questions, prose } = splitQuestions(text)
   const proseText = prose.join(' ').trim()
   const draft = emptyDraft()
   draft.settings = detectSettings(text)
   if (welcome) draft.welcome = welcome
   if (goodbye) draft.goodbye = goodbye
+  if (objectives.length) draft.objectives = objectives
   const single = questions.length === 1 && !questions[0].marked && questions[0].options.length === 0 && !proseText
   // One unmarked line such as "Why do subscribers cancel?" is the research question itself: a goal.
   if (single && /^(?:why|how|what|which|who|when)\b/i.test(questions[0].text) && questions[0].text.split(/\s+/).length >= 6) {
@@ -314,7 +347,7 @@ export function readMessage(fullText: string): FirstMessage {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Gaps: what to ask next
 
-export type AskKind = 'goal' | 'audience' | 'scale' | 'options' | 'questions'
+export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions'
 
 export interface Ask {
   kind: AskKind
@@ -366,6 +399,8 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
     return { kind: 'questions', intro: 'Let’s start with what you want to ask.', clarification: { question: 'Paste your questions or attach a file with them, or tell me what you are trying to learn.' } }
   if (!draft.goal.trim()) return { kind: 'goal', intro: 'Let’s start with your research goal.', clarification: { question: 'What are you trying to learn, and why does it matter?' } }
   if (!draft.audience.trim()) return { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
+  // The learning objectives come after the goal and the audience. Auto mode never asks for them (the AI infers them, and a missing set is only suggested in the Summary); Manual asks when no model could write them.
+  if (mode === 'as-written' && !draft.objectives?.length) return { kind: 'objectives', intro: 'Thanks. Last, what should the study learn?', clarification: { question: 'List one or more learning objectives, one per line, in the order the interview covers them. Each is a sentence that starts with a verb, for example “Understand why subscribers cancel.”' } }
   return null
 }
 
@@ -422,6 +457,10 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
     const audience = draft.audience || extractAudience(answer)
     return { ...draft, goal: answer, name: draft.name || nameFromGoal(answer), audience, settings: { ...detectSettings(answer), ...draft.settings } }
   }
+  if (ask.kind === 'objectives') {
+    const objectives = parseObjectiveList(answer)
+    return objectives.length ? { ...draft, objectives } : null
+  }
   if (ask.kind === 'audience') return { ...draft, audience: answer.replace(/^(?:for|it is for|it’s for|it's for|my (?:target )?audience is|target audience:?)\s+/i, '') }
   if (ask.kind === 'scale') {
     const stated = scaleStated(answer) ?? (answer.match(/\b(\d{1,2})\b/) ? { max: Number(answer.match(/\b(\d{1,2})\b/)![1]) } : undefined)
@@ -438,12 +477,12 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
 }
 
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
-export const missingBrief = (draft: Draft): ('goal' | 'audience')[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.audience.trim() ? [] : (['audience'] as const))]
+export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.audience.trim() ? [] : (['audience'] as const)), ...(draft.objectives?.length ? [] : (['objectives'] as const))]
 
 /** What the AI reads to write the goal and the audience in Auto mode: the questions as the researcher listed them, with their options, and the goal when there is one. */
 export function briefSource(draft: Draft, written: string): string {
   const listed = draft.questions.map((q, i) => [`${i + 1}. ${q.text}`, ...(q.options ?? []).map((o) => `   - ${o}`)].join('\n'))
-  return [draft.goal ? `Research goal: ${draft.goal}` : '', listed.length ? `Questions:\n${listed.join('\n')}` : written].filter(Boolean).join('\n\n')
+  return [draft.goal ? `Research goal: ${draft.goal}` : '', draft.objectives?.length ? `Learning objectives:\n${draft.objectives.map((o, i) => `${i + 1}. ${o}`).join('\n')}` : '', listed.length ? `Questions:\n${listed.join('\n')}` : written].filter(Boolean).join('\n\n')
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -487,10 +526,14 @@ export function placeholderOptions(text: string): string[] {
 
 /** A request for changes to the goal, the audience or the name, read by rules ("change the audience to US adults"); null for anything else. */
 export function applyOfflineChange(draft: Draft, request: string): Draft | null {
-  const m = request.trim().replace(/[.!]+$/, '').match(/^(?:please\s+)?(?:change|set|update|rewrite|make|replace)\s+(?:the\s+)?(research goal|goal|target audience|audience|activity name|name)\s*(?:to|as|:|should be|is)\s+(.+)$/i) ?? request.trim().replace(/[.!]+$/, '').match(/^(?:the\s+)?(research goal|goal|target audience|audience|activity name|name)\s*(?:is|:|should be)\s+(.+)$/i)
+  const m = request.trim().replace(/[.!]+$/, '').match(/^(?:please\s+)?(?:change|set|update|rewrite|make|replace)\s+(?:the\s+)?(research goal|goal|target audience|audience|learning objectives?|activity name|name)\s*(?:to|as|:|should be|is)\s+(.+)$/i) ?? request.trim().replace(/[.!]+$/, '').match(/^(?:the\s+)?(research goal|goal|target audience|audience|learning objectives?|activity name|name)\s*(?:is|:|should be)\s+(.+)$/i)
   if (!m) return null
   const value = m[2].trim().replace(/^["“'‘]+|["”'’]+$/g, '')
   if (!value) return null
+  if (/objective/i.test(m[1])) {
+    const objectives = parseObjectiveList(value)
+    return objectives.length ? { ...draft, objectives } : null
+  }
   const field = /goal/i.test(m[1]) ? 'goal' : /audience/i.test(m[1]) ? 'audience' : 'name'
   return { ...draft, [field]: value }
 }

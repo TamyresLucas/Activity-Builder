@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, CheckCircle, Sparkle, Trash, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
@@ -10,15 +10,17 @@ import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
-import type { Activity } from '../types'
+import { newId } from '../data/seed'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
   onAudienceChange: (text: string) => void
+  onObjectivesChange: (objectives: LearningObjective[]) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
-  onConfirmBrief?: (field: 'goal' | 'audience') => void
-  onRejectBrief?: (field: 'goal' | 'audience', wanted: string) => void
+  onConfirmBrief?: (field: BriefField) => void
+  onRejectBrief?: (field: BriefField, wanted: string) => void
   /** The language being viewed: the written one, or one the content is shown translated into. */
   viewLanguage: string
   /** Set while the AI is translating into this language. */
@@ -87,6 +89,87 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
   )
 }
 
+/**
+ * The learning objectives: what the study sets out to learn, one or several, in the order the interview covers them. Each is a short sentence edited in place; the last row adds one.
+ * Under each is how many questions serve it (a question is linked to one in its settings), and what the checks say (no objectives, no question for one, questions not linked) sits under the card.
+ */
+function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onChange: (objectives: LearningObjective[]) => void; tag?: ReactNode }) {
+  const objectives = objectivesOf(activity)
+  const findings = useQuality().report.byTarget.objectives ?? []
+  const proofread = useProofread()
+  const served = (id: string) => activity.questions.filter((q) => q.objectiveId === id).length
+  const move = (from: number, to: number) => {
+    const next = [...objectives]
+    next.splice(to, 0, next.splice(from, 1)[0])
+    onChange(next)
+  }
+  return (
+    <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`} onMouseDown={keepEditing}>
+      <div className="flex flex-col gap-3 p-4">
+        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+          Learning Objectives
+          {tag}
+        </p>
+        {objectives.length > 0 && (
+          <ol className="flex flex-col gap-3">
+            {objectives.map((o, i) => (
+              <li key={o.id} className="flex items-start gap-2">
+                <span className="mt-2 w-5 shrink-0 text-ui-label text-secondary-foreground">{i + 1}.</span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <InlineEdit
+                    multiline
+                    minLength={MIN_OBJECTIVE_LENGTH}
+                    maxLength={MAX_OBJECTIVE_LENGTH}
+                    showLimits
+                    submitOnEnter
+                    className="-mx-3 w-auto"
+                    aria-label={`Learning objective ${i + 1}`}
+                    value={o.text}
+                    onValueChange={(text) => onChange(objectives.map((x) => (x.id === o.id ? { ...x, text } : x)))}
+                    textClassName="whitespace-pre-line"
+                    {...markProps(proofread, `objective-${o.id}`, o.text, (text) => onChange(objectives.map((x) => (x.id === o.id ? { ...x, text } : x))))}
+                  />
+                  <p className="text-ui-caption text-secondary-foreground">{served(o.id) === 0 ? 'No question yet' : `${served(o.id)} ${served(o.id) === 1 ? 'question' : 'questions'}`}</p>
+                </div>
+                <div className="flex shrink-0">
+                  <Button variant="ghost" size="icon-sm" aria-label={`Move learning objective ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                    <ArrowUp aria-hidden />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Move learning objective ${i + 1} down`} disabled={i === objectives.length - 1} onClick={() => move(i, i + 1)}>
+                    <ArrowDown aria-hidden />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Remove learning objective ${i + 1}`} onClick={() => onChange(objectives.filter((x) => x.id !== o.id))}>
+                    <Trash aria-hidden />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {objectives.length < MAX_OBJECTIVES && (
+          <InlineEdit
+            multiline
+            minLength={MIN_OBJECTIVE_LENGTH}
+            maxLength={MAX_OBJECTIVE_LENGTH}
+            showLimits
+            submitOnEnter
+            className="-mx-3 w-auto"
+            aria-label="New learning objective"
+            value=""
+            placeholder={objectives.length ? 'Add another learning objective' : 'Add a learning objective: what should this study learn?'}
+            onValueChange={(text) => text.trim() && onChange([...objectives, { id: newId(), text: text.trim() }])}
+          />
+        )}
+      </div>
+      {findings.length > 0 && (
+        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+          <FeedbackList findings={findings} />
+        </div>
+      )}
+    </QuestionCard>
+  )
+}
+
 // The state icons beside a stat's value: check (good), warning (worth a look), error (a problem).
 const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria-hidden />
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
@@ -141,8 +224,8 @@ function QualityStat() {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and target audience (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
-  const briefTag = (field: 'goal' | 'audience') =>
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+  const briefTag = (field: BriefField) =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
   const { report } = useQuality()
@@ -206,6 +289,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onCo
         )}
       </div>
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
       <TextCard label="Target Audience" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} />
     </div>
   )

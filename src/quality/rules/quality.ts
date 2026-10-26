@@ -3,7 +3,7 @@ import { messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
-import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS } from '../../types'
+import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
 import { METHODS } from '../../methods'
 import { isTypeAvailable, methodFit, researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
@@ -173,6 +173,29 @@ const sameTopic: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-TOPIC', category: 'quality', impact: 'low', target: q.id, headline: `Ask for new detail beyond Question ${at + 1}: ${t.note}`, related: t.id, suggestion: t.suggestion ? { field: 'text', value: t.suggestion, label: 'Invite new detail' } : undefined, fix: 'text', about: `${at}:${t.note}` })]
   })
 
+/** QLT-OBJ: the study has questions but no learning objectives. A suggestion only: it never blocks (medium). */
+const noObjectives: Rule = ({ activity }) =>
+  objectivesOf(activity).length || !activity.questions.length
+    ? []
+    : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: 'Say what the study should learn: add one or more learning objectives.', detail: 'They give the moderator the overall picture, and each question can then be linked to the one it serves.', fix: 'objectives', about: 'none' })]
+
+/**
+ * QLT-OBJLINK: the questions are not linked to the learning objectives. While none is linked, one message on the objectives says to do it; once some are, each question that is not
+ * linked gets its own (low). Nothing is said while there are no objectives.
+ */
+const questionNotLinked: Rule = ({ activity }) => {
+  const objectives = objectivesOf(activity)
+  if (!objectives.length || !activity.questions.length) return []
+  if (!activity.questions.some((q) => q.objectiveId)) return [finding({ rule: 'QLT-OBJLINK', category: 'quality', impact: 'low', target: 'objectives', headline: 'Link each question to the learning objective it serves.', detail: 'Choose it in the question’s settings: it shows which objectives have no question yet and which questions serve none.', fix: 'objectives', about: 'none-linked' })]
+  return activity.questions.flatMap((q) => (q.objectiveId ? [] : [finding({ rule: 'QLT-OBJLINK', category: 'quality', impact: 'low', target: q.id, headline: 'Link it to the learning objective it serves, or check that it belongs in this study.', detail: 'Choose it in the question’s settings.', fix: 'objectives', about: q.id })]))
+}
+
+/** QLT-OBJGAP: a learning objective no question is linked to, so the interview never asks about it. Only once some questions are linked (low). */
+const objectiveWithoutQuestion: Rule = ({ activity }) =>
+  !activity.questions.some((q) => q.objectiveId)
+    ? []
+    : objectivesOf(activity).flatMap((o, i) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question serves objective ${i + 1}: add one that asks about it, or remove the objective.`, detail: o.text, fix: 'objectives', about: o.id })]))
+
 /** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
@@ -295,5 +318,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

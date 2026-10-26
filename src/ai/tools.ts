@@ -1,9 +1,10 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
-import { blankQuestion } from '../data/seed'
+import { blankQuestion, newId } from '../data/seed'
+import { readObjectives } from './intake'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { RESEARCH_TYPES, applyDevices, isResearchTypeId, methodFit, researchTypeInfo } from '../researchTypes'
-import { MAX_FOLLOW_UPS, NAME_LENGTH, VIDEO_LENGTHS, fitName, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -25,6 +26,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator: a narrow, specific goal for this question’s own focus: what to listen for in the answer; the moderator probes when the answer lacks it.' },
         url: { type: Type.STRING, description: 'Screen recording type only: optional link shown to respondents via a Copy link button.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
+        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the activity’s learning objectives).' },
         position: { ...numberProp, description: 'Insert at this question number. Omit to append.' },
       },
       required: ['kind', 'text'],
@@ -44,6 +46,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         ai_context: { type: Type.STRING },
         url: { type: Type.STRING, description: 'Screen recording type only: link for the Copy link button. Empty string clears it.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
+        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the activity’s learning objectives); 0 unlinks it.' },
         video_minutes: { type: Type.INTEGER, description: `Video upload type only: the longest video respondents may send, in minutes (one of ${VIDEO_LENGTHS.join(', ')}).` },
       },
       required: ['number'],
@@ -80,12 +83,13 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_summary',
-    description: 'Update the activity summary: research goal, target audience, research type (AI interviews), welcome message, goodbye message or name.',
+    description: 'Update the activity summary: research goal, learning objectives, target audience, research type (AI interviews), welcome message, goodbye message or name.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         name: { type: Type.STRING, description: `Activity name, ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` },
         goal: { type: Type.STRING, description: 'Research goal.' },
+        learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): 1 to ${MAX_OBJECTIVES}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
         audience_description: { type: Type.STRING, description: 'Target audience sentence.' },
         research_type: { type: Type.STRING, enum: RESEARCH_TYPES.map((t) => t.id), description: `AI interviews only: the kind of study (${RESEARCH_TYPES.map((t) => `${t.id} = ${t.label}`).join('; ')}). It sets the devices and which question types suit the study.` },
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
@@ -163,6 +167,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           aiContext: typeof args.ai_context === 'string' ? args.ai_context : '',
           minutes: typeof args.minutes === 'number' ? Math.max(1, Math.min(120, Math.round(args.minutes))) : DEFAULT_QUESTION_MINUTES,
           url: kind === 'screen-recording' && typeof args.url === 'string' && args.url ? args.url : undefined,
+          objectiveId: typeof args.objective === 'number' ? objectivesOf(working)[Math.round(args.objective) - 1]?.id : undefined,
         }
         const index = typeof args.position === 'number' ? Math.max(0, args.position - 1) : undefined
         apply({ type: 'ADD_QUESTION', question, index })
@@ -186,6 +191,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.ai_context === 'string') defaults.aiContext = args.ai_context
         if (typeof args.url === 'string') defaults.url = args.url || undefined
         if (typeof args.minutes === 'number') defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
+        if (typeof args.objective === 'number') {
+          const objective = objectivesOf(working)[Math.round(args.objective) - 1]
+          if (args.objective !== 0 && !objective) return { ok: false, error: `No learning objective ${String(args.objective)}` }
+          defaults.objectiveId = objective?.id
+        }
         if (args.video_minutes !== undefined) {
           if (target.kind !== 'upload-video') return { ok: false, error: 'Only a video upload question has a maximum video length.' }
           if (typeof args.video_minutes !== 'number' || !VIDEO_LENGTHS.includes(args.video_minutes)) return { ok: false, error: `The maximum video length must be one of ${VIDEO_LENGTHS.join(', ')} minutes.` }
@@ -257,6 +267,14 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
           done.push('default')
         }
+        if (Array.isArray(args.learning_objectives)) {
+          const written = readObjectives(args.learning_objectives).objectives
+          if (!written.length) return { ok: false, error: `Each learning objective must be ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters, at most ${MAX_OBJECTIVES} of them.` }
+          // An objective whose words are kept keeps its id, so the questions linked to it stay linked.
+          const had = objectivesOf(working)
+          apply({ type: 'UPDATE_META', updates: { learningObjectives: written.map((text) => ({ id: had.find((o) => o.text === text)?.id ?? newId(), text })) } })
+          done.push('default')
+        }
         if (Object.keys(summary).length) {
           apply({ type: 'UPDATE_META', updates: summary })
           done.push('default')
@@ -280,7 +298,8 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
 export function serializeActivity(a: Activity): string {
   const qs = a.questions
     .map((q, i) => {
-      const parts = [`${i + 1}. [${q.kind}] ${q.text || '(empty)'}`]
+      const serves = objectivesOf(a).findIndex((o) => o.id === q.objectiveId) + 1
+      const parts = [`${i + 1}. [${q.kind}] ${q.text || '(empty)'}${serves ? ` [serves learning objective ${serves}]` : ''}`]
       if (q.options.length && q.kind !== 'open-end' && q.kind !== 'rating' && q.kind !== 'screen-recording') parts.push(`   options: ${q.options.join(' | ')}`)
       if (hasFollowUps(a.method, q.kind)) parts.push(`   follow-ups: ${q.followUps}`)
       if (METHODS[a.method].perQuestionTime) parts.push(`   minutes: ${q.minutes}`)
@@ -291,6 +310,7 @@ export function serializeActivity(a: Activity): string {
     `Name: ${a.name}`,
     `Research method: ${RESEARCH_METHOD_LABELS[a.method]}`,
     `Research goal: ${a.goal}`,
+    ...(objectivesOf(a).length ? ['Learning objectives:', ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`)] : []),
     `Target audience: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
     `Welcome header: ${a.welcomeTitle}`,
     `Welcome message: ${a.welcome}`,

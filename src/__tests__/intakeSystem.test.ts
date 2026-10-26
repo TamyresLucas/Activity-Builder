@@ -112,7 +112,15 @@ describe('the system asks what is missing', () => {
     expect(audience.kind).toBe('audience')
     draft = applyAnswer(draft, audience, 'for adults who subscribed this year')!
     expect(draft.audience).toBe('adults who subscribed this year')
+    // The learning objectives come last, in Manual only, and an answer with no usable objective is not accepted.
+    const objectives = nextAsk(draft, 'as-written')!
+    expect(objectives.kind).toBe('objectives')
+    expect(applyAnswer(draft, objectives, 'too short')).toBeNull()
+    draft = applyAnswer(draft, objectives, '- Understand why subscribers stay.\n- Identify what they value most.')!
+    expect(draft.objectives).toEqual(['Understand why subscribers stay', 'Identify what they value most'])
     expect(nextAsk(draft, 'as-written')).toBeNull()
+    // Auto never asks for them.
+    expect(nextAsk({ ...draft, objectives: undefined }, 'review')).toBeNull()
   })
 
   it('in Auto mode only asks the goal and the audience, and fills a rating scale from the wording', () => {

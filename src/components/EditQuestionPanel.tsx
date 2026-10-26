@@ -26,6 +26,7 @@ import {
   VIDEO_LENGTHS,
   iconType,
   videoMinutesOf,
+  type LearningObjective,
   type Question,
   type QuestionField,
   type QuestionKind,
@@ -38,6 +39,8 @@ interface Props {
   number: number
   onChange: (updates: Partial<Question>) => void
   onChangeKind: (kind: QuestionKind) => void
+  /** The study's learning objectives: the question can be linked to the one it serves. */
+  objectives?: LearningObjective[]
   /** The researcher answered a setting the AI inferred: a thumbs up, or a thumbs down with what they want instead. */
   onConfirmInferred?: (field: QuestionField) => void
   onRejectInferred?: (field: QuestionField, wanted: string) => void
@@ -47,7 +50,7 @@ interface Props {
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, onConfirmInferred, onRejectInferred, onClose }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, objectives = [], onConfirmInferred, onRejectInferred, onClose }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
@@ -106,6 +109,24 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
                 ))}
               </SelectContent>
             </Select>
+            </div>
+          )}
+          {objectives.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-ui-label text-surface-foreground">Learning objective</p>
+              <Select value={question.objectiveId && objectives.some((o) => o.id === question.objectiveId) ? question.objectiveId : 'none'} onValueChange={(v) => onChange({ objectiveId: v === 'none' ? undefined : v })}>
+                <SelectTrigger aria-label="Learning objective">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not linked to an objective</SelectItem>
+                  {objectives.map((o, i) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {i + 1}. {o.text}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
           {question.kind === 'screen-recording' && (

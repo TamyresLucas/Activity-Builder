@@ -3,7 +3,6 @@ import { askJson } from '../ai/askJson'
 import { runWordingReview, loadStore } from '../ai/wordingRun'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { structureSentence, welcomeMessage } from '../messages'
-import { GOAL_PRACTICES } from '../quality/brief'
 import { evaluate } from '../quality/evaluate'
 import { missingWelcomeItems } from '../quality/welcome'
 import { activityReducer } from '../state/activityReducer'
@@ -209,11 +208,5 @@ describe('respondents are told how the interview is structured', () => {
     expect(structureSentence({ ...a, questions: a.questions.filter((x) => x.kind === 'open-end') })).toBe('We take the topics one at a time.')
     expect(structureSentence({ ...a, questions: a.questions.slice(0, 2) })).toBeUndefined()
     expect(welcomeMessage(a).body.length).toBeLessThanOrEqual(500)
-  })
-})
-
-describe('the research goal checklist', () => {
-  it('asks a goal for an interview with several topics to say the order they come in', () => {
-    expect(GOAL_PRACTICES.find((p) => p.id === 'G8')?.rule).toContain('order')
   })
 })

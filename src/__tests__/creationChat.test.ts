@@ -12,7 +12,7 @@ describe('the conversation that led to an activity', () => {
       expect(chat.map((m) => m.role), a.name).toEqual(['user', 'ai', 'user', 'ai', 'user'])
       // What the researcher described, the goal and audience the AI understood, the method they picked, the settings they confirmed.
       expect(chat[0].text).toContain(a.goal.trim())
-      expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription })
+      expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
       expect(chat[2].text).toBe({ 'ai-interview': 'AI Interview', 'live-interview': 'Live Interview', 'self-paced': 'Self-Paced' }[a.method])
       expect(chat[3].text).toContain('please confirm the settings')
       expect(chat[4].text).toContain('Default language')
@@ -103,7 +103,7 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
   const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
 
   it('is tagged Inferred: the goal, the audience and each question’s label, type, follow-ups and Context for AI', () => {
-    expect(drivers.inferredBrief).toEqual(['goal', 'audience'])
+    expect(drivers.inferredBrief).toEqual(['goal', 'audience', 'objectives'])
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
     expect(issuesSeedActivity().inferredBrief).toBeUndefined()
@@ -113,10 +113,14 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
     const { activityReducer } = await import('../state/activityReducer')
     const state = { activity: drivers, past: [] }
     const goal = activityReducer(state, { type: 'UPDATE_META', updates: { goal: 'A new goal' } })
-    expect(goal.activity.inferredBrief).toEqual(['audience'])
+    expect(goal.activity.inferredBrief).toEqual(['audience', 'objectives'])
     const same = activityReducer(state, { type: 'UPDATE_META', updates: { goal: drivers.goal } })
-    expect(same.activity.inferredBrief).toEqual(['goal', 'audience'])
+    expect(same.activity.inferredBrief).toEqual(['goal', 'audience', 'objectives'])
     const both = activityReducer(goal, { type: 'UPDATE_META', updates: { audienceDescription: 'New audience' } })
-    expect(both.activity.inferredBrief).toBeUndefined()
+    expect(both.activity.inferredBrief).toEqual(['objectives'])
+    // Rewriting the learning objectives makes them the researcher's own too, and a question points only at an objective that is still there.
+    const all = activityReducer(both, { type: 'UPDATE_META', updates: { learningObjectives: [{ id: 'new', text: 'Understand something else entirely.' }] } })
+    expect(all.activity.inferredBrief).toBeUndefined()
+    expect(all.activity.questions.every((q) => q.objectiveId === undefined)).toBe(true)
   })
 })

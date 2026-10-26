@@ -90,6 +90,8 @@ export interface Question {
   /** The AI's note that the question has no single focus (what it mixes), and the focus it could have in one line; cleared when the question text is edited. */
   focusNote?: string
   focusSuggestion?: string
+  /** The learning objective this question serves (an id in `Activity.learningObjectives`); cleared when that objective is removed. */
+  objectiveId?: string
   /** The AI found this question builds on a topic an earlier one may already have drawn out (not a repeat): that question (`key` is its wording at the time), the shared topic, and this question reworded to invite new detail. Stands only while neither question's wording changes. */
   topicOverlap?: { id: string; key: string; note: string; suggestion?: string }
   /** The AI's note that the question seems to address neither the research goal nor the target audience; cleared when the question text is edited. */
@@ -190,10 +192,26 @@ export interface CreationMessage {
   at: string
   file?: { name: string; type: string }
   /** The research goal and target audience the AI proposed, shown under its text. */
-  proposal?: { goal: string; audience: string }
+  proposal?: { goal: string; audience: string; objectives?: string[] }
   /** Text shown after the goal and audience cards. */
   after?: string
 }
+
+/** The parts of the brief the AI can write for the researcher and that carry an Inferred tag until they confirm or rewrite them. */
+export type BriefField = 'goal' | 'audience' | 'objectives'
+
+/** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
+export interface LearningObjective {
+  id: string
+  text: string
+}
+
+export const MIN_OBJECTIVE_LENGTH = 10
+export const MAX_OBJECTIVE_LENGTH = 200
+export const MAX_OBJECTIVES = 6
+
+/** The learning objectives of an activity (none for one saved before they existed). */
+export const objectivesOf = (a: { learningObjectives?: LearningObjective[] }): LearningObjective[] => a.learningObjectives ?? []
 
 export interface Activity {
   id: string
@@ -206,7 +224,7 @@ export interface Activity {
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
   /** The research goal and target audience the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
-  inferredBrief?: ('goal' | 'audience')[]
+  inferredBrief?: BriefField[]
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */
@@ -222,6 +240,8 @@ export interface Activity {
   goodbyeTitle: string
   goodbye: string
   goal: string
+  /** What the study sets out to learn, in the order the interview covers it: one or several (a study has one research goal). Each question points to the one it serves (`Question.objectiveId`). Unset means none. */
+  learningObjectives?: LearningObjective[]
   audience: string[]
   audienceDescription: string
   /** The AI's recommendations for the welcome and goodbye messages. */

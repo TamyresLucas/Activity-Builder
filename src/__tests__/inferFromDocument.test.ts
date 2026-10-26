@@ -13,7 +13,7 @@ describe('inferFromDocument: one read for everything still missing', () => {
   it('asks for the goal, the audience and a name when none is known', async () => {
     askJson.mockResolvedValue({ name: ' Meal kit retention ', goal: 'Learn why subscribers stay.', audience: 'US subscribers' })
     const out = await inferFromDocument(file, '')
-    expect(out).toEqual({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers' })
+    expect(out).toEqual({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: [], links: [] })
     const system = askJson.mock.calls[0][0] as string
     expect(system).toContain('"name": string, "goal": string, "audience": string')
   })

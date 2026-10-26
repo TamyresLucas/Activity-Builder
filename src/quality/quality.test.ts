@@ -11,7 +11,9 @@ import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, ba
 /** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
 const withQuestions = (...qs: Partial<Question>[]): Activity => ({
   ...seedActivity(),
-  questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', ...p })),
+  // One learning objective that every question serves, so these tests are not about the objectives.
+  learningObjectives: [{ id: 'o1', text: 'Understand what stood out to them about their orders.' }],
+  questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', objectiveId: 'o1', ...p })),
 })
 const rules = (a: Activity) => allFindings(a).map((f) => f.rule)
 const has = (a: Activity, rule: string) => rules(a).includes(rule)
