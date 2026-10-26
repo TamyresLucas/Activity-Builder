@@ -249,7 +249,7 @@ describe('repeated questions are asked for apart from the wording review', () =>
       repeatsReply = { repeats: [{ number: 1, of: 2, note: 'later' }, { number: 3, of: 3, note: 'itself' }, { number: 3, of: 9, note: 'nothing' }, { number: 4, of: 2, note: '' }, { number: 4, of: 2, note: 'fine' }, { number: 4, of: 1, note: 'second finding' }] }
       return reviewRepeats(activity.questions, [0, 1, 2, 3])
     })()
-    expect([...got.entries()].map(([i, r]) => [i, r.id, r.note])).toEqual([[3, 'q2', 'fine']])
+    expect([...got.repeats.entries()].map(([i, r]) => [i, r.id, r.note])).toEqual([[3, 'q2', 'fine']])
   })
 
   it('treats a reply without a list as unreadable', async () => {

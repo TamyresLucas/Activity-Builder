@@ -1,4 +1,5 @@
 import type { Activity } from './types'
+import { METHODS } from './methods'
 import { welcomeFacts } from './quality/welcome'
 import { MAX_INTRODUCTION_LENGTH } from './types'
 import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
@@ -57,6 +58,17 @@ export interface Message {
 }
 
 /**
+ * How the interview goes, from the order of its questions, so respondents are told at the start that it moves from broader to narrower questions (a later question that builds on an earlier one
+ * then doesn't read as being asked twice). Only for an interview an AI moderates, with at least three questions.
+ */
+export function structureSentence(a: Activity): string | undefined {
+  if (!METHODS[a.method].aiModerator || a.questions.length < 3) return undefined
+  const open = a.questions.map((q) => q.kind === 'open-end' || q.kind === 'screen-recording')
+  if (!open.some((o) => o !== open[0])) return 'We take the topics one at a time.'
+  return open[0] ? 'We start with open questions, then get more specific.' : 'We start with quick questions, then go deeper.'
+}
+
+/**
  * What respondents do in each kind of study, and what the goodbye thanks them for, from the research type table (devices, screen recording, camera flip, stimuli): the
  * template follows the study type when the researcher wrote no message of their own. Only AI interviews have a research type.
  */
@@ -77,15 +89,16 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 
-/** What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, the camera hint, why they were invited, and last what they will do. */
+/** What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, how the interview is structured, the camera hint, why they were invited, and last what they will do. */
 const FITS = [
-  { topic: MAX_TOPIC, wrong: true, camera: true, why: true, doing: true },
-  { topic: 80, wrong: true, camera: true, why: true, doing: true },
-  { topic: 60, wrong: true, camera: true, why: true, doing: true },
-  { topic: 60, wrong: false, camera: true, why: true, doing: true },
-  { topic: 60, wrong: false, camera: false, why: true, doing: true },
-  { topic: 60, wrong: false, camera: false, why: false, doing: true },
-  { topic: 60, wrong: false, camera: false, why: false, doing: false },
+  { topic: MAX_TOPIC, wrong: true, structure: true, camera: true, why: true, doing: true },
+  { topic: 80, wrong: true, structure: true, camera: true, why: true, doing: true },
+  { topic: 60, wrong: true, structure: true, camera: true, why: true, doing: true },
+  { topic: 60, wrong: false, structure: true, camera: true, why: true, doing: true },
+  { topic: 60, wrong: false, structure: false, camera: true, why: true, doing: true },
+  { topic: 60, wrong: false, structure: false, camera: false, why: true, doing: true },
+  { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: true },
+  { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: false },
 ]
 
 /** The welcome: what it is about, what they will do in this kind of study, how long it takes, who asks, why they were invited, voluntary, confidential, recorded. Never over 500 characters. */
@@ -101,6 +114,7 @@ export function welcomeMessage(a: Activity): Message {
   const doing = copy ? [copy.doing, ...(copy.screen && hasScreenTask ? [copy.screen] : [])].join(' ') : ''
   const device = type?.device === 'mobile' ? 'Please join on your phone.' : type?.device === 'desktop' ? 'Please join on a computer.' : ''
   const camera = type?.features.includes('camera-flip') && f.recorded && f.video ? 'You may be asked to turn your camera around to show us something.' : ''
+  const structure = structureSentence(a)
   const assemble = (use: (typeof FITS)[number]) => {
     const topic = trimAt(fullTopic, use.topic)
     const about = topic ? ` about ${topic}` : ''
@@ -110,7 +124,7 @@ export function welcomeMessage(a: Activity): Message {
         : a.method === 'self-paced'
           ? `Thank you for joining! It takes ${length} to answer ${f.questions ? `${f.questions} ${plural(f.questions, 'question', 'questions')}` : 'a few questions'}${about}.`
           : `Thank you for joining! In ${length}, an AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}.`
-    const first = [intro, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : [])].filter(Boolean).join(' ')
+    const first = [intro, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : []), ...(use.structure && structure ? [structure] : [])].filter(Boolean).join(' ')
     const second = [
       use.why && why ? `You were invited because you ${why}.` : '',
       `Taking part is voluntary: you can skip any question or stop at any time.${use.wrong ? ' There are no right or wrong answers, so share what you really think.' : ''}`,
@@ -150,6 +164,8 @@ export const welcomeSentence = (a: Activity, item: string): string | undefined =
       return `This ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded (${f.video ? 'audio and video' : 'audio only'}) for this research only.`
     case 'ai':
       return 'An AI moderator will ask you the questions.'
+    case 'structure':
+      return structureSentence(a)
     default:
       return undefined
   }

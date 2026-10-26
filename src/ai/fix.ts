@@ -228,7 +228,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     return text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH ? { kind: 'question-text', questionId: question.id, value: text } : null
   }
   if (f0.fix === 'context') {
-    const raw = await ask(about, 'Shape: {"text": the new Context for AI, at least 20 characters: generic enough for any follow-up, specific enough to say what to listen for in the answer and that the moderator should probe when it is missing}')
+    const raw = await ask(about, 'Shape: {"text": the new Context for AI, at least 20 characters: a narrow, specific goal for this question’s own focus (the labels, locations or reasons to learn about), so follow-ups stay on it and not on topics other questions cover; it says what to listen for in the answer and that the moderator should probe when it is missing; never what not to probe}')
     const text = asText(raw.text)
     return text && text.length >= 20 ? { kind: 'question-context', questionId: question.id, value: text } : null
   }

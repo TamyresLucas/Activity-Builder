@@ -18,7 +18,7 @@ const brief = (a: Activity) => allFindings(a).filter((f) => f.rule === 'QLT-BRIE
 
 describe('the checklist', () => {
   it('is a fixed list with an id for each practice, handed to the AI as text', () => {
-    expect(GOAL_PRACTICES.map((p) => p.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'])
+    expect(GOAL_PRACTICES.map((p) => p.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'])
     expect(AUDIENCE_PRACTICES.map((p) => p.id)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'])
     // The AI is told the project's market, so an audience with no country is not an unmet practice.
     expect(AUDIENCE_PRACTICES.find((p) => p.id === 'A3')?.rule).toContain('the United States')

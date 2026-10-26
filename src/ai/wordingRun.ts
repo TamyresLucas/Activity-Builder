@@ -4,13 +4,14 @@ import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import { aiLimitedNow } from './availability'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { localWordingReview } from './localWording'
-import { reviewRepeats, reviewWordingBatch, wordingKey, type WordingItem, type WordingReview } from './wording'
+import { reviewRepeats, reviewWordingBatch, wordingKey, type RepeatFindings, type WordingItem, type WordingReview } from './wording'
 
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
 /** Questions reviewed in one request (the rest of the study still goes along as context): a small batch keeps each review sharp and a failed reply cheap. */
 export const MAX_BATCH = 8
-export const STORE_KEY = 'activity-builder:wording:v6'
+// v7: reviews now also hold the focus and same-topic findings, so earlier ones are read again.
+export const STORE_KEY = 'activity-builder:wording:v7'
 export const MAX_STORED = 400
 
 const hash = (text: string) => {
@@ -80,8 +81,8 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     const at = now.questions.findIndex((q) => q.id === id)
     if (at < 0 || keyFor(now, at) !== key) return
     const q = now.questions[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityTitle: review.text?.title, qualityQuote: review.text?.quote, qualityReplacement: review.text?.replacement, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityTitle, q.qualityQuote, q.qualityReplacement, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityTitle, updates.qualityQuote, updates.qualityReplacement, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityTitle: review.text?.title, qualityQuote: review.text?.quote, qualityReplacement: review.text?.replacement, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion, focusNote: review.focus?.note, focusSuggestion: review.focus?.suggestion, topicOverlap: review.topicOverlap }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityTitle, q.qualityQuote, q.qualityReplacement, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion, q.focusNote, q.focusSuggestion, q.topicOverlap], [updates.qualityNote, updates.qualitySuggestion, updates.qualityTitle, updates.qualityQuote, updates.qualityReplacement, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion, updates.focusNote, updates.focusSuggestion, updates.topicOverlap])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
   }
 
   const misses = todo.filter((t) => {
@@ -91,10 +92,13 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
   })
 
   const context = { goal: study.goal, audience: study.audienceDescription, welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  /** The Context for AI of the questions that are not being reviewed now, so a briefing that covers another question's topic can be seen. */
+  const others = new Map(study.questions.flatMap((q, i) => (probes(study, q) && !misses.some((m) => m.index === i) ? [[i, { aiContext: q.aiContext, followUps: q.followUps }] as const] : [])))
+
   /** Which earlier question each of these repeats: one request for the whole study, apart from the wording review. Null when the AI could not answer (the reviews are then applied but not remembered, so the next run asks again). */
-  const findRepeats = async (): Promise<Awaited<ReturnType<typeof reviewRepeats>> | null> => {
+  const findRepeats = async (): Promise<RepeatFindings | null> => {
     const indexes = misses.map((m) => m.index).filter((i) => i > 0)
-    if (!indexes.length) return new Map()
+    if (!indexes.length) return { repeats: new Map(), topics: new Map() }
     let failures = 0
     let spare = true
     while (failures <= RETRIES && !aiLimitedNow()) {
@@ -131,12 +135,12 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
         await waitForReviews()
         if (!current()) return []
         const items: WordingItem[] = missing.map((m) => ({ index: m.index, probing: probes(study, study.questions[m.index]) ? { aiContext: study.questions[m.index].aiContext, followUps: study.questions[m.index].followUps } : undefined }))
-        const got = await reviewWordingBatch(context, study.questions, items)
+        const got = await reviewWordingBatch(context, study.questions, items, others)
         if (!current()) return []
         for (const m of missing) {
           const found = got.get(m.index)
           if (!found) continue
-          const review = { ...found, repeatOf: repeats?.get(m.index) }
+          const review = { ...found, repeatOf: repeats?.repeats.get(m.index), topicOverlap: repeats?.topics.get(m.index) }
           if (repeats) cache.set(m.key, review)
           apply(m.id, m.key, review)
         }

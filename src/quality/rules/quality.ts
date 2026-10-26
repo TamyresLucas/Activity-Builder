@@ -150,6 +150,29 @@ const overlappingQuestion: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-MERGE', category: 'quality', impact: 'medium', target: q.id, headline: `Merge it into Question ${at + 1}, or reword so each asks something different: ${ai.note}`, related: ai.id, fix: 'text', about: `${at}:${ai.note}` })]
   })
 
+/**
+ * QLT-FOCUS: the AI found the question has no single focus (one job per question), so its answers blur. The note says what it mixes; the detail offers the focus it could have in one line.
+ * Stands until the question text is edited (medium).
+ */
+const noSingleFocus: Rule = ({ activity }) =>
+  activity.questions.flatMap((q) =>
+    q.focusNote ? [finding({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', target: q.id, headline: q.focusNote, detail: q.focusSuggestion ? `A focus for it: ${q.focusSuggestion}` : undefined, fix: 'text', about: q.focusNote })] : [],
+  )
+
+/**
+ * QLT-TOPIC: the AI found the question builds on a topic an earlier one may already have drawn out (not a repeat), so respondents may give the same answer again. The suggestion is the question
+ * reworded to invite new detail beyond what they have already shared. Stands while neither question has been reworded (low).
+ */
+const sameTopic: Rule = ({ activity }) =>
+  activity.questions.flatMap((q, j) => {
+    const t = q.topicOverlap
+    const at = t ? activity.questions.findIndex((x) => x.id === t.id) : -1
+    if (!t || at < 0 || at >= j || wordingKey(activity.questions[at]) !== t.key) return []
+    // A question already reported as a repeat gets that finding, not this one.
+    if (q.repeatOf || repeatedQuestionIds(activity).has(q.id)) return []
+    return [finding({ rule: 'QLT-TOPIC', category: 'quality', impact: 'low', target: q.id, headline: `Ask for new detail beyond Question ${at + 1}: ${t.note}`, related: t.id, suggestion: t.suggestion ? { field: 'text', value: t.suggestion, label: 'Invite new detail' } : undefined, fix: 'text', about: `${at}:${t.note}` })]
+  })
+
 /** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
@@ -272,5 +295,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

@@ -22,7 +22,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         label: { type: Type.STRING, description: 'Short internal label.' },
         options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Choices (choice/ranking types).' },
         follow_ups: { type: Type.INTEGER, description: `Max AI follow-up questions (0-${MAX_FOLLOW_UPS}).` },
-        ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator: what to listen for in the answer, generic enough for any follow-up; the moderator probes when the answer lacks it.' },
+        ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator: a narrow, specific goal for this question’s own focus: what to listen for in the answer; the moderator probes when the answer lacks it.' },
         url: { type: Type.STRING, description: 'Screen recording type only: optional link shown to respondents via a Copy link button.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
         position: { ...numberProp, description: 'Insert at this question number. Omit to append.' },

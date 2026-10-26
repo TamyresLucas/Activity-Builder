@@ -20,6 +20,7 @@ export const GOAL_PRACTICES: Practice[] = [
   { id: 'G5', rule: 'Is specific: it names the subject (product, behaviour or segment) and the angle (why, how, how much), and avoids vague words such as "insights", "feedback" or "things".' },
   { id: 'G6', rule: 'Describes what the study should teach, not the method or the questions to ask.' },
   { id: 'G7', rule: 'Fits the research method: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey.' },
+  { id: 'G8', rule: 'For an interview with several topics, says the order they come in (what is explored first and what is asked about more narrowly after), so the moderator has the overall picture of the study.' },
 ]
 
 export const AUDIENCE_PRACTICES: Practice[] = [
@@ -41,6 +42,7 @@ export const PRACTICE_TITLES: Record<string, string> = {
   G5: 'Name the subject and the angle.',
   G6: 'Say what to learn, not how.',
   G7: 'Fit the goal to the research method.',
+  G8: 'Say the order of the topics.',
   A1: 'Define the audience by behaviour or role.',
   A2: 'Add criteria you can screen on.',
   A3: 'Say where and in which language.',

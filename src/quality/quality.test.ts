@@ -391,7 +391,7 @@ describe('the welcome message basics', () => {
   const missing = (a: Activity) => missingWelcomeItems(a).map((m) => m.id)
 
   it('asks an AI interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
-    expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'ai'])
+    expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'structure', 'ai'])
     expect(missing(base)).toEqual([])
   })
   it('only asks for what applies to the method (no AI or recording for a self-paced activity)', () => {
@@ -402,7 +402,7 @@ describe('the welcome message basics', () => {
     const a = withWelcome('Thanks for joining the study!')
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
     expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', summary: 'Add the basics respondents expect before they start.' })
-    expect(f?.headline).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded and that an AI moderator runs it.')
+    expect(f?.headline).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded, how the interview is structured and that an AI moderator runs it.')
     expect(f?.detail).toBeUndefined()
     expect(f?.suggestion).toBeUndefined()
     const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }

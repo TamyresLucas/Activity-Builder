@@ -87,6 +87,11 @@ export interface Question {
   /** The AI's note on the Context for AI (too generic to guide probing, a script, or nothing about what a good answer holds) and its rewritten context; cleared when the context is edited. */
   contextNote?: string
   contextSuggestion?: string
+  /** The AI's note that the question has no single focus (what it mixes), and the focus it could have in one line; cleared when the question text is edited. */
+  focusNote?: string
+  focusSuggestion?: string
+  /** The AI found this question builds on a topic an earlier one may already have drawn out (not a repeat): that question (`key` is its wording at the time), the shared topic, and this question reworded to invite new detail. Stands only while neither question's wording changes. */
+  topicOverlap?: { id: string; key: string; note: string; suggestion?: string }
   /** The AI's note that the question seems to address neither the research goal nor the target audience; cleared when the question text is edited. */
   scopeNote?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */

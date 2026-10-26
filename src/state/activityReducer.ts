@@ -85,6 +85,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
           return {
             ...next,
             ...(reworded ? { repeatOf: undefined } : {}),
+            ...((action.updates.text !== undefined || action.updates.options !== undefined) && !('topicOverlap' in action.updates) ? { topicOverlap: undefined } : {}),
             // An AI note about an option stands only while that option's text is unchanged.
             ...(action.updates.options && !('optionNotes' in action.updates) && x.optionNotes
               ? { optionNotes: x.optionNotes.filter((n) => next.options[n.index] === n.option).length ? x.optionNotes.filter((n) => next.options[n.index] === n.option) : undefined }
@@ -93,6 +94,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
             ...(action.updates.text !== undefined && !('qualityNote' in action.updates) ? { qualityNote: undefined, qualitySuggestion: undefined, qualityTitle: undefined, qualityQuote: undefined, qualityReplacement: undefined } : {}),
             ...(action.updates.text !== undefined && !('reviewNote' in action.updates) ? { reviewNote: undefined, reviewSuggestion: undefined, reviewTitle: undefined, reviewQuote: undefined, reviewReplacement: undefined } : {}),
             ...(action.updates.text !== undefined && !('scopeNote' in action.updates) ? { scopeNote: undefined } : {}),
+            ...(action.updates.text !== undefined && !('focusNote' in action.updates) ? { focusNote: undefined, focusSuggestion: undefined } : {}),
             ...(action.updates.aiContext !== undefined && !('contextNote' in action.updates) ? { contextNote: undefined, contextSuggestion: undefined } : {}),
           }
         }),

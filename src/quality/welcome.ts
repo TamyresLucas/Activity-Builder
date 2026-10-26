@@ -9,7 +9,7 @@ import type { Activity } from '../types'
  * runs the interview, and that it is recorded.
  */
 export interface WelcomeRequirement {
-  id: 'topic' | 'time' | 'confidentiality' | 'voluntary' | 'recording' | 'ai'
+  id: 'topic' | 'time' | 'confidentiality' | 'voluntary' | 'recording' | 'ai' | 'structure'
   /** What the message is missing, for the list ("how long it takes"). */
   label: string
   /** Whether the requirement applies to this activity. */
@@ -36,6 +36,8 @@ export const WELCOME_REQUIREMENTS: WelcomeRequirement[] = [
   { id: 'confidentiality', label: 'how answers are kept private and used', applies: () => true, met: (t) => /confiden|anonym|privacy|private|kept safe|data protection|not be shared|won[’']?t be shared|only be used|only used|securely|protected/i.test(t) },
   { id: 'voluntary', label: 'that taking part is voluntary', applies: () => true, met: (t) => /voluntar|skip (?:any|a|an|questions?)|stop (?:at any time|whenever)|withdraw|opt[- ]?out|you (?:can|may) (?:choose|decline|leave)|no obligation|free to/i.test(t) },
   { id: 'recording', label: 'that the session is recorded', applies: (a) => METHODS[a.method].aiModerator || a.method === 'live-interview', met: (t) => /record|audio|video|transcript|microphone|camera/i.test(t) },
+  // Respondents are told at the start how the interview goes (broad questions first, narrower ones after), so a later question that builds on an earlier one doesn't read as being asked twice.
+  { id: 'structure', label: 'how the interview is structured', applies: (a) => METHODS[a.method].aiModerator && a.questions.length >= 3, met: (t) => /\bstart(?:s|ing)? with\b|\bbegin(?:s|ning)? with\b|\bfirst\b.{0,80}\b(?:then|after|next|later)\b|\bfollowed by\b|\bthen (?:move|we|you|get|go)\b|\bnarrower\b|\bstructured\b|\bin (?:two|three|\d) (?:parts|sections|steps)\b|\bone at a time\b/i.test(t) },
   { id: 'ai', label: 'that an AI moderator runs it', applies: (a) => METHODS[a.method].aiModerator, met: (t) => /\bAI\b|artificial intelligence|virtual (?:moderator|interviewer|assistant)|automated|not a human|robot/i.test(t) },
 ]
 

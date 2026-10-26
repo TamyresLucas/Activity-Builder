@@ -82,6 +82,8 @@ const SUMMARIES: Record<string, string> = {
   'QLT-11': 'Reduce open-ended questions.',
   'ERR-16': 'Repeated question.',
   'QLT-MERGE': 'Merge overlapping questions.',
+  'QLT-TOPIC': 'Ask for new detail.',
+  'QLT-FOCUS': 'Give the question one focus.',
   'ERR-17': 'Question type doesn’t match.',
   'ERR-18': 'Context for AI too short.',
   'QLT-14': 'Shorten the question.',

@@ -16,6 +16,10 @@ export interface WordingReview {
   context?: { note: string; suggestion?: string }
   /** Set only when the question seems to address neither the research goal nor the target audience. */
   scope?: { note: string }
+  /** The question has no single focus to name: what it mixes, and the focus it could have in one line. */
+  focus?: { note: string; suggestion?: string }
+  /** A later question that builds on a topic an earlier one may already have drawn out (not a repeat): the earlier question (its wording at the time stands for the finding), the shared topic, and the question reworded to invite new detail. */
+  topicOverlap?: { id: string; key: string; note: string; suggestion?: string }
 }
 
 const MAX_OPTION_NOTES = 3
@@ -28,7 +32,7 @@ const RULES_HEAD = `You are a senior market research methodologist. You review t
 2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
 3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
-4. Context for AI (only when a "Context for AI" is given below): it briefs the AI moderator, who decides the follow-up questions. A good one is generic enough to fit any follow-up the conversation needs, yet specific enough to hint what to listen for in the answer (what a good answer covers), and so tells the moderator to probe with follow-up questions when the answer does not meet that. Flag it only when it is too generic to guide probing ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI for this question and the research goal, for example "Listen for the main reason price mattered and a concrete example; if the answer is vague or lacks either, probe for it."`
+4. Context for AI (only when a "Context for AI" is given): it briefs the AI moderator, who decides the follow-up questions. It can only describe a goal, or what the researcher wants to learn: it cannot say what not to probe. A good one states a narrow, specific goal for this question's own focus (the labels, locations or reasons the researcher wants to learn about), so the follow-ups stay on that and do not drift into topics that other questions in the study cover, and it tells the moderator to probe when the answer does not meet that goal. Flag it only when it is too broad or generic to keep the follow-ups on this question's focus ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, describes a topic that another question in the study covers, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI that states a narrow goal for this question's own focus, for example "Learn which labels or locations on the page made the main action hard to find; if the answer is vague, probe for what they were looking for."`
 /** The repeat rule: the one judgement the batched review leaves to its own call, because it is the one most likely to be missed when questions share a prompt. */
 const RULE_REPEAT = `5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.`
 const RULES_TAIL = `${MECHANICAL_RULE}
@@ -37,25 +41,28 @@ For the question text and for each option note also give "quote": the exact word
 const RULES = `${RULES_HEAD}
 ${RULE_REPEAT}
 ${RULES_TAIL}`
-const BATCH_RULES = `${RULES_HEAD}
-${RULES_TAIL}`
+/** Guardrails against repetitive interviews that are judged with the wording of each question (the batch only; the one-question prompt kept for the comparison has neither). */
+const RULE_FOCUS = `5. One job per question: say whether the question has one clear focus, so that its answers are about one thing. Only when the question mixes unrelated asks or has no focus that can be named in one line, set "focus" to {"note": one sentence that LEADS WITH A VERB (Focus, Narrow, State …) saying what the question tries to cover at once and why the answers will blur, "suggestion": the focus the question could have, in one line, in the researcher's terms (for example "What made the main action hard to find")}. Do not flag a question for being short or open, and do not flag a question only for putting two asks in one sentence, which another check handles. Otherwise set "focus" to null.`
+const RULE_TASK = `6. Observation tasks (only for a question of type Screen recording): the task is about what the respondent does. When its text or its Context for AI asks for opinions or evaluation (what they think of the page, how clear or well laid out it is, whether they like it), recommend keeping the task on what they do and moving the opinion questions to the questions that follow: give it as the "text" note, with a "suggestion" that rewrites the task to be only about what the respondent does, and as the "context" note when the Context for AI asks for the opinions. Otherwise do not comment on it.`
+const BATCH_RULES = `${RULES_HEAD}\n${RULE_FOCUS}\n${RULE_TASK}\n${RULES_TAIL}`
 
 /** The one-question prompt used before batching, kept for the opt-in comparison against the batched path. */
 const SINGLE_SYSTEM = `${RULES}
 Reply with JSON only: {"text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
-const REVIEW_SHAPE = '{"number": number, "text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}'
+const REVIEW_SHAPE = '{"number": number, "text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null, "focus": {"note": string, "suggestion": string} | null}'
 
 /** The whole study comes in one request: the rules are the same for every marked question, only the framing and the reply shape change. Repeated questions are asked for separately (`REPEATS_SYSTEM`). */
 const SYSTEM = `${BATCH_RULES}
 You are given the whole study at once. Review each question marked "REVIEW" separately, applying the rules above to that question alone. The other questions are context only.
-Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for every marked question, where the first "number" is the question's number in the list. Every marked question must have its item: when there is nothing to report, send the item with "text", "scope" and "context" null and "options" empty. Never leave a marked question out. In "options", "number" is the 1-based position of the option. Return at most ${MAX_OPTION_NOTES} option notes per question.`
+Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for every marked question, where the first "number" is the question's number in the list. Every marked question must have its item: when there is nothing to report, send the item with "text", "scope", "context" and "focus" null and "options" empty. Never leave a marked question out. In "options", "number" is the 1-based position of the option. Return at most ${MAX_OPTION_NOTES} option notes per question.`
 
-/** Finding repeated questions across the whole study, on its own: as one of several judgements per question in a batch it was often missed. */
+/** Finding repeated questions across the whole study, on its own: as one of several judgements per question in a batch it was often missed. Also the later questions that only build on a topic an earlier one may already have drawn out. */
 const REPEATS_SYSTEM = `You are a senior market research methodologist. You are given every question of an AI-moderated research activity in order, and the numbers of the questions to check.
 For each question to check, say whether it asks for essentially the same information as one of the questions before it, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Questions that only share a topic but ask for different things are NOT repeats. A question can repeat only an earlier one.
-Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact}]} with an empty list when there are none.`
+Second, for each question to check that is not a repeat but builds on, or covers, a topic that an earlier question may already have drawn out (so the respondent may already have said it), list it under "topics": the question's number, the number of that earlier question, a short "note" on the shared topic stated plainly as a fact, and a "suggestion": the question reworded so it invites new detail beyond what the respondent has already shared, with the same meaning, ready to use. Do not list a question that is a repeat, and do not list one just because the questions are about the same study.
+Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact}], "topics": [{"number": number, "of": number, "note": string, "suggestion": string}]} with an empty list for each when there are none.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
 export function normalizeWording(raw: unknown, question: Pick<Question, 'options'> & { text?: string }, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
@@ -65,6 +72,7 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
     repeats?: { number?: unknown; note?: unknown } | null
     scope?: { note?: unknown } | null
     context?: { note?: unknown; suggestion?: unknown } | null
+    focus?: { note?: unknown; suggestion?: unknown } | null
   }
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   // The words a note sits on: kept only when they are exactly in the text and a replacement for just those words came with them (otherwise the note stays a card).
@@ -92,6 +100,7 @@ export function normalizeWording(raw: unknown, question: Pick<Question, 'options
     repeatOf: target && repeatNote ? { id: target.id, key: wordingKey(target), note: repeatNote } : undefined,
     scope: str(r.scope?.note) ? { note: str(r.scope?.note)! } : undefined,
     context: str(r.context?.note) ? { note: str(r.context?.note)!, suggestion: str(r.context?.suggestion) } : undefined,
+    focus: str(r.focus?.note) && !isMechanical(str(r.focus?.note)) ? { note: str(r.focus?.note)!, suggestion: str(r.focus?.suggestion) } : undefined,
   }
 }
 
@@ -125,7 +134,7 @@ export const MAX_PROMPT_TEXT = 1000
 const clip = (t: string) => (t.length > MAX_PROMPT_TEXT ? `${t.slice(0, MAX_PROMPT_TEXT)}…` : t)
 
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
-export function wordingPrompt(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[]): string {
+export function wordingPrompt(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
   const marked = new Map(items.map((i) => [i.index, i]))
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
@@ -133,7 +142,8 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
   questions.forEach((full, i) => {
     const q = { ...full, text: clip(full.text), options: full.options.map(clip) }
     const item = marked.get(i)
-    if (!item) return void parts.push(describe(q, i))
+    // The other questions are context, with the Context for AI they probe by, so a briefing that covers another question's topic can be seen.
+    if (!item) return void parts.push(others.get(i) ? `${describe(q, i)} [Context for AI: ${clip(others.get(i)!.aiContext) || '(empty)'}]` : describe(q, i))
     parts.push(`${i + 1}. REVIEW [${QUESTION_KIND_LABELS[q.kind]}] ${q.text}`)
     if (q.kind !== 'open-end' && q.options.length > 0) parts.push('   Answer options:', ...q.options.map((o, n) => `   ${n + 1}. ${o}`))
     if (item.probing) parts.push(`   Context for AI (the moderator may ask up to ${item.probing.followUps} follow-up questions): ${clip(item.probing.aiContext) || '(empty)'}`)
@@ -145,8 +155,8 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Asks the AI, in one request, whether the wording of the given questions is confusing or badly written, and whether each repeats an earlier question.
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
-export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[]): Promise<Map<number, WordingReview>> {
-  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items) }] }] as Content[], true)
+export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
+  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true)
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
   // A reply with no list is as unusable as one that is not JSON (a cut-off or confused answer): the caller splits the batch.
@@ -161,21 +171,36 @@ export async function reviewWordingBatch(context: { goal: string; audience: stri
   return out
 }
 
-/** The repeats among the given questions (by index), each pointing to the earlier question it repeats. Throws when the service can't answer or the reply can't be read. */
-export async function reviewRepeats(questions: Question[], indexes: number[]): Promise<Map<number, NonNullable<WordingReview['repeatOf']>>> {
+/** What the repeats call found: the repeated questions, and the ones that only share a topic with an earlier question. */
+export interface RepeatFindings {
+  repeats: Map<number, NonNullable<WordingReview['repeatOf']>>
+  topics: Map<number, NonNullable<WordingReview['topicOverlap']>>
+}
+
+/** The repeats and same-topic questions among the given questions (by index), each pointing to the earlier question. Throws when the service can't answer or the reply can't be read. */
+export async function reviewRepeats(questions: Question[], indexes: number[]): Promise<RepeatFindings> {
   const asked = new Set(indexes.filter((i) => i > 0))
-  const out = new Map<number, NonNullable<WordingReview['repeatOf']>>()
+  const out: RepeatFindings = { repeats: new Map(), topics: new Map() }
   const parts = ['Questions in the study, in order:', ...questions.map((full, i) => describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
   const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
-  const list = (raw as { repeats?: unknown } | null)?.repeats
-  if (!Array.isArray(list)) throw new SyntaxError('no repeats in the reply')
-  for (const entry of list as ({ number?: unknown; of?: unknown; note?: unknown } | null)[]) {
+  const body = raw as { repeats?: unknown; topics?: unknown } | null
+  if (!Array.isArray(body?.repeats)) throw new SyntaxError('no repeats in the reply')
+  type Entry = { number?: unknown; of?: unknown; note?: unknown; suggestion?: unknown } | null
+  const read = (entry: Entry) => {
     const n = entry && typeof entry.number === 'number' ? Math.round(entry.number) - 1 : NaN
     const of = entry && typeof entry.of === 'number' ? Math.round(entry.of) - 1 : NaN
     const note = typeof entry?.note === 'string' ? entry.note.trim() : ''
-    // Only a question that was asked about, only an earlier question that exists, and only the first finding for it.
-    if (!asked.has(n) || out.has(n) || !(of >= 0 && of < n) || !note) continue
-    out.set(n, { id: questions[of].id, key: wordingKey(questions[of]), note })
+    // Only a question that was asked about, only an earlier question that exists, and a note to show.
+    return asked.has(n) && of >= 0 && of < n && note ? { n, of, note, suggestion: typeof entry?.suggestion === 'string' && entry.suggestion.trim() ? entry.suggestion.trim() : undefined } : null
+  }
+  for (const entry of body.repeats as Entry[]) {
+    const r = read(entry)
+    if (r && !out.repeats.has(r.n)) out.repeats.set(r.n, { id: questions[r.of].id, key: wordingKey(questions[r.of]), note: r.note })
+  }
+  // A missing "topics" list is the model leaving it out: nothing to show, not an unreadable reply. A question that is a repeat is not also a same-topic question.
+  for (const entry of (Array.isArray(body?.topics) ? body.topics : []) as Entry[]) {
+    const r = read(entry)
+    if (r && !out.repeats.has(r.n) && !out.topics.has(r.n)) out.topics.set(r.n, { id: questions[r.of].id, key: wordingKey(questions[r.of]), note: r.note, suggestion: r.suggestion })
   }
   return out
 }
