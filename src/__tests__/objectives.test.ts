@@ -220,6 +220,9 @@ describe('the AI reads the questions against the learning objectives', () => {
     const [system, contents] = askJson.mock.calls[0] as [string, { parts: { text: string }[] }[]]
     expect(system).toContain('whatever the question is linked to')
     expect(system).toContain('Be conservative')
+    // The note explains why the question is recommended and which objective it connects to; it does not describe the question.
+    expect(system).toContain('explain why this question is recommended')
+    expect(system).toContain('do not describe or repeat the question itself')
     expect(system).not.toMatch(/moderator/i)
     const text = contents[0].parts[0].text
     expect(text).toContain('1. Understand what led them to sign up.')
@@ -228,7 +231,7 @@ describe('the AI reads the questions against the learning objectives', () => {
 
   it('gives a plain note when the model leaves it out, and treats a reply with no list as unreadable', async () => {
     askJson.mockResolvedValue({ coverage: [{ objective: 2, covered: false }] })
-    expect((await reviewCoverage(a())).gaps[0].note).toBe('Add a question that covers “Identify what keeps them subscribed”.')
+    expect((await reviewCoverage(a())).gaps[0].note).toBe('No question addresses “Identify what keeps them subscribed” yet, so this question is recommended to cover it.')
     askJson.mockResolvedValue({ text: 'x' })
     await expect(reviewCoverage(a())).rejects.toBeInstanceOf(SyntaxError)
   })
