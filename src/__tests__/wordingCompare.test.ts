@@ -93,9 +93,13 @@ describe.skipIf(!process.env.COMPARE_WORDING)('per-question vs batched wording r
     }
     for (let from = 0; from < questions.length; from += 8) await readBatch(questions.slice(from, from + 8).map((x, k) => ({ index: from + k, probing: probing(x) })))
     // Repeats are asked for apart from the batches, once for the whole study, as the app does.
-    const repeats = await patiently(() => reviewRepeats(questions, questions.map((_, i) => i))).catch(() => new Map())
+    let repeatsNote = ''
+    const repeats = await patiently(() => reviewRepeats(questions, questions.map((_, i) => i))).catch((e: Error) => {
+      repeatsNote = `\nThe repeats call failed, so the batched column has no repeat notes: ${e.message}`
+      return new Map()
+    })
     for (const [i, r] of repeats) if (typeof batched[i] !== 'string') batched[i] = { ...(batched[i] as WordingReview), repeatOf: r }
     const rows = CASES.map((c, i) => `| ${i + 1} | ${c.issue} | ${notes(single[i])} | ${notes(batched[i])} |`)
-    process.stdout.write(`\n| # | planted issue | per question | batched |\n|---|---|---|---|\n${rows.join('\n')}\n`)
+    process.stdout.write(`\n| # | planted issue | per question | batched |\n|---|---|---|---|\n${rows.join('\n')}\n${repeatsNote}${repeats.size ? '' : '\nThe repeats call found no repeats.'}\n`)
   })
 })
