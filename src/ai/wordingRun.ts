@@ -4,7 +4,7 @@ import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
 import { aiLimitedNow } from './availability'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { localWordingReview } from './localWording'
-import { reviewWordingBatch, wordingKey, type WordingItem, type WordingReview } from './wording'
+import { reviewRepeats, reviewWordingBatch, wordingKey, type WordingItem, type WordingReview } from './wording'
 
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
@@ -91,6 +91,36 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
   })
 
   const context = { goal: study.goal, audience: study.audienceDescription, welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  /** Which earlier question each of these repeats: one request for the whole study, apart from the wording review. Null when the AI could not answer (the reviews are then applied but not remembered, so the next run asks again). */
+  const findRepeats = async (): Promise<Awaited<ReturnType<typeof reviewRepeats>> | null> => {
+    const indexes = misses.map((m) => m.index).filter((i) => i > 0)
+    if (!indexes.length) return new Map()
+    let failures = 0
+    let spare = true
+    while (failures <= RETRIES && !aiLimitedNow()) {
+      try {
+        await waitForReviews()
+        if (!current()) return null
+        return await reviewRepeats(study.questions, indexes)
+      } catch (err) {
+        // A reply that can't be read is not the service being busy: it gets one more try at once, then the reviews go on without the repeat check. Anything else follows the shared pause.
+        if (err instanceof SyntaxError) {
+          if (!spare) return null
+          spare = false
+          continue
+        }
+        console.error(err)
+        pauseAfter(err)
+        if (!current()) return null
+        failures++
+        if (err instanceof Error && err.message === 'daily_limit') break
+      }
+    }
+    return null
+  }
+  const repeats = await findRepeats()
+  if (!current()) return
+
   /** Reads one batch; returns the questions it could not get a review for. A reply that can't be read (cut off, not JSON) is read again as two half batches. */
   const read = async (batch: typeof misses): Promise<typeof misses> => {
     let missing = batch
@@ -104,12 +134,13 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
         const got = await reviewWordingBatch(context, study.questions, items)
         if (!current()) return []
         for (const m of missing) {
-          const review = got.get(m.index)
-          if (!review) continue
-          cache.set(m.key, review)
+          const found = got.get(m.index)
+          if (!found) continue
+          const review = { ...found, repeatOf: repeats?.get(m.index) }
+          if (repeats) cache.set(m.key, review)
           apply(m.id, m.key, review)
         }
-        if (got.size) saveStore(cache)
+        if (got.size && repeats) saveStore(cache)
         missing = missing.filter((m) => !got.has(m.index))
         // Part of the reply is missing: those questions are asked once more, in one request, not one by one.
         if (missing.length) {

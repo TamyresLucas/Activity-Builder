@@ -23,28 +23,39 @@ const MAX_OPTION_NOTES = 3
 /** Identifies the wording being reviewed: a review is reused until the question text or an option changes. */
 export const wordingKey = (q: Pick<Question, 'text' | 'options' | 'kind'>) => JSON.stringify([q.kind, q.text.trim(), q.kind === 'open-end' ? [] : q.options.map((o) => o.trim())])
 
-const RULES = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity, given its research goal and target audience.
+const RULES_HEAD = `You are a senior market research methodologist. You review the wording respondents will read or hear in an AI-moderated research activity, given its research goal and target audience.
 1. Flag wording that is confusing or badly written: ambiguous or vague terms (including answer options that do not say who or what they are, like "Ours" or "A competitor"), jargon or abbreviations respondents may not know, a question that is hard to answer as written, or answer options that are unclear, do not read as parallel choices, or overlap in meaning (for example "Cost" and "Price": recommend merging them into one or rephrasing so each is distinct, whichever fits). Do not flag style preferences, and do not flag things that are fine. Do not comment on length, leading wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "None of these" option, unnamed rating scale ends, blank or duplicate options, overlapping ranges, or "Other, please specify" (other checks handle those). Set "kind" to "confusing" for these.
 2. Otherwise, when the question text or an answer option is clear but a rewrite would clearly suit this research goal and this target audience better and follow market research best practice for respondent engagement (plain conversational language the audience actually uses, concrete and specific rather than abstract, neutral, relevant to the goal; for options, the choices this audience really has), recommend it. Only when your version is clearly better: leave good wording alone, and never change the meaning. Set "kind" to "engagement" for these. Give at most one note for the question text.
 For each note give a short "note" worded as a market research best-practice recommendation to the researcher, not as a statement of fault: one sentence in plain words that LEADS WITH A VERB (Avoid, Replace, Name, Use, Ask …), names the exact words in quotes and says why (for example: "Replace ‘Ours’ with the brand name so respondents know what it refers to." or "Ask about the weekly shop in your audience's words: ‘What made you start ordering meal kits?’"), and a "suggestion": the full reworded text, same meaning, ready to use.
 3. Scope: decide whether the question addresses the research goal and/or serves the target audience (it asks about what the goal wants to learn, or about the audience's behaviour or background in a way that helps answer it, including screening and warm-up questions that set the context). Only if it clearly addresses NEITHER, set "scope" to {"note": one sentence that LEADS WITH A VERB (Reword or remove …), says what the question asks and why it seems out of scope}. Questions that address the goal or the audience get no scope note: do not praise them. Be conservative: when unsure, or when the research goal is not given, set "scope" to null.
-4. Context for AI (only when a "Context for AI" is given below): it briefs the AI moderator, who decides the follow-up questions. A good one is generic enough to fit any follow-up the conversation needs, yet specific enough to hint what to listen for in the answer (what a good answer covers), and so tells the moderator to probe with follow-up questions when the answer does not meet that. Flag it only when it is too generic to guide probing ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI for this question and the research goal, for example "Listen for the main reason price mattered and a concrete example; if the answer is vague or lacks either, probe for it."
-5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.
-${MECHANICAL_RULE}
+4. Context for AI (only when a "Context for AI" is given below): it briefs the AI moderator, who decides the follow-up questions. A good one is generic enough to fit any follow-up the conversation needs, yet specific enough to hint what to listen for in the answer (what a good answer covers), and so tells the moderator to probe with follow-up questions when the answer does not meet that. Flag it only when it is too generic to guide probing ("Understand why", "Get their opinion"), reads as a fixed script or list of questions to ask, or says nothing about what a good answer holds. Do NOT judge its length. When it is already good, set "context" to null. Otherwise give a "note" that LEADS WITH A VERB and a "suggestion": a rewritten Context for AI for this question and the research goal, for example "Listen for the main reason price mattered and a concrete example; if the answer is vague or lacks either, probe for it."`
+/** The repeat rule: the one judgement the batched review leaves to its own call, because it is the one most likely to be missed when questions share a prompt. */
+const RULE_REPEAT = `5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.`
+const RULES_TAIL = `${MECHANICAL_RULE}
 For the question text and for each option note, ${TITLE_RULE}
 For the question text and for each option note also give "quote": the exact words (copied character for character, at most 8 words) of that text or option that the note is about, and "replacement": those words rewritten as the note recommends, ready to put in their place (not the whole text). Give both or neither: use null for both when the note is about the text as a whole.`
+const RULES = `${RULES_HEAD}
+${RULE_REPEAT}
+${RULES_TAIL}`
+const BATCH_RULES = `${RULES_HEAD}
+${RULES_TAIL}`
 
 /** The one-question prompt used before batching, kept for the opt-in comparison against the batched path. */
 const SINGLE_SYSTEM = `${RULES}
 Reply with JSON only: {"text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
 "number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
 
-const REVIEW_SHAPE = '{"number": number, "text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}'
+const REVIEW_SHAPE = '{"number": number, "text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}'
 
-/** The whole study comes in one request: the rules are the same for every marked question, only the framing and the reply shape change. */
-const SYSTEM = `${RULES}
-You are given the whole study at once. Review each question marked "REVIEW" separately, applying the rules above to that question alone. For question N, the questions before it are its earlier ones (for the repeat check) and the questions after it are context only. A repeat may only point to an earlier question.
-Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for every marked question, where the first "number" is the question's number in the list. Every marked question must have its item: when there is nothing to report, send the item with "text", "repeats", "scope" and "context" null and "options" empty. Never leave a marked question out. In "options", "number" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes per question.`
+/** The whole study comes in one request: the rules are the same for every marked question, only the framing and the reply shape change. Repeated questions are asked for separately (`REPEATS_SYSTEM`). */
+const SYSTEM = `${BATCH_RULES}
+You are given the whole study at once. Review each question marked "REVIEW" separately, applying the rules above to that question alone. The other questions are context only.
+Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for every marked question, where the first "number" is the question's number in the list. Every marked question must have its item: when there is nothing to report, send the item with "text", "scope" and "context" null and "options" empty. Never leave a marked question out. In "options", "number" is the 1-based position of the option. Return at most ${MAX_OPTION_NOTES} option notes per question.`
+
+/** Finding repeated questions across the whole study, on its own: as one of several judgements per question in a batch it was often missed. */
+const REPEATS_SYSTEM = `You are a senior market research methodologist. You are given every question of an AI-moderated research activity in order, and the numbers of the questions to check.
+For each question to check, say whether it asks for essentially the same information as one of the questions before it, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Questions that only share a topic but ask for different things are NOT repeats. A question can repeat only an earlier one.
+Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact}]} with an empty list when there are none.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
 export function normalizeWording(raw: unknown, question: Pick<Question, 'options'> & { text?: string }, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
@@ -146,6 +157,25 @@ export async function reviewWordingBatch(context: { goal: string; audience: stri
     // An item counts only for a question that was asked about, and only the first one for it.
     if (!asked.has(n) || out.has(n)) continue
     out.set(n, normalizeWording(entry, questions[n], questions.slice(0, n)))
+  }
+  return out
+}
+
+/** The repeats among the given questions (by index), each pointing to the earlier question it repeats. Throws when the service can't answer or the reply can't be read. */
+export async function reviewRepeats(questions: Question[], indexes: number[]): Promise<Map<number, NonNullable<WordingReview['repeatOf']>>> {
+  const asked = new Set(indexes.filter((i) => i > 0))
+  const out = new Map<number, NonNullable<WordingReview['repeatOf']>>()
+  const parts = ['Questions in the study, in order:', ...questions.map((full, i) => describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
+  const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const list = (raw as { repeats?: unknown } | null)?.repeats
+  if (!Array.isArray(list)) throw new SyntaxError('no repeats in the reply')
+  for (const entry of list as ({ number?: unknown; of?: unknown; note?: unknown } | null)[]) {
+    const n = entry && typeof entry.number === 'number' ? Math.round(entry.number) - 1 : NaN
+    const of = entry && typeof entry.of === 'number' ? Math.round(entry.of) - 1 : NaN
+    const note = typeof entry?.note === 'string' ? entry.note.trim() : ''
+    // Only a question that was asked about, only an earlier question that exists, and only the first finding for it.
+    if (!asked.has(n) || out.has(n) || !(of >= 0 && of < n) || !note) continue
+    out.set(n, { id: questions[of].id, key: wordingKey(questions[of]), note })
   }
   return out
 }
