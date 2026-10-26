@@ -213,11 +213,13 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
 }
 
 /** What the coverage review was made for: the objectives and the wording of every question. */
-export const coverageKey = (a: Pick<Activity, 'learningObjectives' | 'questions'>) => JSON.stringify([objectivesOf(a).map((o) => o.text.trim()), a.questions.map(wordingKey)])
+// v2: the reading also recommends questions to combine, so a reading made before that is made again.
+export const coverageKey = (a: Pick<Activity, 'learningObjectives' | 'questions'>) => JSON.stringify(['v2', objectivesOf(a).map((o) => o.text.trim()), a.questions.map(wordingKey)])
 
 const COVERAGE_SYSTEM = `You are a senior market research methodologist. You check an AI-moderated research activity against its learning objectives: what the study sets out to learn. You are given the objectives and every question in order.
 For each learning objective, say whether the questions, taken together, cover it: it is covered when at least one question asks for what the objective sets out to learn, in whatever words and whatever the question is linked to (a link is only a hint). A question that touches the topic without asking for what the objective needs does not cover it. Be conservative: when unsure, say it is covered.
-Reply with JSON only: {"coverage": [{"objective": the objective's number, "covered": true | false, "questions": the numbers of the questions that cover it, "note": only when it is not covered, one sentence that LEADS WITH A VERB (Add, Ask …) saying what the study never asks about for this objective, "question": only when it is not covered, one question that would cover it, in plain words the audience uses, ready to use}]} with exactly one item for every objective.`
+Second, look for objectives with more questions than they need: when two questions that serve the same objective ask for essentially the same information, or one is a natural part of the other, and a single question would still give the objective what it needs, recommend combining them. An objective with many questions (four or more) is the likeliest to have such a pair. Do not recommend combining questions that ask for different things, and give at most one pair for each objective.
+Reply with JSON only: {"coverage": [{"objective": the objective's number, "covered": true | false, "questions": the numbers of the questions that cover it, "note": only when it is not covered, one sentence that LEADS WITH A VERB (Add, Ask …) saying what the study never asks about for this objective, "question": only when it is not covered, one question that would cover it, in plain words the audience uses, ready to use}], "combine": [{"objective": the objective's number, "questions": the numbers of the two questions to combine, "note": one sentence that LEADS WITH A VERB (Combine, Merge …) saying what the two ask in common and that one question is enough, "question": the one question that replaces them, in plain words the audience uses, ready to use}]} with exactly one coverage item for every objective, and an empty "combine" list when there is nothing to combine.`
 
 /**
  * Asks the AI whether the questions cover every learning objective, and which objective has no question (a topic the study never asks about). One call for the whole study.
@@ -242,7 +244,17 @@ export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learning
     const note = typeof entry.note === 'string' && entry.note.trim() ? entry.note.trim() : `Add a question that covers “${objectives[n].text.replace(/[.]+$/, '')}”.`
     gaps.push({ objectiveId: objectives[n].id, note, ...(typeof entry.question === 'string' && entry.question.trim() ? { question: entry.question.trim() } : {}) })
   }
-  return { key: coverageKey(activity), gaps }
+  // A missing "combine" list is the model leaving it out: nothing to recommend, not an unreadable reply.
+  const combine: NonNullable<CoverageReview['combine']> = []
+  for (const entry of (Array.isArray((raw as { combine?: unknown }).combine) ? (raw as { combine: unknown[] }).combine : []) as ({ objective?: unknown; questions?: unknown; note?: unknown; question?: unknown } | null)[]) {
+    const n = entry && typeof entry.objective === 'number' ? Math.round(entry.objective) - 1 : NaN
+    const pair = Array.isArray(entry?.questions) ? entry.questions.filter((x): x is number => typeof x === 'number').map((x) => Math.round(x) - 1) : []
+    const [first, second] = [...new Set(pair)].sort((a, b) => a - b)
+    if (!entry || !objectives[n] || pair.length !== 2 || first === second || !activity.questions[first] || !activity.questions[second] || combine.some((c) => c.objectiveId === objectives[n].id)) continue
+    const note = typeof entry.note === 'string' && entry.note.trim() ? entry.note.trim() : `Combine Questions ${first + 1} and ${second + 1}: one question is enough for this objective.`
+    combine.push({ objectiveId: objectives[n].id, questionIds: [activity.questions[first].id, activity.questions[second].id], note, ...(typeof entry.question === 'string' && entry.question.trim() ? { question: entry.question.trim() } : {}) })
+  }
+  return { key: coverageKey(activity), gaps, combine }
 }
 
 /** Identifies what the message review was made for: the four texts and the goal and audience they should suit. */

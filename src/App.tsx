@@ -388,6 +388,7 @@ export default function App() {
       const result = await fixWithAI(latestActivity.current, findings)
       if (result) {
         if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
+        else if (result.kind === 'add-question') dispatch({ type: 'ADD_QUESTION', question: result.question })
         else if (result.kind === 'objectives') {
           // An objective that is kept keeps its id (so the links to it stay); the others are new.
           const had = objectivesOf(latestActivity.current)

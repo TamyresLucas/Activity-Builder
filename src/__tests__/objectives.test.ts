@@ -262,3 +262,81 @@ describe('the AI reads the questions against the learning objectives', () => {
     expect(f.detail).not.toMatch(/moderator/i)
   })
 })
+
+describe('notes on the learning objectives: questions to combine, and questions to add', () => {
+  beforeEach(() => askJson.mockReset())
+  /** An objective with four questions, two of which ask nearly the same thing, and one with none. */
+  const crowded = () => {
+    const base = study()
+    return {
+      ...base,
+      questions: [
+        q('a', { text: 'What made you sign up for the service?', objectiveId: 'o1' }),
+        q('b', { text: 'Why did you decide to sign up?', objectiveId: 'o1' }),
+        q('c', { text: 'Who suggested the service to you?', objectiveId: 'o1' }),
+        q('d', { text: 'Where did you first hear about the service?', objectiveId: 'o1' }),
+      ],
+    }
+  }
+  const reply = {
+    coverage: [{ objective: 1, covered: true }, { objective: 2, covered: false, note: 'Ask what keeps them subscribed today.', question: 'What keeps you subscribed to the service today?' }],
+    combine: [{ objective: 1, questions: [2, 1], note: 'Combine Questions 1 and 2: both ask why they signed up.', question: 'What made you decide to sign up for the service?' }],
+  }
+
+  it('reads the pair to combine in the order the questions come, one pair per objective, and ignores a pair that is not usable', async () => {
+    askJson.mockResolvedValue({ ...reply, combine: [...reply.combine, { objective: 1, questions: [3, 4], note: 'second pair for the same objective' }, { objective: 2, questions: [1, 1], note: 'same question twice' }, { objective: 2, questions: [1, 9], note: 'no such question' }] })
+    const review = await reviewCoverage(crowded())
+    expect(review.combine).toEqual([{ objectiveId: 'o1', questionIds: ['a', 'b'], note: 'Combine Questions 1 and 2: both ask why they signed up.', question: 'What made you decide to sign up for the service?' }])
+    const system = askJson.mock.calls[0][0] as string
+    expect(system).toContain('more questions than they need')
+    expect(system).toContain('four or more')
+  })
+
+  it('leaves it out without failing when the model gives no combine list', async () => {
+    askJson.mockResolvedValue({ coverage: reply.coverage })
+    expect((await reviewCoverage(crowded())).combine).toEqual([])
+  })
+
+  it('shows both on the objectives: the pair to combine with the combined question, and the topic with no question with the question to add', async () => {
+    askJson.mockResolvedValue(reply)
+    const a = crowded()
+    const found = rules({ ...a, coverageReview: await reviewCoverage(a) })
+    expect(found.map((f) => f.rule).sort()).toEqual(['QLT-OBJCOMBINE', 'QLT-OBJGAP'])
+    const combine = found.find((f) => f.rule === 'QLT-OBJCOMBINE')!
+    expect(combine).toMatchObject({ target: 'objectives', impact: 'low', headline: 'Combine Questions 1 and 2: both ask why they signed up.', related: 'o1' })
+    expect(combine.detail).toBe('Learning objective: Understand what led them to sign up. Questions 1 and 2. Combined: What made you decide to sign up for the service?')
+    expect(found.find((f) => f.rule === 'QLT-OBJGAP')?.detail).toContain('A question you could add: What keeps you subscribed to the service today?')
+  })
+
+  it('does not say it twice when the two questions are already reported as overlapping', async () => {
+    askJson.mockResolvedValue(reply)
+    const a = crowded()
+    const review = await reviewCoverage(a)
+    const overlapping = { ...a, coverageReview: review, questions: a.questions.map((x) => (x.id === 'b' ? { ...x, repeatOf: { id: 'a', key: 'k', note: 'both ask why they signed up' } } : x)) }
+    expect(rules(overlapping).some((f) => f.rule === 'QLT-OBJCOMBINE')).toBe(false)
+  })
+
+  it('applies a combine by merging the two questions, the way an overlap is resolved', async () => {
+    askJson.mockResolvedValue(reply)
+    const a = crowded()
+    const withReview = { ...a, coverageReview: await reviewCoverage(a) }
+    askJson.mockReset()
+    askJson.mockResolvedValue({ action: 'merge', text: 'What made you decide to sign up for the service?' })
+    const combine = rules(withReview).find((f) => f.rule === 'QLT-OBJCOMBINE')!
+    expect(await fixWithAI(withReview, [combine])).toEqual({ kind: 'merge-questions', keepId: 'a', removeId: 'b', text: 'What made you decide to sign up for the service?', options: undefined })
+    // The later question is the one the AI is told about; the earlier one is the overlapping question.
+    expect(JSON.stringify(askJson.mock.calls[0][1])).toContain('The overlapping question: Question 1')
+  })
+
+  it('applies a recommended question by adding it, linked to its objective, without asking the AI again', async () => {
+    askJson.mockResolvedValue(reply)
+    const a = crowded()
+    const withReview = { ...a, coverageReview: await reviewCoverage(a) }
+    askJson.mockReset()
+    const gap = rules(withReview).find((f) => f.rule === 'QLT-OBJGAP')!
+    const result = await fixWithAI(withReview, [gap])
+    expect(askJson).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ kind: 'add-question', question: { text: 'What keeps you subscribed to the service today?', kind: 'open-end', objectiveId: 'o2' } })
+    expect(result?.kind === 'add-question' && result.question.aiContext.length).toBeGreaterThan(19)
+  })
+})

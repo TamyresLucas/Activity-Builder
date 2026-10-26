@@ -8,6 +8,7 @@ import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
+import { blankQuestion, newId } from '../data/seed'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -24,6 +25,8 @@ export type FixResult =
   | { kind: 'merge-questions'; keepId: string; removeId: string; text: string; options?: string[] }
   /** The learning objectives (written when there are none, kept when there are) and, for each question in order, the number of the objective it serves (null when none does). */
   | { kind: 'objectives'; objectives: string[]; links: (number | null)[] }
+  /** A question for a learning objective no question covers, added at the end and linked to it. */
+  | { kind: 'add-question'; question: Question }
   | { kind: 'meta'; field: 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle' | 'goal' | 'audienceDescription'; value: string }
 
 /** The messages the AI is asked to resolve: each one's summary, what it says and what it suggests. */
@@ -173,11 +176,26 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
 }
 
 async function askFix(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
-  const f0 = findings[0]
+  let f0 = findings[0]
   if (!f0) return null
+  // Combining the questions of an objective is the same job as merging overlapping questions: the later one is merged into the earlier one, or the two are made distinct.
+  if (f0.rule === 'QLT-OBJCOMBINE') {
+    const pair = activity.coverageReview?.combine?.find((c) => c.objectiveId === f0.related)?.questionIds
+    if (!pair) return null
+    f0 = { ...f0, target: pair[1], related: pair[0] }
+  }
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
+
+  // A learning objective no question covers: the question the AI already recommended is added, linked to the objective (nothing more to ask the AI).
+  if (f0.rule === 'QLT-OBJGAP' && f0.related) {
+    const text = activity.coverageReview?.gaps.find((g) => g.objectiveId === f0.related)?.question?.trim()
+    if (text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH) {
+      const base = blankQuestion('open-end')
+      return { kind: 'add-question', question: { ...base, id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId: f0.related } }
+    }
+  }
 
   // Learning objectives: written from the goal and the questions when there are none, and every question linked to the objective it serves.
   if (f0.fix === 'objectives') {

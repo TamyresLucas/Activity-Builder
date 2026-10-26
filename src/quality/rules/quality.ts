@@ -201,10 +201,27 @@ const objectiveWithoutQuestion: Rule = ({ activity }) => {
   if (review && review.key === coverageKey(activity))
     return review.gaps.flatMap((g) => {
       const o = objectives.find((x) => x.id === g.objectiveId)
-      return o ? [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', target: 'objectives', headline: g.note, detail: [`Learning objective: ${o.text}`, g.question ? `A question you could add: ${g.question}` : ''].filter(Boolean).join(' '), fix: 'objectives', about: `${o.id}:${g.note}` })] : []
+      return o ? [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', target: 'objectives', headline: g.note, detail: [`Learning objective: ${o.text}`, g.question ? `A question you could add: ${g.question}` : ''].filter(Boolean).join(' '), related: o.id, fix: 'objectives', about: `${o.id}:${g.note}` })] : []
     })
   if (!activity.questions.some((q) => q.objectiveId)) return []
   return objectives.flatMap((o) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question is linked to “${o.text.replace(/[.]+$/, '')}”: add one that asks about it, link an existing one, or remove the objective.`, fix: 'objectives', about: o.id })]))
+}
+
+/**
+ * QLT-OBJCOMBINE: the AI found an objective with more questions than it needs: two that one question could replace. Shown on the objectives, with the combined wording; Apply merges the two (or makes them
+ * distinct) the way it does for overlapping questions. Only while the AI's reading stands, and not for two questions already reported as overlapping (low).
+ */
+const questionsToCombine: Rule = ({ activity }) => {
+  const review = activity.coverageReview
+  if (!review || review.key !== coverageKey(activity)) return []
+  return (review.combine ?? []).flatMap((c) => {
+    const o = objectivesOf(activity).find((x) => x.id === c.objectiveId)
+    const [a, b] = c.questionIds.map((id) => activity.questions.findIndex((q) => q.id === id))
+    if (!o || a < 0 || b < 0) return []
+    // The overlapping-question finding already says it on the question card.
+    if (activity.questions[a].repeatOf?.id === c.questionIds[1] || activity.questions[b].repeatOf?.id === c.questionIds[0]) return []
+    return [finding({ rule: 'QLT-OBJCOMBINE', category: 'quality', impact: 'low', target: 'objectives', headline: c.note, detail: [`Learning objective: ${o.text}`, `Questions ${a + 1} and ${b + 1}.`, c.question ? `Combined: ${c.question}` : ''].filter(Boolean).join(' '), related: c.objectiveId, fix: 'text', about: `${c.objectiveId}:${c.questionIds.join(':')}` })]
+  })
 }
 
 /** QLT-5: the AI found the question addresses neither the research goal nor the audience profile, so it seems out of scope (medium). Questions that fit get no message. */
@@ -329,5 +346,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, questionsToCombine, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

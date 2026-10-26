@@ -204,6 +204,8 @@ export type BriefField = 'goal' | 'audience' | 'objectives'
 export interface CoverageReview {
   key: string
   gaps: { objectiveId: string; note: string; question?: string }[]
+  /** An objective with more questions than it needs: two of them (in the order they come) that one question could replace, and that question. */
+  combine?: { objectiveId: string; questionIds: [string, string]; note: string; question?: string }[]
 }
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
