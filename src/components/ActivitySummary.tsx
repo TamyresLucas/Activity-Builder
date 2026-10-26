@@ -111,10 +111,12 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           {tag}
         </p>
         {objectives.length > 0 && (
-          <ol className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3">
             {objectives.map((o, i) => (
               <li key={o.id} className="flex items-start gap-2">
-                <span className="mt-2 w-5 shrink-0 text-ui-label text-secondary-foreground">{i + 1}.</span>
+                <span className="mt-2 w-3 shrink-0 text-center text-ui-label text-secondary-foreground" aria-hidden>
+                  •
+                </span>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <InlineEdit
                     multiline
@@ -144,7 +146,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
                 </div>
               </li>
             ))}
-          </ol>
+          </ul>
         )}
         {objectives.length < MAX_OBJECTIVES && (
           <InlineEdit

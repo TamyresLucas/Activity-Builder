@@ -12,8 +12,9 @@ export function ObjectivesTopicCard({ objectives }: { objectives?: string[] }) {
       description={
         <span className="flex flex-col gap-1">
           {objectives.map((o, i) => (
-            <span key={`${i}-${o}`}>
-              {i + 1}. {o}
+            <span key={`${i}-${o}`} className="flex gap-2">
+              <span aria-hidden>•</span>
+              <span>{o}</span>
             </span>
           ))}
         </span>

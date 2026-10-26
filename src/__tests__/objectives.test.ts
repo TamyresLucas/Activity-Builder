@@ -115,8 +115,7 @@ describe('the checks on learning objectives', () => {
   it('name an objective no question serves, once some questions are linked', () => {
     const f = rules(study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] }))
     expect(f.map((x) => [x.rule, x.target])).toEqual([['QLT-OBJGAP', 'objectives']])
-    expect(f[0].headline).toContain('objective 2')
-    expect(f[0].detail).toBe('Identify what keeps them subscribed.')
+    expect(f[0].headline).toBe('No question serves “Identify what keeps them subscribed”: add one that asks about it, or remove the objective.')
   })
 
   it('drop a question’s link when its objective is removed, and the Inferred tag when the objectives are rewritten', () => {

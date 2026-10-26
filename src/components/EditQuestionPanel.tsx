@@ -120,9 +120,9 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Not linked to an objective</SelectItem>
-                  {objectives.map((o, i) => (
+                  {objectives.map((o) => (
                     <SelectItem key={o.id} value={o.id}>
-                      {i + 1}. {o.text}
+                      {o.text}
                     </SelectItem>
                   ))}
                 </SelectContent>

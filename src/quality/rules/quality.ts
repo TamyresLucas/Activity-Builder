@@ -194,7 +194,7 @@ const questionNotLinked: Rule = ({ activity }) => {
 const objectiveWithoutQuestion: Rule = ({ activity }) =>
   !activity.questions.some((q) => q.objectiveId)
     ? []
-    : objectivesOf(activity).flatMap((o, i) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question serves objective ${i + 1}: add one that asks about it, or remove the objective.`, detail: o.text, fix: 'objectives', about: o.id })]))
+    : objectivesOf(activity).flatMap((o) => (activity.questions.some((q) => q.objectiveId === o.id) ? [] : [finding({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'low', target: 'objectives', headline: `No question serves “${o.text.replace(/[.]+$/, '')}”: add one that asks about it, or remove the objective.`, fix: 'objectives', about: o.id })]))
 
 /** QLT-5: the AI found the question addresses neither the research goal nor the target audience, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>

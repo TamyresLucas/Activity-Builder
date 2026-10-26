@@ -222,7 +222,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                   </>
                 )}
                 <Timestamp time={time(m.at)} timePosition="after">
-                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, ...(m.proposal.objectives ?? []).map((o, i) => `${i + 1}. ${o}`), m.proposal.audience].join('\n') : m.text)}>
+                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`), m.proposal.audience].join('\n') : m.text)}>
                     <Copy size={14} />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label="Good reply" aria-pressed={rating[m.id] === 'up'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'up' ? undefined : 'up' }))}>
