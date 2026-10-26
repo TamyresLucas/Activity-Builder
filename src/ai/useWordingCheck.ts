@@ -1,55 +1,13 @@
 import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
-import { hasFollowUps, METHODS } from '../methods'
-import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
-import { aiLimitedNow } from './availability'
-import { pauseAfter, waitForReviews } from './cooldown'
-import { localWordingReview } from './localWording'
-import { reviewWording, wordingKey, type WordingReview } from './wording'
-
-/** A busy AI service gets this many more tries (each after the shared pause). */
-const RETRIES = 2
-const STORE_KEY = 'activity-builder:wording:v6'
-const MAX_STORED = 400
-
-const hash = (text: string) => {
-  let h = 5381
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0
-  return (h >>> 0).toString(36)
-}
-
-/** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
-const reviewKey = (questions: Question[], index: number, context = '') => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}#${hash(context)}`
-const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}`
-/** Questions whose Context for AI is reviewed: where an AI moderator probes and this question can be probed. */
-const probes = (a: Activity, q: Question) => METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && q.followUps > 0
-/** What a question's review depends on besides its wording: the Context for AI and the probe depth, where they apply. */
-const probeKey = (a: Activity, q: Question) => (probes(a, q) ? `${q.aiContext.trim()}|${q.followUps}` : '')
-
-/** Reviews remembered across visits, so an activity opened again isn't read again. Storage can fail or be full: the cache then just lives in memory. */
-function loadStore(): Map<string, WordingReview> {
-  try {
-    return new Map(Object.entries(JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}') as Record<string, WordingReview>))
-  } catch {
-    return new Map()
-  }
-}
-function saveStore(cache: Map<string, WordingReview>) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries([...cache].slice(-MAX_STORED))))
-  } catch {
-    /* storage unavailable or full */
-  }
-}
-
-/** What the effect watches for a question: its wording, plus the Context for AI where that is reviewed. */
-const watchKey = (a: Activity, q: Question) => `${wordingKey(q)}|${probeKey(a, q)}`
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+import type { Activity } from '../types'
+import { loadStore, runWordingReview } from './wordingRun'
+import type { WordingReview } from './wording'
 
 /**
  * Asks the AI whether a question's text or options are confusing or badly written, and whether the question repeats an earlier one.
- * Nothing is read on its own: `runs` going up (an activity just created, or the researcher's click on Run quality check) reads every question once, one at a
- * time. Reviews are remembered by wording (also across visits), so a question whose wording was already reviewed costs nothing, and a busy service is retried.
+ * Nothing is read on its own: `runs` going up (an activity just created, or the researcher's click on Run quality check) reads every question once, all the ones not
+ * remembered in a single request. Reviews are remembered by wording (also across visits), so a question whose wording was already reviewed costs nothing, and a busy service is retried.
  * Notes land on the question and the quality rules show them; nothing is changed without the researcher.
  */
 export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean, runs = 0) {
@@ -64,68 +22,18 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
   latest.current = activity
   const openedId = useRef<string | null>(null)
 
-  const checkOne = async (id: string, gen: number) => {
-    const questions = latest.current.questions
-    const index = questions.findIndex((q) => q.id === id)
-    const question = questions[index]
-    if (!question || question.text.trim().length < MIN_QUESTION_LENGTH) return
-    const key = reviewKey(questions, index, `${contextOf(latest.current)}|${probeKey(latest.current, question)}`)
-    handled.current.set(id, watchKey(latest.current, question))
-    cache.current ??= loadStore()
-    let review = cache.current.get(key)
-    // A review made by the local model (the AI could not answer) is applied but not remembered as the AI's, so the AI reads the question when it can.
-    let fromAi = true
-    for (let attempt = 0; !review && attempt <= RETRIES && !aiLimitedNow(); attempt++) {
-      try {
-        await waitForReviews()
-        if (gen !== generation.current) return
-        review = await reviewWording({ goal: latest.current.goal, audience: latest.current.audienceDescription, welcome: `${latest.current.welcomeTitle ?? ''} ${latest.current.welcome ?? ''}`.trim(), later: questions.slice(index + 1), probing: probes(latest.current, question) ? { aiContext: question.aiContext, followUps: question.followUps } : undefined }, question, questions.slice(0, index))
-      } catch (err) {
-        // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
-        console.error(err)
-        // One failed call pauses every background review (a minute after a rate limit), so a busy service isn't hit by a queue of retries.
-        pauseAfter(err)
-        if (gen !== generation.current) return
-        // Retrying is pointless once the daily limit is out.
-        if (err instanceof Error && err.message === 'daily_limit') break
-      }
-    }
-    // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject).
-    if (!review && gen === generation.current) {
-      const local = await localWordingReview({ goal: latest.current.goal, audience: latest.current.audienceDescription }, question, questions.slice(0, index))
-      if (local) {
-        review = local
-        fromAi = false
-      }
-    }
-    if (!review || gen !== generation.current) return
-    if (fromAi) {
-      cache.current.set(key, review)
-      saveStore(cache.current)
-    }
-    const now = latest.current.questions
-    const at = now.findIndex((q) => q.id === id)
-    // The researcher may have reworded things while the AI was reading: the answer is for old wording, so it is dropped.
-    if (at < 0 || reviewKey(now, at, `${contextOf(latest.current)}|${probeKey(latest.current, now[at])}`) !== key) return
-    const q = now[at]
-    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityTitle: review.text?.title, qualityQuote: review.text?.quote, qualityReplacement: review.text?.replacement, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
-    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityTitle, q.qualityQuote, q.qualityReplacement, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityTitle, updates.qualityQuote, updates.qualityReplacement, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
-  }
-
   const runQueue = async (gen: number) => {
     if (running.current) return
     running.current = true
     try {
-      while (queue.current.length && gen === generation.current) await checkOne(queue.current.shift()!, gen)
+      while (queue.current.length && gen === generation.current) {
+        cache.current ??= loadStore()
+        await runWordingReview({ ids: queue.current.splice(0), current: () => gen === generation.current, latest: () => latest.current, cache: cache.current, dispatch, handled: (id, watched) => handled.current.set(id, watched) })
+      }
     } finally {
       running.current = false
     }
   }
-  const enqueue = (id: string) => {
-    if (!queue.current.includes(id)) queue.current.push(id)
-    void runQueue(generation.current)
-  }
-
   // Another activity was opened: work for the previous one stops.
   useEffect(() => {
     if (openedId.current === activity.id) return
@@ -141,7 +49,9 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
   useEffect(() => {
     if (!enabled || runs === lastRun.current) return
     lastRun.current = runs
-    latest.current.questions.forEach((q) => enqueue(q.id))
+    // All of them are queued before the run starts, so they go out together.
+    for (const q of latest.current.questions) if (!queue.current.includes(q.id)) queue.current.push(q.id)
+    void runQueue(generation.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs, enabled])
 }

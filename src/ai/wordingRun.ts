@@ -1,0 +1,139 @@
+import type { ActivityAction } from '../state/activityReducer'
+import { hasFollowUps, METHODS } from '../methods'
+import { MIN_QUESTION_LENGTH, type Activity, type Question } from '../types'
+import { aiLimitedNow } from './availability'
+import { pauseAfter, waitForReviews } from './cooldown'
+import { localWordingReview } from './localWording'
+import { reviewWordingBatch, wordingKey, type WordingItem, type WordingReview } from './wording'
+
+/** A busy AI service gets this many more tries (each after the shared pause). */
+const RETRIES = 2
+/** Questions sent in one request (the rest of the study still goes along as context). */
+export const BATCH_SIZE = 20
+export const STORE_KEY = 'activity-builder:wording:v6'
+export const MAX_STORED = 400
+
+const hash = (text: string) => {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
+
+/** What a review depends on: the question's own wording and the wording of the questions before it (it may repeat one of them). */
+const reviewKey = (questions: Question[], index: number, context = '') => `${wordingKey(questions[index])}#${hash(questions.slice(0, index).map(wordingKey).join('|'))}#${hash(context)}`
+const contextOf = (a: Activity) => `${a.goal}|${a.audienceDescription}`
+/** Questions whose Context for AI is reviewed: where an AI moderator probes and this question can be probed. */
+const probes = (a: Activity, q: Question) => METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && q.followUps > 0
+/** What a question's review depends on besides its wording: the Context for AI and the probe depth, where they apply. */
+const probeKey = (a: Activity, q: Question) => (probes(a, q) ? `${q.aiContext.trim()}|${q.followUps}` : '')
+const keyFor = (a: Activity, index: number) => reviewKey(a.questions, index, `${contextOf(a)}|${probeKey(a, a.questions[index])}`)
+
+/** What the effect watches for a question: its wording, plus the Context for AI where that is reviewed. */
+export const watchKey = (a: Activity, q: Question) => `${wordingKey(q)}|${probeKey(a, q)}`
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/** Reviews remembered across visits, so an activity opened again isn't read again. Storage can fail or be full: the cache then just lives in memory. */
+export function loadStore(): Map<string, WordingReview> {
+  try {
+    return new Map(Object.entries(JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}') as Record<string, WordingReview>))
+  } catch {
+    return new Map()
+  }
+}
+function saveStore(cache: Map<string, WordingReview>) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries([...cache].slice(-MAX_STORED))))
+  } catch {
+    /* storage unavailable or full */
+  }
+}
+
+interface Run {
+  /** Questions to read, by id. */
+  ids: string[]
+  /** False once another activity was opened: nothing more is read or applied. */
+  current: () => boolean
+  latest: () => Activity
+  cache: Map<string, WordingReview>
+  dispatch: (action: ActivityAction) => void
+  handled: (id: string, watched: string) => void
+}
+
+/**
+ * Reads the given questions with the AI, all the ones that are not remembered in one request (more than BATCH_SIZE in several). A remembered review costs nothing.
+ * Each question's result is applied as soon as its request returns; a question the reply left out gets one more request, then the local model.
+ */
+export async function runWordingReview({ ids, current, latest, cache, dispatch, handled }: Run) {
+  const study = latest()
+  /** What each question is asked about, with the key its review is remembered by. */
+  const todo = ids.flatMap((id) => {
+    const index = study.questions.findIndex((q) => q.id === id)
+    const question = study.questions[index]
+    if (!question || question.text.trim().length < MIN_QUESTION_LENGTH) return []
+    handled(id, watchKey(study, question))
+    return [{ id, index, key: keyFor(study, index) }]
+  })
+
+  /** Puts a review on its question, unless the researcher reworded things while the AI was reading: the answer is for old wording, so it is dropped. */
+  const apply = (id: string, key: string, review: WordingReview) => {
+    const now = latest()
+    const at = now.questions.findIndex((q) => q.id === id)
+    if (at < 0 || keyFor(now, at) !== key) return
+    const q = now.questions[at]
+    const updates = { qualityNote: review.text?.note, qualitySuggestion: review.text?.suggestion, qualityTitle: review.text?.title, qualityQuote: review.text?.quote, qualityReplacement: review.text?.replacement, qualityKind: review.text?.kind, optionNotes: review.options.length ? review.options : undefined, repeatOf: review.repeatOf, scopeNote: review.scope?.note, contextNote: review.context?.note, contextSuggestion: review.context?.suggestion }
+    if (!same([q.qualityNote, q.qualitySuggestion, q.qualityTitle, q.qualityQuote, q.qualityReplacement, q.qualityKind, q.optionNotes, q.repeatOf, q.scopeNote, q.contextNote, q.contextSuggestion], [updates.qualityNote, updates.qualitySuggestion, updates.qualityTitle, updates.qualityQuote, updates.qualityReplacement, updates.qualityKind, updates.optionNotes, updates.repeatOf, updates.scopeNote, updates.contextNote, updates.contextSuggestion])) dispatch({ type: 'UPDATE_QUESTION', id, updates })
+  }
+
+  const misses = todo.filter((t) => {
+    const hit = cache.get(t.key)
+    if (hit && current()) apply(t.id, t.key, hit)
+    return !hit
+  })
+
+  const context = { goal: study.goal, audience: study.audienceDescription, welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  const unanswered: typeof misses = []
+  for (let from = 0; from < misses.length; from += BATCH_SIZE) {
+    let missing = misses.slice(from, from + BATCH_SIZE)
+    let failures = 0
+    let spare = true
+    while (missing.length && failures <= RETRIES && !aiLimitedNow()) {
+      try {
+        await waitForReviews()
+        if (!current()) return
+        const items: WordingItem[] = missing.map((m) => ({ index: m.index, probing: probes(study, study.questions[m.index]) ? { aiContext: study.questions[m.index].aiContext, followUps: study.questions[m.index].followUps } : undefined }))
+        const got = await reviewWordingBatch(context, study.questions, items)
+        if (!current()) return
+        for (const m of missing) {
+          const review = got.get(m.index)
+          if (!review) continue
+          cache.set(m.key, review)
+          apply(m.id, m.key, review)
+        }
+        if (got.size) saveStore(cache)
+        missing = missing.filter((m) => !got.has(m.index))
+        // Part of the reply is missing or malformed: those questions are asked once more, in one request, not one by one.
+        if (missing.length) {
+          if (!spare) break
+          spare = false
+        }
+      } catch (err) {
+        // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
+        console.error(err)
+        // One failed call pauses every background review (a minute after a rate limit), so a busy service isn't hit by a queue of retries.
+        pauseAfter(err)
+        if (!current()) return
+        failures++
+        // Retrying is pointless once the daily limit is out.
+        if (err instanceof Error && err.message === 'daily_limit') break
+      }
+    }
+    unanswered.push(...missing)
+  }
+
+  // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject). Not remembered as the AI's.
+  for (const m of unanswered) {
+    if (!current()) return
+    const local = await localWordingReview({ goal: study.goal, audience: study.audienceDescription }, study.questions[m.index], study.questions.slice(0, m.index))
+    if (local && current()) apply(m.id, m.key, local)
+  }
+}
