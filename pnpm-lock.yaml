@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@discuss-ds/tokens':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@discuss-ds/ui':
-        specifier: ^0.32.0
-        version: 0.32.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.33.0
+        version: 0.33.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -99,11 +99,11 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@discuss-ds/tokens@0.2.0':
-    resolution: {integrity: sha512-Tnf1frwJfGeyuDkyltvRXXLuiXaNU2RuNosvuKHwCI4TindBocP4jH3LRaySXzHCsYT+UBcJbR1gbhEFwLixQA==}
+  '@discuss-ds/tokens@0.3.0':
+    resolution: {integrity: sha512-GDGov0WS/O54IEiCuPOC4sxkHQrCF1muhfbH9+3QNuIoEU8HDjyXekuIDEZiycJTiJkZjewo7sdTvNmGKF/W5A==}
 
-  '@discuss-ds/ui@0.32.0':
-    resolution: {integrity: sha512-l6TK6VA8UETHyE2bDT31b09X+t7Vdgqsge6EojRSfsHISQ3VY2TYGj5qHEarEt1dhi7zei2dfUz6cs7BZdHPWg==}
+  '@discuss-ds/ui@0.33.0':
+    resolution: {integrity: sha512-VTWOzIDf+nZIV4oLALRC/9NzytqwimdmRkmVJPFhV9KtBpY8bgJVF6YA0IiHmfOSx/8bOmYMeZnsCjkW9tx85w==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2267,11 +2267,11 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@discuss-ds/tokens@0.2.0': {}
+  '@discuss-ds/tokens@0.3.0': {}
 
-  '@discuss-ds/ui@0.32.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/ui@0.33.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@discuss-ds/tokens': 0.2.0
+      '@discuss-ds/tokens': 0.3.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
