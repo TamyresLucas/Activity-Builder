@@ -51,13 +51,13 @@ const summaryOf = (g: Group) => {
 /** Within one message the broader best-practice recommendations come first, then the specific fixes to the wording (scripted lead-ins). */
 const SPECIFIC_FIXES = new Set(['CNT-6'])
 
-/** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. */
+/** One group per component: the card's parts are told apart by where the fix is (text, options, scale …) and, for welcome and goodbye, header or paragraph. Errors never mix with suggestions. The learning objectives are the exception: one message per recommendation. */
 export const groupByComponent = (findings: Finding[]): Group[] => {
   const groups = new Map<string, Group>()
   for (const f of findings) {
     const variant = variantOf(f)
-    // Each answer option has its own message.
-    const key = `${f.target}|${f.part ?? f.fix}|${variant}|${f.option ?? ''}`
+    // Each answer option has its own message, and so does each recommendation on the learning objectives (a topic with no question, two questions to combine, questions not linked): they are about different things.
+    const key = f.target === 'objectives' ? `objectives|${f.key}` : `${f.target}|${f.part ?? f.fix}|${variant}|${f.option ?? ''}`
     const group = groups.get(key) ?? { key, variant, findings: [] }
     group.findings.push(f)
     groups.set(key, group)

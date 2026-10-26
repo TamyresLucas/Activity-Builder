@@ -10,6 +10,7 @@ import { coverageKey, reviewCoverage, reviewRepeats, wordingPrompt } from '../ai
 import { blankQuestion, seedActivity } from '../data/seed'
 import { extractObjectives, parseObjectiveList } from '../intake/system'
 import { allFindings } from '../quality/evaluate'
+import { groupByComponent } from '../components/FeedbackList'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity, Question } from '../types'
 
@@ -338,5 +339,24 @@ describe('notes on the learning objectives: questions to combine, and questions 
     expect(askJson).not.toHaveBeenCalled()
     expect(result).toMatchObject({ kind: 'add-question', question: { text: 'What keeps you subscribed to the service today?', kind: 'open-end', objectiveId: 'o2' } })
     expect(result?.kind === 'add-question' && result.question.aiContext.length).toBeGreaterThan(19)
+  })
+})
+
+describe('one message per recommendation on the learning objectives', () => {
+  it('gives each recommendation its own message instead of one that says several things to improve', () => {
+    const a = study({ questions: [q('a', { objectiveId: 'o1' }), q('b'), q('c', { objectiveId: 'o1' })] })
+    const review = { key: coverageKey(a), gaps: [{ objectiveId: 'o2', note: 'Ask what keeps them subscribed today.', question: 'What keeps you subscribed today?' }], combine: [{ objectiveId: 'o1', questionIds: ['a', 'c'] as [string, string], note: 'Combine Questions 1 and 3.' }] }
+    const found = allFindings({ ...a, coverageReview: review }).filter((f) => f.target === 'objectives')
+    expect(found.map((f) => f.rule).sort()).toEqual(['QLT-OBJCOMBINE', 'QLT-OBJGAP'])
+    const groups = groupByComponent(found)
+    expect(groups).toHaveLength(2)
+    expect(groups.every((g) => g.findings.length === 1)).toBe(true)
+  })
+
+  it('still reads the notes about one part of a question together', () => {
+    const a = study({ questions: [q('a', { objectiveId: 'o1', qualityNote: 'Ask it in plainer words.', scopeNote: 'Reword or remove it.' }), q('b', { objectiveId: 'o2' })] })
+    const own = allFindings(a).filter((f) => f.target === 'a')
+    expect(own.length).toBeGreaterThan(1)
+    expect(groupByComponent(own).length).toBeLessThan(own.length)
   })
 })
