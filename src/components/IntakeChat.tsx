@@ -216,13 +216,13 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                 {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
-                    <ObjectivesTopicCard objectives={m.proposal.objectives} />
                     <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={m.proposal.audience} />
+                    <ObjectivesTopicCard objectives={m.proposal.objectives} />
                     <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>
                   </>
                 )}
                 <Timestamp time={time(m.at)} timePosition="after">
-                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`), m.proposal.audience].join('\n') : m.text)}>
+                  <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, m.proposal.audience, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`)].join('\n') : m.text)}>
                     <Copy size={14} />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label="Good reply" aria-pressed={rating[m.id] === 'up'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'up' ? undefined : 'up' }))}>
@@ -295,9 +295,9 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
               </ChatChoices>
             ) : proposal?.inferredBrief && !briefConfirmed && mode !== 'review' && !building && status === 'idle' ? (
               adjusting ? undefined : (
-                <ChatChoices title="Are the research goal, learning objectives and audience profile correct?">
+                <ChatChoices title="Are the research goal, audience profile and learning objectives correct?">
                   {/* Either answer is sent as a message; continuing moves on to the method. */}
-                  <ChatOption title="Continue to method selection" description="The goal, objectives and audience are right." onClick={onConfirmBrief} />
+                  <ChatOption title="Continue to method selection" description="The goal, audience and objectives are right." onClick={onConfirmBrief} />
                   <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />
                 </ChatChoices>
               )

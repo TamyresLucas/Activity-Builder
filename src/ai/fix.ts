@@ -2,13 +2,13 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
-import { readObjectives } from './intake'
+import { writeObjectives } from './objectives'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
-import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
+import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
 export type FixResult =
@@ -181,15 +181,8 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
 
   // Learning objectives: written from the goal and the questions when there are none, and every question linked to the objective it serves.
   if (f0.fix === 'objectives') {
-    const current = objectivesOf(activity)
-    const raw = await ask(
-      [`Current learning objectives: ${current.length ? current.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') : '(none)'}`, `Questions in order: ${activity.questions.map((q, i) => `${i + 1}. ${q.text || '(empty)'}${q.objectiveId ? ` [serves objective ${current.findIndex((o) => o.id === q.objectiveId) + 1}]` : ''}`).join(' | ') || '(none yet)'}`],
-      `Shape: {"objectives": the learning objectives of the study, 1 to ${MAX_OBJECTIVES}, in the order the interview covers them, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn; keep the current ones unchanged unless a message asks for a change, and add one only for a topic the questions cover that no objective does, "links": for each question in order, the number of the objective it serves, or null when it fits none}`,
-    )
-    const { objectives, renumber } = readObjectives(raw.objectives)
-    if (!objectives.length) return null
-    const links = activity.questions.map((_, i) => renumber(Array.isArray(raw.links) ? raw.links[i] : null))
-    return { kind: 'objectives', objectives, links }
+    const written = await writeObjectives(activity, issuesOf(findings))
+    return written ? { kind: 'objectives', objectives: written.objectives, links: written.links } : null
   }
 
   if (f0.target === 'goal') {

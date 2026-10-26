@@ -56,7 +56,7 @@ export const AUDIENCE_LENGTH = { min: 150, max: 1000 }
 
 /** The checklist as the AI is given it. */
 export const checklistText = () =>
-  [`RESEARCH GOAL CHECKLIST:`, ...GOAL_PRACTICES.map((p) => `${p.id}. ${p.rule}`), '', `TARGET AUDIENCE CHECKLIST:`, ...AUDIENCE_PRACTICES.map((p) => `${p.id}. ${p.rule}`)].join('\n')
+  [`RESEARCH GOAL CHECKLIST:`, ...GOAL_PRACTICES.map((p) => `${p.id}. ${p.rule}`), '', `AUDIENCE PROFILE CHECKLIST:`, ...AUDIENCE_PRACTICES.map((p) => `${p.id}. ${p.rule}`)].join('\n')
 
 /** What a review of the brief was made for: it stands only while the goal, the audience and the method are what the AI read. */
 export const briefKey = (a: Pick<Activity, 'method' | 'goal' | 'audienceDescription'>) => JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim()])

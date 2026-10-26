@@ -83,7 +83,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_summary',
-    description: 'Update the activity summary: research goal, learning objectives, audience profile, research type (AI interviews), welcome message, goodbye message or name.',
+    description: 'Update the activity summary: research goal, audience profile, learning objectives, research type (AI interviews), welcome message, goodbye message or name.',
     parameters: {
       type: Type.OBJECT,
       properties: {

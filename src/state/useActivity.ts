@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
@@ -105,6 +106,45 @@ export function useActivity() {
   // The other activities, kept beside the one being edited (which lives in the reducer).
   const [others, setOthers] = useState(store.activities)
   const [order, setOrder] = useState(store.order)
+  // What the backfill below reads when it runs (it outlives the render that started it).
+  const current = useRef(state.activity)
+  current.current = state.activity
+  const othersNow = useRef(others)
+  othersNow.current = others
+  const orderNow = useRef(order)
+  orderNow.current = order
+  const running = useRef(false)
+  const tried = useRef(new Set<string>())
+
+  // Every study that has no learning objectives gets the ones the AI writes, whatever mode it was made in (the researcher confirms or rewrites them: they are tagged Inferred). It runs
+  // once the app is open and again when another study is opened or added, one study at a time, and does nothing while no model answers.
+  useEffect(() => {
+    if (running.current) return
+    running.current = true
+    const list = () => orderNow.current.map((id) => (id === current.current.id ? current.current : othersNow.current[id])).filter(Boolean)
+    const apply = (id: string, actions: ActivityAction[]) => {
+      if (id === current.current.id) return actions.forEach((a) => dispatch(a))
+      // A study that is not open is updated where it is kept, and saved.
+      let next = othersNow.current[id]
+      for (const a of actions) next = activityReducer({ activity: next, past: [] }, a).activity
+      const all = { ...othersNow.current, [id]: next }
+      othersNow.current = all
+      setOthers(all)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: current.current.id, activities: orderNow.current.map((x) => (x === current.current.id ? current.current : all[x])) }))
+      } catch {
+        /* ignore quota / private-mode errors */
+      }
+    }
+    const pass = async (): Promise<void> => {
+      const done = await backfillObjectives({ list, apply, tried: tried.current })
+      // A study opened or added while the AI was reading is the next one; nothing is asked twice (tried studies are skipped).
+      if (done && list().some((a) => needsObjectives(a) && !tried.current.has(a.id))) await pass()
+    }
+    void pass().finally(() => {
+      running.current = false
+    })
+  }, [state.activity.id, order.length])
 
   useEffect(() => {
     const all = { ...others, [state.activity.id]: state.activity }

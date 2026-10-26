@@ -285,8 +285,8 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
-                  <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={m.proposal.audience} />
+                  <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   {m.after && <p>{m.after}</p>}
                 </div>
               )}

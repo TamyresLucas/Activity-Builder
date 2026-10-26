@@ -291,8 +291,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         )}
       </div>
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
       <TextCard label="Audience Profile" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} />
+      <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )
 }

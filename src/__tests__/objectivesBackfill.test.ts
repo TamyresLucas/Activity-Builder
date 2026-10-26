@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const askJson = vi.fn()
+vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...args) }))
+vi.mock('../ai/cooldown', () => ({ pauseAfter: vi.fn(), waitForReviews: async () => {} }))
+
+import { backfillObjectives, needsObjectives, objectivesActions, writeObjectives, type WrittenObjectives } from '../ai/objectives'
+import { blankQuestion, seedActivityFor } from '../data/seed'
+import { activityReducer, type ActivityAction } from '../state/activityReducer'
+import type { Activity, Question } from '../types'
+
+const q = (id: string, text: string, over: Partial<Question> = {}): Question => ({ ...blankQuestion('open-end'), id, text, ...over })
+/** A study built before objectives existed, in either mode. */
+const old = (id: string, handling: Activity['handling']): Activity => ({ ...seedActivityFor('ai-interview'), id, handling, learningObjectives: undefined, inferredBrief: handling === 'review' ? ['goal'] : undefined, questions: [q(`${id}1`, 'What made you sign up for the service?'), q(`${id}2`, 'What keeps you subscribed today?')] })
+const WRITTEN: WrittenObjectives = { objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], links: [1, 2] }
+
+/** Plays the app: studies kept by id, actions applied with the real reducer. */
+const world = (studies: Activity[]) => {
+  const kept = new Map(studies.map((a) => [a.id, a]))
+  const applied: [string, ActivityAction[]][] = []
+  return {
+    kept,
+    applied,
+    list: () => [...kept.values()],
+    apply: (id: string, actions: ActivityAction[]) => {
+      applied.push([id, actions])
+      kept.set(id, actions.reduce((a, action) => activityReducer({ activity: a, past: [] }, action).activity, kept.get(id)!))
+    },
+  }
+}
+
+beforeEach(() => askJson.mockReset())
+
+describe('writing the objectives for a study that has none', () => {
+  it('sends the goal, the audience profile and the questions, and links each question', async () => {
+    askJson.mockResolvedValue({ objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], links: [1, 2] })
+    const a = old('s', 'review')
+    expect(await writeObjectives(a)).toEqual(WRITTEN)
+    const text = (askJson.mock.calls[0][1] as { parts: { text: string }[] }[])[0].parts[0].text
+    expect(text).toContain(`Research goal: ${a.goal}`)
+    expect(text).toContain('Audience profile:')
+    expect(text).toContain('1. What made you sign up for the service?')
+    expect(askJson.mock.calls[0][0] as string).toContain('AI assistant that sets the study up')
+  })
+
+  it('is null when the AI gave nothing usable', async () => {
+    askJson.mockResolvedValue({ objectives: ['no'], links: [] })
+    expect(await writeObjectives(old('s', 'review'))).toBeNull()
+  })
+})
+
+describe('what is done to a study', () => {
+  it('writes the objectives tagged Inferred, keeps the other tags, and links the questions', () => {
+    const a = old('s', 'review')
+    const next = objectivesActions(a, WRITTEN).reduce((x, action) => activityReducer({ activity: x, past: [] }, action).activity, a)
+    expect(next.learningObjectives?.map((o) => o.text)).toEqual(WRITTEN.objectives)
+    expect(next.inferredBrief).toEqual(['goal', 'objectives'])
+    expect(next.questions.map((x) => x.objectiveId)).toEqual([next.learningObjectives![0].id, next.learningObjectives![1].id])
+  })
+
+  it('tags a Manual study Inferred too, and leaves a question the AI did not link unlinked', () => {
+    const a = old('m', 'as-written')
+    const next = objectivesActions(a, { ...WRITTEN, links: [1, null] }).reduce((x, action) => activityReducer({ activity: x, past: [] }, action).activity, a)
+    expect(next.inferredBrief).toEqual(['objectives'])
+    expect(next.questions.map((x) => x.objectiveId)).toEqual([next.learningObjectives![0].id, undefined])
+  })
+})
+
+describe('giving every study its objectives', () => {
+  it('writes them for each study without, in either mode, and leaves the rest alone', async () => {
+    const withObjectives = { ...old('done', 'review'), learningObjectives: [{ id: 'o', text: 'Understand why they stay.' }] }
+    const empty = { ...old('empty', 'review'), questions: [] }
+    const w = world([old('auto', 'review'), old('manual', 'as-written'), withObjectives, empty])
+    const write = vi.fn(async () => WRITTEN)
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write, tried: new Set() })).toBe(2)
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(w.applied.map(([id]) => id)).toEqual(['auto', 'manual'])
+    expect(w.kept.get('auto')?.learningObjectives).toHaveLength(2)
+    expect(w.kept.get('manual')?.learningObjectives).toHaveLength(2)
+    expect(w.kept.get('done')).toBe(withObjectives)
+    expect(w.kept.get('empty')?.learningObjectives).toBeUndefined()
+    expect([...w.kept.values()].filter(needsObjectives)).toEqual([])
+  })
+
+  it('reads each study once: a second pass asks for nothing, and an unusable answer is not asked again', async () => {
+    const w = world([old('a', 'review'), old('b', 'review')])
+    const tried = new Set<string>()
+    const write = vi.fn(async (a: Activity) => (a.id === 'a' ? WRITTEN : null))
+    await backfillObjectives({ list: w.list, apply: w.apply, write, tried })
+    await backfillObjectives({ list: w.list, apply: w.apply, write, tried })
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(w.kept.get('b')?.learningObjectives).toBeUndefined()
+  })
+
+  it('stops when the service is out of requests, and tries that study again on the next pass', async () => {
+    const w = world([old('a', 'review'), old('b', 'review')])
+    const tried = new Set<string>()
+    const limited = vi.fn(async () => {
+      throw new Error('daily_limit')
+    })
+    console.error = () => {}
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write: limited, tried })).toBe(0)
+    // The second study was never asked: the same service answers for all of them.
+    expect(limited).toHaveBeenCalledTimes(1)
+    const write = vi.fn(async () => WRITTEN)
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write, tried })).toBe(2)
+  })
+
+  it('goes on to the next study after a failure that is not about the service', async () => {
+    const w = world([old('a', 'review'), old('b', 'review')])
+    console.error = () => {}
+    const write = vi.fn(async (a: Activity) => {
+      if (a.id === 'a') throw new Error('unreadable')
+      return WRITTEN
+    })
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write, tried: new Set() })).toBe(1)
+    expect(w.kept.get('b')?.learningObjectives).toHaveLength(2)
+  })
+
+  it('leaves a study alone when the researcher changed its questions or wrote objectives while the AI was reading, and tries it again later for the first', async () => {
+    const w = world([old('a', 'review'), old('b', 'review')])
+    const tried = new Set<string>()
+    const write = vi.fn(async (a: Activity) => {
+      // Meanwhile: a's question is reworded, and b gets objectives of its own.
+      if (a.id === 'a') w.kept.set('a', { ...a, questions: a.questions.map((x) => ({ ...x, text: 'Something else entirely, said differently?' })) })
+      else w.kept.set('b', { ...a, learningObjectives: [{ id: 'mine', text: 'Understand why they stay.' }] })
+      return WRITTEN
+    })
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write, tried })).toBe(0)
+    expect(w.applied).toEqual([])
+    expect(tried.has('a')).toBe(false)
+    expect(tried.has('b')).toBe(true)
+  })
+})
