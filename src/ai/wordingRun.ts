@@ -8,8 +8,8 @@ import { reviewWordingBatch, wordingKey, type WordingItem, type WordingReview } 
 
 /** A busy AI service gets this many more tries (each after the shared pause). */
 const RETRIES = 2
-/** Questions sent in one request (the rest of the study still goes along as context). */
-export const BATCH_SIZE = 20
+/** Questions reviewed in one request (the rest of the study still goes along as context): a small batch keeps each review sharp and a failed reply cheap. */
+export const MAX_BATCH = 8
 export const STORE_KEY = 'activity-builder:wording:v6'
 export const MAX_STORED = 400
 
@@ -60,7 +60,7 @@ interface Run {
 }
 
 /**
- * Reads the given questions with the AI, all the ones that are not remembered in one request (more than BATCH_SIZE in several). A remembered review costs nothing.
+ * Reads the given questions with the AI, all the ones that are not remembered in one request (more than MAX_BATCH in several). A remembered review costs nothing.
  * Each question's result is applied as soon as its request returns; a question the reply left out gets one more request, then the local model.
  */
 export async function runWordingReview({ ids, current, latest, cache, dispatch, handled }: Run) {
@@ -91,18 +91,18 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
   })
 
   const context = { goal: study.goal, audience: study.audienceDescription, welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
-  const unanswered: typeof misses = []
-  for (let from = 0; from < misses.length; from += BATCH_SIZE) {
-    let missing = misses.slice(from, from + BATCH_SIZE)
+  /** Reads one batch; returns the questions it could not get a review for. A reply that can't be read (cut off, not JSON) is read again as two half batches. */
+  const read = async (batch: typeof misses): Promise<typeof misses> => {
+    let missing = batch
     let failures = 0
     let spare = true
     while (missing.length && failures <= RETRIES && !aiLimitedNow()) {
       try {
         await waitForReviews()
-        if (!current()) return
+        if (!current()) return []
         const items: WordingItem[] = missing.map((m) => ({ index: m.index, probing: probes(study, study.questions[m.index]) ? { aiContext: study.questions[m.index].aiContext, followUps: study.questions[m.index].followUps } : undefined }))
         const got = await reviewWordingBatch(context, study.questions, items)
-        if (!current()) return
+        if (!current()) return []
         for (const m of missing) {
           const review = got.get(m.index)
           if (!review) continue
@@ -111,24 +111,31 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
         }
         if (got.size) saveStore(cache)
         missing = missing.filter((m) => !got.has(m.index))
-        // Part of the reply is missing or malformed: those questions are asked once more, in one request, not one by one.
+        // Part of the reply is missing: those questions are asked once more, in one request, not one by one.
         if (missing.length) {
           if (!spare) break
           spare = false
         }
       } catch (err) {
+        if (err instanceof SyntaxError && missing.length > 1) {
+          const half = Math.ceil(missing.length / 2)
+          const first = await read(missing.slice(0, half))
+          return current() ? [...first, ...(await read(missing.slice(half)))] : []
+        }
         // Nothing is made up when the AI can't answer. A busy service gets a couple more tries; after that the wording is simply not reviewed.
         console.error(err)
         // One failed call pauses every background review (a minute after a rate limit), so a busy service isn't hit by a queue of retries.
         pauseAfter(err)
-        if (!current()) return
+        if (!current()) return []
         failures++
         // Retrying is pointless once the daily limit is out.
         if (err instanceof Error && err.message === 'daily_limit') break
       }
     }
-    unanswered.push(...missing)
+    return missing
   }
+  const unanswered: typeof misses = []
+  for (let from = 0; from < misses.length; from += MAX_BATCH) unanswered.push(...(await read(misses.slice(from, from + MAX_BATCH))))
 
   // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject). Not remembered as the AI's.
   for (const m of unanswered) {

@@ -32,6 +32,16 @@ export function openRouterDailyReset(bodyText: string, headers: { get(name: stri
   return Number.isFinite(reset) && reset > now ? reset : nextMidnight('UTC', now)
 }
 
+/**
+ * Groq's 429 names the limit that was hit ("... on requests per day (RPD)" or "tokens per day (TPD)") and says how long to wait in Retry-After (seconds). A per-day limit is the
+ * one to wait out: it resets in the Retry-After time when that is long, else at midnight UTC. Returns when it resets, or null for a short per-minute limit.
+ */
+export function groqDailyReset(bodyText: string, headers: { get(name: string): string | null }, now = Date.now()): number | null {
+  if (!/per day|\(RPD\)|\(TPD\)/i.test(bodyText)) return null
+  const wait = Number(headers.get('retry-after')) * 1000
+  return Number.isFinite(wait) && wait >= DAILY_MIN_WAIT_MS ? now + wait : nextMidnight('UTC', now)
+}
+
 /** The next midnight in a time zone, as milliseconds since the epoch (the zone's offset is found from how it formats the current time). */
 export function nextMidnight(timeZone: string, now = Date.now()): number {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(now).map((p) => [p.type, p.value]))

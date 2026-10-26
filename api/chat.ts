@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
-import { askFallback, fallbackFromEnv, type FallbackConfig } from '../server/openrouter.js'
+import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
 import { geminiDailyReset } from '../server/limits.js'
 
 /**
@@ -45,21 +45,22 @@ function parse(input: unknown): ChatRequest | null {
 
 /**
  * Pure request handler, shared by the Vercel function and the dev server. When Gemini can't answer (no key, rate limit, busy, key rejected, anything else) and a
- * fallback is configured (OPENROUTER_API_KEY and OPENROUTER_MODELS), the same request goes to those free models in turn; the caller can tell by `provider: 'openrouter'` in the reply.
+ * fallback is configured (GROQ_API_KEY and GROQ_MODELS, OPENROUTER_API_KEY and OPENROUTER_MODELS), the same request goes to those providers in turn; the caller can tell by `provider` in the reply.
  */
-export async function handleChat(input: unknown, apiKey: string | undefined, fallback?: FallbackConfig): Promise<ChatResult> {
+export async function handleChat(input: unknown, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[]): Promise<ChatResult> {
   const request = parse(input)
+  const fallback = providers ? [providers].flat() : []
   if (!apiKey) {
-    if (!fallback) return { status: 503, body: { error: 'not_configured' } }
+    if (!fallback.length) return { status: 503, body: { error: 'not_configured' } }
     if (!request) return { status: 400, body: { error: 'bad_request' } }
-    const outcome = await askFallback(request, fallback)
+    const outcome = await askFallbacks(request, fallback)
     if (outcome.answer) return outcome.answer
     return outcome.dailyResetAt ? dailyLimit(outcome.dailyResetAt) : { status: 503, body: { error: 'not_configured' } }
   }
   if (!request) return { status: 400, body: { error: 'bad_request' } }
   const failure = await askGemini(request, apiKey)
-  if (failure.status === 200 || !fallback) return failure
-  const outcome = await askFallback(request, fallback)
+  if (failure.status === 200 || !fallback.length) return failure
+  const outcome = await askFallbacks(request, fallback)
   if (outcome.answer) return outcome.answer
   // Everything is out for the day only when Gemini and the free models both are: then the researcher is told when it resets.
   if (failure.body.error === 'daily_limit') return outcome.dailyResetAt ? dailyLimit(Math.min(Number(failure.body.resetAt), outcome.dailyResetAt)) : { status: 429, body: { error: 'rate_limited' } }
@@ -126,5 +127,5 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   // Only the app itself may use the key: refuse requests that come from another site.
   const origin = req.headers.origin
   if (origin && new URL(origin).host !== req.headers.host) return send(res, { status: 403, body: { error: 'forbidden' } })
-  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbackFromEnv(process.env)))
+  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbacksFromEnv(process.env)))
 }

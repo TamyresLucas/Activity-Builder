@@ -2,10 +2,10 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { handleChat } from './api/chat.ts'
-import { fallbackFromEnv, type FallbackConfig } from './server/openrouter.ts'
+import { fallbacksFromEnv, type FallbackConfig } from './server/openrouter.ts'
 
 /** Serves POST /api/chat in `pnpm dev` the way the Vercel function does in production, with the keys read from .env.local. */
-function geminiDevApi(key: string | undefined, fallback: FallbackConfig | undefined): Plugin {
+function geminiDevApi(key: string | undefined, fallback: FallbackConfig[]): Plugin {
   return {
     name: 'gemini-dev-api',
     configureServer(server) {
@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
   // The key is a server-side variable (GEMINI_API_KEY): no VITE_ prefix, so it is never bundled into the page.
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), tailwindcss(), geminiDevApi(env.GEMINI_API_KEY, fallbackFromEnv(env))],
+    plugins: [react(), tailwindcss(), geminiDevApi(env.GEMINI_API_KEY, fallbacksFromEnv(env))],
     // The preview tool assigns a free port through PORT; a plain `pnpm dev` keeps Vite's default (5173).
     server: process.env.PORT ? { port: Number(process.env.PORT) } : undefined,
   }

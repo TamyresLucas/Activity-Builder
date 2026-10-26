@@ -32,3 +32,4 @@ dist-ssr
 # Per-machine path to the design-system checkout
 .claude/ds-repo.local
 .claude/settings.local.json
+.env*

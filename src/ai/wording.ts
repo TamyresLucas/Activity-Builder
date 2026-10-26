@@ -34,12 +34,17 @@ ${MECHANICAL_RULE}
 For the question text and for each option note, ${TITLE_RULE}
 For the question text and for each option note also give "quote": the exact words (copied character for character, at most 8 words) of that text or option that the note is about, and "replacement": those words rewritten as the note recommends, ready to put in their place (not the whole text). Give both or neither: use null for both when the note is about the text as a whole.`
 
+/** The one-question prompt used before batching, kept for the opt-in comparison against the batched path. */
+const SINGLE_SYSTEM = `${RULES}
+Reply with JSON only: {"text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}
+"number" in "options" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes.`
+
 const REVIEW_SHAPE = '{"number": number, "text": {"note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"} | null, "options": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string, "kind": "confusing" | "engagement"}], "repeats": {"number": number, "note": string} | null, "scope": {"note": string} | null, "context": {"note": string, "suggestion": string} | null}'
 
 /** The whole study comes in one request: the rules are the same for every marked question, only the framing and the reply shape change. */
 const SYSTEM = `${RULES}
 You are given the whole study at once. Review each question marked "REVIEW" separately, applying the rules above to that question alone. For question N, the questions before it are its earlier ones (for the repeat check) and the questions after it are context only. A repeat may only point to an earlier question.
-Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with one item for every marked question, where the first "number" is the question's number in the list. In "options", "number" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes per question.`
+Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for every marked question, where the first "number" is the question's number in the list. Every marked question must have its item: when there is nothing to report, send the item with "text", "repeats", "scope" and "context" null and "options" empty. Never leave a marked question out. In "options", "number" is the 1-based position of the option. Use null for "text" and "repeats" and an empty list when there is nothing to report. Return at most ${MAX_OPTION_NOTES} option notes per question.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
 export function normalizeWording(raw: unknown, question: Pick<Question, 'options'> & { text?: string }, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
@@ -84,11 +89,29 @@ const describe = (q: Question, i?: number) => {
   return q.kind !== 'open-end' && q.options.length ? `${head} (options: ${q.options.join(' | ')})` : head
 }
 
+/** The review of one question on its own, as before batching: one request per question. Not used by the app; the opt-in comparison runs it against `reviewWordingBatch`. */
+export async function reviewWording(context: { goal: string; audience: string; welcome?: string; later?: Question[]; probing?: { aiContext: string; followUps: number } }, question: Question, earlier: Question[] = []): Promise<WordingReview> {
+  const choice = question.kind !== 'open-end' && question.options.length > 0
+  const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
+  if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
+  if (earlier.length) parts.push('Earlier questions:', ...earlier.map((q, i) => describe(q, i)))
+  if (context.later?.length) parts.push('Questions that come later (context only):', ...context.later.map((q) => describe(q)))
+  parts.push('', 'Review this question:', `Question type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question: ${question.text}`)
+  if (choice) parts.push('Answer options:', ...question.options.map((o, i) => `${i + 1}. ${o}`))
+  if (context.probing) parts.push(`Context for AI (the moderator may ask up to ${context.probing.followUps} follow-up questions): ${context.probing.aiContext || '(empty)'}`)
+  const raw = await askJson<unknown>(SINGLE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  return normalizeWording(raw, question, earlier)
+}
+
 /** A question to review in a batch: its position in the study, and its probing setup where the Context for AI is reviewed. */
 export interface WordingItem {
   index: number
   probing?: { aiContext: string; followUps: number }
 }
+
+/** The longest question text, option or Context for AI sent to the AI: longer ones are cut in the prompt only, never in the activity. */
+export const MAX_PROMPT_TEXT = 1000
+const clip = (t: string) => (t.length > MAX_PROMPT_TEXT ? `${t.slice(0, MAX_PROMPT_TEXT)}…` : t)
 
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
 export function wordingPrompt(context: { goal: string; audience: string; welcome?: string }, questions: Question[], items: WordingItem[]): string {
@@ -96,12 +119,13 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Target audience: ${context.audience || '(not given)'}`]
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
   parts.push('Questions in the study, in order:')
-  questions.forEach((q, i) => {
+  questions.forEach((full, i) => {
+    const q = { ...full, text: clip(full.text), options: full.options.map(clip) }
     const item = marked.get(i)
     if (!item) return void parts.push(describe(q, i))
     parts.push(`${i + 1}. REVIEW [${QUESTION_KIND_LABELS[q.kind]}] ${q.text}`)
     if (q.kind !== 'open-end' && q.options.length > 0) parts.push('   Answer options:', ...q.options.map((o, n) => `   ${n + 1}. ${o}`))
-    if (item.probing) parts.push(`   Context for AI (the moderator may ask up to ${item.probing.followUps} follow-up questions): ${item.probing.aiContext || '(empty)'}`)
+    if (item.probing) parts.push(`   Context for AI (the moderator may ask up to ${item.probing.followUps} follow-up questions): ${clip(item.probing.aiContext) || '(empty)'}`)
   })
   return parts.join('\n')
 }
@@ -114,7 +138,8 @@ export async function reviewWordingBatch(context: { goal: string; audience: stri
   const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items) }] }] as Content[], true)
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
-  if (!Array.isArray(list)) return out
+  // A reply with no list is as unusable as one that is not JSON (a cut-off or confused answer): the caller splits the batch.
+  if (!Array.isArray(list)) throw new SyntaxError('no reviews in the reply')
   const asked = new Set(items.map((i) => i.index))
   for (const entry of list as ({ number?: unknown } | null)[]) {
     const n = entry && typeof entry === 'object' && typeof entry.number === 'number' ? Math.round(entry.number) - 1 : NaN

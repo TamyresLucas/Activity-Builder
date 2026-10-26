@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { openRouterDailyReset } from './limits.js'
+import { groqDailyReset, openRouterDailyReset } from './limits.js'
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai'
 
 /**
@@ -14,6 +14,8 @@ export interface FallbackConfig {
   baseUrl: string
   /** Tried in order: the first that answers wins. */
   models: string[]
+  /** Who this is, told to the browser in the reply (`provider`); OpenRouter when not given. */
+  name?: 'openrouter' | 'groq'
 }
 
 export interface FallbackResult {
@@ -41,6 +43,19 @@ export function fallbackFromEnv(env: Record<string, string | undefined>): Fallba
   if (models.length < listed.length) console.warn(`Fallback: ignoring models that are not free: ${listed.filter((m) => !models.includes(m)).join(', ')}`)
   return models.length ? { apiKey, baseUrl, models } : undefined
 }
+
+/**
+ * Groq (https://console.groq.com, no card needed) speaks the same API and its free tier allows far more requests a day than OpenRouter's 50. There is no default model
+ * (free model ids change): GROQ_API_KEY and GROQ_MODELS (comma separated, in order, for example openai/gpt-oss-120b,openai/gpt-oss-20b). Only the models listed are called.
+ */
+export function groqFromEnv(env: Record<string, string | undefined>): FallbackConfig | undefined {
+  const apiKey = env.GROQ_API_KEY?.trim()
+  const models = (env.GROQ_MODELS || '').split(',').map((m) => m.trim()).filter(Boolean)
+  return apiKey && models.length ? { apiKey, baseUrl: (env.GROQ_BASE_URL?.trim() || 'https://api.groq.com/openai/v1').replace(/\/+$/, ''), models, name: 'groq' } : undefined
+}
+
+/** Every provider that is set up, in the order they are asked: Groq first (the larger allowance), then OpenRouter. */
+export const fallbacksFromEnv = (env: Record<string, string | undefined>): FallbackConfig[] => [groqFromEnv(env), fallbackFromEnv(env)].filter((c): c is FallbackConfig => !!c)
 
 const TIMEOUT_MS = 30_000
 
@@ -109,7 +124,7 @@ export function toOpenAiMessages(systemInstruction: string, contents: Content[])
 const withoutThinking = (text: string) => text.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 
 /** The answer in the shape the app reads for Gemini: the text, the function calls, and the model's turn for the conversation history. */
-export function fromOpenAiResponse(json: unknown, model?: string): FallbackResult | null {
+export function fromOpenAiResponse(json: unknown, model?: string, provider: string = 'openrouter'): FallbackResult | null {
   const message = (json as { choices?: { message?: { content?: string | null; tool_calls?: { function?: { name?: string; arguments?: string } }[] } }[] })?.choices?.[0]?.message
   if (!message) return null
   const text = withoutThinking(message.content ?? '')
@@ -123,7 +138,7 @@ export function fromOpenAiResponse(json: unknown, model?: string): FallbackResul
   })
   if (!text && !functionCalls.length) return null
   const parts = [...(text ? [{ text }] : []), ...functionCalls.map((functionCall) => ({ functionCall }))]
-  return { status: 200, body: { content: { role: 'model', parts }, text, functionCalls, provider: 'openrouter', ...(model ? { model } : {}) } }
+  return { status: 200, body: { content: { role: 'model', parts }, text, functionCalls, provider, ...(model ? { model } : {}) } }
 }
 
 /** The answer of the first model that has one, or, when none does, when the daily limit resets if that is why (OpenRouter's free models share one daily allowance, so one daily 429 ends the attempt). */
@@ -133,28 +148,36 @@ export type FallbackOutcome = { answer: FallbackResult; dailyResetAt?: undefined
 export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
   if (!messages) return { answer: null, dailyResetAt: null }
+  const reset = config.name === 'groq' ? groqDailyReset : openRouterDailyReset
+  // Only OpenRouter takes the `reasoning` switch.
+  const canSwitchReasoning = new URL(config.baseUrl).hostname.endsWith('openrouter.ai')
   for (const model of config.models) {
     try {
-      const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
-        body: JSON.stringify({
-          model,
-          messages,
-          ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : {}),
-        }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      })
+      // Structured (JSON) replies don't need the model to reason first, which is what makes free reasoning models take 20 to 80 seconds: ask for none, as Gemini is asked for no thinking budget.
+      // A model that insists on reasoning refuses that with a 400 and is asked again without it.
+      const ask = (reasoning: boolean) =>
+        fetchImpl(`${config.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+          body: JSON.stringify({
+            model,
+            messages,
+            ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : reasoning && canSwitchReasoning ? { reasoning: { enabled: false } } : {}),
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        })
+      let response = await ask(true)
+      if (response.status === 400 && canSwitchReasoning && !request.functionDeclarations.length) response = await ask(false)
       if (!response.ok) {
         // Only a coarse reason is logged: never the key or the provider's raw answer. Free models are often busy: the next one is tried.
-        console.error(`Fallback failed (${model}): HTTP ${response.status}`)
+        console.error(`Fallback failed (${config.name ?? 'openrouter'} ${model}): HTTP ${response.status}`)
         if (response.status === 429) {
-          const dailyResetAt = openRouterDailyReset(await response.text().catch(() => ''), response.headers)
+          const dailyResetAt = reset(await response.text().catch(() => ''), response.headers)
           if (dailyResetAt) return { answer: null, dailyResetAt }
         }
         continue
       }
-      const answer = fromOpenAiResponse(await response.json(), model)
+      const answer = fromOpenAiResponse(await response.json(), model, config.name)
       if (answer) return { answer }
       console.error(`Fallback failed (${model}): empty answer`)
     } catch (err) {
@@ -162,4 +185,15 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
     }
   }
   return { answer: null, dailyResetAt: null }
+}
+
+/** Asks each provider in turn; the daily limit is reported only when every one of them is out for the day (then: when the first comes back). */
+export async function askFallbacks(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[] }, configs: FallbackConfig[], fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
+  const resets: (number | null)[] = []
+  for (const config of configs) {
+    const outcome = await askFallback(request, config, fetchImpl)
+    if (outcome.answer) return outcome
+    resets.push(outcome.dailyResetAt)
+  }
+  return { answer: null, dailyResetAt: resets.length && resets.every((r) => r) ? Math.min(...(resets as number[])) : null }
 }

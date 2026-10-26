@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askJson } from '../ai/askJson'
 import { localWordingReview } from '../ai/localWording'
-import { reviewWordingBatch, wordingKey } from '../ai/wording'
-import { BATCH_SIZE, MAX_STORED, STORE_KEY, loadStore, runWordingReview } from '../ai/wordingRun'
+import { MAX_PROMPT_TEXT, reviewWordingBatch, wordingKey } from '../ai/wording'
+import { MAX_BATCH, MAX_STORED, STORE_KEY, loadStore, runWordingReview } from '../ai/wordingRun'
 import { blankQuestion, seedActivity } from '../data/seed'
 import type { Activity, Question } from '../types'
 
@@ -108,10 +108,10 @@ describe('wording review in one request', () => {
     expect(dispatch.mock.calls.find((c) => c[0].id === 'q3')![0].updates.scopeNote).toBe('Reword or remove it.')
   })
 
-  it('treats a reply without a reviews list, or with an unknown or repeated number, as nothing reviewed', async () => {
+  it('treats a reply without a reviews list as unreadable, and an unknown or repeated number as nothing reviewed', async () => {
     const qs = activity.questions
     ask.mockResolvedValueOnce({ text: 'x' })
-    expect((await reviewWordingBatch({ goal: '', audience: '' }, qs, [{ index: 0 }])).size).toBe(0)
+    await expect(reviewWordingBatch({ goal: '', audience: '' }, qs, [{ index: 0 }])).rejects.toBeInstanceOf(SyntaxError)
     ask.mockResolvedValueOnce(reply([9, 2, 2]))
     const got = await reviewWordingBatch({ goal: '', audience: '' }, qs, [{ index: 0 }, { index: 1 }])
     expect([...got.keys()]).toEqual([1])
@@ -148,14 +148,53 @@ describe('wording review in one request', () => {
     expect(kept.filter((k) => !k.startsWith('old-'))).toHaveLength(4)
   })
 
-  it('splits more than 20 questions into several requests, each with the whole study', async () => {
-    activity = study(BATCH_SIZE + 5)
-    ask.mockResolvedValueOnce(reply(Array.from({ length: BATCH_SIZE }, (_, i) => i + 1))).mockResolvedValueOnce(reply([21, 22, 23, 24, 25]))
+  it('splits more than 8 questions into several requests, each with the whole study', async () => {
+    activity = study(MAX_BATCH + 5)
+    ask.mockResolvedValueOnce(reply(Array.from({ length: MAX_BATCH }, (_, i) => i + 1))).mockResolvedValueOnce(reply([9, 10, 11, 12, 13]))
     await run()
     expect(ask).toHaveBeenCalledTimes(2)
-    expect(reviewed(promptOf(0))).toHaveLength(BATCH_SIZE)
-    expect(reviewed(promptOf(1))).toEqual([21, 22, 23, 24, 25])
+    expect(reviewed(promptOf(0))).toHaveLength(MAX_BATCH)
+    expect(reviewed(promptOf(1))).toEqual([9, 10, 11, 12, 13])
     expect(promptOf(1)).toContain(activity.questions[0].text)
+  })
+
+  it('accepts an empty item as "nothing to report": no retry, no local review, remembered', async () => {
+    ask.mockResolvedValueOnce({ reviews: [1, 2, 3, 4].map((number) => ({ number, text: null, options: [], repeats: null, scope: null, context: null })) })
+    await run()
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(local).not.toHaveBeenCalled()
+    expect(Object.keys(JSON.parse(store.get(STORE_KEY)!))).toHaveLength(4)
+    // Nothing to put on a question that has no notes.
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('reads a truncated reply again as two half batches, not the whole batch', async () => {
+    ask.mockRejectedValueOnce(new SyntaxError('Unexpected end of JSON input')).mockResolvedValueOnce(reply([1, 2])).mockResolvedValueOnce(reply([3, 4]))
+    await run()
+    expect(ask).toHaveBeenCalledTimes(3)
+    expect(reviewed(promptOf(0))).toEqual([1, 2, 3, 4])
+    expect(reviewed(promptOf(1))).toEqual([1, 2])
+    expect(reviewed(promptOf(2))).toEqual([3, 4])
+    expect(noted().sort()).toEqual(['q1', 'q2', 'q3', 'q4'])
+  })
+
+  it('splits a half that is cut off again, down to single questions', async () => {
+    ask.mockRejectedValueOnce(new SyntaxError('cut')).mockRejectedValueOnce(new SyntaxError('cut')).mockResolvedValueOnce(reply([1])).mockResolvedValueOnce(reply([2])).mockResolvedValueOnce(reply([3, 4]))
+    await run()
+    expect(ask).toHaveBeenCalledTimes(5)
+    expect(reviewed(promptOf(2))).toEqual([1])
+    expect(reviewed(promptOf(3))).toEqual([2])
+    expect(noted().sort()).toEqual(['q1', 'q2', 'q3', 'q4'])
+  })
+
+  it('cuts a very long text, option or Context for AI in the prompt only', async () => {
+    const long = 'x'.repeat(5000)
+    activity = { ...study(2), questions: [question(1, { kind: 'select-one', options: [long, 'Short'] }), question(2, { text: `${long}?`, followUps: 2, aiContext: long })] }
+    ask.mockResolvedValueOnce(reply([1, 2]))
+    await run()
+    expect(promptOf(0).length).toBeLessThan(MAX_PROMPT_TEXT * 4 + 8000)
+    expect(promptOf(0)).not.toContain('x'.repeat(MAX_PROMPT_TEXT + 1))
+    expect(activity.questions[1].aiContext).toHaveLength(5000)
   })
 
   it('skips questions that are too short and makes no call for them', async () => {
