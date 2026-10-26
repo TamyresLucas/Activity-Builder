@@ -4,6 +4,7 @@ import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } f
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
+import { aiNotesOn } from './quality/aiNotes'
 import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
@@ -469,8 +470,21 @@ export default function App() {
         .filter(Boolean)
         .join('\n\n')
     })
+  /** Apply all on a card: its AI notes are worked through one at a time (the report is read again after each, since applying one can change or remove others), without opening any editor. */
+  const applyAllOn = async (target: string) => {
+    const tried = new Set<string>()
+    for (let i = 0; i < 20; i++) {
+      const next = groupByComponent(aiNotesOn(latestReport.current.byTarget[target] ?? [])).find((g) => !tried.has(g.key))
+      if (!next) break
+      tried.add(next.key)
+      const outcome = await fixFindings(next.findings, true)
+      if (outcome === 'limited') break
+      // Let the change land so the next note is read from the updated activity.
+      await new Promise((resolve) => window.setTimeout(resolve, 200))
+    }
+  }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), applyAll: applyAllOn, edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],

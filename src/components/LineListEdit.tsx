@@ -83,11 +83,11 @@ export function LineListEdit({ items, onCommit, label, support, placeholder, min
           />
         </>
       ) : items.length === 0 ? (
-        <button type="button" className="-mx-3 rounded-md px-3 py-1 text-left text-body-small text-secondary-muted-foreground hover:bg-muted" aria-label={`${label}: none yet. Edit`} onClick={start}>
+        <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent text-body-small text-secondary-muted-foreground" aria-label={`${label}: none yet. Edit`} onClick={start}>
           {placeholder}
         </button>
       ) : (
-        <button type="button" className="-mx-3 flex flex-col gap-2 rounded-md px-3 py-1 text-left hover:bg-muted" aria-label={`${label}: ${items.map((i) => i.text).join(' ')}. Edit`} onClick={start}>
+        <button type="button" className="-mx-3 flex flex-col gap-2 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent" aria-label={`${label}: ${items.map((i) => i.text).join(' ')}. Edit`} onClick={start}>
           {items.map((i) => (
             <span key={i.key} className="flex items-start gap-2 text-body-small text-surface-foreground">
               {i.checked ? <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-success-foreground" aria-label="Done" /> : <span className="w-[18px] shrink-0 text-center" aria-hidden>•</span>}

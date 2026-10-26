@@ -6,6 +6,7 @@ import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
+import { AiNotesBar } from './AiNotesBar'
 import { TranslateNotice } from './TranslateNotice'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
@@ -117,7 +118,12 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 <TranslateNotice scope={{ meta: outOfSync }} />
               </div>
             )}
-            {findings.length > 0 && <FeedbackList findings={findings} />}
+            {findings.length > 0 && (
+              <>
+                <AiNotesBar findings={findings} />
+                <FeedbackList findings={findings} />
+              </>
+            )}
           </div>
         )}
       </QuestionCard>

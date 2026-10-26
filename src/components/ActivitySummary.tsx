@@ -7,6 +7,7 @@ import { useQuality } from '../quality/QualityContext'
 import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
+import { AiNotesBar } from './AiNotesBar'
 import { FeedbackList } from './FeedbackList'
 import { LineListEdit } from './LineListEdit'
 import { InferredTag } from './InferredTag'
@@ -84,6 +85,7 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
       {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
       {findings.length > 0 && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+          <AiNotesBar findings={findings} />
           <FeedbackList findings={findings} />
         </div>
       )}
@@ -141,6 +143,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
       </div>
       {findings.length > 0 && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+          <AiNotesBar findings={findings} />
           <FeedbackList findings={findings} />
         </div>
       )}

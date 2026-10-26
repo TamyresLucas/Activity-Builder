@@ -6,6 +6,8 @@ import { FeedbackList, WorstTag } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { inlineFindings, withInlineMarks } from '../quality/inline'
+import { aiNotesOn } from '../quality/aiNotes'
+import { AiNotesBar } from './AiNotesBar'
 import { useHover } from '../hover'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
@@ -83,13 +85,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
         titlePlaceholderTone="regular"
         note={
-          outOfSync || cardFindings.length ? (
+          outOfSync || cardFindings.length || aiNotesOn(findings).length > 1 ? (
             <>
               {outOfSync && (
                 <div className="px-2">
                   <TranslateNotice scope={{ question: question.id }} />
                 </div>
               )}
+              {/* Every AI note on the card counts, the ones on the words of the text too. */}
+              <AiNotesBar findings={findings} />
               {cardFindings.length > 0 && <FeedbackList findings={cardFindings} />}
             </>
           ) : undefined

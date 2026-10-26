@@ -1,0 +1,9 @@
+import type { Finding } from './types'
+
+/** The findings that are notes written by the AI (the wording review, the repeats and coverage checks, the goal and audience review, the message review), as opposed to the built-in rules. */
+const AI_RULES = new Set(['QLT-AI', 'QLT-CTX', 'QLT-MERGE', 'QLT-TOPIC', 'QLT-FOCUS', 'QLT-5', 'QLT-OBJGAP', 'QLT-OBJCOMBINE', 'QLT-BRIEF'])
+
+export const isAiNote = (f: Finding) => AI_RULES.has(f.rule)
+
+/** The AI notes among a card's open findings. */
+export const aiNotesOn = (findings: Finding[]) => findings.filter(isAiNote)
