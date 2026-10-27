@@ -51,7 +51,7 @@ export interface Finding {
    * The exact words of the question text (or of the answer option `option`) the finding is about, and what to write instead when that is known. When the words are
    * still in the text they are underlined there, with the message in a card on them (Dismiss, and Apply when there is a replacement), and the finding is not also listed under the question.
    */
-  inline?: { text: string; replacement?: string; primary?: boolean }
+  inline?: { text: string; replacement?: string; primary?: boolean; /** What the card on the words says, when it is not the finding's headline and detail (a long note moved off the list reads in full here). */ message?: string }
   /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes (the PRD says it should last for the activity: a known difference). */
   key: string
 }

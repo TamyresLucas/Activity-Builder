@@ -2,6 +2,7 @@ import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, hasFollowUps, esti
 import { coverageKey, messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
+import { welcomeSentence } from '../../messages'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { splitFor } from '../../objectiveSplit'
 import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
@@ -114,6 +115,9 @@ const longRead: Rule = ({ activity, config }) => {
 }
 
 /** A rewrite of a whole text with no exact words to point at: the whole text is the words, and the rewrite replaces it. */
+/** The most characters a note (its first sentence and what follows) has in the list under a card; a longer one is shown on the words of the text it is about, in a card there. */
+export const MAX_LIST_NOTE = 140
+
 const wholeText = (text: string, replacement: string) => ({ text, replacement, primary: true })
 
 /** The AI review's note on a question (until the AI-judged checks replace it): a medium quality issue with the AI's suggested wording. */
@@ -282,6 +286,13 @@ const welcomeBasics: Rule = ({ activity }) => {
   if (!missing.length) return []
   const review = activity.messageReview
   const rewrite = review && review.key === messagesKey(activity) ? review.welcome?.suggestion : undefined
+  const summary = 'Add the basics respondents expect before they start.'
+  const headline = `Tell them ${missing.length < 2 ? missing[0].label : `${missing.slice(0, -1).map((m) => m.label).join(', ')} and ${missing[missing.length - 1].label}`}.`
+  // A note this long does not fit a card in the list (it wraps to many lines and its buttons would move): it goes on the paragraph, in the card on its words, with the version that includes the basics as its Apply.
+  const text = activity.welcome ?? ''
+  const sentences = missing.map((m) => welcomeSentence(activity, m.id))
+  const included = rewrite ?? (sentences.every(Boolean) ? `${text.trim()}\n\n${sentences.join(' ')}`.trim() : undefined)
+  const inline = `${summary} ${headline}`.length > MAX_LIST_NOTE && text.trim() ? { text, replacement: included, primary: true, message: `${summary} ${headline}` } : undefined
   return [
     finding({
       rule: 'QLT-WEL',
@@ -289,8 +300,9 @@ const welcomeBasics: Rule = ({ activity }) => {
       impact: missing.length >= 3 ? 'medium' : 'low',
       target: 'welcome',
       part: 'body',
-      summary: 'Add the basics respondents expect before they start.',
-      headline: `Tell them ${missing.length < 2 ? missing[0].label : `${missing.slice(0, -1).map((m) => m.label).join(', ')} and ${missing[missing.length - 1].label}`}.`,
+      summary,
+      headline,
+      inline,
       suggestion: rewrite ? { field: 'welcome', value: rewrite, label: 'Use the version that includes them' } : undefined,
       fix: 'welcome',
       about: missing.map((m) => m.id).join(','),

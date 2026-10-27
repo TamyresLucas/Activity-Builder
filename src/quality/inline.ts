@@ -38,7 +38,7 @@ export function inlineMarks(findings: Finding[], text: string, pick: (f: Finding
         start: lead.start,
         end: lead.end,
         tone: 'warning' as const,
-        message: [lead.finding.headline, lead.finding.detail].filter(Boolean).join(' '),
+        message: lead.finding.inline!.message ?? [lead.finding.headline, lead.finding.detail].filter(Boolean).join(' '),
         suggestions: lead.replacement !== undefined ? [lead.replacement] : undefined,
       },
     }
