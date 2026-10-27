@@ -14,6 +14,9 @@ const LEGACY_KEY = 'activity-builder:activity:v1'
 const STORAGE_KEY = 'activity-builder:activities:v2'
 
 /** Stimuli saved before they carried a file get a kind from their name; a video's object URL doesn't outlive the session. */
+/** A chat review note that was not matched to its question is dropped: it may belong to the question before or after it. */
+const withoutUnverifiedReview = (q: Question): Question => (q.reviewNote && !q.reviewVerified ? { ...q, reviewNote: undefined, reviewSuggestion: undefined, reviewTitle: undefined, reviewQuote: undefined, reviewReplacement: undefined } : q)
+
 function restoreStimulus(q: Question): Question {
   const s = q.stimulus as Partial<Stimulus> | undefined
   if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
@@ -31,7 +34,7 @@ export function restore(saved: Activity): Activity {
   return withCreationChat({
     ...saved,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
-    questions: saved.questions.map((q) => restoreStimulus({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })),
+    questions: saved.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },

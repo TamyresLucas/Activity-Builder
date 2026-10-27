@@ -73,6 +73,8 @@ export interface Question {
   qualityReplacement?: string
   /** A note from the activity-level quality check (the first check, Run quality check); kept apart from `qualityNote`, which the per-question wording check rewrites, so neither erases the other. Cleared when the question text is edited. */
   reviewNote?: string
+  /** The chat review's note was matched to this question by the words the AI echoed for it. A note saved without it may sit on the wrong question (an older review could be off by one) and is dropped when the activity is opened. */
+  reviewVerified?: boolean
   reviewSuggestion?: string
   reviewTitle?: string
   /** The exact words of the question text that note is about, and what to write instead for just those words (so the note can sit on them). */

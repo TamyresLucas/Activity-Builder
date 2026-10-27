@@ -75,3 +75,35 @@ describe('a rewrite of the research goal meets the builder’s requirements', ()
     expect(rejectGoalRewrite(`Prove that customers love us, because ${'we want to be sure '.repeat(8)}`)).toContain('G')
   })
 })
+
+describe('a chat review note lands on the question it is about', () => {
+  const three = (): Activity => ({
+    ...seedActivity(),
+    questions: [
+      { ...blankQuestion('open-end'), id: 'a', text: '' },
+      { ...blankQuestion('select-one'), id: 'b', text: 'Which meal kit do you prefer?', options: ['Ours', 'A competitor'] },
+      { ...blankQuestion('open-end'), id: 'c', text: 'What is the main reason you subscribed?' },
+    ],
+  })
+
+  it('moves a note whose number is off by one to the question whose words the AI echoed, and drops one that matches none', async () => {
+    vi.mocked(askJson).mockResolvedValue({
+      issues: [
+        // Counted from 0: the number says the blank question, the words say question 2.
+        { number: 1, question: 'Which meal kit do you', note: 'Replace “Ours” with the brand name.', quote: 'Ours' },
+        // Echo of a question that does not exist.
+        { number: 3, question: 'How old are you', note: 'Make the ranges distinct.' },
+        // No echo and no quote: cannot be checked.
+        { number: 3, note: 'Say more.' },
+      ],
+      recommendations: [],
+    })
+    const { issues } = await reviewActivity(three())
+    expect(issues.map((i) => i.number)).toEqual([2])
+  })
+
+  it('keeps a note whose number and words agree', async () => {
+    vi.mocked(askJson).mockResolvedValue({ issues: [{ number: 3, question: 'What is the main reason', note: 'Name the service.' }], recommendations: [] })
+    expect((await reviewActivity(three())).issues.map((i) => i.number)).toEqual([3])
+  })
+})

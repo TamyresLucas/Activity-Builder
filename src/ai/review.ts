@@ -31,6 +31,8 @@ export function unaddressedObjectives(activity: Pick<Activity, 'goal' | 'learnin
 export interface QualityIssue {
   /** 1-based question number. */
   number: number
+  /** The first words of the question's text as the AI echoed them: the check that the number points at the question the note is about. */
+  question?: string
   note: string
   /** The header of the note's card. */
   title?: string
@@ -56,12 +58,12 @@ const system = (activity: Activity) => {
   const kinds = METHODS[activity.method].kinds
   return `You are a senior market research methodologist reviewing a draft ${RESEARCH_METHOD_LABELS[activity.method]} research activity.
 Using the research goal and audience profile, return two things:
-1. "issues": questions that are valid but weak by market research best practice, such as assumptions about the respondent, vague or ambiguous terms, or answer options that overlap or leave out an obvious choice. Do not report leading or loaded wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "none of these" option, or rating scales whose ends are not named: other checks already find those. Give each a short, specific "note" (one sentence) worded as a market research best-practice recommendation to the researcher that leads with a verb (Avoid, Replace, Name, Use …), names the exact words and says why, and, when you can, a "suggestion": the question reworded with the same meaning (the researcher decides whether to use it). Skip questions whose type is not available in this method (they are handled separately). Return at most 4, only real problems. An empty list is fine.
+1. "issues": questions that are valid but weak by market research best practice, such as assumptions about the respondent, vague or ambiguous terms, or answer options that overlap or leave out an obvious choice. Do not report leading or loaded wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "none of these" option, or rating scales whose ends are not named: other checks already find those. Give each the "number" of the question exactly as listed (the first question is 1) and "question": its first five words copied exactly as given, so the note can be matched to it. Give each a short, specific "note" (one sentence) worded as a market research best-practice recommendation to the researcher that leads with a verb (Avoid, Replace, Name, Use …), names the exact words and says why, and, when you can, a "suggestion": the question reworded with the same meaning (the researcher decides whether to use it). Skip questions whose type is not available in this method (they are handled separately). Return at most 4, only real problems. An empty list is fine.
 2. "recommendations": the questions that are missing. Every recommendation is rooted in a learning objective: you are given the learning objectives that no question addresses yet, and you recommend one question for each of them (at most ${activity.questions.length < 3 ? 6 : 3}), never a question about anything else, and none when that list is empty. Each has "objective" (the number of that objective in the list), "note" (one sentence that names the learning objective that is not addressed yet and says how the question connects to it, for example "The objective ‘Identify what keeps them subscribed’ is not addressed yet; this question connects to it directly."; do not describe or repeat the question), "text" (grammatically correct, no typos or stray spaces, plain words this audience uses, neutral, at most 200 characters, following market research best practice for respondent engagement), a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). None may duplicate an existing question.
 ${MECHANICAL_RULE}
 For each issue, ${TITLE_RULE}
 For each issue, ${SPAN_RULE}
-Reply with JSON only: {"issues": [{"number": number, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string}], "recommendations": [{"objective": number, "note": string, "text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
+Reply with JSON only: {"issues": [{"number": number, "question": string, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string}], "recommendations": [{"objective": number, "note": string, "text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
 }
 
 const serialize = (a: Activity) =>
@@ -72,7 +74,7 @@ const serialize = (a: Activity) =>
     ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`),
     `Learning objectives no question addresses yet: ${unaddressedObjectives(a).map((o) => objectivesOf(a).indexOf(o) + 1).join(', ') || 'none'}`,
     'Questions:',
-    ...a.questions.map((q, i) => `${i + 1}. [${q.kind}${isKindAvailable(a.method, q.kind) ? '' : ', NOT AVAILABLE in this method'}] ${q.text}${q.options.length ? ` (options: ${q.options.join(' | ')})` : ''}`),
+    ...a.questions.map((q, i) => `${i + 1}. [${q.kind}${isKindAvailable(a.method, q.kind) ? '' : ', NOT AVAILABLE in this method'}] ${q.text.trim() || '(no text yet: do not report on it)'}${q.options.length ? ` (options: ${q.options.join(' | ')})` : ''}`),
   ].join('\n')
 
 /** Asks the AI for quality issues and missing questions. Throws when the service can't be reached. */
@@ -81,11 +83,26 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
     { role: 'user', parts: [{ text: serialize(activity) }] },
   ] as Content[], true)
   const kinds = METHODS[activity.method].kinds
+  const words = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 5).join(' ')
+  // The number is checked against the words the AI echoed for the question: a model that counts from 0, or skips a question with no text, would put a note on the wrong card. A note whose number points at another question moves to the one that matches; one that matches none is dropped.
+  const place = (i: QualityIssue): number | null => {
+    const at = i.number - 1
+    const echo = typeof i.question === 'string' ? words(i.question) : ''
+    const quoted = typeof i.quote === 'string' && i.quote.trim() ? i.quote.trim() : ''
+    const fits = (n: number) => !!activity.questions[n]?.text.trim() && (echo ? words(activity.questions[n].text).startsWith(echo) || echo.startsWith(words(activity.questions[n].text)) : !quoted || activity.questions[n].text.includes(quoted))
+    if (fits(at) && (echo || quoted)) return at
+    const moved = echo ? activity.questions.findIndex((q) => q.text.trim() && words(q.text).startsWith(echo)) : -1
+    return moved >= 0 ? moved : null
+  }
   const open = unaddressedObjectives(activity)
   const seen = new Set<string>()
   return {
     issues: (raw.issues ?? [])
-      .filter((i) => Number.isInteger(i.number) && i.number >= 1 && i.number <= activity.questions.length && typeof i.note === 'string' && i.note.trim() && !isMechanical(i.note))
+      .filter((i) => typeof i.note === 'string' && i.note.trim() && !isMechanical(i.note))
+      .flatMap((i) => {
+        const at = place(i)
+        return at === null ? [] : [{ ...i, number: at + 1 }]
+      })
       .filter((i) => isKindAvailable(activity.method, activity.questions[i.number - 1].kind))
       .slice(0, 4)
       .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), ...spanOf(i.quote, i.replacement, activity.questions[i.number - 1].text), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
