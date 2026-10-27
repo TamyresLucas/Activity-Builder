@@ -9,7 +9,7 @@ describe('the conversation that led to an activity', () => {
   it('is written for every activity that was not made in the New activity chat, from what it says', () => {
     for (const a of all) {
       const chat = reconstructCreationChat(a)
-      expect(chat.map((m) => m.role), a.name).toEqual(['user', 'ai', 'user', 'ai', 'user'])
+      expect(chat.map((m) => m.role), a.name).toEqual(['user', 'ai', 'user', 'ai', 'user', 'ai'])
       // What the researcher described, the goal and audience the AI understood, the method they picked, the settings they confirmed.
       expect(chat[0].text).toContain(a.goal.trim())
       expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
@@ -36,10 +36,20 @@ describe('the conversation that led to an activity', () => {
   })
 
   it('is given to every activity, and the real one of an activity made in the chat is kept', () => {
-    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBe(5)
-    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }]
+    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBeGreaterThanOrEqual(5)
+    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I have created your activity.', at: '2026-10-16T10:01:00.000Z' }]
     const made: Activity = { ...all[0], creationChat: real }
     expect(withCreationChat(made).creationChat).toBe(real)
+  })
+
+  it('always ends with the assistant: one saved ending with the researcher gets the assistant’s message about what it built', () => {
+    for (const a of all) expect(withCreationChat(a).creationChat?.slice(-1)[0].role, a.name).toBe('ai')
+    const endsWithUser = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'user' as const, text: '* Default language: English', at: '2026-10-16T10:01:00.000Z' }]
+    const fixed = withCreationChat({ ...all[0], creationChat: endsWithUser }).creationChat!
+    expect(fixed.slice(0, 2)).toEqual(endsWithUser)
+    expect(fixed).toHaveLength(3)
+    expect(fixed[2].role).toBe('ai')
+    expect(fixed[2].text).toContain('I have created your')
   })
 
   it('survives being saved: dates come back as dates, and the cards of the goal and audience with them', () => {

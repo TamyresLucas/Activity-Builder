@@ -1,4 +1,5 @@
 import { confirmedSettingsText } from '../ai/intake'
+import { creationSummary } from '../creationSummary'
 import { METHODS } from '../methods'
 import { topicOf } from '../messages'
 import { RESEARCH_METHOD_LABELS, objectivesOf, type Activity, type CreationMessage } from '../types'
@@ -32,12 +33,21 @@ export function reconstructCreationChat(a: Activity): CreationMessage[] {
     { role: 'user', text: method },
     { role: 'ai', text: `Before I build your ${method} activity, please confirm the settings that have the biggest impact on how it runs.` },
     { role: 'user', text: confirmedSettingsText({ language: a.options.language, ...(config.recordVideo ? { recordVideo: a.options.recordVideo } : {}) }) },
+    // The conversation always ends with the assistant, saying what it built.
+    { role: 'ai', text: creationSummary(a, 'what you described', null) },
   ]
   return messages.map((m, i) => ({ ...m, id: `creation-${a.id}-${i}`, at: at(i) }))
 }
 
 /** The activity with its creation conversation: the one it has, or the one it would have had. */
-export const withCreationChat = (a: Activity): Activity => (a.creationChat?.length ? a : { ...a, creationChat: reconstructCreationChat(a) })
+export const withCreationChat = (a: Activity): Activity => {
+  if (!a.creationChat?.length) return { ...a, creationChat: reconstructCreationChat(a) }
+  // One saved before the conversation always ended with the assistant ends with the researcher's settings: the assistant's last message is added.
+  const last = a.creationChat[a.creationChat.length - 1]
+  if (last.role === 'ai') return a
+  const tail = reconstructCreationChat(a).slice(-1)[0]
+  return { ...a, creationChat: [...a.creationChat, { ...tail, id: `${last.id}-built`, at: new Date(Date.parse(last.at) + 45_000).toISOString() }] }
+}
 
 const TRAILING = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'than', 'that', 'who', 'is', 'are'])
 const MAX_TITLE_WORDS = 9
