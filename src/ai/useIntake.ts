@@ -138,9 +138,11 @@ export function useIntake() {
     })
   }, [setMethod])
 
-  /** The goal and audience are right: the researcher's choice reads as a message they sent, and the chat moves on to the method. */
+  /** The goal and audience are right: the researcher's choice reads as a message they sent, the assistant asks for the method, and the list of methods follows. */
   const confirmBrief = useCallback(() => {
     push({ role: 'user', text: 'Continue to method selection' })
+    // The assistant always answers: it asks for the method, which the list below it offers (two messages of the researcher never follow each other).
+    push({ role: 'ai', text: 'Thanks. Which research method would you like to use for this activity?' })
     setBriefConfirmed(true)
   }, [])
 
