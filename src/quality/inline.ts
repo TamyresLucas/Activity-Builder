@@ -2,7 +2,7 @@ import type { Question } from '../types'
 import type { Finding } from './types'
 
 /** Only recommendations about the wording go on the words: an error never does (it is a card that blocks launch), and neither does anything that is not about particular words. */
-const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options' || f.fix === 'goal' || ((f.fix === 'welcome' || f.fix === 'goodbye') && f.part === 'body'))
+export const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options' || f.fix === 'goal' || ((f.fix === 'welcome' || f.fix === 'goodbye') && f.part === 'body'))
 
 /** Notes about the question as a whole (one job per question, scope, same topic) that are shown on its text. */
 const TEXT_JUDGEMENTS = new Set(['QLT-FOCUS', 'QLT-TOPIC', 'QLT-14', 'QLT-L8', 'QLT-LONG', 'ERR-10'])

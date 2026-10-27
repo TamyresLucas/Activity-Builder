@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { briefKey } from '../quality/brief'
-import { allFindings } from '../quality/evaluate'
+import { allFindings, evaluate } from '../quality/evaluate'
 import { inlineMarks, shownOnText, withInlineMarks } from '../quality/inline'
 import { messagesKey, wordingPrompt } from '../ai/wording'
 import { readingHints } from '../quality/rules/local'
@@ -120,5 +120,25 @@ describe('length and reading level are marks on the question text, and the AI is
     expect(readingHints(long, true)[0]).toContain('words and a question read aloud should have 35 or fewer')
     expect(readingHints('Which meal kit do you prefer?', true)).toEqual([])
     expect(wordingPrompt({ goal: 'g', audience: 'a', spoken: true }, a().questions, [{ index: 0 }])).toContain('Hint: it has')
+  })
+})
+
+describe('a highlight goes when its text is edited, until the next quality check', () => {
+  const long = 'When you think back to the last few times you contacted our customer support team about a missing or damaged box, walk me through what you remember about each of them and how it made you feel afterwards.'
+  const a = () => base({ questions: [q({ kind: 'open-end', text: long, options: [], followUps: 2, aiContext: 'Learn how the contacts with support went; probe when the answer is vague.' })] })
+
+  it('drops the marks on an edited question, and keeps the others', () => {
+    const open = evaluate(a()).findings.filter((f) => f.target === 'a' && f.inline)
+    expect(open.length).toBeGreaterThan(0)
+    const afterEdit = evaluate(a(), new Set(['a'])).findings.filter((f) => f.target === 'a' && f.inline)
+    expect(afterEdit).toEqual([])
+    // Another question's text was edited: this one is untouched.
+    expect(evaluate(a(), new Set(['other'])).findings.filter((f) => f.target === 'a' && f.inline)).toHaveLength(open.length)
+  })
+
+  it('does the same for the welcome paragraph and the goal', () => {
+    const missing = base({ welcome: 'Thanks for joining.' })
+    expect(evaluate(missing).findings.some((f) => f.rule === 'QLT-WEL' && f.inline)).toBe(true)
+    expect(evaluate(missing, new Set(['welcome:body'])).findings.some((f) => f.rule === 'QLT-WEL')).toBe(false)
   })
 })

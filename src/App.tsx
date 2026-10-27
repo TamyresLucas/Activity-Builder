@@ -74,7 +74,26 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, dispatch } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, dispatch: dispatchEdit } = useActivity()
+  // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
+  const [edited, setEdited] = useState<ReadonlySet<string>>(new Set())
+  const dispatch = useCallback(
+    (action: Parameters<typeof dispatchEdit>[0]) => {
+      if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined) setEdited((s) => new Set(s).add(action.id))
+      if (action.type === 'UPDATE_META') {
+        const u = action.updates
+        setEdited((s) => {
+          const next = new Set(s)
+          if (u.welcome !== undefined) next.add('welcome:body')
+          if (u.goodbye !== undefined) next.add('goodbye:body')
+          if (u.goal !== undefined) next.add('goal')
+          return next
+        })
+      }
+      dispatchEdit(action)
+    },
+    [dispatchEdit],
+  )
   const intake = useIntake()
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
@@ -209,6 +228,8 @@ export default function App() {
   const aiReview = useAiReviewMode()
   // Typos and grammar are found by LanguageTool (rule based, not AI) as the researcher writes, never while a translation is shown.
   const proofread = useProofreading(activity, !locked && !creating)
+  // A new quality check starts from the texts as they are now.
+  useEffect(() => setEdited(new Set()), [aiReview.runs, activity.id])
   useWordingCheck(activity, dispatch, !locked && !creating, aiReview.runs)
   useMessageReview(activity, dispatch, !locked && !creating, aiReview.runs)
   useCoverageReview(activity, dispatch, !locked && !creating, aiReview.runs)
@@ -262,7 +283,7 @@ export default function App() {
   }
 
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
-  const report = useMemo(() => evaluate(activity), [activity])
+  const report = useMemo(() => evaluate(activity, edited), [activity, edited])
   // The latest activity and report, for work that spans several changes (fixing every message one after the other).
   const latestActivity = useRef(activity)
   latestActivity.current = activity

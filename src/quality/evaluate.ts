@@ -5,6 +5,7 @@ import { localRules } from './rules/local'
 import { makeCtx, severityOf, type Rule } from './rules/helpers'
 import { qualityRules } from './rules/quality'
 import { BAND_MESSAGES, bandOf, scoreOf } from './score'
+import { isInlineWording } from './inline'
 import type { Finding, Impact, Report } from './types'
 
 const RULES: Rule[] = [...errorRules, ...contentRules, ...qualityRules, ...localRules]
@@ -33,9 +34,16 @@ export function allFindings(activity: Activity): Finding[] {
 }
 
 /** Runs every check. Warnings and advisories the researcher dismissed (for the text they are still about) stay out of the score; Blocking findings can't be dismissed. */
-export function evaluate(activity: Activity): Report {
+/**
+ * A highlight on a text the researcher has edited since the last quality check is gone until the check is run again (the note was about the text as it was): `edited` holds the question ids whose
+ * text was edited, 'welcome:body', 'goodbye:body' and 'goal'. Typos are not findings (the spellcheck marks them), so they stay.
+ */
+const staleMark = (f: Finding, edited: ReadonlySet<string>) =>
+  !!f.inline && isInlineWording(f) && ((f.option === undefined && edited.has(f.target)) || (f.part === 'body' && edited.has(`${f.target}:body`)) || (f.fix === 'goal' && edited.has('goal')))
+
+export function evaluate(activity: Activity, edited?: ReadonlySet<string>): Report {
   const skip = new Set(activity.dismissed ?? [])
-  const all = allFindings(activity)
+  const all = allFindings(activity).filter((f) => !edited?.size || !staleMark(f, edited))
   const findings = all.filter((f) => f.severity === 'blocking' || !skip.has(f.key))
   const dismissed = all.filter((f) => f.severity !== 'blocking' && skip.has(f.key))
   const byTarget: Record<string, Finding[]> = {}
