@@ -13,6 +13,7 @@ import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, allowsMult
 import { aiNotesOn } from '../quality/aiNotes'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
+import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
 import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
@@ -258,7 +259,7 @@ interface StatFix {
  * A stat with the same white card a highlighted text opens, shown on hover or focus (and closed by Escape, an outside click or the pointer leaving): just the rationale and the button that
  * has the AI fix what it describes.
  */
-function StatWithCard({ stat, card, align = 'right' }: { stat: ReactNode; card: StatFix; align?: 'left' | 'right' }) {
+function StatWithCard({ stat, card, content, align = 'right' }: { stat: ReactNode; card?: StatFix; /** Instead of a reason with a button: any content, no action (the Quality stat's list). */ content?: ReactNode; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -279,23 +280,26 @@ function StatWithCard({ stat, card, align = 'right' }: { stat: ReactNode; card: 
       {open && (
         <div role="dialog" className={`absolute top-full z-40 pt-2 ${align === 'right' ? 'right-0' : 'left-0'}`}>
           <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
-            <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>
-            <div className="flex items-center justify-end gap-3">
-              <Button
-                size="sm"
-                disabled={busy}
-                aria-busy={busy}
-                onClick={() => {
-                  setBusy(true)
-                  void card.run().finally(() => {
-                    setBusy(false)
-                    setOpen(false)
-                  })
-                }}
-              >
-                {busy ? card.busyLabel : card.actionLabel}
-              </Button>
-            </div>
+            {card && <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>}
+            {content}
+            {card && (
+              <div className="flex items-center justify-end gap-3">
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  aria-busy={busy}
+                  onClick={() => {
+                    setBusy(true)
+                    void card.run().finally(() => {
+                      setBusy(false)
+                      setOpen(false)
+                    })
+                  }}
+                >
+                  {busy ? card.busyLabel : card.actionLabel}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -331,25 +335,46 @@ function CountStat({ label, count, variant, why, card }: { label: string; count:
 }
 
 /** The quality shown as High, Medium or Low (the 0-100 score stays behind the scenes); hovering lists the open issues by impact and what the band means. */
-function QualityStat() {
+function QualityStat({ activity }: { activity: Activity }) {
   const { report } = useQuality()
-  const { band, byImpact, message } = report
+  const { band, message } = report
   const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
   const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
-  const open = byImpact.high + byImpact.medium + byImpact.low
+  const stat = <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} tabIndex={0} />
+  // What lowers the score, the most first: each open issue with where it is and the points it takes off (an error takes off like a high-impact issue).
+  const where = (target: string) => {
+    const at = activity.questions.findIndex((q) => q.id === target)
+    if (at >= 0) return `Question ${at + 1}`
+    return ({ welcome: 'Welcome message', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The activity'
+  }
+  const impacting = report.findings
+    .map((f) => ({ f, points: f.severity === 'blocking' ? ERROR_DEDUCTION : DEDUCTION[f.impact] }))
+    .filter((x) => x.points > 0)
+    .sort((a, b) => b.points - a.points)
+  const SHOWN_ISSUES = 8
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} tabIndex={0} />
-      </TooltipTrigger>
-      <TooltipContent>
-        <span className="flex flex-col gap-1">
-          <span>{message}</span>
-          <span>{open === 0 ? 'No open issues.' : `Open issues: ${byImpact.high} high, ${byImpact.medium} medium, ${byImpact.low} low impact.`}</span>
-          {report.errors > 0 && <span>Errors lower the score too.</span>}
-        </span>
-      </TooltipContent>
-    </Tooltip>
+    <StatWithCard
+      stat={stat}
+      content={
+        <div className="flex flex-col gap-2 text-body-small text-surface-foreground">
+          <p>{impacting.length === 0 ? 'Nothing lowers the score.' : message}</p>
+          {impacting.length > 0 && (
+            <ul className="flex max-h-60 flex-col gap-1.5 overflow-y-auto">
+              {impacting.slice(0, SHOWN_ISSUES).map(({ f, points }) => (
+                <li key={f.key + f.target} className="flex gap-2">
+                  <span className="w-7 shrink-0 text-ui-label tabular-nums">−{points}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-ui-label">{where(f.target)}: </span>
+                    {f.summary || f.headline}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {impacting.length > SHOWN_ISSUES && <p className="text-secondary-muted-foreground">And {impacting.length - SHOWN_ISSUES} more that lower it less.</p>}
+        </div>
+      }
+    />
   )
 }
 
@@ -408,7 +433,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
             // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
             card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this activity from launching.' : `${report.errors} errors stop this activity from launching.`, actionLabel: report.errors === 1 ? 'Fix the error' : 'Fix all errors', busyLabel: 'Fixing…', run: () => quality.fixAllErrors() }}
           />
-          <QualityStat />
+          <QualityStat activity={activity} />
         </div>
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
         {listedActivity.length > 0 && (
