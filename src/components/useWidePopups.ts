@@ -28,6 +28,17 @@ export function useWidePopups() {
         }
     })
     observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
+    // A card on a marked text closes when anything outside it is clicked (another card, a field, the page). The cards of the app stop the click before the design system's own outside-click check, so it is caught here, first.
+    const closeOnOutside = (e: PointerEvent) => {
+      const target = e.target
+      if (!(target instanceof Element) || !document.querySelector('[data-mark][aria-expanded="true"]')) return
+      if (target.closest('[role="dialog"], [data-mark]')) return
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    }
+    document.addEventListener('pointerdown', closeOnOutside, true)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('pointerdown', closeOnOutside, true)
+    }
   }, [])
 }
