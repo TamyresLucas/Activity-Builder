@@ -81,6 +81,7 @@ export default function App() {
   const [activityOpen, setActivityOpen] = useState(true)
   // The right column shows the activity's tabs, or the AI chat in their place.
   const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
+  const [tabRequest, setTabRequest] = useState<{ tab: 'summary' | 'settings' | 'moderator'; n: number }>()
   // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
   const [missing, setMissing] = useState<MissingInputs>('manual')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -288,6 +289,8 @@ export default function App() {
       setSelectedId(null)
       setActivityOpen(true)
       setRightPanel('activity')
+      // The audience profile is in Settings.
+      setTabRequest({ tab: 'settings', n: Date.now() })
       later(q('button[aria-label="Audience profile"]'))
       return
     }
@@ -754,6 +757,7 @@ export default function App() {
             {!hasSettings && chatInColumn && renderChat()}
             {!hasSettings && !chatInColumn && (
               <ActivityPanel
+                tabRequest={tabRequest}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceSelect={(audienceSelection) => dispatch({ type: 'UPDATE_META', updates: { audienceSelection, audienceDescription: audienceTextFor(audienceSelection) } })}

@@ -23,8 +23,6 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
-  /** The researcher chose who the study addresses: 'all' for every audience profile of the project, or one profile's id. */
-  onAudienceSelect: (selection: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: BriefField) => void
@@ -165,7 +163,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
  * The audience profile: who the study addresses, chosen from the audience profiles of the project (configured at the project level, which is out of scope here): all of them, or one. What is
  * selected is shown below as plain text; there is no custom profile. What the checks say sits under the card.
  */
-function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
+export function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
   const quality = useQuality()
   const findings = quality.report.byTarget.audience ?? []
   const selection = activity.audienceSelection
@@ -379,7 +377,7 @@ function QualityStat({ activity }: { activity: Activity }) {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const briefTag = (field: BriefField) =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
@@ -451,7 +449,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
         )}
       </div>
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <AudienceProfileCard activity={activity} onSelect={onAudienceSelect} tag={briefTag('audience')} />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )

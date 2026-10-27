@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ActivitySummary, type AiReviewControls } from './ActivitySummary'
+import { ActivitySummary, AudienceProfileCard, type AiReviewControls } from './ActivitySummary'
+import { InferredTag } from './InferredTag'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
 import type { ResearchTypeId } from '../researchTypes'
@@ -26,14 +27,19 @@ interface Props {
   translateError: string | null
   onViewLanguageChange: (language: string) => void
   aiReview?: AiReviewControls
+  /** Opens a tab (a finding about the audience profile, which lives in Settings, was asked to be edited). */
+  tabRequest?: { tab: Tab; n: number }
 }
 
 /**
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
+  useEffect(() => {
+    if (tabRequest) setTab(tabRequest.tab)
+  }, [tabRequest])
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
   const shown: Tab = tab === 'moderator' && !hasModerator ? 'summary' : tab
@@ -59,7 +65,6 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceSelect, onObje
         <ActivitySummary
           activity={activity}
           onGoalChange={onGoalChange}
-          onAudienceSelect={onAudienceSelect}
           onObjectivesChange={onObjectivesChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}
@@ -70,7 +75,13 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceSelect, onObje
           aiReview={aiReview}
         />
       )}
-      {shown === 'settings' && <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />}
+      {shown === 'settings' && (
+        <div className="flex flex-col gap-8">
+          {/* Who the study addresses is chosen from the project's audience profiles: a setting of the study, not part of its summary. */}
+          <AudienceProfileCard activity={activity} onSelect={onAudienceSelect} tag={activity.inferredBrief?.includes('audience') ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief('audience'))} onReject={onRejectBrief && ((wanted) => onRejectBrief('audience', wanted))} /> : null} />
+          <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
+        </div>
+      )}
       {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
     </aside>
   )
