@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Tag, ToastInline } from '@discuss-ds/ui'
 import { QuestionTypeIcon } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
@@ -16,6 +16,25 @@ export function WorstTag({ worst }: { worst: 'error' | Exclude<Impact, 'none'> |
 }
 
 const SHOWN = 3
+
+/** A card 466px wide or narrower keeps its buttons under the text; a wider one puts them at the right of it. */
+const WIDE_FROM = 466
+
+/** Whether the element is wider than `WIDE_FROM`, followed as it is resized (every card in the list has the list's width). */
+function useWide<T extends HTMLElement>(mounted: boolean) {
+  const ref = useRef<T>(null)
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setWide(el.getBoundingClientRect().width > WIDE_FROM)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [mounted])
+  return [ref, wide] as const
+}
 
 /** What a card shows for one part of itself (its question text, its options, its header …) at one level of seriousness: findings about the same part are read together. */
 export interface Group {
@@ -75,12 +94,14 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
   const [all, setAll] = useState(false)
   // The message the AI is working on (it takes a few seconds).
   const [busy, setBusy] = useState<string | null>(null)
+  const [listRef, wide] = useWide<HTMLDivElement>(findings.length > 0)
   if (!findings.length) return null
   const groups = groupByComponent(findings)
   const shown = all ? groups : groups.slice(0, SHOWN)
+  const placement = wide ? 'end' : 'bottom'
   return (
     // The card behind selects on click; the buttons here are the only thing a click in this list should do.
-    <div className="flex flex-col gap-2 px-2" onClick={(e) => e.stopPropagation()}>
+    <div ref={listRef} className="flex flex-col gap-2 px-2" onClick={(e) => e.stopPropagation()}>
       {shown.map((g) => {
         // A question the AI recommends adding (for a learning objective no question covers) is shown the way the recommendations in the chat are: the question, what it is for, and Create.
         const recommended = g.findings.length === 1 ? g.findings[0].addQuestion : undefined
@@ -88,7 +109,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
           return (
             <RecommendationRow
               key={g.key}
-              actionsPlacement="bottom"
+              actionsPlacement={wide ? 'right' : 'bottom'}
               icon={<QuestionTypeIcon type="open-end" size={16} aria-hidden />}
               text={recommended.text}
               // Why the AI recommends it: the explanation already names the learning objective, so it is not repeated.
@@ -119,15 +140,15 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
           <ToastInline
             key={g.key}
             variant={g.variant}
-            // Dismiss, Apply and Fix sit under the text: the messages are long and wrap, and a row of buttons beside them squeezes the words.
-            actionsPlacement="bottom"
+            // Dismiss, Apply and Fix sit under the text in a narrow card (the messages are long and wrap, and buttons beside them squeeze the words) and at its right when it is wider.
+            actionsPlacement={placement}
             // Recommendations go without the info icon for now.
             className={g.variant === 'neutral' ? '[&>svg:first-child]:hidden' : undefined}
             data-rule={g.findings.map((f) => f.rule).join(' ')}
             actions={
               !readOnly && (
-                // Under the text, at its right edge.
-                <div className="flex w-full justify-end gap-2">
+                // Under the text, at its right edge (or beside it when the card is wide).
+                <div className={`flex justify-end gap-2 ${wide ? '' : 'w-full'}`}>
                   {g.variant !== 'destructive' && (
                     <Button size="sm" variant="ghost" onClick={() => g.findings.forEach(dismiss)}>
                       Dismiss
