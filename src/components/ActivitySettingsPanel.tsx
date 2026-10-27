@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Button,
   CheckboxField,
@@ -34,6 +34,8 @@ interface Props {
   /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
+  /** Who the study addresses (the audience profile), a field of General below the research type. */
+  audienceField?: ReactNode
 }
 
 /** Changing an option makes it the researcher's own, so its Inferred tag goes. */
@@ -125,6 +127,7 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
+          {props.audienceField}
           <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>

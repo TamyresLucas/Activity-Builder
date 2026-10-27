@@ -160,83 +160,82 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
 }
 
 /**
- * The audience profile: who the study addresses, chosen from the audience profiles of the project (configured at the project level, which is out of scope here): all of them, or one. What is
- * selected is shown below as plain text; there is no custom profile. What the checks say sits under the card.
+ * The audience profile: who the study addresses, chosen from the audience profiles of the project (configured at the project level, which is out of scope here): all of them, or one (several when the
+ * project has more than two). A field of the Settings, below the research type; what is selected is described under it as plain text, there is no custom profile, and what the checks say sits below.
  */
-export function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
+export function AudienceProfileField({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
   const quality = useQuality()
   const findings = quality.report.byTarget.audience ?? []
   const selection = activity.audienceSelection
   const shown = selectedProfiles(selection).map((p) => p.text)
   const chosen = selectedProfiles(selection).map((p) => p.id)
+  const description =
+    shown.length > 0 ? (
+      <span className="flex flex-col gap-1">
+        {shown.map((t) => (
+          <span key={t} className="flex gap-2">
+            {shown.length > 1 && <span aria-hidden>•</span>}
+            <span className="min-w-0 flex-1">{t}</span>
+          </span>
+        ))}
+      </span>
+    ) : undefined
   return (
-    <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`} onMouseDown={keepEditing}>
-      <div className="flex flex-col gap-3 p-4">
-        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
-          Audience Profile
-          {tag}
-        </p>
-        {allowsMultiple() ? (
-          // More than two profiles: any number of them can be chosen. Choosing every profile is "All audience profiles"; clearing the last one is not allowed (a study always has an audience).
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild disabled={quality.readOnly}>
-              <Button variant="outline" aria-label="Audience profile" className="w-full justify-between">
-                <span className="min-w-0 truncate text-left">{selection ? audienceNameFor(selection) : 'Select who this study is for'}</span>
-                <CaretDown size={16} aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
-              <DropdownMenuCheckboxItem checked={selection === ALL_PROFILES} onSelect={(e) => e.preventDefault()} onCheckedChange={() => onSelect(ALL_PROFILES)}>
-                {ALL_PROFILES_LABEL}
-              </DropdownMenuCheckboxItem>
-              {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                <DropdownMenuCheckboxItem
-                  key={p.id}
-                  checked={chosen.includes(p.id)}
-                  onSelect={(e) => e.preventDefault()}
-                  onCheckedChange={(on) => {
-                    const next = selectionOf(on ? [...chosen, p.id] : chosen.filter((id) => id !== p.id))
-                    if (next) onSelect(next)
-                  }}
-                >
-                  {p.name}
+    <div className="flex flex-col gap-2" onMouseDown={keepEditing}>
+      <Field label={<span className="flex items-center gap-2">Audience profile{tag}</span>} description={description}>
+        {(control) =>
+          allowsMultiple() ? (
+            // More than two profiles: any number of them can be chosen. Choosing every profile is "All audience profiles"; clearing the last one is not allowed (a study always has an audience).
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild disabled={quality.readOnly}>
+                <Button {...control} variant="outline" aria-label="Audience profile" className="w-full justify-between">
+                  <span className="min-w-0 truncate text-left">{selection ? audienceNameFor(selection) : 'Select who this study is for'}</span>
+                  <CaretDown size={16} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
+                <DropdownMenuCheckboxItem checked={selection === ALL_PROFILES} onSelect={(e) => e.preventDefault()} onCheckedChange={() => onSelect(ALL_PROFILES)}>
+                  {ALL_PROFILES_LABEL}
                 </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
-            <SelectTrigger aria-label="Audience profile">
-              <SelectValue placeholder="Select who this study is for" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
-              {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {shown.length > 0 && (
-          <ul className="flex flex-col gap-1 text-body-small text-surface-foreground">
-            {shown.map((t) => (
-              <li key={t} className="flex gap-2">
-                {shown.length > 1 && <span aria-hidden>•</span>}
-                <span className="min-w-0 flex-1">{t}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                {PROJECT_AUDIENCE_PROFILES.map((p) => (
+                  <DropdownMenuCheckboxItem
+                    key={p.id}
+                    checked={chosen.includes(p.id)}
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={(on) => {
+                      const next = selectionOf(on ? [...chosen, p.id] : chosen.filter((id) => id !== p.id))
+                      if (next) onSelect(next)
+                    }}
+                  >
+                    {p.name}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
+              <SelectTrigger {...control} aria-label="Audience profile">
+                <SelectValue placeholder="Select who this study is for" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
+                {PROJECT_AUDIENCE_PROFILES.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )
+        }
+      </Field>
       {findings.length > 0 && (
-        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+        <div className="-mx-2 text-body-small text-surface-foreground">
           <AiNotesBar findings={findings} />
           <FeedbackList findings={findings} />
         </div>
       )}
-    </QuestionCard>
+    </div>
   )
 }
 
