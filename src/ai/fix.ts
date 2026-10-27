@@ -55,10 +55,13 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
   if (findings.every((f) => f.rule === 'ERR-5')) {
     const question = activity.questions.find((q) => q.id === f0.target)
     if (!question) return null
+    // The combine note for repeated options only drops the repeats; the blank-option error drops the blanks too.
+    const onlyRepeats = findings.every((f) => f.summary.startsWith('Combine Options'))
     const seen = new Set<string>()
     const kept = question.options.filter((o) => {
       const k = normOption(o)
-      if (!k || seen.has(k)) return false
+      if (!k) return onlyRepeats
+      if (seen.has(k)) return false
       seen.add(k)
       return true
     })

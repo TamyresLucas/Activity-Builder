@@ -101,11 +101,14 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
       out.push(
         finding({
           rule: 'ERR-5',
-          summary: 'Repeated option.',
-          category: 'error',
+          // The same recommendation as for overlapping questions: combine them.
+          summary: `Combine Options ${list(at)}.`,
+          category: 'quality',
+          impact: 'medium',
           target: q.id,
           option: at[0] - 1,
-          headline: `Merge options ${list(at)} (all ${quote(q.options[at[0] - 1])}), or rephrase them so each is distinct.`,
+          headline: `They read the same (${quote(q.options[at[0] - 1])}), so respondents cannot tell them apart.`,
+          detail: `Combining keeps Option ${at[0]} and removes the repeats.`,
           fix: 'options',
           about: `dup:${k}`,
         }),
