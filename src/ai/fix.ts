@@ -11,7 +11,7 @@ import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
-import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from '../methods'
+import { shortenByRules } from '../shorten'
 import { goodbyeMessage, welcomeMessage, welcomeWithBasics } from '../messages'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
 
@@ -141,21 +141,6 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   return null
 }
 
-/**
- * Probe depth lowered until the interview is within `RECOMMENDED_MAX_MINUTES`, from the last question backwards one probe at a time, starting from what the AI already chose (`start`). Returns the
- * questions whose depth changed; empty when nothing can be lowered.
- */
-export function shortenByRules(activity: Activity, start: Map<string, number> = new Map()): { questionId: string; followUps: number }[] {
-  const depth = new Map(activity.questions.map((q) => [q.id, start.get(q.id) ?? q.followUps]))
-  const minutes = () => estimateMinutes({ ...activity, questions: activity.questions.map((q) => ({ ...q, followUps: depth.get(q.id) ?? q.followUps })) })
-  const lowerable = () => [...activity.questions].reverse().filter((q) => hasFollowUps(activity.method, q.kind) && (depth.get(q.id) ?? 0) > 0)
-  while (minutes() > RECOMMENDED_MAX_MINUTES && lowerable().length) {
-    const q = lowerable()[0]
-    depth.set(q.id, (depth.get(q.id) ?? 1) - 1)
-  }
-  return activity.questions.filter((q) => depth.get(q.id) !== q.followUps).map((q) => ({ questionId: q.id, followUps: depth.get(q.id)! }))
-}
-
 /** Resolves a message's findings: mechanical fixes by rules (see `fixByRules`), otherwise by asking the AI to rewrite the part of the activity they are about, with the rules' simpler version (`fallbackFix`) only if no model can answer. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer and no rule can help. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const ruled = fixByRules(activity, findings)
@@ -222,23 +207,9 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     if (!pair) return null
     f0 = { ...f0, target: pair[1], related: pair[0] }
   }
-  // An interview over the recommended length: the AI picks the lower-priority questions to probe less (by the learning objectives); the rules then lower the last ones until it fits.
+  // An interview over the recommended length: the probe depth of the last questions is lowered by rules (the Shorten the interview button first removes and combines questions, see `shorten.ts`).
   if (f0.rule === 'QLT-4') {
-    const objectives = objectivesOf(activity)
-    const probing = activity.questions.flatMap((q, i) => (hasFollowUps(activity.method, q.kind) && q.followUps > 0 ? [`${i + 1}. ${q.text.slice(0, 120)} [probes: ${q.followUps}${q.objectiveId ? `, serves objective ${objectives.findIndex((o) => o.id === q.objectiveId) + 1}` : ''}]`] : []))
-    const start = new Map<string, number>()
-    if (probing.length) {
-      const raw = await askJson<{ changes?: { number?: unknown; followUps?: unknown }[] }>(
-        'You are a senior market research methodologist. An AI-moderated interview is too long. Choose the lower-priority questions (the ones least needed for the learning objectives) and lower how many follow-up probes each may ask, so the interview gets closer to 30 minutes. Never remove a question and never raise a number. Reply with JSON only: {"changes": [{"number": the question\'s number, "followUps": its new number of probes, lower than now}]}',
-        [{ role: 'user', parts: [{ text: [`Research goal: ${activity.goal}`, `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Estimated time: ${estimateMinutes(activity)} minutes; the target is ${RECOMMENDED_MAX_MINUTES}.`, 'Questions with probes:', ...probing].join('\n') }] }] as Content[],
-        true,
-      )
-      for (const c of raw.changes ?? []) {
-        const q = typeof c.number === 'number' ? activity.questions[Math.round(c.number) - 1] : undefined
-        if (q && hasFollowUps(activity.method, q.kind) && typeof c.followUps === 'number' && c.followUps >= 0 && c.followUps < q.followUps) start.set(q.id, Math.round(c.followUps))
-      }
-    }
-    const changes = shortenByRules(activity, start)
+    const changes = shortenByRules(activity)
     return changes.length ? { kind: 'shorten-interview', changes } : null
   }
 
@@ -346,3 +317,5 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
 }
 
 export type { Question }
+
+export { shortenByRules }

@@ -3,6 +3,7 @@ import { askJson } from '../ai/askJson'
 import { reviewActivity, unaddressedObjectives } from '../ai/review'
 import { rejectGoalRewrite } from '../ai/brief'
 import { fixByRules, fixWithAI, shortenByRules } from '../ai/fix'
+import { planShorten } from '../shorten'
 import { coverageKey } from '../ai/wording'
 import { isDemographic } from '../quality/demographics'
 import { blankQuestion, seedActivity } from '../data/seed'
@@ -199,12 +200,53 @@ describe('an interview that is too long is shortened by lowering probe depth', (
     expect(estimateMinutes(after)).toBeLessThanOrEqual(RECOMMENDED_MAX_MINUTES)
   })
 
-  it('starts from what the AI chose, and asks the AI for it', async () => {
+  it('has no AI call: the probe depth is lowered by rules', async () => {
     const a = long()
     const note = allFindings(a).find((f) => f.rule === 'QLT-4')!
-    vi.mocked(askJson).mockResolvedValue({ changes: [{ number: 1, followUps: 0 }, { number: 99, followUps: 0 }] })
     const fix = await fixWithAI(a, [note])
     expect(fix).toMatchObject({ kind: 'shorten-interview' })
-    expect((fix as { changes: { questionId: string; followUps: number }[] }).changes).toContainEqual({ questionId: 'q0', followUps: 0 })
+    expect(askJson).not.toHaveBeenCalled()
+  })
+})
+
+describe('Shorten the interview is by rules: remove, combine, and only then lower the probes', () => {
+  const q2 = (id: string, text: string, over: Partial<ReturnType<typeof blankQuestion>> = {}) => ({ ...blankQuestion('open-end'), id, text, followUps: 1, aiContext: 'Learn what they say; probe when the answer is vague.', ...over })
+  const study2 = (): Activity => ({
+    ...seedActivity(),
+    method: 'ai-interview',
+    learningObjectives: [{ id: 'o1', text: 'Understand why subscribers stay.' }],
+    questions: [
+      q2('a', 'What is the main reason you subscribed to the meal kit service?'),
+      q2('b', 'What is the main reason you subscribed to the meal kit service please?'),
+      q2('c', ''),
+      q2('d', 'What is your favourite football team, and why do you support them?'),
+    ],
+  })
+
+  it('removes blank and out-of-scope questions and combines a duplicate into the earlier question', () => {
+    const a = study2()
+    const withScope = { ...a, coverageReview: { key: coverageKey(a), gaps: [], assignments: [{ questionId: 'd', objectiveId: null, note: 'None of the learning objectives is about football.' }] } }
+    const plan = planShorten(withScope, allFindings(withScope))
+    expect(plan.remove.sort()).toEqual(['c', 'd'])
+    expect(plan.merges).toEqual([{ keepId: 'a', removeId: 'b', text: undefined, options: undefined }])
+    expect(plan.probes).toEqual([])
+  })
+
+  it('takes the combined wording the AI wrote for an overlap and the union of the options of choice questions', () => {
+    const base2 = study2()
+    const first = { ...blankQuestion('select-one'), id: 'x', text: 'What is the main reason you subscribed to the service?', options: ['Price', 'Taste'] }
+    const second = { ...blankQuestion('select-one'), id: 'y', text: 'Which of these matter most to you when choosing a service?', options: ['Cost', 'Taste', 'Speed'], repeatOf: { id: 'x', key: '', note: 'both ask what drives the decision', combined: 'What matters most to you when choosing a meal kit?' } }
+    const a = { ...base2, questions: [first, second] }
+    const withKey = { ...a, questions: [first, { ...second, repeatOf: { ...second.repeatOf, key: JSON.stringify([first.text.trim(), first.options, first.kind]) } }] }
+    const direct = planShorten(withKey, [{ rule: 'QLT-MERGE', target: 'y', related: 'x' } as never])
+    expect(direct.merges).toEqual([{ keepId: 'x', removeId: 'y', text: 'What matters most to you when choosing a meal kit?', options: ['Price', 'Taste', 'Cost', 'Speed'] }])
+  })
+
+  it('lowers the probes only when there is nothing to remove or combine', () => {
+    const a: Activity = { ...seedActivity(), method: 'ai-interview', questions: Array.from({ length: 16 }, (_, i) => ({ ...blankQuestion('open-end'), id: `p${i}`, text: `Tell me about topic number ${i + 1} in your own words, please.`, followUps: 3 })) }
+    const plan = planShorten(a, [])
+    expect(plan.remove).toEqual([])
+    expect(plan.merges).toEqual([])
+    expect(plan.probes.length).toBeGreaterThan(0)
   })
 })

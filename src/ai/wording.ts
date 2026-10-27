@@ -14,7 +14,7 @@ export interface WordingReview {
   /** Notes about answer options: `index` is 0-based, `option` the option text the note is about. */
   options: { index: number; option: string; note: string; title?: string; quote?: string; replacement?: string; suggestion?: string; kind: 'confusing' | 'engagement' }[]
   /** The earlier question this one repeats: its id, its wording when the AI read it (the finding stands while that is unchanged), and why. */
-  repeatOf?: { id: string; key: string; note: string }
+  repeatOf?: { id: string; key: string; note: string; combined?: string }
   /** The Context for AI is too generic to guide probing, a script, or silent about what a good answer holds; with a rewritten context. */
   context?: { note: string; suggestion?: string }
   /** Set only when the question seems to address neither the research goal nor the audience profile. */
@@ -67,7 +67,7 @@ Reply with JSON only: {"reviews": [${REVIEW_SHAPE}]} with exactly one item for e
 const REPEATS_SYSTEM = `You are a senior market research methodologist. You are given every question of an AI-moderated research activity in order, and the numbers of the questions to check.
 For each question to check, say whether it asks for essentially the same information as one of the questions before it, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Questions that only share a topic but ask for different things are NOT repeats. A question can repeat only an earlier one. When learning objectives are listed, questions that serve the same objective are the likeliest to overlap.
 Second, for each question to check that is not a repeat but builds on, or covers, a topic that an earlier question may already have drawn out (so the respondent may already have said it), list it under "topics": the question's number, the number of that earlier question, a short "note" on the shared topic stated plainly as a fact, and a "suggestion": the question reworded so it invites new detail beyond what the respondent has already shared, with the same meaning, ready to use. Do not list a question that is a repeat, and do not list one just because the questions are about the same study.
-Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact}], "topics": [{"number": number, "of": number, "note": string, "suggestion": string}]} with an empty list for each when there are none.`
+Reply with JSON only: {"repeats": [{"number": the number of the question you checked, "of": the number of the earlier question it repeats, "note": one short sentence on what both ask, stated plainly as a fact, "combined": the one question that would replace both, in plain words the audience uses, grammatically correct and ready to use}], "topics": [{"number": number, "of": number, "note": string, "suggestion": string}]} with an empty list for each when there are none.`
 
 /** Turns the AI's JSON into a review, keeping only well-formed notes about options and earlier questions that exist. */
 export function normalizeWording(raw: unknown, question: Pick<Question, 'options'> & { text?: string }, earlier: Pick<Question, 'id' | 'text' | 'options' | 'kind'>[] = []): WordingReview {
@@ -209,7 +209,8 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
   }
   for (const entry of body.repeats as Entry[]) {
     const r = read(entry)
-    if (r && !out.repeats.has(r.n)) out.repeats.set(r.n, { id: questions[r.of].id, key: wordingKey(questions[r.of]), note: r.note })
+    const combined = typeof (entry as { combined?: unknown } | null)?.combined === 'string' ? usable('text', (entry as { combined: string }).combined) : undefined
+    if (r && !out.repeats.has(r.n)) out.repeats.set(r.n, { id: questions[r.of].id, key: wordingKey(questions[r.of]), note: r.note, ...(combined && combined.length >= 20 ? { combined } : {}) })
   }
   // A missing "topics" list is the model leaving it out: nothing to show, not an unreadable reply. A question that is a repeat is not also a same-topic question.
   for (const entry of (Array.isArray(body?.topics) ? body.topics : []) as Entry[]) {

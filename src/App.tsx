@@ -28,6 +28,7 @@ import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
 import { applyDevices, type ResearchTypeId } from './researchTypes'
 import { METHODS } from './methods'
+import { planShorten } from './shorten'
 import { fixWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
@@ -530,17 +531,18 @@ export default function App() {
     await fixMatching((f) => f.severity === 'blocking')
   }
   /**
-   * "Shorten the interview": the blank questions and the out-of-scope ones are removed, then the questions with a recommendation to combine are combined (the later one into the earlier one).
-   * When there is none of that to do, the probe depth of the lower-priority questions is lowered instead, so the button always does something.
+   * "Shorten the interview", by rules only (the AI's part was done when the quality check ran): the blank and out-of-scope questions are removed, the pairs with a recommendation to combine are
+   * combined (the later question into the earlier one), and only when there is none of that the probe depth of the last questions is lowered. Run quality check finds more to cut; click again.
    */
   const shortenInterview = async () => {
-    const indexOf = (id: string | undefined) => latestActivity.current.questions.findIndex((q) => q.id === id)
-    const removed = await fixMatching((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5')
-    const combined = await fixMatching((f) => f.rule === 'QLT-OBJCOMBINE' || ((f.rule === 'ERR-16' || f.rule === 'QLT-MERGE') && indexOf(f.target) > indexOf(f.related)))
-    if (removed + combined === 0) {
-      const note = latestReport.current.findings.find((f) => f.rule === 'QLT-4')
-      if (note) await fixFindings([note])
+    const plan = planShorten(latestActivity.current, latestReport.current.findings)
+    for (const m of plan.merges) {
+      const updates = { ...(m.text ? { text: m.text } : {}), ...(m.options ? { options: m.options } : {}) }
+      if (Object.keys(updates).length) dispatch({ type: 'UPDATE_QUESTION', id: m.keepId, updates })
+      dispatch({ type: 'DELETE_QUESTION', id: m.removeId })
     }
+    for (const id of plan.remove) dispatch({ type: 'DELETE_QUESTION', id })
+    for (const c of plan.probes) dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } })
   }
   const quality = useMemo<QualityState>(
     () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings))), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),

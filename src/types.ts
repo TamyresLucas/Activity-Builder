@@ -81,7 +81,7 @@ export interface Question {
   reviewQuote?: string
   reviewReplacement?: string
   /** The AI found this question asks the same thing as an earlier one (`key` is that question's wording at the time); it stands only while neither question's wording changes. */
-  repeatOf?: { id: string; key: string; note: string }
+  repeatOf?: { id: string; key: string; note: string; /** The one question that replaces both, written when the AI found the overlap, so combining needs no AI. */ combined?: string }
   /** AI notes about confusing or badly written answer options (`index` is 0-based); each goes once its option text changes. */
   optionNotes?: { index: number; option: string; note: string; title?: string; quote?: string; replacement?: string; suggestion?: string; kind?: 'confusing' | 'engagement' }[]
   /** Whether the AI's note on the question text is about confusing wording (a medium issue) or a way to engage this audience better (a low-impact recommendation). */
