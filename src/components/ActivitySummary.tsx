@@ -9,6 +9,8 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { AiNotesBar } from './AiNotesBar'
 import { FeedbackList } from './FeedbackList'
+import { aiNotesOn } from '../quality/aiNotes'
+import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
@@ -50,8 +52,13 @@ const AUDIENCE_MAX_CHARS = 1000
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
 function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode }) {
-  const findings = useQuality().report.byTarget[target ?? ''] ?? []
+  const quality = useQuality()
+  const findings = quality.report.byTarget[target ?? ''] ?? []
   const proofread = useProofread()
+  // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
+  const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
+  const listed = findings.filter((f) => !onText.has(f))
+  const textProps = onText.size ? withInlineMarks(markProps(proofread, proofreadKey, value, onChange), value, findings, (f) => f.fix === target, quality.dismiss) : markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
       className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
@@ -79,14 +86,14 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
           placeholder={`Add the ${label.toLowerCase()}`}
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
-          {...markProps(proofread, proofreadKey, value, onChange)}
+          {...textProps}
         />
       </div>
       {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
-      {findings.length > 0 && (
+      {(listed.length > 0 || aiNotesOn(findings).length > 1) && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
           <AiNotesBar findings={findings} />
-          <FeedbackList findings={findings} />
+          {listed.length > 0 && <FeedbackList findings={listed} />}
         </div>
       )}
     </QuestionCard>

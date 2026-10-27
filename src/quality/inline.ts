@@ -2,7 +2,7 @@ import type { Question } from '../types'
 import type { Finding } from './types'
 
 /** Only recommendations about the wording go on the words: an error never does (it is a card that blocks launch), and neither does anything that is not about particular words. */
-const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options')
+const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options' || f.fix === 'goal' || ((f.fix === 'welcome' || f.fix === 'goodbye') && f.part === 'body'))
 
 export interface InlineMark {
   /** The findings this mark stands for: one, or several that are about overlapping words (the mark shows the first of them that is primary). */
@@ -45,6 +45,13 @@ export function inlineMarks(findings: Finding[], text: string, pick: (f: Finding
   })
 }
 
+/** The findings shown on the words of one text edited in place (a message's paragraph, the research goal), so they are not also listed under it. */
+export function shownOnText(findings: Finding[], text: string, pick: (f: Finding) => boolean): Set<Finding> {
+  const shown = new Set<Finding>()
+  for (const { findings: group } of inlineMarks(findings, text, pick)) group.forEach((f) => shown.add(f))
+  return shown
+}
+
 /** The findings of a question that are shown on its words (the question text and each answer option), so they are not also listed under it. */
 export function inlineFindings(findings: Finding[], q: Pick<Question, 'text' | 'options'>): Set<Finding> {
   const shown = new Set<Finding>()
@@ -64,11 +71,14 @@ export function withInlineMarks<M extends { start: number; end: number }>(
   dismiss: (f: Finding) => void,
 ) {
   const spell = base.marks ?? []
-  const warnings = inlineMarks(findings, text, pick).filter(({ mark }) => !spell.some((s) => mark.start < s.end && s.start < mark.end))
+  // A mark on the whole text (the AI's rewrite of all of it) takes the place of the typo marks it covers: its replacement is the corrected text. Any other warning mark yields to a typo.
+  const whole = (m: { start: number; end: number }) => m.start === 0 && m.end >= text.length
+  const warnings = inlineMarks(findings, text, pick).filter(({ mark }) => whole(mark) || !spell.some((s) => mark.start < s.end && s.start < mark.end))
   if (!warnings.length) return base
+  const covered = (s: { start: number; end: number }) => warnings.some((w) => whole(w.mark) && s.start < w.mark.end && w.mark.start < s.end)
   const warningAt = (m: { start: number; end: number }) => warnings.find((w) => w.mark.start === m.start && w.mark.end === m.end)
   return {
-    marks: [...spell, ...warnings.map((w) => w.mark)] as (M | (typeof warnings)[number]['mark'])[],
+    marks: [...spell.filter((s) => !covered(s)), ...warnings.map((w) => w.mark)] as (M | (typeof warnings)[number]['mark'])[],
     // A warning mark applies its replacement for just those words; the note goes with the old text (see the reducer). Anything else is the spellcheck's.
     onMarkApply: (mark: { start: number; end: number }, replacement: string) => base.onMarkApply(mark, replacement),
     // Dismissing a mark dismisses every note on it.

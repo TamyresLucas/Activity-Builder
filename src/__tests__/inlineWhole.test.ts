@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { blankQuestion, seedActivity } from '../data/seed'
+import { briefKey } from '../quality/brief'
+import { allFindings } from '../quality/evaluate'
+import { inlineMarks, shownOnText, withInlineMarks } from '../quality/inline'
+import { messagesKey } from '../ai/wording'
+import type { Activity, Question } from '../types'
+
+const q = (over: Partial<Question> = {}): Question => ({ ...blankQuestion('select-one'), id: 'a', text: 'Which meal kit do you prefer?', options: ['Ours', 'A competitor'], ...over })
+const base = (over: Partial<Activity> = {}): Activity => ({ ...seedActivity(), learningObjectives: [{ id: 'o1', text: 'Understand which meal kit they prefer.' }], questions: [q({ objectiveId: 'o1' })], ...over })
+const on = (a: Activity, target: string) => allFindings(a).filter((f) => f.target === target)
+
+describe('a rewrite of a whole text is shown on the text, not as a card', () => {
+  it('marks the whole question text when the AI gave a rewrite and no exact words', () => {
+    const a = base({ questions: [q({ qualityNote: 'Ask about the brand by name.', qualitySuggestion: 'Which meal kit brand do you prefer?' })] })
+    const f = on(a, 'a').find((x) => x.rule === 'QLT-AI')!
+    expect(f.inline).toEqual({ text: 'Which meal kit do you prefer?', replacement: 'Which meal kit brand do you prefer?', primary: true })
+    const marks = inlineMarks([f], a.questions[0].text, (x) => x.option === undefined)
+    expect(marks).toHaveLength(1)
+    expect(marks[0].mark).toMatchObject({ start: 0, end: 'Which meal kit do you prefer?'.length, suggestions: ['Which meal kit brand do you prefer?'] })
+  })
+
+  it('keeps a note with no rewrite as a card, and exact words as they were', () => {
+    const noRewrite = base({ questions: [q({ qualityNote: 'Ask about the brand by name.' })] })
+    expect(on(noRewrite, 'a').find((x) => x.rule === 'QLT-AI')?.inline).toBeUndefined()
+    const words = base({ questions: [q({ qualityNote: 'Name the brand.', qualityQuote: 'meal kit', qualityReplacement: 'Voyage box', qualitySuggestion: 'Which Voyage box do you prefer?' })] })
+    expect(on(words, 'a').find((x) => x.rule === 'QLT-AI')?.inline).toMatchObject({ text: 'meal kit', replacement: 'Voyage box' })
+  })
+
+  it('marks a whole answer option the same way', () => {
+    const a = base({ questions: [q({ optionNotes: [{ index: 0, option: 'Ours', note: 'Name the brand.', suggestion: 'Our brand' }] })] })
+    const f = on(a, 'a').find((x) => x.option === 0)!
+    expect(f.inline).toEqual({ text: 'Ours', replacement: 'Our brand', primary: true })
+  })
+
+  it('marks the paragraph of a message, and leaves a header as a card', () => {
+    const a = base({ goodbyeTitle: 'Thanks', goodbye: 'Thank you for your time today. Your answers will help us.' })
+    const review = { key: messagesKey(a), goodbyeTitle: { note: 'Use a warmer header.', suggestion: 'Thank you, subscriber' }, goodbye: { note: 'Say what happens next.', suggestion: 'Thank you! Your answers will help us improve your meals.' } }
+    const found = on({ ...a, messageReview: review }, 'goodbye').filter((f) => f.rule === 'QLT-AI')
+    const paragraph = found.find((f) => f.part === 'body')!
+    expect(paragraph.inline).toEqual({ text: a.goodbye, replacement: 'Thank you! Your answers will help us improve your meals.', primary: true })
+    expect(found.find((f) => f.part === 'title')?.inline).toBeUndefined()
+    expect([...shownOnText(found, a.goodbye, (f) => f.part === 'body')]).toEqual([paragraph])
+  })
+
+  it('marks the research goal, and leaves the audience profile as a card', () => {
+    const a = base({ goal: 'Understand which meal kit subscribers prefer and why they stay with it.', audienceDescription: 'Adults in the US who subscribe to a meal kit.' })
+    const review = { key: briefKey(a), goal: { practice: 'G5', note: 'Name the subject and the angle.', suggestion: 'Understand which meal kit brand subscribers prefer, and why that brand keeps them subscribed.' }, audience: { practice: 'A2', note: 'Add criteria you can screen on.', suggestion: 'Adults in the US who subscribed to a meal kit for at least three months.' } }
+    const goal = on({ ...a, briefReview: review }, 'goal').find((f) => f.rule === 'QLT-BRIEF')!
+    const audience = on({ ...a, briefReview: review }, 'audience').find((f) => f.rule === 'QLT-BRIEF')!
+    expect(goal.inline).toMatchObject({ text: a.goal, replacement: review.goal.suggestion })
+    expect(audience.inline).toBeUndefined()
+  })
+})
+
+describe('a mark on the whole text and the typo marks', () => {
+  const text = 'Which meal kit do you prefer?'
+  const finding = on(base({ questions: [q({ qualityNote: 'Ask about the brand by name.', qualitySuggestion: 'Which meal kit brand do you prefer?' })] }), 'a').find((x) => x.rule === 'QLT-AI')!
+  const props = (spell: { start: number; end: number }[]) => ({ marks: spell, onMarkApply: () => undefined, onMarkDismiss: () => undefined })
+
+  it('takes the place of the typo marks it covers, since its replacement is the corrected text', () => {
+    const out = withInlineMarks(props([{ start: 6, end: 10 }]), text, [finding], (f) => f.option === undefined, () => undefined)
+    expect(out.marks).toHaveLength(1)
+    expect(out.marks?.[0]).toMatchObject({ start: 0, end: text.length, tone: 'warning' })
+  })
+
+  it('still lets a typo win over a mark on only some of the words', () => {
+    const some = { ...finding, inline: { text: 'meal kit', replacement: 'box' } }
+    const out = withInlineMarks(props([{ start: 6, end: 10 }]), text, [some], (f) => f.option === undefined, () => undefined)
+    expect(out.marks).toEqual([{ start: 6, end: 10 }])
+  })
+})

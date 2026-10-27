@@ -2,6 +2,8 @@ import { Eye, Plus } from '@phosphor-icons/react'
 import { MinutesEdit } from './MinutesEdit'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
+import { aiNotesOn } from '../quality/aiNotes'
+import { shownOnText, withInlineMarks } from '../quality/inline'
 import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
@@ -45,7 +47,12 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
   const stale = useTranslationSync().stale?.meta
   const outOfSync = (['Title', ''] as const).map((part) => `${id}${part}` as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle').filter((k) => stale?.has(k))
-  const findings = useQuality().report.byTarget[id] ?? []
+  const quality = useQuality()
+  const findings = quality.report.byTarget[id] ?? []
+  // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
+  const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
+  const listed = findings.filter((f) => !onText.has(f))
+  const bodyProps = onText.size ? withInlineMarks(markProps(proofread, id, value, onChange, proofreadOn), value, findings, (f) => f.part === 'body', quality.dismiss) : markProps(proofread, id, value, onChange, proofreadOn)
   return (
     <section
       id={id}
@@ -106,22 +113,22 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           maxLength={maxLength}
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
-          {...markProps(proofread, id, value, onChange, proofreadOn)}
+          {...bodyProps}
         />
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
-        {(findings.length > 0 || outOfSync.length > 0) && (
+        {(listed.length > 0 || aiNotesOn(findings).length > 1 || outOfSync.length > 0) && (
           <div className="flex flex-col gap-2 border-t border-border px-2 py-2 text-body-small text-surface-foreground">
             {outOfSync.length > 0 && (
               <div className="px-2">
                 <TranslateNotice scope={{ meta: outOfSync }} />
               </div>
             )}
-            {findings.length > 0 && (
+            {(listed.length > 0 || aiNotesOn(findings).length > 1) && (
               <>
                 <AiNotesBar findings={findings} />
-                <FeedbackList findings={findings} />
+                {listed.length > 0 && <FeedbackList findings={listed} />}
               </>
             )}
           </div>

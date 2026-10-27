@@ -113,11 +113,14 @@ const longRead: Rule = ({ activity, config }) => {
   )
 }
 
+/** A rewrite of a whole text with no exact words to point at: the whole text is the words, and the rewrite replaces it. */
+const wholeText = (text: string, replacement: string) => ({ text, replacement, primary: true })
+
 /** The AI review's note on a question (until the AI-judged checks replace it): a medium quality issue with the AI's suggested wording. */
 const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.qualityNote
-      ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, inline: q.qualityQuote && q.qualityReplacement !== undefined && q.text.includes(q.qualityQuote) ? { text: q.qualityQuote, replacement: q.qualityReplacement, primary: true } : undefined, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
+      ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, inline: q.qualityQuote && q.qualityReplacement !== undefined && q.text.includes(q.qualityQuote) ? { text: q.qualityQuote, replacement: q.qualityReplacement, primary: true } : q.qualitySuggestion && q.text.trim() ? wholeText(q.text, q.qualitySuggestion) : undefined, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
       : [],
   )
 
@@ -125,7 +128,7 @@ const aiNote: Rule = ({ activity }) =>
 const reviewNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
     q.reviewNote
-      ? [finding({ rule: 'QLT-AI', summary: q.reviewTitle, category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, inline: q.reviewQuote && q.reviewReplacement !== undefined && q.text.includes(q.reviewQuote) ? { text: q.reviewQuote, replacement: q.reviewReplacement } : undefined, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
+      ? [finding({ rule: 'QLT-AI', summary: q.reviewTitle, category: 'quality', impact: 'medium', target: q.id, headline: q.reviewNote, inline: q.reviewQuote && q.reviewReplacement !== undefined && q.text.includes(q.reviewQuote) ? { text: q.reviewQuote, replacement: q.reviewReplacement } : q.reviewSuggestion && q.text.trim() ? wholeText(q.text, q.reviewSuggestion) : undefined, suggestion: q.reviewSuggestion ? { field: 'text', value: q.reviewSuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: `review:${q.reviewNote}` })]
       : [],
   )
 
@@ -261,7 +264,7 @@ const aiOptionNotes: Rule = ({ activity }) =>
           impact: n.kind === 'engagement' ? 'low' : 'medium',
           target: q.id,
           headline: `Option ${n.index + 1}: ${n.note}`,
-          inline: n.quote && n.replacement !== undefined && q.options[n.index].includes(n.quote) ? { text: n.quote, replacement: n.replacement, primary: true } : undefined,
+          inline: n.quote && n.replacement !== undefined && q.options[n.index].includes(n.quote) ? { text: n.quote, replacement: n.replacement, primary: true } : n.suggestion ? wholeText(q.options[n.index], n.suggestion) : undefined,
           suggestion: n.suggestion ? { field: 'option', index: n.index, value: n.suggestion, label: 'Use the suggested wording' } : undefined,
           fix: 'options',
           about: `${n.index}:${n.option}:${n.note}`,
@@ -319,6 +322,8 @@ const aiMessageNotes: Rule = ({ activity }) => {
         target,
         part,
         headline: rec.note,
+        // A rewrite of the paragraph is shown on the paragraph itself; a header's stays a card.
+        inline: part === 'body' && rec.suggestion && (activity[field] ?? '').trim() ? wholeText(activity[field] ?? '', rec.suggestion) : undefined,
         suggestion: rec.suggestion ? { field, value: rec.suggestion, label: 'Use the suggested wording' } : undefined,
         fix,
         about: `${field}:${rec.note}`,
@@ -348,6 +353,8 @@ const briefNotes: Rule = ({ activity }) => {
         impact: 'medium',
         target,
         headline: note.note,
+        // A rewrite of the research goal is shown on the goal itself; the audience profile's stays a card.
+        inline: target === 'goal' && note.suggestion && text?.trim() ? wholeText(text, note.suggestion) : undefined,
         suggestion: note.suggestion ? { field: target, value: note.suggestion, label: 'Use the suggested wording' } : undefined,
         fix: target,
         about: `${note.practice}:${note.note}`,
