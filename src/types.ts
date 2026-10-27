@@ -206,6 +206,8 @@ export interface CoverageReview {
   gaps: { objectiveId: string; note: string; question?: string }[]
   /** An objective with more questions than it needs: two of them (in the order they come) that one question could replace, and that question. */
   combine?: { objectiveId: string; questionIds: [string, string]; note: string; question?: string }[]
+  /** An objective that holds several objectives typed on one line: the objectives it should be split into, and why. */
+  split?: { objectiveId: string; parts: string[]; note?: string }[]
 }
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */

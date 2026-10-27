@@ -14,7 +14,7 @@ import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
+import { MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
   activity: Activity
@@ -110,7 +110,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   const validate = (lines: string[]) => {
     if (lines.length > MAX_OBJECTIVES) return `At most ${MAX_OBJECTIVES} learning objectives: one per line.`
     if (lines.some((l) => l.length < MIN_OBJECTIVE_LENGTH)) return `Each line is one learning objective of at least ${MIN_OBJECTIVE_LENGTH} characters.`
-    if (lines.some((l) => l.length > MAX_OBJECTIVE_LENGTH)) return `Keep each learning objective to ${MAX_OBJECTIVE_LENGTH} characters.`
     return null
   }
   return (

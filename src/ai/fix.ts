@@ -3,12 +3,14 @@ import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
 import { recommendedQuestion, writeObjectives } from './objectives'
+import { splitFor, splitWritten } from '../objectiveSplit'
+import { coverageKey } from './wording'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
-import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, type Activity, type Question } from '../types'
+import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
 export type FixResult =
@@ -186,6 +188,15 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
+
+  // Several objectives on one line: it is split into separate objectives (no AI call: the parts are already known), and the questions that served it serve its first part.
+  if (f0.rule === 'QLT-OBJSPLIT' && f0.related) {
+    const o = objectivesOf(activity).find((x) => x.id === f0.related)
+    const review = activity.coverageReview
+    const split = o ? splitFor(activity, o, !!review && review.key === coverageKey(activity)) : null
+    const written = split ? splitWritten(activity, split.objectiveId, split.parts) : null
+    return written ? { kind: 'objectives', objectives: written.objectives, links: written.links } : null
+  }
 
   // A learning objective no question covers: the question the AI already recommended is added, linked to the objective (nothing more to ask the AI).
   if (f0.rule === 'QLT-OBJGAP' && f0.related) {

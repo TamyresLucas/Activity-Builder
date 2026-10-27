@@ -2,6 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
+import { readObjectives } from './intake'
 import { QUESTION_KIND_LABELS, objectivesOf, type Activity, type CoverageReview, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
@@ -213,13 +214,14 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
 }
 
 /** What the coverage review was made for: the objectives and the wording of every question. */
-// v2: the reading also recommends questions to combine, so a reading made before that is made again.
-export const coverageKey = (a: Pick<Activity, 'learningObjectives' | 'questions'>) => JSON.stringify(['v2', objectivesOf(a).map((o) => o.text.trim()), a.questions.map(wordingKey)])
+// v3: the reading also recommends questions to combine (v2) and objectives to split (v3), so a reading made before that is made again.
+export const coverageKey = (a: Pick<Activity, 'learningObjectives' | 'questions'>) => JSON.stringify(['v3', objectivesOf(a).map((o) => o.text.trim()), a.questions.map(wordingKey)])
 
 const COVERAGE_SYSTEM = `You are a senior market research methodologist. You check an AI-moderated research activity against its learning objectives: what the study sets out to learn. You are given the objectives and every question in order.
 For each learning objective, say whether the questions, taken together, cover it: it is covered when at least one question asks for what the objective sets out to learn, in whatever words and whatever the question is linked to (a link is only a hint). A question that touches the topic without asking for what the objective needs does not cover it. Be conservative: when unsure, say it is covered.
 Second, look for objectives with more questions than they need: when two questions that serve the same objective ask for essentially the same information, or one is a natural part of the other, and a single question would still give the objective what it needs, recommend combining them. An objective with many questions (four or more) is the likeliest to have such a pair. Do not recommend combining questions that ask for different things, and give at most one pair for each objective.
-Reply with JSON only: {"coverage": [{"objective": the objective's number, "covered": true | false, "questions": the numbers of the questions that cover it, "note": only when it is not covered, one sentence that explains why this question is recommended: it names the learning objective that is not addressed yet and says how the recommended question connects to it; start with the objective, do not say that no question asks about the topic, and do not describe or repeat the question itself, for example "The objective ‘Identify what keeps them subscribed’ is not addressed yet; this question connects to it directly.", "question": only when it is not covered, one question that would cover it, in plain words the audience uses, ready to use}], "combine": [{"objective": the objective's number, "questions": the numbers of the two questions to combine, "note": one sentence that LEADS WITH A VERB (Combine, Merge …) saying what the two ask in common and that one question is enough, "question": the one question that replaces them, in plain words the audience uses, ready to use}]} with exactly one coverage item for every objective, and an empty "combine" list when there is nothing to combine.`
+Third, look for a learning objective that bundles several objectives into one line (typed together without being broken into lines, so it reads as one very long objective, for example three things to learn joined by commas, "and" or semicolons): recommend splitting it into separate learning objectives, each one sentence that starts with a verb, with the same meaning, adding and dropping nothing. A single objective that mentions several things but has one aim is not bundled.
+Reply with JSON only: {"coverage": [{"objective": the objective's number, "covered": true | false, "questions": the numbers of the questions that cover it, "note": only when it is not covered, one sentence that explains why this question is recommended: it names the learning objective that is not addressed yet and says how the recommended question connects to it; start with the objective, do not say that no question asks about the topic, and do not describe or repeat the question itself, for example "The objective ‘Identify what keeps them subscribed’ is not addressed yet; this question connects to it directly.", "question": only when it is not covered, one question that would cover it, in plain words the audience uses, ready to use}], "combine": [{"objective": the objective's number, "questions": the numbers of the two questions to combine, "note": one sentence that LEADS WITH A VERB (Combine, Merge …) saying what the two ask in common and that one question is enough, "question": the one question that replaces them, in plain words the audience uses, ready to use}]} "split": [{"objective": the objective's number, "objectives": the separate learning objectives it should become, "note": one sentence that explains why: that the line holds several things to learn, so it reads as one very long objective}]} with exactly one coverage item for every objective, an empty "combine" list when there is nothing to combine and an empty "split" list when there is nothing to split.`
 
 /**
  * Asks the AI whether the questions cover every learning objective, and which objective has no question (a topic the study never asks about). One call for the whole study.
@@ -254,7 +256,15 @@ export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learning
     const note = typeof entry.note === 'string' && entry.note.trim() ? entry.note.trim() : `Combine Questions ${first + 1} and ${second + 1}: one question is enough for this objective.`
     combine.push({ objectiveId: objectives[n].id, questionIds: [activity.questions[first].id, activity.questions[second].id], note, ...(typeof entry.question === 'string' && entry.question.trim() ? { question: entry.question.trim() } : {}) })
   }
-  return { key: coverageKey(activity), gaps, combine }
+  // A missing "split" list is the model leaving it out: nothing to split. Each part is a sentence that fits an objective; a split needs at least two of them.
+  const split: NonNullable<CoverageReview['split']> = []
+  for (const entry of (Array.isArray((raw as { split?: unknown }).split) ? (raw as { split: unknown[] }).split : []) as ({ objective?: unknown; objectives?: unknown; note?: unknown } | null)[]) {
+    const n = entry && typeof entry.objective === 'number' ? Math.round(entry.objective) - 1 : NaN
+    const parts = readObjectives(entry?.objectives).objectives
+    if (!objectives[n] || parts.length < 2 || split.some((s) => s.objectiveId === objectives[n].id)) continue
+    split.push({ objectiveId: objectives[n].id, parts, ...(typeof entry?.note === 'string' && entry.note.trim() ? { note: entry.note.trim() } : {}) })
+  }
+  return { key: coverageKey(activity), gaps, combine, split }
 }
 
 /** Identifies what the message review was made for: the four texts and the goal and audience they should suit. */
