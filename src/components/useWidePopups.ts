@@ -35,8 +35,16 @@ export function useWidePopups() {
       if (target.closest('[role="dialog"], [data-mark]')) return
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     }
+    // Clicking a highlight also selects the card it is on (the question, or the welcome or goodbye message), as a click anywhere else on the card does.
+    const selectCard = (e: MouseEvent) => {
+      const mark = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-mark]') : null
+      const card = mark?.closest<HTMLElement>('.rounded-xl.border')
+      if (card && mark?.getAttribute('aria-expanded') !== 'true') card.click()
+    }
     document.addEventListener('pointerdown', closeOnOutside, true)
+    document.addEventListener('click', selectCard, true)
     return () => {
+      document.removeEventListener('click', selectCard, true)
       observer.disconnect()
       document.removeEventListener('pointerdown', closeOnOutside, true)
     }
