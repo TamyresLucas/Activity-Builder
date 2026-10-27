@@ -513,19 +513,37 @@ export default function App() {
     }
   }
   // Every error that blocks launch, one group at a time, reading the next from the updated activity (what a fix cannot do on its own opens its field instead).
-  const fixAllErrors = async () => {
+  /** Fixes the findings that match one group at a time, reading the next from the updated activity. Returns how many groups it went through. */
+  const fixMatching = async (pick: (f: Finding) => boolean) => {
     const tried = new Set<string>()
     for (let i = 0; i < 30; i++) {
-      const next = groupByComponent(latestReport.current.findings.filter((f) => f.severity === 'blocking')).find((g) => !tried.has(g.key))
+      const next = groupByComponent(latestReport.current.findings.filter(pick)).find((g) => !tried.has(g.key))
       if (!next) break
       tried.add(next.key)
       const outcome = await fixFindings(next.findings, true)
       if (outcome === 'limited') break
       await new Promise((resolve) => window.setTimeout(resolve, 200))
     }
+    return tried.size
+  }
+  const fixAllErrors = async () => {
+    await fixMatching((f) => f.severity === 'blocking')
+  }
+  /**
+   * "Shorten the interview": the blank questions and the out-of-scope ones are removed, then the questions with a recommendation to combine are combined (the later one into the earlier one).
+   * When there is none of that to do, the probe depth of the lower-priority questions is lowered instead, so the button always does something.
+   */
+  const shortenInterview = async () => {
+    const indexOf = (id: string | undefined) => latestActivity.current.questions.findIndex((q) => q.id === id)
+    const removed = await fixMatching((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5')
+    const combined = await fixMatching((f) => f.rule === 'QLT-OBJCOMBINE' || ((f.rule === 'ERR-16' || f.rule === 'QLT-MERGE') && indexOf(f.target) > indexOf(f.related)))
+    if (removed + combined === 0) {
+      const note = latestReport.current.findings.find((f) => f.rule === 'QLT-4')
+      if (note) await fixFindings([note])
+    }
   }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings))), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
