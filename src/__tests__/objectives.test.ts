@@ -113,8 +113,10 @@ describe('the checks on learning objectives', () => {
     expect(rules(some).map((x) => [x.rule, x.target])).toEqual([['QLT-OBJLINK', 'b']])
   })
 
-  it('name an objective no question serves, once some questions are linked', () => {
-    const f = rules(study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] }))
+  it('name an objective no question serves only when no model could read the study (otherwise the AI recommends a question)', () => {
+    const base = study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] })
+    expect(rules(base)).toEqual([])
+    const f = rules({ ...base, coverageFailedKey: coverageKey(base) })
     expect(f.map((x) => [x.rule, x.target])).toEqual([['QLT-OBJGAP', 'objectives']])
     expect(f[0].headline).toBe('No question is linked to “Identify what keeps them subscribed”: add one that asks about it, link an existing one, or remove the objective.')
   })
@@ -251,16 +253,17 @@ describe('the AI reads the questions against the learning objectives', () => {
   it('overrules the links: nothing is shown when the AI found every objective covered, even if one has no question linked', () => {
     const base = a()
     const unlinked = { ...base, questions: base.questions.map((x) => (x.id === 'c' ? { ...x, objectiveId: undefined } : x)) }
-    expect(rules(unlinked).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
+    expect(rules({ ...unlinked, coverageFailedKey: coverageKey(unlinked) }).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
     expect(rules({ ...unlinked, coverageReview: { key: coverageKey(unlinked), gaps: [] } }).some((x) => x.rule === 'QLT-OBJGAP')).toBe(false)
   })
 
-  it('stops standing when the questions or objectives change, and the link-based finding is back', () => {
+  it('stops standing when the questions or objectives change; the link-based finding is back only if no model could read them', () => {
     const base = a()
     const review = { key: coverageKey(base), gaps: [] }
     const edited = { ...base, coverageReview: review, questions: base.questions.map((x) => (x.id === 'c' ? { ...x, text: 'Tell me about something else entirely, please?', objectiveId: undefined } : x)) }
     expect(coverageKey(edited)).not.toBe(review.key)
-    expect(rules(edited).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
+    expect(rules(edited).some((x) => x.rule === 'QLT-OBJGAP')).toBe(false)
+    expect(rules({ ...edited, coverageFailedKey: coverageKey(edited) }).some((x) => x.rule === 'QLT-OBJGAP')).toBe(true)
   })
 
   it('does not tell the researcher the objectives are for the moderator', () => {

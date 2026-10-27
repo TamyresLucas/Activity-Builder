@@ -18,12 +18,16 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
   const key = coverageKey(activity)
   const ready = objectivesOf(activity).length > 0 && activity.questions.length > 0
   const handledRuns = useRef(runs)
+  // An objective no question is linked to gets the AI's recommended question without waiting for the button: the objectives card shows that recommendation, not a plain note.
+  const unlinked = objectivesOf(activity).some((o) => !activity.questions.some((q) => q.objectiveId === o.id))
+  const autoRead = enabled && ready && unlinked && activity.coverageReview?.key !== key && activity.coverageFailedKey !== key
 
   useEffect(() => {
-    if (!enabled || runs === handledRuns.current) return
-    // The click is spent whether or not there is anything to read, so later edits never start a review on their own.
+    if (!enabled) return
+    const clicked = runs !== handledRuns.current
+    // The click is spent whether or not there is anything to read.
     handledRuns.current = runs
-    if (!ready || activity.coverageReview?.key === key) return
+    if (!(clicked || autoRead) || !ready || activity.coverageReview?.key === key) return
     const gen = (generation.current += 1)
     const timer = window.setTimeout(async () => {
       for (let attempt = 0; attempt <= RETRIES; attempt++) {
@@ -42,8 +46,10 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
           if (gen !== generation.current) return
         }
       }
-    }, 0)
+      // No model answered: the rules' plain note stands in for these objectives and questions, and the AI is not asked again until they change.
+      if (gen === generation.current) dispatch({ type: 'UPDATE_META', updates: { coverageFailedKey: coverageKey(latest.current) } })
+    }, clicked ? 0 : 1500)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity.id, key, enabled, ready, runs])
+  }, [activity.id, key, enabled, ready, runs, autoRead])
 }

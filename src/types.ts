@@ -269,6 +269,8 @@ export interface Activity {
   briefReview?: BriefReview
   /** The AI's reading of whether the questions cover every learning objective (Run quality check). */
   coverageReview?: CoverageReview
+  /** The `coverageKey` the AI could not read the questions against the objectives for (no model answered): only then does the rule-based note for an objective with no linked question show. */
+  coverageFailedKey?: string
   questions: Question[]
   /** Keys of the quality findings the researcher dismissed (see src/quality). A key includes a hash of the text it is about, so a dismissal ends when that text changes. */
   dismissed?: string[]
