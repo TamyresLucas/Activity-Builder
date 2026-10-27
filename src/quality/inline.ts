@@ -77,8 +77,20 @@ export function withInlineMarks<M extends { start: number; end: number }>(
   if (!warnings.length) return base
   const covered = (s: { start: number; end: number }) => warnings.some((w) => whole(w.mark) && s.start < w.mark.end && w.mark.start < s.end)
   const warningAt = (m: { start: number; end: number }) => warnings.find((w) => w.mark.start === m.start && w.mark.end === m.end)
+  // The card on the whole text offers the text with its typos and grammar slips already corrected: a replacement that keeps the writer's words (they are its start) gets the spellcheck's first suggestion for each slip it covers.
+  const corrected = (mark: InlineMark['mark']): InlineMark['mark'] => {
+    if (!whole(mark)) return mark
+    const slips = spell.filter((s) => s.start < mark.end && mark.start < s.end && (s as { suggestions?: string[] }).suggestions?.length).sort((a, b) => b.start - a.start)
+    if (!slips.length) return mark
+    const fix = (t: string) => slips.reduce((acc, s) => acc.slice(0, s.start) + (s as unknown as { suggestions: string[] }).suggestions[0] + acc.slice(s.end), t)
+    const fixed = fix(text)
+    const [replacement] = mark.suggestions ?? []
+    if (replacement === undefined) return fixed === text ? mark : { ...mark, suggestions: [fixed] }
+    const kept = text.trimEnd()
+    return text === text.trimStart() && replacement.startsWith(kept) ? { ...mark, suggestions: [fix(kept) + replacement.slice(kept.length), ...(mark.suggestions ?? []).slice(1)] } : mark
+  }
   return {
-    marks: [...spell.filter((s) => !covered(s)), ...warnings.map((w) => w.mark)] as (M | (typeof warnings)[number]['mark'])[],
+    marks: [...spell.filter((s) => !covered(s)), ...warnings.map((w) => corrected(w.mark))] as (M | (typeof warnings)[number]['mark'])[],
     // A warning mark applies its replacement for just those words; the note goes with the old text (see the reducer). Anything else is the spellcheck's.
     onMarkApply: (mark: { start: number; end: number }, replacement: string) => base.onMarkApply(mark, replacement),
     // Dismissing a mark dismisses every note on it.

@@ -64,6 +64,21 @@ describe('a mark on the whole text and the typo marks', () => {
     expect(out.marks?.[0]).toMatchObject({ start: 0, end: text.length, tone: 'warning' })
   })
 
+  it('offers the text with the typos it covers already corrected, when the replacement keeps the writer’s words or there is none', () => {
+    const typo = [{ start: 6, end: 10, suggestions: ['meal'] }]
+    const t = 'Which mael kit do you prefer?'
+    const kept = { ...finding, inline: { text: t, replacement: `${t}\n\nIt takes 10 minutes.`, primary: true } }
+    const a = withInlineMarks({ ...props([]), marks: typo }, t, [kept], (f) => f.option === undefined, () => undefined)
+    expect(a.marks?.[0]).toMatchObject({ suggestions: ['Which meal kit do you prefer?\n\nIt takes 10 minutes.'] })
+    const none = { ...finding, inline: { text: t, primary: true } }
+    const b = withInlineMarks({ ...props([]), marks: typo }, t, [none], (f) => f.option === undefined, () => undefined)
+    expect(b.marks?.[0]).toMatchObject({ suggestions: ['Which meal kit do you prefer?'] })
+    // The AI's own rewrite (it does not start with the written text) is left as it wrote it.
+    const rewrite = { ...finding, inline: { text: t, replacement: 'Which meal kit brand do you prefer?', primary: true } }
+    const c = withInlineMarks({ ...props([]), marks: typo }, t, [rewrite], (f) => f.option === undefined, () => undefined)
+    expect(c.marks?.[0]).toMatchObject({ suggestions: ['Which meal kit brand do you prefer?'] })
+  })
+
   it('still lets a typo win over a mark on only some of the words', () => {
     const some = { ...finding, inline: { text: 'meal kit', replacement: 'box' } }
     const out = withInlineMarks(props([{ start: 6, end: 10 }]), text, [some], (f) => f.option === undefined, () => undefined)
