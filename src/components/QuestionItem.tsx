@@ -7,7 +7,7 @@ import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { inlineFindings, withInlineMarks } from '../quality/inline'
 import { aiNotesOn } from '../quality/aiNotes'
-import { AiNotesBar } from './AiNotesBar'
+import { AiNotesBar, aiNoteUnits } from './AiNotesBar'
 import { useHover } from '../hover'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
@@ -49,6 +49,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.
   const onText = locked ? new Set<(typeof findings)[number]>() : inlineFindings(findings, question)
   const cardFindings = findings.filter((f) => !onText.has(f))
+  const noteUnits = locked ? aiNotesOn(findings).length : aiNoteUnits(cardFindings, findings, [{ text: question.text, pick: (f) => f.option === undefined }, ...question.options.map((o, i) => ({ text: o, pick: (f: (typeof findings)[number]) => f.option === i }))])
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
   const outOfSync = !!locked && !!sync.stale?.questions.has(question.id)
@@ -85,15 +86,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
         titlePlaceholderTone="regular"
         note={
-          outOfSync || cardFindings.length || aiNotesOn(findings).length > 1 ? (
+          outOfSync || cardFindings.length || noteUnits > 1 ? (
             <>
               {outOfSync && (
                 <div className="px-2">
                   <TranslateNotice scope={{ question: question.id }} />
                 </div>
               )}
-              {/* Every AI note on the card counts, the ones on the words of the text too. */}
-              <AiNotesBar findings={findings} />
+              {/* The AI notes count as the researcher sees them: each card in the list and each highlight on the text (notes on the same words are one). */}
+              <AiNotesBar findings={findings} units={noteUnits} />
               {cardFindings.length > 0 && <FeedbackList findings={cardFindings} />}
             </>
           ) : undefined

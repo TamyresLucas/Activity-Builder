@@ -7,7 +7,7 @@ import { useQuality } from '../quality/QualityContext'
 import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
-import { AiNotesBar } from './AiNotesBar'
+import { AiNotesBar, aiNoteUnits } from './AiNotesBar'
 import { FeedbackList } from './FeedbackList'
 import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, allowsMultiple, audienceNameFor, selectedProfiles, selectionOf } from '../projectAudiences'
 import { aiNotesOn } from '../quality/aiNotes'
@@ -60,6 +60,7 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
   // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
   const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
   const listed = findings.filter((f) => !onText.has(f))
+  const noteUnits = quality.readOnly ? aiNotesOn(findings).length : aiNoteUnits(listed, findings, [{ text: value, pick: (f) => f.fix === target }])
   const textProps = onText.size ? withInlineMarks(markProps(proofread, proofreadKey, value, onChange), value, findings, (f) => f.fix === target, quality.dismiss) : markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
@@ -92,9 +93,9 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
         />
       </div>
       {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
-      {(listed.length > 0 || aiNotesOn(findings).length > 1) && (
+      {(listed.length > 0 || noteUnits > 1) && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-          <AiNotesBar findings={findings} />
+          <AiNotesBar findings={findings} units={noteUnits} />
           {listed.length > 0 && <FeedbackList findings={listed} />}
         </div>
       )}
