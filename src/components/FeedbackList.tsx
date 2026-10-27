@@ -166,7 +166,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
-                      {busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                      {g.findings.every((f) => f.rule === 'QLT-OBJCOMBINE') ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
                     </Button>
                   )}
                 </div>

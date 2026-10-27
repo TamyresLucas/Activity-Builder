@@ -238,7 +238,10 @@ const questionsToCombine: Rule = ({ activity }) => {
     if (!o || a < 0 || b < 0) return []
     // The overlapping-question finding already says it on the question card.
     if (activity.questions[a].repeatOf?.id === c.questionIds[1] || activity.questions[b].repeatOf?.id === c.questionIds[0]) return []
-    return [finding({ rule: 'QLT-OBJCOMBINE', category: 'quality', impact: 'low', target: 'objectives', headline: c.note, detail: [`Learning objective: ${o.text}`, `Questions ${a + 1} and ${b + 1}.`, c.question ? `Combined: ${c.question}` : ''].filter(Boolean).join(' '), related: c.objectiveId, fix: 'text', about: `${c.objectiveId}:${c.questionIds.join(':')}` })]
+    // It leads with the numbers of the questions to combine; the AI's own opening ("Combine Question 6 and Question 7 as …") is not said twice.
+    const reason = c.note.replace(/^\s*(?:combine|merge)\s+questions?\s+\d+(?:\s*(?:,|and|&)\s*(?:questions?\s+)?\d+)*\s*(?:as|because|since|:|-|–|—)?\s*/i, '').trim()
+    const headline = reason ? `${reason.charAt(0).toUpperCase()}${reason.slice(1)}` : c.note
+    return [finding({ rule: 'QLT-OBJCOMBINE', category: 'quality', impact: 'low', target: 'objectives', summary: `Combine Questions ${a + 1} and ${b + 1}.`, headline, detail: [`Learning objective: ${o.text}`, c.question ? `Combined: ${c.question}` : ''].filter(Boolean).join(' '), related: c.objectiveId, fix: 'text', about: `${c.objectiveId}:${c.questionIds.join(':')}` })]
   })
 }
 

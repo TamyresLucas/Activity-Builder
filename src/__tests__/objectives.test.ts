@@ -313,8 +313,8 @@ describe('notes on the learning objectives: questions to combine, and questions 
     const found = rules({ ...a, coverageReview: await reviewCoverage(a) })
     expect(found.map((f) => f.rule).sort()).toEqual(['QLT-OBJCOMBINE', 'QLT-OBJGAP'])
     const combine = found.find((f) => f.rule === 'QLT-OBJCOMBINE')!
-    expect(combine).toMatchObject({ target: 'objectives', impact: 'low', headline: 'Combine Questions 1 and 2: both ask why they signed up.', related: 'o1' })
-    expect(combine.detail).toBe('Learning objective: Understand what led them to sign up. Questions 1 and 2. Combined: What made you decide to sign up for the service?')
+    expect(combine).toMatchObject({ target: 'objectives', impact: 'low', summary: 'Combine Questions 1 and 2.', headline: 'Both ask why they signed up.', related: 'o1' })
+    expect(combine.detail).toBe('Learning objective: Understand what led them to sign up. Combined: What made you decide to sign up for the service?')
     expect(found.find((f) => f.rule === 'QLT-OBJGAP')?.addQuestion).toEqual({ text: 'What keeps you subscribed to the service today?' })
   })
 
