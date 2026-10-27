@@ -12,8 +12,10 @@ describe('until the project has settings, the audience the AI infers is offered 
     const a = addInferredProfile(text)
     expect(PROJECT_AUDIENCE_PROFILES).toHaveLength(before + 1)
     expect(a.text).toBe(text)
-    expect(a.name.length).toBeLessThanOrEqual(46)
-    expect(profileNameFor(text)).toBe(a.name)
+    expect(a.name).toBe('United Kingdom')
+    expect(profileNameFor('Adults in the United States who subscribed.')).toBe('United States')
+    expect(profileNameFor('Adults in the United States who subscribed.', ['United States'])).toBe('Adults in the United States who subscribed')
+    expect(profileNameFor('Parents who cook for a family of four at least three times a week.').endsWith('…')).toBe(true)
     // The same words are the same profile.
     expect(addInferredProfile(`  ${text.toUpperCase()} `)).toBe(a)
     expect(PROJECT_AUDIENCE_PROFILES).toHaveLength(before + 1)

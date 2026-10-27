@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
-import { audienceTextFor, selectionForLegacy, validSelection } from '../projectAudiences'
+import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
 import { creationChatTitle, withCreationChat } from './creationChat'
@@ -49,10 +49,8 @@ export function restore(saved: Activity): Activity {
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,
     collectInterest: saved.collectInterest ?? seed.collectInterest,
-    // The audience is chosen from the project's profiles: a study saved with its own wording of it is moved to the closest profile (or all of them).
-    ...(validSelection(saved.audienceSelection)
-      ? {}
-      : { audienceSelection: selectionForLegacy(saved.audienceDescription), audienceDescription: audienceTextFor(selectionForLegacy(saved.audienceDescription)) }),
+    // The audience is a profile of the project: a study saved with its own wording of it (or with a profile the project no longer has) gets that wording as a profile, as if it came from the project's settings.
+    ...(validSelection(saved.audienceSelection) || !saved.audienceDescription?.trim() ? {} : { audienceSelection: addInferredProfile(saved.audienceDescription).id }),
     welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
     goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
   })

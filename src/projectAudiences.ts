@@ -1,6 +1,7 @@
 /**
- * The audience profiles of the project: who the project's studies talk to (for example subscribers in one country). Profiles are configured at the project level, which this app does not
- * have (project settings are out of scope), so the list is data here (plus the profiles the AI inferred, which are added to it as if they came from the settings): a study chooses all of them, one or several. Edit the list below to change what the studies offer.
+ * The audience profiles of the project: who the project's studies talk to. Profiles are configured at the project level, which this app does not have yet (project settings are out of scope), so
+ * for now there are none configured: the list is made of the audiences the AI infers (and the samples' own), offered in the selection as if they came from the project's settings, and kept for
+ * the next studies. A study chooses all of them, one or several. The real project settings will replace this list.
  */
 export interface AudienceProfile {
   id: string
@@ -10,29 +11,36 @@ export interface AudienceProfile {
   text: string
 }
 
-export const PROJECT_AUDIENCE_PROFILES: AudienceProfile[] = [
-  { id: 'us-subscribers', name: 'United States subscribers', text: 'Adults in the United States who have subscribed to a meal kit service for at least three months.' },
-  { id: 'ca-subscribers', name: 'Canada subscribers', text: 'Adults in Canada who have subscribed to a meal kit service for at least three months.' },
-]
+export const PROJECT_AUDIENCE_PROFILES: AudienceProfile[] = []
 
 const STORE_KEY = 'activity-builder:project-audiences:v1'
 
-// The profiles the AI inferred are kept with the project, as if they had been configured in its settings (there are no project settings yet; the real ones will replace this).
+// The profiles kept with the project, as if they had been configured in its settings (there are no project settings yet; the real ones will replace this).
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]') as AudienceProfile[]
-  for (const p of saved) if (p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.text === 'string' && !PROJECT_AUDIENCE_PROFILES.some((x) => x.id === p.id)) PROJECT_AUDIENCE_PROFILES.push(p)
+  for (const p of saved) if (p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.text === 'string' && !PROJECT_AUDIENCE_PROFILES.some((x) => x.id === p.id)) PROJECT_AUDIENCE_PROFILES.push({ ...p, name: profileNameFor(p.text, PROJECT_AUDIENCE_PROFILES.map((x) => x.name)) })
 } catch {
-  /* no storage: the project has only its configured profiles */
+  /* no storage: the profiles last for this visit only */
+}
+
+const hash = (text: string) => {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
 }
 
 const normalized = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/** A short name for the choice list, from the audience's own words: its first words, cut at a word. */
-export function profileNameFor(text: string): string {
+/**
+ * A short name for the choice list, from the audience's own words: the place it names when it starts with one ("Adults in the United States who …" is "United States"), otherwise its first words, cut
+ * at a word. When another profile already has that name, the first words are used so the two can be told apart.
+ */
+export function profileNameFor(text: string, taken: string[] = []): string {
   const clean = text.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '')
-  if (clean.length <= 44) return clean
-  const cut = clean.slice(0, 44).replace(/\s+\S*$/, '').replace(/[,;:]+$/, '')
-  return `${cut}…`
+  const words = clean.length <= 44 ? clean : `${clean.slice(0, 44).replace(/\s+\S*$/, '').replace(/[,;:]+$/, '')}…`
+  const place = clean.match(/^(?:adults|people|respondents|customers|consumers|users|shoppers|parents)\s+(?:aged\s+[\d\-–+ ]+\s+)?(?:in|from|living in|based in)\s+(?:the\s+)?(.+?)(?:\s+(?:who|that|with|and|of)\b|[,.]|$)/i)?.[1]
+  const name = place && place.length <= 30 ? `${place.charAt(0).toUpperCase()}${place.slice(1)}` : words
+  return taken.includes(name) ? words : name
 }
 
 /**
@@ -43,7 +51,7 @@ export function addInferredProfile(text: string): AudienceProfile {
   const clean = text.trim().replace(/\s+/g, ' ')
   const known = PROJECT_AUDIENCE_PROFILES.find((p) => normalized(p.text) === normalized(clean))
   if (known) return known
-  const profile: AudienceProfile = { id: `inferred-${normalized(clean).slice(0, 24).replace(/ /g, '-')}-${PROJECT_AUDIENCE_PROFILES.length}`, name: profileNameFor(clean), text: clean }
+  const profile: AudienceProfile = { id: `inferred-${hash(normalized(clean))}`, name: profileNameFor(clean, PROJECT_AUDIENCE_PROFILES.map((p) => p.name)), text: clean }
   PROJECT_AUDIENCE_PROFILES.push(profile)
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(PROJECT_AUDIENCE_PROFILES.filter((p) => p.id.startsWith('inferred-'))))
@@ -94,19 +102,6 @@ export function audienceTextFor(selection: string | undefined, profiles: Audienc
 export function audienceNameFor(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string {
   if (selection === ALL_PROFILES) return ALL_PROFILES_LABEL
   return selectedProfiles(selection, profiles).map((p) => p.name).join(', ')
-}
-
-/**
- * The profile a study made with an audience written as text (before profiles) is moved to: the one profile whose country the text names alone, otherwise all of them. A study can only
- * choose from the project's list, so its own wording is replaced by the profile's.
- */
-export function selectionForLegacy(text: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string {
-  const t = (text ?? '').toLowerCase()
-  const named = profiles.filter((p) => {
-    const place = p.name.toLowerCase().replace(/\s+subscribers?$/, '')
-    return place && t.includes(place) || (place === 'united states' && /\b(?:u\.?s\.?a?|american)\b/.test(t))
-  })
-  return named.length === 1 ? named[0].id : ALL_PROFILES
 }
 
 /** The selection a chat answer or a name stands for ("All audience profiles", a profile's name or its id), or undefined. */

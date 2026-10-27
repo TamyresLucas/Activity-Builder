@@ -217,7 +217,7 @@ export function AudienceProfileField({ activity, onSelect, tag }: { activity: Ac
                 <SelectValue placeholder="Select who this study is for" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
+                {PROJECT_AUDIENCE_PROFILES.length > 1 && <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>}
                 {PROJECT_AUDIENCE_PROFILES.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
