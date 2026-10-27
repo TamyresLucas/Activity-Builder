@@ -1,6 +1,6 @@
 /**
  * The audience profiles of the project: who the project's studies talk to (for example subscribers in one country). Profiles are configured at the project level, which this app does not
- * have (project settings are out of scope), so the list is data here: a study only chooses between addressing all of them or one of them. Edit the list below to change what the studies offer.
+ * have (project settings are out of scope), so the list is data here (plus the profiles the AI inferred, which are added to it as if they came from the settings): a study chooses all of them, one or several. Edit the list below to change what the studies offer.
  */
 export interface AudienceProfile {
   id: string
@@ -14,6 +14,44 @@ export const PROJECT_AUDIENCE_PROFILES: AudienceProfile[] = [
   { id: 'us-subscribers', name: 'United States subscribers', text: 'Adults in the United States who have subscribed to a meal kit service for at least three months.' },
   { id: 'ca-subscribers', name: 'Canada subscribers', text: 'Adults in Canada who have subscribed to a meal kit service for at least three months.' },
 ]
+
+const STORE_KEY = 'activity-builder:project-audiences:v1'
+
+// The profiles the AI inferred are kept with the project, as if they had been configured in its settings (there are no project settings yet; the real ones will replace this).
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]') as AudienceProfile[]
+  for (const p of saved) if (p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.text === 'string' && !PROJECT_AUDIENCE_PROFILES.some((x) => x.id === p.id)) PROJECT_AUDIENCE_PROFILES.push(p)
+} catch {
+  /* no storage: the project has only its configured profiles */
+}
+
+const normalized = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** A short name for the choice list, from the audience's own words: its first words, cut at a word. */
+export function profileNameFor(text: string): string {
+  const clean = text.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '')
+  if (clean.length <= 44) return clean
+  const cut = clean.slice(0, 44).replace(/\s+\S*$/, '').replace(/[,;:]+$/, '')
+  return `${cut}…`
+}
+
+/**
+ * The AI's reading of who a study is for, offered in the selection as if it came from the project's settings (they do not exist yet): it joins the project's profiles, is kept for the next
+ * studies, and is returned selected for this one. The same words are one profile, not two.
+ */
+export function addInferredProfile(text: string): AudienceProfile {
+  const clean = text.trim().replace(/\s+/g, ' ')
+  const known = PROJECT_AUDIENCE_PROFILES.find((p) => normalized(p.text) === normalized(clean))
+  if (known) return known
+  const profile: AudienceProfile = { id: `inferred-${normalized(clean).slice(0, 24).replace(/ /g, '-')}-${PROJECT_AUDIENCE_PROFILES.length}`, name: profileNameFor(clean), text: clean }
+  PROJECT_AUDIENCE_PROFILES.push(profile)
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(PROJECT_AUDIENCE_PROFILES.filter((p) => p.id.startsWith('inferred-'))))
+  } catch {
+    /* kept for this visit only */
+  }
+  return profile
+}
 
 /** The selection that addresses every profile of the project. */
 export const ALL_PROFILES = 'all'
