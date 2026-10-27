@@ -267,7 +267,9 @@ describe('quality issues', () => {
   it('ERR-16 repeats an earlier question (the same words), and never blocks launch', () => {
     const f = allFindings(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).find((x) => x.rule === 'ERR-16')
     expect(f?.category).toBe('quality')
-    expect(f?.impact).toBe('medium')
+    // A recommendation (the neutral card), not a warning.
+    expect(f?.impact).toBe('low')
+    expect(f?.severity).toBe('advisory')
     expect(evaluate(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).errors).toBe(0)
     expect(f?.headline).toBe('They read almost the same, so respondents may answer them differently and the data will conflict.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
@@ -430,7 +432,7 @@ describe('severity: Blocking, Warning, Advisory', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBe(report.bySeverity.blocking)
     expect(report.canLaunch).toBe(false)
-    const warned = evaluate(withQuestions({ text: 'Tell me about the reasons you first subscribed to this meal kit service.' }, { text: 'Tell me about the reasons you first subscribed to this meal kit service please.' }))
+    const warned = evaluate(withQuestions({ text: 'Has there been a point where you considered switching to a competitor?', followUps: 2, aiContext: 'Learn what made them consider switching; probe when the answer is vague.' }))
     expect(warned.bySeverity.warning).toBeGreaterThan(0)
     expect(warned.canLaunch).toBe(true)
   })

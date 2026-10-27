@@ -105,7 +105,7 @@ describe('wording review', () => {
     const marked = { ...second, repeatOf: { id: 'c0', key: wordingKey(first), note: 'both ask what drives the decision' } }
     const a = { ...seedActivity(), questions: [first, marked] }
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE')
-    expect(f).toMatchObject({ category: 'quality', impact: 'medium', target: 'c1', related: 'c0', summary: 'Combine Questions 1 and 2.' })
+    expect(f).toMatchObject({ category: 'quality', impact: 'low', severity: 'advisory', target: 'c1', related: 'c0', summary: 'Combine Questions 1 and 2.' })
     expect(f?.headline).toBe('Both ask what drives the decision')
     // The same note is on the earlier question too, resolved by the same Apply.
     expect(evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE' && x.target === 'c0')).toMatchObject({ related: 'c1', summary: 'Combine Questions 1 and 2.' })

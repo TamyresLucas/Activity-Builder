@@ -104,7 +104,7 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
           // The same recommendation as for overlapping questions: combine them.
           summary: `Combine Options ${list(at)}.`,
           category: 'quality',
-          impact: 'medium',
+          impact: 'low',
           target: q.id,
           option: at[0] - 1,
           headline: `They read the same (${quote(q.options[at[0] - 1])}), so respondents cannot tell them apart.`,
@@ -302,7 +302,8 @@ const repeatedQuestion: Rule = ({ activity }) => {
         const spec = {
           rule: 'ERR-16',
           category: 'quality' as const,
-          impact: 'medium' as const,
+          // A recommendation (low impact: the neutral card), not a warning.
+          impact: 'low' as const,
           // One recommendation: combine them. It is on both questions; applying it on either merges the later one into the earlier one, keeping what both ask.
           summary: `Combine Questions ${i + 1} and ${j + 1}.`,
           headline: `${words >= DUPLICATE_SIMILARITY ? 'They read almost the same' : 'They offer the same options'}, so respondents may answer them differently and the data will conflict.`,

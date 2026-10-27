@@ -160,7 +160,7 @@ const overlappingQuestion: Rule = ({ activity }) =>
     if (!ai || at < 0 || at >= j || wordingKey(activity.questions[at]) !== ai.key) return []
     if (repeatedQuestionIds(activity).has(q.id)) return []
     // On both questions: applying it on either combines them.
-    const spec = { rule: 'QLT-MERGE', category: 'quality' as const, impact: 'medium' as const, summary: `Combine Questions ${at + 1} and ${j + 1}.`, headline: reasonOf(ai.note).replace(/^./, (c) => c.toUpperCase()) || ai.note, detail: `Combining merges Question ${j + 1} into Question ${at + 1}.`, fix: 'text' as const, about: `${at}:${ai.note}` }
+    const spec = { rule: 'QLT-MERGE', category: 'quality' as const, impact: 'low' as const, summary: `Combine Questions ${at + 1} and ${j + 1}.`, headline: reasonOf(ai.note).replace(/^./, (c) => c.toUpperCase()) || ai.note, detail: `Combining merges Question ${j + 1} into Question ${at + 1}.`, fix: 'text' as const, about: `${at}:${ai.note}` }
     return [finding({ ...spec, target: q.id, related: ai.id }), finding({ ...spec, target: ai.id, related: q.id })]
   })
 
