@@ -241,7 +241,7 @@ export const issuesSeedActivity = (): Activity => ({
     { id: 'obj-issues-3', text: 'Learn how delivery shapes their satisfaction.' },
   ],
   id: 'ai-interview-issues',
-  name: 'Needs Review: Subscriber Study',
+  name: 'Subscriber Study',
   goal: 'Understand why subscribers stay with the meal kit service instead of switching to a competitor, and which factors (price, recipe variety, ingredient quality, convenience) matter most to that decision.',
   welcomeTitle: 'WELCOME TO OUR STUDY!!',
   welcome: 'Thanks for joining the [brand] study. We will ask you about your experience with {product}.',

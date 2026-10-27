@@ -31,8 +31,10 @@ export function restore(saved: Activity): Activity {
   // A sample that has its own conversation (the Auto mode one) replaces the one reconstructed for it before it had.
   const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
   const reconstructed = saved.creationChat?.[0]?.id.startsWith('creation-')
+  // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
+  const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : saved
   return withCreationChat({
-    ...saved,
+    ...named,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
     questions: saved.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
