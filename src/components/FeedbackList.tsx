@@ -91,8 +91,8 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
               actionsPlacement="bottom"
               icon={<QuestionTypeIcon type="open-end" size={16} aria-hidden />}
               text={recommended.text}
-              // Why the AI recommends it, then the learning objective it is for.
-              note={[g.findings[0].headline, g.findings[0].detail].filter(Boolean).join('\n')}
+              // Why the AI recommends it: the explanation already names the learning objective, so it is not repeated.
+              note={g.findings[0].headline}
               action={
                 !readOnly && (
                   <div className="flex shrink-0 gap-1">
