@@ -21,15 +21,22 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
   // An objective no question is linked to gets the AI's recommended question without waiting for the button: the objectives card shows that recommendation, not a plain note.
   const unlinked = objectivesOf(activity).some((o) => !activity.questions.some((q) => q.objectiveId === o.id))
   const autoRead = enabled && ready && unlinked && activity.coverageReview?.key !== key && activity.coverageFailedKey !== key
+  // A study opened with questions that serve no objective (made before, or by another route) gets them linked once per visit, without the button: only a question the researcher adds by hand
+  // after that waits for Run quality check. A reading from before the AI linked questions is read again for this.
+  const openedWith = useRef(new Set<string>())
+  const reading = activity.coverageReview?.key === key ? activity.coverageReview : undefined
+  const openRead = enabled && ready && activity.questions.some((q) => !q.objectiveId) && !openedWith.current.has(activity.id) && !reading?.assignments && activity.coverageFailedKey !== key
 
   useEffect(() => {
     if (!enabled) return
     const clicked = runs !== handledRuns.current
     // The click is spent whether or not there is anything to read.
     handledRuns.current = runs
-    if (!(clicked || autoRead) || !ready || activity.coverageReview?.key === key) return
+    if (!(clicked || autoRead || openRead) || !ready || reading?.assignments) return
     const gen = (generation.current += 1)
     const timer = window.setTimeout(async () => {
+      // Spent once it starts (a change before then only moves it).
+      if (openRead) openedWith.current.add(latest.current.id)
       for (let attempt = 0; attempt <= RETRIES; attempt++) {
         try {
           await waitForReviews()
@@ -56,5 +63,5 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
     }, clicked ? 0 : 1500)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity.id, key, enabled, ready, runs, autoRead])
+  }, [activity.id, key, enabled, ready, runs, autoRead, openRead])
 }
