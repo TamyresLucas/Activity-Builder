@@ -13,11 +13,13 @@ export interface QualityState {
   fix: (findings: Finding[]) => Promise<void>
   /** Applies every AI note on one card (a question id, 'goal', 'audience', 'objectives', 'welcome', 'goodbye'), one at a time; only ever from the researcher's click. */
   applyAll: (target: string) => Promise<void>
+  /** Fixes every error that stops launch, one at a time (the Errors card's button); only ever from the researcher's click. */
+  fixAllErrors: () => Promise<void>
   /** Opens the control that fixes the finding. */
   edit: (finding: Finding) => void
 }
 
-const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, applyAll: async () => undefined, edit: () => undefined }
+const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, applyAll: async () => undefined, fixAllErrors: async () => undefined, edit: () => undefined }
 
 export const QualityContext = createContext<QualityState>(empty)
 

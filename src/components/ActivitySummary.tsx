@@ -246,13 +246,22 @@ const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
 const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
-/** A stat that warns when it is too high: the yellow card explains why on hover or focus; with a `card` the explanation is the same card as the one on a highlighted text, with the reason and the button that has the AI fix it. */
-function LimitStat({ label, value, tooLong, why, card }: { label: string; value: string | number; tooLong: boolean; why: string; card?: { message: string; actionLabel: string; busyLabel: string; run: () => Promise<void> } }) {
-  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
+/** What a stat's card offers: the reason and the button that has the AI fix it. */
+interface StatFix {
+  message: string
+  actionLabel: string
+  busyLabel: string
+  run: () => Promise<void>
+}
+
+/**
+ * A stat with the same white card a highlighted text opens, shown on hover or focus (and closed by Escape, an outside click or the pointer leaving): just the rationale and the button that
+ * has the AI fix what it describes.
+ */
+function StatWithCard({ stat, card, align = 'right' }: { stat: ReactNode; card: StatFix; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  // Closes on Escape or a click outside, like the card on a highlighted text.
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
@@ -264,20 +273,11 @@ function LimitStat({ label, value, tooLong, why, card }: { label: string; value:
       document.removeEventListener('pointerdown', onDown)
     }
   }, [open])
-  if (!tooLong) return stat
-  if (!card)
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{stat}</TooltipTrigger>
-        <TooltipContent>{why}</TooltipContent>
-      </Tooltip>
-    )
   return (
     <div ref={box} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)}>
       {stat}
       {open && (
-        // The card a highlighted text opens: just the reason and the button that has the AI fix it.
-        <div role="dialog" className="absolute top-full right-0 z-40 pt-2">
+        <div role="dialog" className={`absolute top-full z-40 pt-2 ${align === 'right' ? 'right-0' : 'left-0'}`}>
           <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
             <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>
             <div className="flex items-center justify-end gap-3">
@@ -303,9 +303,23 @@ function LimitStat({ label, value, tooLong, why, card }: { label: string; value:
   )
 }
 
+/** A stat that warns when it is too high: the yellow card explains why on hover or focus; with a `card` the explanation is the highlight's card with the button that fixes it. */
+function LimitStat({ label, value, tooLong, why, card }: { label: string; value: string | number; tooLong: boolean; why: string; card?: StatFix }) {
+  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
+  if (!tooLong) return stat
+  if (card) return <StatWithCard stat={stat} card={card} />
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{stat}</TooltipTrigger>
+      <TooltipContent>{why}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** A count of things to look at: a green "None" when there are none, otherwise the count in the given state with an explanation on hover or focus. */
-function CountStat({ label, count, variant, why }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string }) {
+function CountStat({ label, count, variant, why, card }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string; card?: StatFix }) {
   if (count === 0) return <StatCard variant="success" label={label} value="All good" icon={GoodIcon} />
+  if (card) return <StatWithCard align="left" card={card} stat={<StatCard variant={variant} label={label} value={count} icon={variant === 'destructive' ? ErrorIcon : WarnIcon} tabIndex={0} />} />
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -391,6 +405,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
             count={report.errors}
             variant="destructive"
             why={report.errors === 1 ? 'One error stops this activity from launching. Fix it first.' : `${report.errors} errors stop this activity from launching. Fix them first.`}
+            // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
+            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this activity from launching.' : `${report.errors} errors stop this activity from launching.`, actionLabel: report.errors === 1 ? 'Fix the error' : 'Fix all errors', busyLabel: 'Fixing…', run: () => quality.fixAllErrors() }}
           />
           <QualityStat />
         </div>

@@ -488,8 +488,20 @@ export default function App() {
       await new Promise((resolve) => window.setTimeout(resolve, 200))
     }
   }
+  // Every error that blocks launch, one group at a time, reading the next from the updated activity (what a fix cannot do on its own opens its field instead).
+  const fixAllErrors = async () => {
+    const tried = new Set<string>()
+    for (let i = 0; i < 30; i++) {
+      const next = groupByComponent(latestReport.current.findings.filter((f) => f.severity === 'blocking')).find((g) => !tried.has(g.key))
+      if (!next) break
+      tried.add(next.key)
+      const outcome = await fixFindings(next.findings, true)
+      if (outcome === 'limited') break
+      await new Promise((resolve) => window.setTimeout(resolve, 200))
+    }
+  }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), applyAll: applyAllOn, edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => void (await fixFindings(findings)), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
