@@ -1,1 +1,6 @@
 @import "@discuss-ds/ui/styles.css";
+
+/* While a text is being edited its highlights (the lines under typos and recommendations, which the design system keeps as plain lines in the editor) are hidden: they come back when editing ends. */
+[data-draft-marks="true"] {
+  display: none;
+}
