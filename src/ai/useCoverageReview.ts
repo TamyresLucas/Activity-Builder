@@ -37,6 +37,11 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
           const review = await reviewCoverage(latest.current)
           // Changed again while the AI was reading: the answer is for the old objectives or questions.
           if (gen !== generation.current || coverageKey(latest.current) !== review.key) return
+          // Questions that served no objective are linked to the one the AI found (the researcher is not asked to); one it found to serve none stays unlinked and is flagged as out of scope.
+          for (const a of review.assignments ?? []) {
+            const q = latest.current.questions.find((x) => x.id === a.questionId)
+            if (q && !q.objectiveId && a.objectiveId) dispatch({ type: 'UPDATE_QUESTION', id: q.id, updates: { objectiveId: a.objectiveId } })
+          }
           dispatch({ type: 'UPDATE_META', updates: { coverageReview: review } })
           return
         } catch (err) {

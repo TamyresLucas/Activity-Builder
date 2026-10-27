@@ -106,11 +106,9 @@ describe('the checks on learning objectives', () => {
     expect(rules(study({ learningObjectives: undefined, questions: [] }))).toEqual([])
   })
 
-  it('say once, on the objectives, to link the questions while none is linked, then each question that is not', () => {
-    const none = study({ questions: [q('a'), q('b'), q('c')] })
-    expect(rules(none).map((x) => [x.rule, x.target])).toEqual([['QLT-OBJLINK', 'objectives']])
-    const some = study({ questions: [q('a', { objectiveId: 'o1' }), q('b'), q('c', { objectiveId: 'o2' })] })
-    expect(rules(some).map((x) => [x.rule, x.target])).toEqual([['QLT-OBJLINK', 'b']])
+  it('never ask the researcher to link a question: the AI links them when it reads the study', () => {
+    expect(rules(study({ questions: [q('a'), q('b'), q('c')] })).some((x) => x.rule === 'QLT-OBJLINK')).toBe(false)
+    expect(rules(study({ questions: [q('a', { objectiveId: 'o1' }), q('b'), q('c', { objectiveId: 'o2' })] })).some((x) => x.rule === 'QLT-OBJLINK')).toBe(false)
   })
 
   it('name an objective no question serves only when no model could read the study (otherwise the AI recommends a question)', () => {
@@ -378,5 +376,22 @@ describe('one recommendation to create for each topic with no question', () => {
     expect(gaps.map((f) => f.addQuestion?.text)).toEqual(['What led you to sign up?', 'What keeps you subscribed?', undefined])
     // The groups the card shows are one for each, never "several things".
     expect(groupByComponent(gaps)).toHaveLength(3)
+  })
+})
+
+describe('the AI links the questions that serve no objective', () => {
+  beforeEach(() => askJson.mockReset())
+
+  it('reads an assignment for each unlinked question, to an objective or to none, and never for a linked one', async () => {
+    const a = study({ questions: [q('a', { objectiveId: 'o1' }), q('b'), q('c')] })
+    askJson.mockResolvedValue({
+      coverage: [{ objective: 1, covered: true }, { objective: 2, covered: true }],
+      assign: [{ question: 1, objective: 2 }, { question: 2, objective: 2 }, { question: 3, objective: null }],
+    })
+    const review = await reviewCoverage(a)
+    expect(review.assignments).toEqual([
+      { questionId: 'b', objectiveId: 'o2' },
+      { questionId: 'c', objectiveId: null },
+    ])
   })
 })

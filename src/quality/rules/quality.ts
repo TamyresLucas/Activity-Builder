@@ -196,17 +196,6 @@ const noObjectives: Rule = ({ activity }) =>
     : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: 'Say what the study should learn: add one or more learning objectives.', detail: 'The quality check reads your questions against them, to see whether every topic has a question and whether questions overlap, and each question can be linked to the one it serves.', fix: 'objectives', about: 'none' })]
 
 /**
- * QLT-OBJLINK: the questions are not linked to the learning objectives. While none is linked, one message on the objectives says to do it; once some are, each question that is not
- * linked gets its own (low). Nothing is said while there are no objectives.
- */
-const questionNotLinked: Rule = ({ activity }) => {
-  const objectives = objectivesOf(activity)
-  if (!objectives.length || !activity.questions.length) return []
-  if (!activity.questions.some((q) => q.objectiveId)) return [finding({ rule: 'QLT-OBJLINK', category: 'quality', impact: 'low', target: 'objectives', headline: 'Link each question to the learning objective it serves.', detail: 'Choose it in the question’s settings: it shows which objectives have no question yet and which questions serve none.', fix: 'objectives', about: 'none-linked' })]
-  return activity.questions.flatMap((q) => (q.objectiveId ? [] : [finding({ rule: 'QLT-OBJLINK', category: 'quality', impact: 'low', target: q.id, headline: 'Link it to the learning objective it serves, or check that it belongs in this study.', detail: 'Choose it in the question’s settings.', fix: 'objectives', about: q.id })]))
-}
-
-/**
  * QLT-OBJGAP: a learning objective no question covers, so the study never asks about that topic. When the AI has read the questions against the objectives (Run quality check) and
  * nothing has changed since, its reading decides, by meaning and whatever the questions are linked to; its note says what is missing and a question that would cover it. Without
  * that (no model answered, or the study changed), it is the objectives no question is linked to, once some questions are linked (low).
@@ -409,5 +398,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Choose who this study is for: all the audience profiles of the project, or one. The AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, objectiveWording, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, objectiveWording, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

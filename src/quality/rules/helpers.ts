@@ -87,7 +87,6 @@ const SUMMARIES: Record<string, string> = {
   'QLT-TOPIC': 'Ask for new detail.',
   'QLT-FOCUS': 'Give the question one focus.',
   'QLT-OBJ': 'Add the learning objectives.',
-  'QLT-OBJLINK': 'Link questions to objectives.',
   'QLT-OBJGAP': 'Cover every learning objective.',
   'QLT-OBJCOMBINE': 'Combine questions.',
   'QLT-OBJSPLIT': 'Split the learning objective.',
