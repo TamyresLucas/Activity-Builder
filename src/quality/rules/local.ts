@@ -99,6 +99,24 @@ const doubleNegative: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-L7', category: 'quality', impact: 'medium', target: q.id, headline: `Reword ${quote(hit)} without the double negative (for example “not unhappy” → “happy”): respondents often answer the opposite of what they mean.`, fix: 'text', about: q.text })]
   })
 
+/** The most words a question has when it is read aloud. */
+export const SPOKEN_WORDS = 35
+
+/**
+ * What makes a question long or hard to read, for the AI that rewrites it: its words when it is read aloud (over `SPOKEN_WORDS`) and its reading grade when it is English and high. Empty when it
+ * is fine. The AI is told these so its rewording fixes them.
+ */
+export function readingHints(text: string, spoken: boolean, english = true): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean).length
+  const hints: string[] = []
+  if (spoken && words > SPOKEN_WORDS) hints.push(`it has ${words} words and a question read aloud should have ${SPOKEN_WORDS} or fewer`)
+  if (english && words >= HARD_TO_READ_WORDS) {
+    const grade = Math.round(rs.fleschKincaidGrade(text))
+    if (grade >= HARD_TO_READ_GRADE) hints.push(`it reads at about grade ${grade} and respondents answer best at grade 8 or lower`)
+  }
+  return hints
+}
+
 /** The reading grade above which a question is hard for most respondents: ordinary survey questions read at grade 3 to 7, jargon-heavy ones at 20 and more. */
 const HARD_TO_READ_GRADE = 12
 const HARD_TO_READ_WORDS = 10
@@ -112,7 +130,7 @@ const hardToRead: Rule = ({ activity }) =>
         if (words < HARD_TO_READ_WORDS) return []
         const grade = Math.round(rs.fleschKincaidGrade(q.text))
         if (!(grade >= HARD_TO_READ_GRADE)) return []
-        return [finding({ rule: 'QLT-L8', category: 'quality', impact: 'low', target: q.id, headline: `Use plainer words and shorter sentences: this question reads at about grade ${grade}, and respondents answer best at grade 8 or lower.`, fix: 'text', about: q.text })]
+        return [finding({ rule: 'QLT-L8', category: 'quality', impact: 'low', target: q.id, inline: { text: q.text }, headline: `Use plainer words and shorter sentences: this question reads at about grade ${grade}, and respondents answer best at grade 8 or lower.`, fix: 'text', about: q.text })]
       })
     : []
 

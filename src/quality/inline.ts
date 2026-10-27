@@ -5,7 +5,7 @@ import type { Finding } from './types'
 const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options' || f.fix === 'goal' || ((f.fix === 'welcome' || f.fix === 'goodbye') && f.part === 'body'))
 
 /** Notes about the question as a whole (one job per question, scope, same topic) that are shown on its text. */
-const TEXT_JUDGEMENTS = new Set(['QLT-FOCUS', 'QLT-5', 'QLT-TOPIC'])
+const TEXT_JUDGEMENTS = new Set(['QLT-FOCUS', 'QLT-5', 'QLT-TOPIC', 'QLT-14', 'QLT-L8', 'QLT-LONG'])
 
 export interface InlineMark {
   /** The findings this mark stands for: one, or several that are about overlapping words (the mark shows the first of them that is primary). */

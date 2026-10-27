@@ -9,11 +9,12 @@ import { MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABEL
 import { METHODS } from '../../methods'
 import { isTypeAvailable, methodFit, researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
+import { SPOKEN_WORDS } from './local'
 
 /** Quality issues: it works, but it hurts data quality or length. Impact sets how many points an open issue deducts. */
 
 export const MAX_OPEN_ENDED = RECOMMENDED_MAX_OPEN_ENDED
-export const MAX_QUESTION_WORDS = 35
+export const MAX_QUESTION_WORDS = SPOKEN_WORDS
 
 /** QLT-4: the interview likely runs long (worst case: every question probed fully): high impact over the recommended 30 minutes. */
 const tooLong: Rule = ({ activity }) => {
@@ -102,7 +103,7 @@ const longSpoken: Rule = ({ activity, config }) => {
   return activity.questions.flatMap((q) => {
     const n = words(q.text).length
     if (n <= MAX_QUESTION_WORDS) return []
-    return [finding({ rule: 'QLT-14', category: 'quality', impact: 'low', target: q.id, headline: `Keep spoken questions to ${MAX_QUESTION_WORDS} words or fewer; this one has ${n}, which is long to hear read aloud.`, detail: 'Shorten it, or break it into two questions.', fix: 'text', about: q.text })]
+    return [finding({ rule: 'QLT-14', category: 'quality', impact: 'low', target: q.id, headline: `Keep spoken questions to ${MAX_QUESTION_WORDS} words or fewer; this one has ${n}, which is long to hear read aloud.`, detail: 'Shorten it.', inline: { text: q.text }, fix: 'text', about: q.text })]
   })
 }
 
@@ -112,7 +113,7 @@ const longRead: Rule = ({ activity, config }) => {
   return activity.questions.flatMap((q) =>
     q.text.length <= RECOMMENDED_QUESTION_LENGTH
       ? []
-      : [finding({ rule: 'QLT-LONG', category: 'quality', impact: 'low', target: q.id, headline: `Avoid anything longer than ${RECOMMENDED_QUESTION_LENGTH} characters: long questions cause cognitive fatigue, so respondents speed through or abandon the survey.`, fix: 'text', about: q.text })],
+      : [finding({ rule: 'QLT-LONG', category: 'quality', impact: 'low', target: q.id, headline: `Avoid anything longer than ${RECOMMENDED_QUESTION_LENGTH} characters: long questions cause cognitive fatigue, so respondents speed through or abandon the survey.`, inline: { text: q.text }, fix: 'text', about: q.text })],
   )
 }
 

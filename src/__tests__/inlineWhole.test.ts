@@ -3,7 +3,8 @@ import { blankQuestion, seedActivity } from '../data/seed'
 import { briefKey } from '../quality/brief'
 import { allFindings } from '../quality/evaluate'
 import { inlineMarks, shownOnText, withInlineMarks } from '../quality/inline'
-import { messagesKey } from '../ai/wording'
+import { messagesKey, wordingPrompt } from '../ai/wording'
+import { readingHints } from '../quality/rules/local'
 import type { Activity, Question } from '../types'
 
 const q = (over: Partial<Question> = {}): Question => ({ ...blankQuestion('select-one'), id: 'a', text: 'Which meal kit do you prefer?', options: ['Ours', 'A competitor'], ...over })
@@ -103,5 +104,21 @@ describe('a scripted lead-in is a mark on the lead-in', () => {
     expect(f.inline).toEqual({ text: 'Now let’s move on to talk about delivery: how did your last order arrive?'.slice(0, 'Now let’s move on to t'.length), replacement: 'T' })
     const [mark] = inlineMarks([f], a.questions[0].text, (x) => x.option === undefined)
     expect(a.questions[0].text.slice(mark.mark.end)).toBe('alk about delivery: how did your last order arrive?')
+  })
+})
+
+describe('length and reading level are marks on the question text, and the AI is told what to fix', () => {
+  const long = 'When you think back to the last few times you contacted our customer support team about a missing or damaged box, walk me through what you remember about each of them and how it made you feel afterwards.'
+  const a = () => base({ questions: [q({ kind: 'open-end', text: long, options: [], followUps: 2, aiContext: 'Learn how the contacts with support went; probe when the answer is vague.' })] })
+
+  it('marks the whole text for a spoken question that is too long', () => {
+    const f = on(a(), 'a').find((x) => x.rule === 'QLT-14')!
+    expect(f.inline).toEqual({ text: long })
+  })
+
+  it('gives the wording review a hint, so its rewrite shortens the question', () => {
+    expect(readingHints(long, true)[0]).toContain('words and a question read aloud should have 35 or fewer')
+    expect(readingHints('Which meal kit do you prefer?', true)).toEqual([])
+    expect(wordingPrompt({ goal: 'g', audience: 'a', spoken: true }, a().questions, [{ index: 0 }])).toContain('Hint: it has')
   })
 })

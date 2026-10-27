@@ -11,7 +11,7 @@ const RETRIES = 2
 /** Questions reviewed in one request (the rest of the study still goes along as context): a small batch keeps each review sharp and a failed reply cheap. */
 export const MAX_BATCH = 8
 // v7: reviews now also hold the focus and same-topic findings, so earlier ones are read again.
-export const STORE_KEY = 'activity-builder:wording:v8'
+export const STORE_KEY = 'activity-builder:wording:v9'
 export const MAX_STORED = 400
 
 const hash = (text: string) => {
@@ -93,7 +93,7 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     return !hit
   })
 
-  const context = { goal: study.goal, audience: study.audienceDescription, objectives: objectivesOf(study), welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  const context = { goal: study.goal, audience: study.audienceDescription, objectives: objectivesOf(study), spoken: METHODS[study.method].aiModerator, english: (study.options?.language ?? 'en-US').toLowerCase().startsWith('en'), welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
   /** The Context for AI of the questions that are not being reviewed now, so a briefing that covers another question's topic can be seen. */
   const others = new Map(study.questions.flatMap((q, i) => (probes(study, q) && !misses.some((m) => m.index === i) ? [[i, { aiContext: q.aiContext, followUps: q.followUps }] as const] : [])))
 

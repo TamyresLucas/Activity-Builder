@@ -4,6 +4,7 @@ import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
 import { readObjectives } from './intake'
 import { FIELD_MAX, tidy, usable } from '../suggestionText'
+import { SPOKEN_WORDS, readingHints } from '../quality/rules/local'
 import { QUESTION_KIND_LABELS, objectivesOf, type Activity, type CoverageReview, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
@@ -46,8 +47,9 @@ ${RULE_REPEAT}
 ${RULES_TAIL}`
 /** Guardrails against repetitive interviews that are judged with the wording of each question (the batch only; the one-question prompt kept for the comparison has neither). */
 const RULE_FOCUS = `5. One job per question: say whether the question has one clear focus, so that its answers are about one thing. Only when the question mixes unrelated asks or has no focus that can be named in one line, set "focus" to {"note": one sentence that LEADS WITH A VERB (Focus, Narrow, State …) saying what the question tries to cover at once and why the answers will blur, "suggestion": the question rewritten so it asks about one thing only, the focus that matters most for the research goal, in the same language, grammatically correct, with the same type of answer and ready to use (for example "What made the main action hard to find?")}. Do not flag a question for being short or open, and do not flag a question only for putting two asks in one sentence, which another check handles. Otherwise set "focus" to null.`
+const RULE_READ = `7. Length and reading level: when a REVIEW question carries a "Hint" saying it is too long to read aloud or reads above the level respondents answer best at, give a "text" note of kind "engagement" whose "suggestion" is the question rewritten to fix exactly that, with the same meaning and ONE question (do not split it): at most ${SPOKEN_WORDS} words, short plain words and sentences at about grade 8, grammatically correct. Without a hint, do not comment on length or reading level.`
 const RULE_TASK = `6. Observation tasks (only for a question of type Screen recording): the task is about what the respondent does. When its text or its Context for AI asks for opinions or evaluation (what they think of the page, how clear or well laid out it is, whether they like it), recommend keeping the task on what they do and moving the opinion questions to the questions that follow: give it as the "text" note, with a "suggestion" that rewrites the task to be only about what the respondent does, and as the "context" note when the Context for AI asks for the opinions. Otherwise do not comment on it.`
-const BATCH_RULES = `${RULES_HEAD}\n${RULE_FOCUS}\n${RULE_TASK}\n${RULES_TAIL}`
+const BATCH_RULES = `${RULES_HEAD}\n${RULE_FOCUS}\n${RULE_TASK}\n${RULE_READ}\n${RULES_TAIL}`
 
 /** The one-question prompt used before batching, kept for the opt-in comparison against the batched path. */
 const SINGLE_SYSTEM = `${RULES}
@@ -143,7 +145,7 @@ const serves = (q: Question, objectives: LearningObjective[] = []) => {
 }
 
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
-export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[] }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
+export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
   const marked = new Map(items.map((i) => [i.index, i]))
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Audience profile: ${context.audience || '(not given)'}`]
   if (context.objectives?.length) parts.push('Learning objectives (in the order the interview covers them):', ...context.objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`))
@@ -155,6 +157,8 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
     // The other questions are context, with the Context for AI they probe by, so a briefing that covers another question's topic can be seen.
     if (!item) return void parts.push(`${others.get(i) ? `${describe(q, i)} [Context for AI: ${clip(others.get(i)!.aiContext) || '(empty)'}]` : describe(q, i)}${serves(full, context.objectives)}`)
     parts.push(`${i + 1}. REVIEW [${QUESTION_KIND_LABELS[q.kind]}] ${q.text}${serves(full, context.objectives)}`)
+    const hints = readingHints(full.text, !!context.spoken, context.english ?? true)
+    if (hints.length) parts.push(`   Hint: ${hints.join('; ')}.`)
     if (q.kind !== 'open-end' && q.options.length > 0) parts.push('   Answer options:', ...q.options.map((o, n) => `   ${n + 1}. ${o}`))
     if (item.probing) parts.push(`   Context for AI (the moderator may ask up to ${item.probing.followUps} follow-up questions): ${clip(item.probing.aiContext) || '(empty)'}`)
   })
@@ -165,7 +169,7 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Asks the AI, in one request, whether the wording of the given questions is confusing or badly written, and whether each repeats an earlier question.
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
-export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[] }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
+export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
   const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true)
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
