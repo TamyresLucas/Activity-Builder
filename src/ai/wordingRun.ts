@@ -93,7 +93,7 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     return !hit
   })
 
-  const context = { goal: study.goal, audience: study.audienceDescription, objectives: objectivesOf(study), spoken: METHODS[study.method].aiModerator, english: (study.options?.language ?? 'en-US').toLowerCase().startsWith('en'), welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
+  const context = { goal: study.goal, audience: study.audienceDescription, objectives: objectivesOf(study), researchType: study.researchType, spoken: METHODS[study.method].aiModerator, english: (study.options?.language ?? 'en-US').toLowerCase().startsWith('en'), welcome: `${study.welcomeTitle ?? ''} ${study.welcome ?? ''}`.trim() }
   /** The Context for AI of the questions that are not being reviewed now, so a briefing that covers another question's topic can be seen. */
   const others = new Map(study.questions.flatMap((q, i) => (probes(study, q) && !misses.some((m) => m.index === i) ? [[i, { aiContext: q.aiContext, followUps: q.followUps }] as const] : [])))
 

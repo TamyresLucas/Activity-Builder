@@ -495,22 +495,3 @@ describe('findings about the size of the activity', () => {
   })
 })
 
-describe('QLT-RTM: a research type the method cannot do', () => {
-  const selfPaced = (researchType: Activity['researchType']): Activity => ({ ...seedActivityFor('self-paced'), researchType })
-  it('warns once, on the interview, and never changes the researcher’s choice', () => {
-    const a = selfPaced('usability')
-    const f = allFindings(a).find((x) => x.rule === 'QLT-RTM')
-    expect(f?.severity).toBe('warning')
-    expect(f?.target).toBe('interview')
-    expect(f?.headline).toBe('Usability / Prototype Testing doesn’t fit Self-Paced: Self-Paced has no screen recording.')
-    expect(evaluate(a).canLaunch).toBe(true)
-    expect(a.researchType).toBe('usability')
-  })
-  it('is quiet for a type the method can do, a type with only a note, Not sure and no type', () => {
-    for (const t of ['concept', 'packaging', 'unknown', undefined] as const) expect(allFindings(selfPaced(t)).map((x) => x.rule), String(t)).not.toContain('QLT-RTM')
-    expect(allFindings({ ...seedActivity(), researchType: 'in-home' }).map((x) => x.rule)).not.toContain('QLT-RTM')
-  })
-  it('shows in the Summary with the other findings about the whole activity', () => {
-    expect(activityFindings(evaluate(selfPaced('digital-shop-along')).findings).map((f) => f.rule)).toContain('QLT-RTM')
-  })
-})

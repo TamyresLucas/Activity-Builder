@@ -9,7 +9,7 @@ import { addInferredProfile, audienceTextFor } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, typeForMethod, type ResearchTypeId } from '../researchTypes'
+import { allResearchTypes, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -98,7 +98,7 @@ const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
 const SYSTEM = `You help market researchers set up an AI-moderated research activity. The researcher describes what they want to learn, pastes a list of questions, or attaches a file.
 From everything they give you, work out:
 - a short name for the activity (3 to 5 words, at most 50 characters),
-- "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
+- "researchType": the kind of study this is, one of: {{TYPES}}. Use "unknown" when none clearly fits; never force a type,
 - "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
 - the audience profile: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
@@ -315,7 +315,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
-  const raw = await askJson<Partial<Proposal>>(mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM, [{ role: 'user', parts }] as Content[], true)
+  const raw = await askJson<Partial<Proposal>>((mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM).replace('{{TYPES}}', typeList()), [{ role: 'user', parts }] as Content[], true)
   return normalize(raw, base, mode, source)
 }
 
@@ -329,11 +329,27 @@ const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFA
 export const researchTypeOf = (proposal: Pick<Proposal, 'name' | 'goal' | 'questions' | 'researchType'>): ResearchTypeId | undefined =>
   proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))
 
-const TYPE_SYSTEM = `You say what kind of study a market researcher is setting up. Choose exactly one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
+/** The research types the AI may name, with what each is (a type the researcher defined comes with their own description). Read when asked, so a new type is in it. */
+export const typeList = () => allResearchTypes().map((t) => `${t.id} (${t.label}${t.description ? `: ${t.description}` : ''})`).join(', ')
+
+const typeSystem = () => `You say what kind of study a market researcher is setting up. Choose exactly one of: ${typeList()}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
+
+/**
+ * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
+ * answer, `rankResearchTypes` (rules) orders them. A type the reply leaves out is added by the list after, in the table's order.
+ */
+export async function rankResearchTypesWithAI(brief: string): Promise<ResearchTypeId[]> {
+  const raw = await askJson<{ order?: unknown }>(
+    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Leave out a type that clearly does not fit, and never include "unknown". Reply with JSON only: {"order": string[]} with the type ids.`,
+    [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
+    true,
+  )
+  return (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown')
+}
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
 export async function inferResearchType(brief: string): Promise<ResearchTypeId> {
-  const raw = await askJson<{ researchType?: unknown }>(TYPE_SYSTEM, [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true)
+  const raw = await askJson<{ researchType?: unknown }>(typeSystem(), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true)
   return isResearchTypeId(raw.researchType) ? raw.researchType : 'unknown'
 }
 
@@ -406,7 +422,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   options.defaultLanguage = options.language
   // The kind of study, for every method: the one the researcher picked, else what the AI named (Auto, after the method pick) or rules read from the brief, else Not sure. A type the
   // method cannot do is Not sure. It is Inferred until the researcher confirms or changes it, and the device restriction follows it where the method has devices.
-  const researchType = confirmed?.researchType ?? typeForMethod(method, researchTypeOf(proposal)).type
+  const researchType = confirmed?.researchType ?? researchTypeOf(proposal) ?? 'unknown'
   const typedOptions = METHODS[method].options.devices ? applyDevices(options, undefined, researchType) : options
   const created: Activity = {
     ...base,

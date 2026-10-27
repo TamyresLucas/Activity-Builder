@@ -2,6 +2,7 @@ import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, SPAN_RULE, TITLE_RULE, cleanTitle, isMechanical, spanOf } from './notes'
 import { METHODS, isKindAvailable, questionError } from '../methods'
+import { researchTypeLine } from '../researchTypes'
 import { coverageKey } from './wording'
 import { tidy } from '../suggestionText'
 import { MAX_FOLLOW_UPS, QUESTION_KIND_LABELS, MAX_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf, type Activity, type QuestionKind } from '../types'
@@ -69,6 +70,7 @@ Reply with JSON only: {"issues": [{"number": number, "question": string, "note":
 const serialize = (a: Activity) =>
   [
     `Research goal: ${a.goal}`,
+    ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     `Audience profile: ${a.audienceDescription}`,
     'Learning objectives:',
     ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`),

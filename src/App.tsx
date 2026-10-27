@@ -29,6 +29,8 @@ import { recordFeedback } from './ai/feedback'
 import { applyDevices, type ResearchTypeId } from './researchTypes'
 import { METHODS } from './methods'
 import { planShorten } from './shorten'
+import { canPopulate, populateFromType } from './ai/populate'
+import { researchTypeInfo } from './researchTypes'
 import { describeChange } from './ai/changeSummary'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
@@ -628,13 +630,16 @@ export default function App() {
     if (building || !intake.proposal || !intake.method) return
     // A short, visible pause (the AI "building") before the builder opens.
     setBuilding(true)
-    window.setTimeout(() => buildFromIntake(confirmed), 2000)
+    window.setTimeout(() => void buildFromIntake(confirmed), 2000)
   }
-  const buildFromIntake = (confirmed: ConfirmedSettings) => {
-    setBuilding(false)
+  const buildFromIntake = async (confirmed: ConfirmedSettings) => {
     const method = intake.method
-    if (!intake.proposal || !method) return
-    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    if (!intake.proposal || !method) return setBuilding(false)
+    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    // A blank study (no questions) is filled from its research type, used as a template and adapted to the goal, the audience profile and the learning objectives.
+    const fromTemplate = canPopulate(created)
+    if (fromTemplate) created = { ...created, questions: await populateFromType(created) }
+    setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: Auto mode doesn't show what it inferred. */
     const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && !(intake.mode === 'review' && p.inferredBrief)
@@ -650,7 +655,8 @@ export default function App() {
     const source = attached ? 'the content of your attached file' : 'your message'
     const proposal = intake.proposal
     const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null)
-    const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}\n\n${FIRST_CHECK}` : summary, at: new Date() }
+    const templated = fromTemplate && created.questions.length ? ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.` : ''
+    const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}\n\n${FIRST_CHECK}` : summary, at: new Date() }
     addActivity({ ...created, creationChat: toStored([...history, landed]) })
     setCreating(false)
     setSelectedId(null)
@@ -660,7 +666,7 @@ export default function App() {
     intake.reset()
     // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
     aiReview.run()
-    void chat.announce(created, summary, intake.mode)
+    void chat.announce(created, `${summary}${templated}`, intake.mode)
   }
 
   // The AI's rewording is only used when the researcher presses Apply.

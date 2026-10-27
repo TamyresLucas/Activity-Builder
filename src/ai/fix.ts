@@ -13,6 +13,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from '../methods'
 import { shortenByRules } from '../shorten'
+import { researchTypeLine } from '../researchTypes'
 import { goodbyeMessage, welcomeMessage, welcomeWithBasics } from '../messages'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
 
@@ -247,7 +248,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     const there = activity.questions.findIndex((x) => x.id === f0.related)
     if (here >= 0 && there > here && (f0.rule === 'ERR-16' || f0.rule === 'QLT-MERGE')) f0 = { ...f0, target: f0.related, related: f0.target }
   }
-  const base = [`Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
+  const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
 

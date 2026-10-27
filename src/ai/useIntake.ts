@@ -114,17 +114,15 @@ export function useIntake() {
     setMethod(picked)
     push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
     const label = RESEARCH_METHOD_LABELS[picked]
-    // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief, rules stand in when no model answers, and a type the method
-    // cannot do is left as Not sure with a line that says why. Manual asks for it in the settings step instead.
-    let typeNote = ''
+    // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
+    // method. Manual asks for it in the settings step instead.
     if (modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
-        const { type, note } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
+        const { type } = await chooseResearchType(proposalRef.current, inferResearchType)
         const next = { ...proposalRef.current, researchType: type }
         proposalRef.current = next
         setProposal(next)
-        typeNote = note ?? ''
       } finally {
         setStatus('idle')
       }
@@ -138,7 +136,6 @@ export function useIntake() {
           ? `Thanks. I’m building your ${label} activity, with everything you didn’t specify taken from your project’s settings.`
           : `Thanks. I have everything I need to build your ${label} activity.`,
     })
-    if (typeNote) push({ role: 'ai', text: typeNote })
   }, [setMethod])
 
   /** The goal and audience are right: the researcher's choice reads as a message they sent, and the chat moves on to the method. */

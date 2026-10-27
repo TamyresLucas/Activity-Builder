@@ -4,6 +4,7 @@ import {
   CheckboxField,
   DatePicker,
   Field,
+  Input,
   NumberInput,
   RadioGroup,
   RadioGroupFieldItem,
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -20,7 +22,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
-import { deviceReason, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, deviceReason, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -67,6 +69,9 @@ function DeviceCheckbox({ label, checked, disabledBecause, onChange }: { label: 
   )
 }
 
+/** The choice that opens the form to define a research type of one's own. */
+const NEW_TYPE = '__new__'
+
 const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
 
 /** The activity-level settings (the Settings tab of the left panel). Which sections show depends on the research method. */
@@ -78,6 +83,9 @@ export function ActivitySettings(props: Props) {
   const restriction = activity.researchType && config.devices ? researchTypeInfo(activity.researchType).device : 'any'
   const reason = activity.researchType && config.devices ? deviceReason(activity.researchType) : null
   const { options, set, tag } = useOptionEditing(props)
+  const [defining, setDefining] = useState(false)
+  const [typeName, setTypeName] = useState('')
+  const [typeDescription, setTypeDescription] = useState('')
   const aiInterview = METHODS[method].aiModerator
   const translating = options.translateTo !== 'none'
 
@@ -90,25 +98,49 @@ export function ActivitySettings(props: Props) {
             label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
           >
             {(control) => (
-              <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
+              <Select value={activity.researchType} onValueChange={(v) => (v === NEW_TYPE ? setDefining(true) : props.onResearchTypeChange?.(v as ResearchTypeId))} disabled={!props.onResearchTypeChange}>
                 <SelectTrigger {...control} aria-label="Research type">
-                  {/* The closed field shows the name only; the list also shows what the method makes of each type. */}
+                  {/* The closed field shows the name only. Every type is available for every method. */}
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {/* Not sure first, like the choices when an activity is created. */}
-                  {researchTypeChoices(method).map((t) => (
-                    <SelectItem key={t.id} value={t.id} disabled={t.status === 'unavailable'}>
-                      <span className="flex flex-col">
-                        <span>{t.label}</span>
-                        {t.reason && <span className="text-ui-caption text-secondary-muted-foreground">{t.status === 'unavailable' ? `Not available: ${t.reason}` : t.reason}</span>}
-                      </span>
+                  {/* The most relevant to this study first (by what it says), Not sure last, and a way to define a new type. */}
+                  {researchTypeChoices(rankResearchTypes([activity.name, activity.goal, ...activity.questions.map((q) => q.text)].join('\n'))).map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.label}
                     </SelectItem>
                   ))}
+                  <SelectItem value={NEW_TYPE}>Define a new type…</SelectItem>
                 </SelectContent>
               </Select>
             )}
           </Field>
+          {defining && (
+            // A research type of the researcher's own: its name and what it is. The AI reads both as context, and it joins the list for the next studies.
+            <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+              <Field label="New research type">{(control) => <Input {...control} value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />}</Field>
+              <Field label="What it is (optional)">
+                {(control) => <Textarea {...control} value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn: the AI reads this" />}
+              </Field>
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setDefining(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={typeName.trim().length < 3}
+                  onClick={() => {
+                    props.onResearchTypeChange?.(addCustomResearchType(typeName, typeDescription).id)
+                    setDefining(false)
+                    setTypeName('')
+                    setTypeDescription('')
+                  }}
+                >
+                  Add and use
+                </Button>
+              </div>
+            </div>
+          )}
           {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
             <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">

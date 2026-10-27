@@ -6,7 +6,7 @@ import { blankQuestion, seedActivity, seedActivityFor } from '../data/seed'
 import { DEFAULT_OPTIONS, otherLanguage } from '../options'
 import { allFindings } from '../quality/evaluate'
 import { chooseResearchType } from '../intake/researchType'
-import { RESEARCH_TYPES, applyDevices, typeForMethod, detectResearchType, deviceReason, isTypeAvailable, methodFit, researchTypeChoices, researchTypeInfo, researchTypeSummary, typesForMethod } from '../researchTypes'
+import { RESEARCH_TYPES, TYPE_TEMPLATES, addCustomResearchType, allResearchTypes, applyDevices, detectResearchType, deviceReason, isResearchTypeId, rankResearchTypes, researchTypeChoices, researchTypeInfo, researchTypeSummary } from '../researchTypes'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
 import type { Activity } from '../types'
 
@@ -107,10 +107,9 @@ describe('building an activity sets its research type', () => {
     expect(buildActivity(proposal({ researchType: 'concept' }), 'live-interview', 'P').researchType).toBe('concept')
     expect(buildActivity(proposal({}), 'live-interview', 'P').researchType).toBe('unknown')
   })
-  it('a type the method cannot do becomes Not sure when the activity is built, not a block', () => {
-    expect(buildActivity(proposal({ researchType: 'usability' }), 'self-paced', 'P').researchType).toBe('unknown')
+  it('keeps the type whatever the method: every type is available for every method', () => {
+    expect(buildActivity(proposal({ researchType: 'usability' }), 'self-paced', 'P').researchType).toBe('usability')
     expect(buildActivity(proposal({ researchType: 'usability' }), 'ai-interview', 'P').researchType).toBe('usability')
-    // What the researcher picks is kept as it is.
     expect(buildActivity(proposal({}), 'self-paced', 'P', { language: 'en-US', researchType: 'usability' }, 'as-written').researchType).toBe('usability')
   })
   it('is the same in Manual and Auto: questions are never changed by it', () => {
@@ -170,11 +169,11 @@ describe('the chat sets the research type', () => {
     expect(get().options.computer).toBe(false)
     expect(get().inferredResearchType).toBeUndefined()
   })
-  it('refuses an unknown type, and a type the method cannot do, with the reason', () => {
+  it('refuses an unknown type, and sets any other on any method', () => {
     expect(run(seedActivity()).call('update_summary', { research_type: 'astrology' }).ok).toBe(false)
-    const refused = run(seedActivityFor('self-paced')).call('update_summary', { research_type: 'usability' })
-    expect(refused.ok).toBe(false)
-    expect(String(refused.error)).toContain('Self-Paced has no screen recording')
+    const set = run(seedActivityFor('self-paced'))
+    expect(set.call('update_summary', { research_type: 'usability' }).ok).toBe(true)
+    expect(set.get().researchType).toBe('usability')
   })
   it('sets a type on any method that can do it, leaving the devices alone where the method has none', () => {
     const { call, get } = run(seedActivityFor('self-paced'))
@@ -237,81 +236,56 @@ describe('the welcome and goodbye of a new activity', () => {
   })
 })
 
-describe('how each method suits each research type (build-list item 13)', () => {
-  const methods = ['ai-interview', 'self-paced', 'live-interview'] as const
-  it('has a fit for every type and every method, and Not sure suits all of them', () => {
-    for (const t of RESEARCH_TYPES) for (const m of methods) expect(['available', 'note', 'unavailable'], `${t.id} ${m}`).toContain(methodFit(m, t.id).status)
-    for (const m of methods) expect(methodFit(m, 'unknown')).toEqual({ status: 'available' })
+describe('every research type is available for every method (user, 2026-10-27)', () => {
+  it('lists all the types, the table’s then the ones defined, Not sure last', () => {
+    const ids = allResearchTypes().map((t) => t.id)
+    expect(ids.slice(0, RESEARCH_TYPES.length - 1)).toEqual(RESEARCH_TYPES.filter((t) => t.id !== 'unknown').map((t) => t.id))
+    expect(ids.at(-1)).toBe('unknown')
   })
-  it('lists the types in the table’s order with Not sure last, whatever the method', () => {
-    for (const m of methods) {
-      const ids = typesForMethod(m).map((t) => t.id)
-      expect(ids).toEqual(RESEARCH_TYPES.map((t) => t.id))
-      expect(ids.at(-1)).toBe('unknown')
+
+  it('gives every type of the table a template: what such a study asks about', () => {
+    for (const t of RESEARCH_TYPES.filter((x) => x.id !== 'unknown')) {
+      expect(t.template?.length, t.id).toBeGreaterThanOrEqual(5)
+      expect(TYPE_TEMPLATES[t.id as keyof typeof TYPE_TEMPLATES]).toBe(t.template)
     }
   })
-  it('for an AI interview, five types carry a one-line note and none is unavailable', () => {
-    const notes = Object.fromEntries(typesForMethod('ai-interview').filter((t) => t.status === 'note').map((t) => [t.id, t.reason]))
-    expect(notes).toEqual({
-      'digital-shop-along': 'Not real-time observation',
-      'ethnography-shop-along': 'Not in person',
-      'in-home': 'Single session only',
-      sensory: 'Samples must be shipped',
-      unboxing: 'Single session, mobile only',
-    })
-    expect(typesForMethod('ai-interview').some((t) => t.status === 'unavailable')).toBe(false)
-  })
-  it('makes a type unavailable only where the method cannot do what it needs: Self-Paced has no screen recording', () => {
-    const unavailable = typesForMethod('self-paced').filter((t) => t.status === 'unavailable').map((t) => t.id)
-    expect(unavailable).toEqual(['usability', 'digital-shop-along'])
-    expect(isTypeAvailable('self-paced', 'usability')).toBe(false)
-    expect(isTypeAvailable('self-paced', 'concept')).toBe(true)
-    expect(typesForMethod('live-interview').some((t) => t.status === 'unavailable')).toBe(false)
-    expect(methodFit('self-paced', 'usability').reason).toBe('Self-Paced has no screen recording')
-  })
-  it('keeps the unavailable ones in the list with their reason: nothing is hidden', () => {
-    expect(typesForMethod('self-paced')).toHaveLength(14)
-    for (const t of typesForMethod('self-paced').filter((x) => x.status === 'unavailable')) expect(t.reason).toBeTruthy()
+
+  it('lets the researcher define a type: it is offered with the others, read by the AI, and the same name is the same type', () => {
+    const before = allResearchTypes().length
+    const made = addCustomResearchType('Gift unwrapping', 'Respondents unwrap a gift and say what they feel.')
+    expect(made).toMatchObject({ label: 'Gift unwrapping', description: 'Respondents unwrap a gift and say what they feel.', custom: true, device: 'any' })
+    expect(allResearchTypes()).toHaveLength(before + 1)
+    expect(isResearchTypeId(made.id)).toBe(true)
+    expect(researchTypeInfo(made.id).label).toBe('Gift unwrapping')
+    expect(addCustomResearchType('  gift   unwrapping ')).toBe(made)
+    expect(allResearchTypes().at(-1)?.id).toBe('unknown')
   })
 })
 
 describe('the choices of the research type step', () => {
-  it('puts Not sure first and never disabled, then what was read from the brief when the method can do it', () => {
-    const choices = researchTypeChoices('ai-interview', 'packaging')
-    expect(choices[0]).toMatchObject({ id: 'unknown', disabled: false, suggested: false })
-    expect(choices[1]).toMatchObject({ id: 'packaging', suggested: true })
+  it('lists the most relevant first, the rest in the table’s order, the types defined, and Not sure last', () => {
+    const choices = researchTypeChoices(['packaging', 'ad'])
+    expect(choices.map((c) => c.id).slice(0, 2)).toEqual(['packaging', 'ad'])
+    expect(choices[0].suggested).toBe(true)
     expect(choices.filter((c) => c.suggested)).toHaveLength(1)
-    expect(choices.map((c) => c.id).sort()).toEqual(RESEARCH_TYPES.map((t) => t.id).sort())
+    expect(choices.at(-1)?.id).toBe('unknown')
+    expect(choices.map((c) => c.id).sort()).toEqual(allResearchTypes().map((t) => t.id).sort())
   })
-  it('keeps the table’s order after Not sure when nothing was read, or when it was Not sure', () => {
-    const inOrder = ['unknown', ...RESEARCH_TYPES.map((t) => t.id).filter((id) => id !== 'unknown')]
-    expect(researchTypeChoices('ai-interview').map((c) => c.id)).toEqual(inOrder)
-    expect(researchTypeChoices('ai-interview', 'unknown').map((c) => c.id)).toEqual(inOrder)
-  })
-  it('does not offer a suggested type when the method cannot do it, and lists it disabled', () => {
-    const choices = researchTypeChoices('self-paced', 'usability')
-    expect(choices.map((c) => c.id).slice(0, 2)).toEqual(['unknown', 'concept'])
-    expect(choices.some((c) => c.suggested)).toBe(false)
-    expect(choices.find((c) => c.id === 'usability')).toMatchObject({ disabled: true, status: 'unavailable' })
-  })
-  it('carries the note of a type that has one', () => {
-    expect(researchTypeChoices('ai-interview').find((c) => c.id === 'in-home')).toMatchObject({ status: 'note', reason: 'Single session only', disabled: false })
-  })
-})
 
-describe('a type made to fit its method', () => {
-  it('keeps a type the method can do, with or without a note, and Not sure', () => {
-    expect(typeForMethod('ai-interview', 'packaging')).toEqual({ type: 'packaging' })
-    expect(typeForMethod('ai-interview', 'in-home')).toEqual({ type: 'in-home' })
-    expect(typeForMethod('self-paced', 'concept')).toEqual({ type: 'concept' })
-    expect(typeForMethod('self-paced', 'unknown')).toEqual({ type: 'unknown' })
+  it('keeps the table’s order and suggests nothing when nothing was ranked', () => {
+    const choices = researchTypeChoices()
+    expect(choices.some((c) => c.suggested)).toBe(false)
+    expect(choices.map((c) => c.id)).toEqual(allResearchTypes().map((t) => t.id))
+    // Not sure is never ranked, and a type that does not exist or is repeated is ignored.
+    expect(researchTypeChoices(['unknown', 'nonsense', 'ad', 'ad']).map((c) => c.id).slice(0, 2)).toEqual(['ad', 'concept'])
   })
-  it('is Not sure when none was read', () => {
-    expect(typeForMethod('ai-interview', undefined)).toEqual({ type: 'unknown' })
-  })
-  it('is Not sure with the reason when the method cannot do the type', () => {
-    expect(typeForMethod('self-paced', 'usability')).toEqual({ type: 'unknown', note: 'This looks like Usability / Prototype Testing, but Self-Paced has no screen recording, so I left the research type on Not sure.' })
-    expect(typeForMethod('self-paced', 'digital-shop-along').note).toContain('Self-Paced has no screen recording and no live probing')
+
+  it('ranks by rules from what the brief says: a phrase first, then the words of each type, and types defined by the researcher too', () => {
+    expect(rankResearchTypes('A packaging test of the new snack bag on the shelf.')[0]).toBe('packaging')
+    expect(rankResearchTypes('Understand why subscribers cancel their subscription and what would keep them.')[0]).toBe('churn')
+    expect(rankResearchTypes('Hello')).toEqual([])
+    addCustomResearchType('Wine tasting evenings', 'Respondents taste wines at home and describe the evening.')
+    expect(rankResearchTypes('We want people to describe an evening of wines at home')).toContain(allResearchTypes().find((t) => t.label === 'Wine tasting evenings')!.id)
   })
 })
 
@@ -319,26 +293,22 @@ describe('Auto names the research type once the method is chosen', () => {
   const brief = { name: 'Checkout study', goal: 'Understand how people use our new checkout.', questions: [{ text: 'How do you pay?', kind: 'open-end' as const }] }
   it('asks the AI, with the brief, and keeps what it says when the method can do it', async () => {
     const ask = vi.fn(async (_brief: string) => 'concept' as const)
-    expect(await chooseResearchType(brief, 'ai-interview', ask)).toEqual({ type: 'concept' })
+    expect(await chooseResearchType(brief, ask)).toEqual({ type: 'concept' })
     expect(ask.mock.calls[0][0]).toContain('How do you pay?')
   })
   it('does not ask again when the AI already named one while it read the first message', async () => {
     const ask = vi.fn(async (_brief: string) => 'churn' as const)
-    expect(await chooseResearchType({ ...brief, researchType: 'ad' }, 'ai-interview', ask)).toEqual({ type: 'ad' })
+    expect(await chooseResearchType({ ...brief, researchType: 'ad' }, ask)).toEqual({ type: 'ad' })
     expect(ask).not.toHaveBeenCalled()
   })
-  it('leaves a type the method cannot do as Not sure, with the line that says so', async () => {
-    const out = await chooseResearchType(brief, 'self-paced', async () => 'usability')
-    expect(out.type).toBe('unknown')
-    expect(out.note).toContain('Self-Paced has no screen recording')
+  it('names the type whatever the method: every type is available for every method', async () => {
+    expect(await chooseResearchType(brief, async () => 'usability')).toEqual({ type: 'usability' })
   })
   it('reads the brief by rules when no model answers, and is Not sure when they find nothing', async () => {
     const down = async () => {
       throw new Error('daily_limit')
     }
-    expect((await chooseResearchType({ ...brief, goal: 'A packaging test of the new snack bag.' }, 'ai-interview', down)).type).toBe('packaging')
-    expect((await chooseResearchType(brief, 'ai-interview', down)).type).toBe('unknown')
-    // The rules' answer is made to fit the method too.
-    expect((await chooseResearchType({ ...brief, goal: 'A usability test of the checkout.' }, 'self-paced', down)).type).toBe('unknown')
+    expect((await chooseResearchType({ ...brief, goal: 'A packaging test of the new snack bag.' }, down)).type).toBe('packaging')
+    expect((await chooseResearchType(brief, down)).type).toBe('unknown')
   })
 })

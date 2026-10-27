@@ -4,6 +4,8 @@ import {
   Button,
   ChatChoices,
   ChatInput,
+  Input,
+  Textarea,
   ChatOption,
   FileAttachment,
   Timestamp,
@@ -13,8 +15,9 @@ import {
 import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
-import { researchTypeOf, type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
-import { researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
+import { rankResearchTypesWithAI, type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
+import { briefOf } from '../intake/researchType'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
@@ -61,37 +64,64 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   const [step, setStep] = useState(0)
   const asksType = steps.includes('researchType')
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
+  // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
+  const brief = proposal ? briefOf(proposal) : ''
+  const [ranked, setRanked] = useState<ResearchTypeId[]>(() => rankResearchTypes(brief))
+  const [defining, setDefining] = useState(false)
+  const [typeName, setTypeName] = useState('')
+  const [typeDescription, setTypeDescription] = useState('')
+  useEffect(() => {
+    if (!asksType || !brief) return
+    let alive = true
+    rankResearchTypesWithAI(brief)
+      .then((order) => alive && order.length && setRanked(order))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asksType, brief])
   const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}), ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'researchType') {
-    // The research type is mandatory: pick one, or Not sure. What was read from the brief is offered first. Picking one confirms it, like the method.
-    const suggested = proposal ? researchTypeOf(proposal) : undefined
-    // The method says how well it suits each type: a type it cannot do is listed disabled with the reason, one with a caveat carries a one-line note (build-list item 13).
-    const ordered = researchTypeChoices(method, suggested)
-    // 14 types plus Not sure are taller than a screen, so the list scrolls inside its own box.
+    // The research type is mandatory: pick one, or Not sure. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
+    // define a new one. Picking one confirms it, like the method.
+    const choose = (id: ResearchTypeId) => {
+      setResearchType(id)
+      if (steps.length === 1) onConfirm({ language, researchType: id })
+      else setStep(step + 1)
+    }
+    if (defining)
+      return (
+        <ChatChoices title="Define a new research type">
+          <div className="flex flex-col gap-3 p-3">
+            <Input aria-label="Research type name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
+            <Textarea aria-label="What the research type is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setDefining(false)}>
+                Back to the list
+              </Button>
+              <Button size="sm" disabled={typeName.trim().length < 3} onClick={() => choose(addCustomResearchType(typeName, typeDescription).id)}>
+                Add and use
+              </Button>
+            </div>
+          </div>
+        </ChatChoices>
+      )
+    // Fourteen types, the ones defined and Not sure are taller than a screen, so the list scrolls inside its own box.
     return (
       <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research type, or choose Not sure if none fits">
-        {ordered.map((t) => (
+        {researchTypeChoices(ranked).map((t) => (
           <ChatOption
             key={t.id}
             title={t.label}
-            disabled={t.disabled}
-            description={
-              t.id === 'unknown'
-                ? 'No type fits, or you would rather not choose. You can change it later in Settings.'
-                : t.disabled
-                  ? `Not available: ${t.reason}.`
-                  : `${t.suggested ? 'Suggested from what you wrote. ' : ''}${researchTypeSummary(t.id)}${t.reason ? ` Note: ${t.reason}.` : ''}`
-            }
-            onClick={() => {
-              setResearchType(t.id)
-              if (steps.length === 1) onConfirm({ language, researchType: t.id })
-              else setStep(step + 1)
-            }}
+            description={t.id === 'unknown' ? 'No type fits, or you would rather not choose. You can change it later in Settings.' : `${t.suggested ? 'Most relevant to what you wrote. ' : ''}${t.description ? `${t.description} ` : ''}${researchTypeSummary(t.id)}`}
+            onClick={() => choose(t.id)}
           />
         ))}
+        <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
       </ChatChoices>
     )
   }

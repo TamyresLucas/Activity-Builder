@@ -1,10 +1,10 @@
-import type { ActivityOptions, QuestionKind, ResearchMethod } from './types'
+import type { ActivityOptions, QuestionKind } from './types'
 
 /**
  * The kinds of study inside an AI interview (not the choice of live interview, self-paced survey or AI interview, which is the method). The table is the
  * "Use Cases: Best-Fit Question Types and Capabilities" table of the research type reference, copied into docs/research-types.md; update both together.
  */
-export type ResearchTypeId =
+export type BuiltInResearchTypeId =
   | 'concept'
   | 'ad'
   | 'packaging'
@@ -19,6 +19,9 @@ export type ResearchTypeId =
   | 'churn'
   | 'unboxing'
   | 'unknown'
+
+/** A type of the table, or one the researcher defined (its id starts with `custom-`). */
+export type ResearchTypeId = BuiltInResearchTypeId | (string & {})
 
 /** Where respondents can take part: any device, a phone only, or a computer only. */
 export type DeviceRestriction = 'any' | 'mobile' | 'desktop'
@@ -36,6 +39,12 @@ export interface ResearchTypeInfo {
   excludes: QuestionKind[]
   /** What the study usually needs beside questions. */
   features: ResearchTypeFeature[]
+  /** What the researcher said the type is, for a type they defined: the AI reads it as context for the study. */
+  description?: string
+  /** What a study of this type usually asks about, in the order of an interview: the template the AI adapts to the study's goal, audience and learning objectives. */
+  template?: string[]
+  /** A type the researcher defined. */
+  custom?: boolean
 }
 
 const OPEN_CLOSED: SuitedKind[] = ['open-ended', 'closed-ended']
@@ -60,71 +69,59 @@ export const RESEARCH_TYPES: ResearchTypeInfo[] = [
 ]
 
 /**
- * How well each method suits each research type (build-list item 13, the "Research Type to Method Fit" draft). `available`: selectable. `note`: selectable with a one-line warning.
- * `unavailable`: the method cannot do what the type needs (Self-Paced has no screen recording), shown disabled with the reason; never a block on anything else. Desk research plus
- * inference, not confirmed by Zolin: only the AI interview column is used by the app so far (the type is for AI interviews only); the Self-Paced and Live columns wait for him.
+ * Every research type is available for every method (user, 2026-10-27): a type gives the AI assistant context about the study, whatever the method, and works as the template of a blank study.
+ * The types the researcher defines are kept with the project, like the audience profiles (there are no project settings yet).
  */
-export interface MethodFit {
-  status: 'available' | 'note' | 'unavailable'
-  reason?: string
-}
-const ok: MethodFit = { status: 'available' }
-const note = (reason: string): MethodFit => ({ status: 'note', reason })
-const no = (reason: string): MethodFit => ({ status: 'unavailable', reason })
-const NO_PROBING = 'No AI probing'
-
-const FIT: Record<Exclude<ResearchTypeId, 'unknown'>, Record<ResearchMethod, MethodFit>> = {
-  concept: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
-  ad: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
-  packaging: { 'ai-interview': ok, 'self-paced': note('Photo capture, no AI probing'), 'live-interview': ok },
-  usability: { 'ai-interview': ok, 'self-paced': no('Self-Paced has no screen recording'), 'live-interview': ok },
-  'website-journey': { 'ai-interview': ok, 'self-paced': note('No screen recording, so a recalled journey only'), 'live-interview': ok },
-  'digital-shop-along': { 'ai-interview': note('Not real-time observation'), 'self-paced': no('Self-Paced has no screen recording and no live probing'), 'live-interview': ok },
-  'ethnography-shop-along': { 'ai-interview': note('Not in person'), 'self-paced': note('Photo and video capture only'), 'live-interview': note('Depends on in-person support (to confirm)') },
-  'in-home': { 'ai-interview': note('Single session only'), 'self-paced': note('No scheduled check-ins documented'), 'live-interview': note('Repeat sessions are heavy to schedule') },
-  empathy: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
-  sensory: { 'ai-interview': note('Samples must be shipped'), 'self-paced': note('Rate and rank fit, no AI probing'), 'live-interview': ok },
-  onboarding: { 'ai-interview': ok, 'self-paced': note('Capture only, no AI probing'), 'live-interview': ok },
-  churn: { 'ai-interview': ok, 'self-paced': note(NO_PROBING), 'live-interview': ok },
-  unboxing: { 'ai-interview': note('Single session, mobile only'), 'self-paced': note('Photo and video capture only'), 'live-interview': note('Scheduling') },
+const CUSTOM_KEY = 'activity-builder:research-types:v1'
+export const CUSTOM_RESEARCH_TYPES: ResearchTypeInfo[] = []
+try {
+  for (const t of JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? '[]') as ResearchTypeInfo[]) if (t && typeof t.id === 'string' && typeof t.label === 'string') CUSTOM_RESEARCH_TYPES.push(t)
+} catch {
+  /* no storage: the types the researcher defines last for this visit */
 }
 
-/** How the method suits the type. Not sure suits every method. */
-export const methodFit = (method: ResearchMethod, id: ResearchTypeId): MethodFit => (id === 'unknown' ? ok : FIT[id][method])
-export const isTypeAvailable = (method: ResearchMethod, id: ResearchTypeId) => methodFit(method, id).status !== 'unavailable'
+const hashOf = (text: string) => {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
 
-/** The types for a method in the table's order, Not sure last, each with how the method suits it. */
-export const typesForMethod = (method: ResearchMethod): (ResearchTypeInfo & MethodFit)[] => RESEARCH_TYPES.map((t) => ({ ...t, ...methodFit(method, t.id) }))
+/** Defines a new research type: a name, and what it is (the AI reads both). It is offered with the others from then on. The same name is the same type. */
+export function addCustomResearchType(label: string, description = ''): ResearchTypeInfo {
+  const name = label.trim().replace(/\s+/g, ' ')
+  const existing = [...RESEARCH_TYPES, ...CUSTOM_RESEARCH_TYPES].find((t) => t.label.toLowerCase() === name.toLowerCase())
+  if (existing) return existing
+  const type: ResearchTypeInfo = { id: `custom-${hashOf(name.toLowerCase())}`, label: name, device: 'any', suited: OPEN_CLOSED, excludes: [], features: [], description: description.trim() || undefined, custom: true }
+  CUSTOM_RESEARCH_TYPES.push(type)
+  try {
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(CUSTOM_RESEARCH_TYPES))
+  } catch {
+    /* kept for this visit only */
+  }
+  return type
+}
+
+/** Every type, for every method: the table's types, then the ones the researcher defined, then Not sure. */
+export const allResearchTypes = (): ResearchTypeInfo[] => [...RESEARCH_TYPES.filter((t) => t.id !== 'unknown'), ...CUSTOM_RESEARCH_TYPES, ...RESEARCH_TYPES.filter((t) => t.id === 'unknown')]
+
+export interface TypeChoice extends ResearchTypeInfo {
+  /** The type that suits what was read from the brief best, shown first. */
+  suggested: boolean
+}
 
 /**
- * A type read or named for a method, made to fit it: no type read means Not sure; a type the method cannot do (Self-Paced has no screen recording) is left as Not sure too, with the
- * one line that says why, never a block. A type with only a note stays.
+ * The research types as the choice step lists them, most relevant first. `order` is the ranking (by the AI, or by rules when no model answers: `rankResearchTypes`); a type it does not
+ * mention follows in the table's order, then the types the researcher defined, and Not sure is last. The first of a ranking that says something is marked as suggested.
  */
-export function typeForMethod(method: ResearchMethod, type: ResearchTypeId | undefined): { type: ResearchTypeId; note?: string } {
-  if (!type || type === 'unknown') return { type: 'unknown' }
-  const fit = methodFit(method, type)
-  if (fit.status !== 'unavailable') return { type }
-  return { type: 'unknown', note: `This looks like ${researchTypeInfo(type).label}, but ${fit.reason}, so I left the research type on Not sure.` }
+export function researchTypeChoices(order: ResearchTypeId[] = []): TypeChoice[] {
+  const all = allResearchTypes()
+  const ranked = order.filter((id, i) => id !== 'unknown' && order.indexOf(id) === i && all.some((t) => t.id === id))
+  const ordered = [...ranked.map((id) => all.find((t) => t.id === id)!), ...all.filter((t) => t.id !== 'unknown' && !ranked.includes(t.id)), ...all.filter((t) => t.id === 'unknown')]
+  return ordered.map((t, i) => ({ ...t, suggested: ranked.length > 0 && i === 0 }))
 }
 
-export interface TypeChoice extends ResearchTypeInfo, MethodFit {
-  /** What was read from the brief, offered first (only when the method can do it). */
-  suggested: boolean
-  /** Shown but not selectable: the method cannot do what the type needs. */
-  disabled: boolean
-}
-
-/** The choices of the research type step for a method: Not sure first (the way out is the first thing to see), then the suggested type when it is available, then the table's order, an unavailable type listed disabled with its reason. */
-export function researchTypeChoices(method: ResearchMethod, suggested?: ResearchTypeId): TypeChoice[] {
-  const all = typesForMethod(method)
-  const first = suggested && suggested !== 'unknown' && isTypeAvailable(method, suggested) ? suggested : undefined
-  const ordered = [...all.filter((t) => t.id === 'unknown'), ...all.filter((t) => t.id === first), ...all.filter((t) => t.id !== first && t.id !== 'unknown')]
-  return ordered.map((t) => ({ ...t, suggested: t.id === first, disabled: t.status === 'unavailable' }))
-}
-
-export const RESEARCH_TYPE_IDS = RESEARCH_TYPES.map((t) => t.id)
-export const isResearchTypeId = (v: unknown): v is ResearchTypeId => RESEARCH_TYPE_IDS.includes(v as ResearchTypeId)
-export const researchTypeInfo = (id: ResearchTypeId): ResearchTypeInfo => RESEARCH_TYPES.find((t) => t.id === id) ?? RESEARCH_TYPES[RESEARCH_TYPES.length - 1]
+export const isResearchTypeId = (v: unknown): v is ResearchTypeId => allResearchTypes().some((t) => t.id === v)
+export const researchTypeInfo = (id: ResearchTypeId): ResearchTypeInfo => allResearchTypes().find((t) => t.id === id) ?? RESEARCH_TYPES[RESEARCH_TYPES.length - 1]
 
 const FEATURE_LABELS: Record<ResearchTypeFeature, string> = { stimuli: 'stimuli', url: 'a link to the site or prototype', 'camera-flip': 'camera flip' }
 const SUITED_LABELS: Record<SuitedKind, string> = { 'open-ended': 'open-ended', 'closed-ended': 'closed-ended', 'screen-recording': 'screen recording' }
@@ -182,4 +179,74 @@ const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
 export function detectResearchType(text: string): ResearchTypeId | undefined {
   const hits = (Object.entries(PHRASES) as [ResearchTypeId, RegExp][]).filter(([, re]) => re.test(text)).map(([id]) => id)
   return hits.length === 1 ? hits[0] : undefined
+}
+
+/**
+ * What a study of each type usually asks, in the order of an interview, as questions: the template of a blank study. The AI adapts them to the study's research goal, audience profile and
+ * learning objectives; when no model answers they are used as they are (they read well on their own).
+ */
+export const TYPE_TEMPLATES: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
+  concept: ['What is your first reaction to this? Please say it in your own words.', 'In your own words, what is this and what is it for?', 'What appeals to you most about it, and what does not appeal to you?', 'How relevant and believable is it for someone like you?', 'How likely would you be to try or buy it, and why?', 'What would make it better for you?'],
+  ad: ['What is your first reaction to this ad? Please say it in your own words.', 'What do you think the ad is trying to tell you?', 'Which moments or details did you notice or remember most?', 'What does the ad make you think or feel about the brand?', 'Does it make you want to do anything, and why?', 'What would make the ad stronger for you?'],
+  packaging: ['What is your first impression of this pack, as if you saw it on the shelf?', 'What do you notice first, and what do you understand about the product from it?', 'Does the pack tell you what you need to choose it? What is missing?', 'How easy is it to open, hold and use?', 'How does it compare with what you buy now?', 'What would you change about it?'],
+  usability: ['What do you expect to be able to do here?', 'Please complete the task as you normally would, and tell us what you are thinking as you go.', 'Where did you hesitate or get stuck, and why?', 'What was clear, and what was confusing?', 'How easy was it overall, and why?', 'What is the first thing you would change?'],
+  'website-journey': ['What brought you here, and what did you want to do?', 'Please go through the site as you normally would, and tell us what you are thinking at each step.', 'What helped you move forward, and what slowed you down?', 'Was there anything you expected to find and did not?', 'How did you feel at the key moments of the journey?', 'What would have made the journey easier?'],
+  'digital-shop-along': ['What are you planning to buy today, and why?', 'How do you search for and compare products online? Please show us as you go.', 'What makes you choose one product or site over another?', 'What frustrates you, or reassures you, along the way?', 'How do you decide to buy or to leave?', 'What would improve the experience for you?'],
+  'ethnography-shop-along': ['What are you planning to buy today, and why?', 'Where do you go in the shop, and where do you stop?', 'What do you look at, pick up or put back, and why?', 'How do you choose between products?', 'What influences your final choice?', 'What would you change about this shop?'],
+  'in-home': ['How do you use the product at home day to day?', 'When, where and with whom do you use it?', 'What works well in your routine, and what gets in the way?', 'What surprised you, for better or worse?', 'How does it compare with what you used before?', 'Will you keep using it, and why?'],
+  empathy: ['Tell me about your life and routine around this topic.', 'What matters most to you here, and why?', 'Think of the last time it came up: what happened and how did you feel?', 'What frustrates or worries you about it?', 'What have you tried to make it better?', 'What would make it better for you?'],
+  sensory: ['What is your first impression of how it looks and smells?', 'How would you describe the taste, texture and aftertaste?', 'What do you like most and least about it?', 'How does it compare with what you usually have?', 'When would you have it?', 'How likely would you be to buy it, and why?'],
+  onboarding: ['What did you expect before you started?', 'Please go through the first steps and tell us what you are thinking as you go.', 'What was clear, and what was confusing?', 'Where did you need help or want to give up?', 'How confident do you feel using it now?', 'What would have made the start easier?'],
+  churn: ['What led you to start, and what were you hoping for?', 'How did your use change over time?', 'Tell me about the moment you decided to leave: what triggered it?', 'What did you try before leaving?', 'What would have kept you?', 'What do you use now, and what would bring you back?'],
+  unboxing: ['What is your first impression as the box arrives?', 'Please open it step by step and tell us what you are thinking.', 'What do you notice, feel and understand about the product?', 'What delights or disappoints you?', 'How does the packaging shape your view of the brand?', 'What would you change?'],
+}
+for (const t of RESEARCH_TYPES) if (t.id !== 'unknown') t.template = TYPE_TEMPLATES[t.id as Exclude<BuiltInResearchTypeId, 'unknown'>]
+
+/** Words that point at each type, for ranking the choices by rules when no model answers (a phrase counts more: `PHRASES`). */
+const KEYWORDS: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
+  concept: ['concept', 'concepts', 'idea', 'ideas', 'message', 'messaging', 'naming', 'positioning', 'proposition'],
+  ad: ['ad', 'ads', 'advert', 'advertising', 'campaign', 'commercial', 'creative'],
+  packaging: ['packaging', 'package', 'label', 'shelf', 'bottle', 'pack'],
+  usability: ['usability', 'prototype', 'interface', 'navigate', 'navigation', 'clickable', 'checkout', 'app'],
+  'website-journey': ['website', 'journey', 'funnel', 'conversion', 'landing'],
+  'digital-shop-along': ['shopping', 'ecommerce', 'cart', 'basket', 'shop'],
+  'ethnography-shop-along': ['store', 'in-store', 'retail', 'aisle', 'shopper', 'ethnography'],
+  'in-home': ['household', 'routine', 'usage', 'kitchen', 'home'],
+  empathy: ['empathy', 'feelings', 'motivations', 'lives', 'worries'],
+  sensory: ['taste', 'flavor', 'flavour', 'smell', 'texture', 'sensory'],
+  onboarding: ['onboarding', 'activation', 'setup', 'getting'],
+  churn: ['churn', 'cancel', 'cancelled', 'cancellation', 'leave', 'left', 'stay', 'retention', 'subscription', 'subscribers', 'subscribe'],
+  unboxing: ['unboxing', 'unbox', 'opening', 'gift'],
+}
+
+/**
+ * The research types ranked by relevance to a brief (the study's name, goal and questions), by rules: a type whose phrase is in the text first, then by how many of its words the text
+ * uses; the types the researcher defined count by the words of their name and description. Types with no match are left out (the choice list adds them after, in the table's order).
+ */
+export function rankResearchTypes(brief: string): ResearchTypeId[] {
+  const text = brief.toLowerCase()
+  const words = new Set(text.match(/[\p{L}\p{N}-]+/gu) ?? [])
+  const score = (t: ResearchTypeInfo) => {
+    let n = 0
+    if (PHRASES[t.id as BuiltInResearchTypeId]?.test(brief)) n += 5
+    for (const k of KEYWORDS[t.id as Exclude<BuiltInResearchTypeId, 'unknown'>] ?? []) if (words.has(k)) n += 1
+    if (t.custom) for (const w of `${t.label} ${t.description ?? ''}`.toLowerCase().match(/[\p{L}]{4,}/gu) ?? []) if (words.has(w)) n += 1
+    return n
+  }
+  return allResearchTypes()
+    .filter((t) => t.id !== 'unknown')
+    .map((t) => ({ id: t.id, n: score(t) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map((x) => x.id)
+}
+
+/**
+ * What the AI is told about the kind of study, whatever the method: the type's name, what the researcher said it is (a type they defined) and what such a study usually asks about. Empty for
+ * Not sure or no type. It is context for the AI assistant, never an instruction to change the researcher's questions.
+ */
+export function researchTypeLine(id: ResearchTypeId | undefined): string {
+  if (!id || id === 'unknown') return ''
+  const t = researchTypeInfo(id)
+  return `Research type: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this type usually ask about: ${t.template.join('; ')}.` : ''}`
 }

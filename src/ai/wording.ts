@@ -5,6 +5,7 @@ import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
 import { readObjectives } from './intake'
 import { FIELD_MAX, tidy, usable } from '../suggestionText'
 import { SPOKEN_WORDS, readingHints } from '../quality/rules/local'
+import { researchTypeLine } from '../researchTypes'
 import { QUESTION_KIND_LABELS, objectivesOf, type Activity, type CoverageReview, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
@@ -145,9 +146,10 @@ const serves = (q: Question, objectives: LearningObjective[] = []) => {
 }
 
 /** The whole study as the AI reads it: every question in order, those to review marked and given their options and Context for AI; the others are context. */
-export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
+export function wordingPrompt(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean; researchType?: string }, questions: Question[], items: WordingItem[], others: Map<number, NonNullable<WordingItem['probing']>> = new Map()): string {
   const marked = new Map(items.map((i) => [i.index, i]))
   const parts = [`Research goal: ${context.goal || '(not given)'}`, `Audience profile: ${context.audience || '(not given)'}`]
+  if (researchTypeLine(context.researchType)) parts.push(researchTypeLine(context.researchType))
   if (context.objectives?.length) parts.push('Learning objectives (in the order the interview covers them):', ...context.objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`))
   if (context.welcome) parts.push(`Welcome message shown first: ${context.welcome}`)
   parts.push('Questions in the study, in order:')
@@ -169,7 +171,7 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Asks the AI, in one request, whether the wording of the given questions is confusing or badly written, and whether each repeats an earlier question.
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
-export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
+export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean; researchType?: string }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
   const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true)
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()

@@ -4,7 +4,7 @@ import { readObjectives } from './intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
-import { RESEARCH_TYPES, applyDevices, isResearchTypeId, methodFit, researchTypeInfo } from '../researchTypes'
+import { allResearchTypes, applyDevices, isResearchTypeId, researchTypeLine } from '../researchTypes'
 import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
@@ -92,7 +92,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         goal: { type: Type.STRING, description: 'Research goal.' },
         learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
         audience_profile: { type: Type.STRING, description: `Who the study addresses, chosen from the project's audience profiles (they cannot be written freely): "${ALL_PROFILES_LABEL}" or the name of one of ${PROJECT_AUDIENCE_PROFILES.map((p) => `"${p.name}"`).join(', ')}.` },
-        research_type: { type: Type.STRING, enum: RESEARCH_TYPES.map((t) => t.id), description: `AI interviews only: the kind of study (${RESEARCH_TYPES.map((t) => `${t.id} = ${t.label}`).join('; ')}). It sets the devices and which question types suit the study.` },
+        research_type: { type: Type.STRING, description: `The kind of study, for any method (${allResearchTypes().map((t) => `${t.id} = ${t.label}${t.description ? ` (${t.description})` : ''}`).join('; ')}). It gives you context about the study and sets the devices and which question types suit it.` },
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
         welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
         goodbye_title: { type: Type.STRING, description: 'Header of the goodbye card.' },
@@ -260,10 +260,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
         if (args.research_type !== undefined) {
-          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research type. Use one of: ${RESEARCH_TYPES.map((t) => t.id).join(', ')}.` }
-          // A type the method cannot do is refused, with the reason (Self-Paced has no screen recording); any other type is set, with its note when it has one.
-          const fit = methodFit(working.method, args.research_type)
-          if (fit.status === 'unavailable') return { ok: false, error: `${researchTypeInfo(args.research_type).label} isn't available for this method: ${fit.reason}.` }
+          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research type. Use one of: ${allResearchTypes().map((t) => t.id).join(', ')}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
           done.push('default')
         }
@@ -316,6 +313,7 @@ export function serializeActivity(a: Activity): string {
     `Name: ${a.name}`,
     `Research method: ${RESEARCH_METHOD_LABELS[a.method]}`,
     `Research goal: ${a.goal}`,
+    ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     ...(objectivesOf(a).length ? ['Learning objectives:', ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`)] : []),
     `Audience profile: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
     `Welcome header: ${a.welcomeTitle}`,
