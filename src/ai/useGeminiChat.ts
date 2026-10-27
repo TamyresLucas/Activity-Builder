@@ -19,7 +19,7 @@ import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarati
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
   | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; applied?: boolean }[] }
-  | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; added?: boolean }[] }
+  | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 export interface ChatMessage {
   id: string
@@ -322,12 +322,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.recommendations.length) {
           blocks.push({
             type: 'recommendations',
-            items: review.recommendations.map((r, i) => ({ id: `rec-${i}`, text: r.text, kind: r.kind, options: r.options, label: r.label, context: r.context, followUps: r.followUps })),
+            items: review.recommendations.map((r, i) => ({ id: `rec-${i}`, text: r.text, kind: r.kind, options: r.options, label: r.label, context: r.context, followUps: r.followUps, objectiveId: r.objectiveId, note: r.note })),
           })
         }
         add({
           text: review.recommendations.length
-            ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Based on your research goal and audience profile, I noticed some questions are missing. Would you like me to create these for you?`
+            ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Some of your learning objectives have no question yet. Would you like me to create a question for each of them?`
             : parts.length
               ? parts.join(' ')
               : 'I reviewed your questions against your research goal and audience profile and didn’t find anything to fix or add.',

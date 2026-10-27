@@ -583,6 +583,8 @@ export default function App() {
         options: needsOptions ? (item.options?.length ? item.options : question.options) : [],
         aiContext: item.context?.trim() || defaultContext(),
         followUps: item.followUps ?? question.followUps,
+        // Rooted in the learning objective it was recommended for.
+        objectiveId: item.objectiveId,
         inferred: item.label ? ['label', 'kind', 'followUps', 'aiContext'] : ['kind', 'followUps', 'aiContext'],
       },
     })

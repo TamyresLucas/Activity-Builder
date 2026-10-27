@@ -15,7 +15,7 @@ export type FixTarget = 'text' | 'options' | 'scale' | 'probes' | 'context' | 'k
 
 /** A change the researcher can approve with one click; it is never applied without them. */
 export interface Suggestion {
-  field: 'text' | 'followUps' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'welcomeTitle' | 'goodbyeTitle' | 'option' | 'context'
+  field: 'text' | 'followUps' | 'goal' | 'audience' | 'welcome' | 'goodbye' | 'welcomeTitle' | 'goodbyeTitle' | 'option' | 'context' | 'objective'
   value: string | number
   /** `option` only: the 0-based position of the answer option to replace. */
   index?: number

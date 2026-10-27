@@ -1,5 +1,5 @@
 import { GOAL_LENGTH } from './quality/brief'
-import { MAX_CONTEXT_LENGTH, MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_LABEL_LENGTH, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH } from './types'
+import { MAX_OBJECTIVE_LENGTH, MAX_CONTEXT_LENGTH, MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_LABEL_LENGTH, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH } from './types'
 
 /**
  * Text the AI (or a rule) offers to put in a field is clean before it is offered: runs of spaces become one, there is no space before a full stop, comma or other closing punctuation,
@@ -25,6 +25,7 @@ export const FIELD_MAX = {
   option: MAX_OPTION_LENGTH,
   context: MAX_CONTEXT_LENGTH,
   goal: GOAL_LENGTH.max,
+  objective: MAX_OBJECTIVE_LENGTH,
 } as const
 
 /** A suggestion for `field`, tidied, or undefined when it would not fit the field (a recommendation must respect the character limit, so one that is too long is not offered). */

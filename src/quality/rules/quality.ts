@@ -238,6 +238,21 @@ const questionsToCombine: Rule = ({ activity }) => {
  * QLT-OBJSPLIT: several learning objectives typed on one line, which reads as one very long objective. The note recommends splitting it into separate objectives, with the parts shown; Apply
  * makes them separate lines. The AI's reading decides while it stands; before it (and without a model) the obvious cases are found by rules (medium).
  */
+/**
+ * QLT-OBJWORD: a learning objective, as the researcher wrote or edited it, that does not follow research design practice (vague, bundles a method or a decision, leading, too broad, not about the
+ * audience). The AI's reading says what to improve and gives the objective rewritten; Apply puts it in place and keeps the questions linked to it. Only while the AI's reading stands (low).
+ */
+const objectiveWording: Rule = ({ activity }) => {
+  const review = activity.coverageReview
+  if (!review || review.key !== coverageKey(activity)) return []
+  return (review.wording ?? []).flatMap((w) => {
+    const o = objectivesOf(activity).find((x) => x.id === w.objectiveId)
+    // A bundled objective is split first (its own note); reword what is left.
+    if (!o || splitFor(activity, o, true)) return []
+    return [finding({ rule: 'QLT-OBJWORD', category: 'quality', impact: 'low', target: 'objectives', headline: w.note, detail: `Learning objective: ${o.text}`, suggestion: { field: 'objective', value: w.suggestion, index: objectivesOf(activity).indexOf(o), label: 'Use the suggested objective' }, related: o.id, fix: 'objectives', about: `${o.id}:${o.text}:${w.note}` })]
+  })
+}
+
 const objectiveToSplit: Rule = ({ activity }) => {
   const review = activity.coverageReview
   const aiStands = !!review && review.key === coverageKey(activity)
@@ -384,5 +399,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Choose who this study is for: all the audience profiles of the project, or one. The AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, objectiveWording, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 

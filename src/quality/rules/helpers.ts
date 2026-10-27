@@ -91,6 +91,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-OBJGAP': 'Cover every learning objective.',
   'QLT-OBJCOMBINE': 'Combine questions.',
   'QLT-OBJSPLIT': 'Split the learning objective.',
+  'QLT-OBJWORD': 'Improve the learning objective.',
   'ERR-17': 'Question type doesn’t match.',
   'ERR-18': 'Context for AI too short.',
   'QLT-14': 'Shorten the question.',

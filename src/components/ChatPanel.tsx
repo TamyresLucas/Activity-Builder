@@ -122,6 +122,7 @@ function Blocks({
             key={r.id}
             icon={<QuestionTypeIcon type={iconType(r.kind)} size={16} aria-hidden />}
             text={r.text}
+            note={r.note}
             action={
               <Button size="sm" disabled={r.added} onClick={() => onCreate?.(message.id, r)}>
                 {r.added ? 'Added' : 'Create'}

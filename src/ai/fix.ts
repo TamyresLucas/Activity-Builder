@@ -3,9 +3,10 @@ import { askJson } from './askJson'
 import { welcomeFacts } from '../quality/welcome'
 import type { Finding } from '../quality/types'
 import { recommendedQuestion, writeObjectives } from './objectives'
-import { splitFor, splitWritten } from '../objectiveSplit'
+import { rewordWritten, splitFor, splitWritten } from '../objectiveSplit'
 import { coverageKey } from './wording'
 import { FIELD_MAX, tidy } from '../suggestionText'
+import { rejectGoalRewrite } from './brief'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
@@ -199,6 +200,12 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     return written ? { kind: 'objectives', objectives: written.objectives, links: written.links } : null
   }
 
+  // A learning objective the AI rewrote to follow research design practice: its rewrite goes in place of it, and the questions linked to it stay linked (no AI call: the rewrite is already known).
+  if (f0.rule === 'QLT-OBJWORD' && f0.related && typeof f0.suggestion?.value === 'string') {
+    const written = rewordWritten(activity, f0.related, f0.suggestion.value)
+    return written ? { kind: 'objectives', objectives: written.objectives, links: written.links } : null
+  }
+
   // A learning objective no question covers: the question the AI already recommended is added, linked to the objective (nothing more to ask the AI).
   if (f0.rule === 'QLT-OBJGAP' && f0.related) {
     const text = activity.coverageReview?.gaps.find((g) => g.objectiveId === f0.related)?.question?.trim()
@@ -212,9 +219,9 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   }
 
   if (f0.target === 'goal') {
-    const raw = await ask([`Questions: ${activity.questions.map((q) => q.text).filter(Boolean).join(' | ') || '(none yet)'}`, `Current goal: ${activity.goal || '(empty)'}`], 'Shape: {"text": the research goal, 150 to 500 characters, one to three sentences that start with an action verb, say what to learn and why}')
+    const raw = await ask([`Questions: ${activity.questions.map((q) => q.text).filter(Boolean).join(' | ') || '(none yet)'}`, `Current goal: ${activity.goal || '(empty)'}`], 'Shape: {"text": the research goal, 150 to 500 characters (count them), one to three sentences, starting with a verb that says what to learn (understand, identify, measure, compare), saying why it matters, neutral (not set out to confirm anything), specific about the subject and angle, one aim, about what to learn and not the method}')
     const text = asText(raw.text)
-    return text && text.length >= 150 && text.length <= 500 ? { kind: 'meta', field: 'goal', value: text } : null
+    return text && !rejectGoalRewrite(text) ? { kind: 'meta', field: 'goal', value: text } : null
   }
 
   if (f0.target === 'welcome' || f0.target === 'goodbye') {

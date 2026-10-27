@@ -208,6 +208,8 @@ export interface CoverageReview {
   combine?: { objectiveId: string; questionIds: [string, string]; note: string; question?: string }[]
   /** An objective that holds several objectives typed on one line: the objectives it should be split into, and why. */
   split?: { objectiveId: string; parts: string[]; note?: string }[]
+  /** An objective that does not follow research design best practice, as the researcher wrote it, and the objective rewritten so it does. */
+  wording?: { objectiveId: string; note: string; suggestion: string }[]
 }
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */

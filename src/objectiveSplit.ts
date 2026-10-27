@@ -39,6 +39,17 @@ export function splitFor(activity: Pick<Activity, 'learningObjectives' | 'covera
   return parts.length && objectivesOf(activity).length - 1 + parts.length <= MAX_OBJECTIVES ? { objectiveId: o.id, parts } : null
 }
 
+/** The objectives after one is reworded in place, and for each question (in order) the number of the objective it serves: every link stays where it was. */
+export function rewordWritten(activity: Pick<Activity, 'learningObjectives' | 'questions'>, objectiveId: string, text: string): { objectives: string[]; links: (number | null)[] } | null {
+  const had = objectivesOf(activity)
+  if (!had.some((o) => o.id === objectiveId)) return null
+  const number = (id: string | undefined) => {
+    const i = had.findIndex((o) => o.id === id)
+    return i < 0 ? null : i + 1
+  }
+  return { objectives: had.map((o) => (o.id === objectiveId ? text : o.text)), links: activity.questions.map((q) => number(q.objectiveId)) }
+}
+
 /** The objectives after splitting one, and for each question (in order) the number of the objective it serves in the new list: a question that served the split objective serves its first part. */
 export function splitWritten(activity: Pick<Activity, 'learningObjectives' | 'questions'>, objectiveId: string, parts: string[]): { objectives: string[]; links: (number | null)[] } | null {
   const had = objectivesOf(activity)
