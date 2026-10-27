@@ -1,6 +1,7 @@
 import type { Finding } from '../types'
 import rs from 'text-readability'
 import { finding, quote, type Rule } from './helpers'
+import { SKIP_LOGIC } from './errors'
 
 /**
  * Wording weaknesses that plain patterns can find, so the researcher gets them with no AI call. They are deliberately conservative (a missed
@@ -114,6 +115,8 @@ export function readingHints(text: string, spoken: boolean, english = true): str
     const grade = Math.round(rs.fleschKincaidGrade(text))
     if (grade >= HARD_TO_READ_GRADE) hints.push(`it reads at about grade ${grade} and respondents answer best at grade 8 or lower`)
   }
+  // Skip logic wording refers to something that does not exist here: every respondent sees every question.
+  if (SKIP_LOGIC.some((re) => re.test(text))) hints.push('it uses skip logic wording (such as "if you answered yes"), but every respondent sees every question in the same order')
   return hints
 }
 

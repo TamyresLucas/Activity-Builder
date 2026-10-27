@@ -130,13 +130,8 @@ describe('errors', () => {
     expect(none(withQuestions({ kind: 'select-one', text: 'Which of the following best describes your role?', options: ['A', 'B'] }), 'ERR-17')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about your role.' }), 'ERR-17')).toBe(true)
   })
-  it('ERR-18 Context for AI under 20 characters where probes are on', () => {
-    const f = allFindings(withQuestions({ aiContext: 'Understand why.' })).find((x) => x.rule === 'ERR-18')
-    expect(f).toMatchObject({ category: 'error', fix: 'context', headline: 'It has 15 characters; the AI needs at least 20 to know what to listen for.' })
-    expect(none(withQuestions({ aiContext: 'Listen for the main reason and an example.' }), 'ERR-18')).toBe(true)
-    // Empty is ERR-7's; no probes, no context needed.
-    expect(none(withQuestions({ aiContext: '' }), 'ERR-18')).toBe(true)
-    expect(none(withQuestions({ aiContext: 'Short.', followUps: 0 }), 'ERR-18')).toBe(true)
+  it('has no check for a Context for AI that is too short: the editor cannot save one', () => {
+    expect(allFindings(withQuestions({ aiContext: 'Understand why.' })).some((x) => x.rule === 'ERR-18')).toBe(false)
   })
   it('ERR-12 above 40 questions', () => {
     const forty = Array.from({ length: 40 }, () => ({}))
@@ -180,9 +175,10 @@ describe('quality issues', () => {
     expect(f?.category).toBe('error')
     expect(allFindings({ ...base, goodbye: 'x'.repeat(801) }).find((x) => x.rule === 'ERR-19')?.target).toBe('goodbye')
   })
-  it('ERR-10 skip logic wording is an error (skip logic not available), quoting it', () => {
+  it('ERR-10 skip logic wording is a recommendation on the words (skip logic not available), quoting it, and never blocks', () => {
     const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')
     expect(f?.headline).toContain('‘If you answered’')
+    expect(f).toMatchObject({ category: 'quality', severity: 'warning', inline: { text: 'If you answered' } })
     for (const t of ['If yes, tell me more.', 'Skip to question 5.', 'Go to Q7 now.']) expect(has(withQuestions({ text: t }), 'ERR-10')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
   })
@@ -308,7 +304,7 @@ describe('the sample with deliberate issues', () => {
     const report = evaluate(issuesSeedActivity())
     expect(report.errors).toBeGreaterThanOrEqual(5)
     const rules = new Set(report.findings.map((f) => f.rule))
-    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-6', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'ERR-18', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
+    for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-6', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
   })
 })

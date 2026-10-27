@@ -151,21 +151,7 @@ const missingContext: Rule = ({ activity }) =>
 
 export const MIN_CONTEXT_LENGTH = 20
 
-/** ERR-18: Context for AI shorter than 20 characters where probes are on. It isn't an inline editor with a guardrail, so the check flags the question instead. */
-const shortContext: Rule = ({ activity }) =>
-  activity.questions
-    .filter((q) => q.text.trim() && hasFollowUps(activity.method, q.kind) && q.followUps > 0 && q.aiContext.trim() && q.aiContext.trim().length < MIN_CONTEXT_LENGTH)
-    .map((q) =>
-      finding({
-        rule: 'ERR-18',
-        category: 'error',
-        target: q.id,
-        headline: `It has ${q.aiContext.trim().length} characters; the AI needs at least ${MIN_CONTEXT_LENGTH} to know what to listen for.`,
-        detail: 'Say what a good answer covers, and to probe when it doesn’t.',
-        fix: 'context',
-        about: q.aiContext,
-      }),
-    )
+/** There is no check for a Context for AI that is too short: the editor refuses to save one under 20 characters (see `MIN_CONTEXT_LENGTH`), so it cannot be written. */
 
 /** ERR-8: probe depth outside 0 to 3, or probes on a closed question (only where an AI moderator probes). */
 const badProbes: Rule = ({ activity, config }) => {
@@ -220,9 +206,9 @@ const otherSpecify: Rule = ({ activity }) =>
       ),
   )
 
-const SKIP_LOGIC = [/\bif you (?:answered|said|selected|chose|picked|indicated)\b/i, /\bif (?:yes|no)\b/i, /\bskip (?:to|ahead)\b/i, /\bgo to (?:q|question)\s*\d+/i]
+export const SKIP_LOGIC = [/\bif you (?:answered|said|selected|chose|picked|indicated)\b/i, /\bif (?:yes|no)\b/i, /\bskip (?:to|ahead)\b/i, /\bgo to (?:q|question)\s*\d+/i]
 
-/** ERR-10: skip logic or branching wording. It refers to a platform feature that isn't available: every respondent sees every question in the same order. */
+/** ERR-10: skip logic or branching wording. It refers to a platform feature that isn't available: every respondent sees every question in the same order. A wording recommendation (medium): a mark on the words. */
 const skipLogic: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     const hit = SKIP_LOGIC.map((re) => q.text.match(re)?.[0]).find(Boolean)
@@ -230,8 +216,11 @@ const skipLogic: Rule = ({ activity }) =>
     return [
       finding({
         rule: 'ERR-10',
-        category: 'error',
+        // Wording, not configuration: a recommendation on the words, not an error that blocks launch.
+        category: 'quality',
+        impact: 'medium',
         target: q.id,
+        inline: { text: hit },
         headline: `Every respondent sees every question in the same order, so ${quote(hit)} won’t work.`,
         detail: 'Rewrite it so it applies to everyone, for example “Tell me about a time you…”.',
         fix: 'text',
@@ -368,4 +357,4 @@ const messageTooLong: Rule = ({ activity }) =>
     text.length <= max ? [] : [finding({ rule: 'ERR-19', category: 'error', target, headline: `${label} is ${text.length} characters. The maximum is ${max}.`, detail: 'Shorten it.', fix: target, about: String(text.length) })],
   )
 
-export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, shortContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit, messageTooLong]
+export const errorRules: Rule[] = [goalMissing, kindUnavailable, emptyText, tooFewOptions, tooManyOptions, blankOrDuplicateOptions, badScale, missingContext, badProbes, otherSpecify, skipLogic, earlierAnswer, overlappingRanges, missingQuestion, repeatedQuestion, typeMismatch, overLimit, messageTooLong]

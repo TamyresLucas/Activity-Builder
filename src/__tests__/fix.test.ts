@@ -44,8 +44,8 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
   })
 
   it('asks the AI for a Context for AI (with the rule-based one only when no model can answer), and for a research goal of 150 to 500', async () => {
-    const a = activityWith(q({ id: 'o1', text: 'Why did you cancel your subscription to the meal kit?', followUps: 2, aiContext: 'Why.' }))
-    const findings = findingsOf(a, 'o1', 'ERR-18')
+    const a = activityWith(q({ id: 'o1', text: 'Why did you cancel your subscription to the meal kit?', followUps: 2, aiContext: '' }))
+    const findings = findingsOf(a, 'o1', 'ERR-7')
     ask.mockResolvedValueOnce({ text: 'Listen for the main trigger and an example; probe if vague.' })
     expect(await fixWithAI(a, findings)).toEqual({ kind: 'question-context', questionId: 'o1', value: 'Listen for the main trigger and an example; probe if vague.' })
     expect(ask).toHaveBeenCalledTimes(1)
@@ -121,9 +121,9 @@ describe('when no AI model can answer', () => {
   const out = () => ask.mockRejectedValueOnce(new Error('daily_limit'))
 
   it('still fixes the Context for AI, the welcome and goodbye wording and an option list by rules', async () => {
-    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Why.' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
+    const a = activityWith(q({ id: 'o1', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: '' }), q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'price', 'Taste', ''] }))
     out()
-    const context = await fixWithAI(a, findingsOf(a, 'o1', 'ERR-18'))
+    const context = await fixWithAI(a, findingsOf(a, 'o1', 'ERR-7'))
     expect(context).toMatchObject({ kind: 'question-context', questionId: 'o1' })
     expect((context as { value: string }).value).toContain('Listen for the specifics they name') // written from how the question is asked (“What made you…”)
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
