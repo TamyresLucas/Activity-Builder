@@ -160,7 +160,7 @@ const overlappingQuestion: Rule = ({ activity }) =>
     if (!ai || at < 0 || at >= j || wordingKey(activity.questions[at]) !== ai.key) return []
     if (repeatedQuestionIds(activity).has(q.id)) return []
     // On both questions: applying it on either combines them.
-    const spec = { rule: 'QLT-MERGE', category: 'quality' as const, impact: 'medium' as const, summary: `Combine Questions ${at + 1} and ${j + 1}.`, headline: ai.note, detail: `Combining merges Question ${j + 1} into Question ${at + 1}.`, fix: 'text' as const, about: `${at}:${ai.note}` }
+    const spec = { rule: 'QLT-MERGE', category: 'quality' as const, impact: 'medium' as const, summary: `Combine Questions ${at + 1} and ${j + 1}.`, headline: reasonOf(ai.note).replace(/^./, (c) => c.toUpperCase()) || ai.note, detail: `Combining merges Question ${j + 1} into Question ${at + 1}.`, fix: 'text' as const, about: `${at}:${ai.note}` }
     return [finding({ ...spec, target: q.id, related: ai.id }), finding({ ...spec, target: ai.id, related: q.id })]
   })
 
@@ -219,6 +219,16 @@ const objectiveWithoutQuestion: Rule = ({ activity }) => {
 }
 
 /**
+ * The reason in a combine note, for the card: the AI's opening ("Combine Question 6 and Question 7 as …") and its closing remark that one question is enough ("…, and a single question can capture
+ * …") are left out, since the card leads with the numbers and the button says it. What is left says only what the two have in common.
+ */
+export const reasonOf = (note: string) =>
+  note
+    .replace(/^\s*(?:combine|merge)\s+questions?\s+\d+(?:\s*(?:,|and|&)\s*(?:questions?\s+)?\d+)*\s*(?:as|because|since|:|-|–|—)?\s*/i, '')
+    .replace(/[,;]?\s*(?:and|so|since|because)?\s*(?:a|one)\s+(?:single\s+)?(?:combined\s+)?question\s+(?:is|would be|can|could|will|should|may|might)\b[^.]*\.?\s*$/i, '.')
+    .trim()
+
+/**
  * QLT-OBJCOMBINE: the AI found an objective with more questions than it needs: two that one question could replace. Shown on the objectives, with the combined wording; Apply merges the two (or makes them
  * distinct) the way it does for overlapping questions. Only while the AI's reading stands, and not for two questions already reported as overlapping (low).
  */
@@ -232,9 +242,9 @@ const questionsToCombine: Rule = ({ activity }) => {
     // The overlapping-question finding already says it on the question card.
     if (activity.questions[a].repeatOf?.id === c.questionIds[1] || activity.questions[b].repeatOf?.id === c.questionIds[0]) return []
     // It leads with the numbers of the questions to combine; the AI's own opening ("Combine Question 6 and Question 7 as …") is not said twice.
-    const reason = c.note.replace(/^\s*(?:combine|merge)\s+questions?\s+\d+(?:\s*(?:,|and|&)\s*(?:questions?\s+)?\d+)*\s*(?:as|because|since|:|-|–|—)?\s*/i, '').trim()
+    const reason = reasonOf(c.note)
     const headline = reason ? `${reason.charAt(0).toUpperCase()}${reason.slice(1)}` : c.note
-    return [finding({ rule: 'QLT-OBJCOMBINE', category: 'quality', impact: 'low', target: 'objectives', summary: `Combine Questions ${a + 1} and ${b + 1}.`, headline, detail: [`Learning objective: ${o.text}`, c.question ? `Combined: ${c.question}` : ''].filter(Boolean).join(' '), related: c.objectiveId, fix: 'text', about: `${c.objectiveId}:${c.questionIds.join(':')}` })]
+    return [finding({ rule: 'QLT-OBJCOMBINE', category: 'quality', impact: 'low', target: 'objectives', summary: `Combine Questions ${a + 1} and ${b + 1}.`, headline, detail: [c.question ? `Combined: ${c.question}` : '', `Learning objective: ${o.text}`].filter(Boolean).join(' '), related: c.objectiveId, fix: 'text', about: `${c.objectiveId}:${c.questionIds.join(':')}` })]
   })
 }
 

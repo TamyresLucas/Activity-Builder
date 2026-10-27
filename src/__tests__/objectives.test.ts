@@ -10,6 +10,7 @@ import { coverageKey, reviewCoverage, reviewRepeats, wordingPrompt } from '../ai
 import { blankQuestion, seedActivity } from '../data/seed'
 import { extractObjectives, parseObjectiveList } from '../intake/system'
 import { allFindings } from '../quality/evaluate'
+import { reasonOf } from '../quality/rules/quality'
 import { groupByComponent } from '../components/FeedbackList'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity, Question } from '../types'
@@ -312,7 +313,7 @@ describe('notes on the learning objectives: questions to combine, and questions 
     expect(found.map((f) => f.rule).sort()).toEqual(['QLT-OBJCOMBINE', 'QLT-OBJGAP'])
     const combine = found.find((f) => f.rule === 'QLT-OBJCOMBINE')!
     expect(combine).toMatchObject({ target: 'objectives', impact: 'low', summary: 'Combine Questions 1 and 2.', headline: 'Both ask why they signed up.', related: 'o1' })
-    expect(combine.detail).toBe('Learning objective: Understand what led them to sign up. Combined: What made you decide to sign up for the service?')
+    expect(combine.detail).toBe('Combined: What made you decide to sign up for the service? Learning objective: Understand what led them to sign up.')
     expect(found.find((f) => f.rule === 'QLT-OBJGAP')?.addQuestion).toEqual({ text: 'What keeps you subscribed to the service today?' })
   })
 
@@ -393,5 +394,25 @@ describe('the AI links the questions that serve no objective', () => {
       { questionId: 'b', objectiveId: 'o2' },
       { questionId: 'c', objectiveId: null },
     ])
+  })
+})
+
+describe('the combine note says only what the two ask in common', () => {
+  it('cuts the closing remark in its usual wordings', () => {
+    for (const note of [
+      'Both explore reasons for staying versus considering cancellation, and a single question can capture what keeps subscribers from leaving.',
+      'Both explore reasons for staying versus considering cancellation, so one question is enough.',
+      'Both explore reasons for staying versus considering cancellation; a single question would be sufficient.',
+    ])
+      expect(reasonOf(note)).toBe('Both explore reasons for staying versus considering cancellation.')
+    expect(reasonOf('Combine Questions 3 and 4: both ask what drives the decision.')).toBe('both ask what drives the decision.')
+  })
+
+  it('drops the clause that one question is enough, since the button says it', () => {
+    const a = study({ questions: [q('a', { objectiveId: 'o1' }), q('b', { objectiveId: 'o1' })] })
+    const reviewed = { ...a, coverageReview: { key: coverageKey(a), gaps: [], combine: [{ objectiveId: 'o1', questionIds: ['a', 'b'] as [string, string], note: 'Combine Question 1 and Question 2 as both ask for the primary reasons for subscribing, and a single question is sufficient.', question: 'What were the main reasons you subscribed?' }] } }
+    const f = rules(reviewed).find((x) => x.rule === 'QLT-OBJCOMBINE')!
+    expect(f.headline).toBe('Both ask for the primary reasons for subscribing.')
+    expect(f.detail?.startsWith('Combined: What were the main reasons you subscribed?')).toBe(true)
   })
 })

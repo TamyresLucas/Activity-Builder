@@ -106,7 +106,7 @@ describe('wording review', () => {
     const a = { ...seedActivity(), questions: [first, marked] }
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE')
     expect(f).toMatchObject({ category: 'quality', impact: 'medium', target: 'c1', related: 'c0', summary: 'Combine Questions 1 and 2.' })
-    expect(f?.headline).toBe('both ask what drives the decision')
+    expect(f?.headline).toBe('Both ask what drives the decision')
     // The same note is on the earlier question too, resolved by the same Apply.
     expect(evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE' && x.target === 'c0')).toMatchObject({ related: 'c1', summary: 'Combine Questions 1 and 2.' })
     // The earlier question was reworded since the AI looked: the finding no longer stands.
