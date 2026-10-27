@@ -35,15 +35,59 @@ export function useWidePopups() {
       if (target.closest('[role="dialog"], [data-mark]')) return
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     }
+    // A highlight's card opens when the pointer is over the highlight (the design system opens it on a click), stays while the pointer is over the highlight or the card, and closes shortly after it
+    // leaves both. Hovering does not select the card; a click on the highlight does (and never closes the card that the hover opened).
+    let closeTimer: number | undefined
+    let hoverOpening = false
+    const expanded = () => document.querySelector<HTMLElement>('[data-mark][aria-expanded="true"]')
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    const cancelClose = () => window.clearTimeout(closeTimer)
+    const onOver = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null
+      if (!target) return
+      if (target.closest('[role="dialog"]')) return cancelClose()
+      const mark = target.closest<HTMLElement>('[data-mark]')
+      if (!mark) return
+      cancelClose()
+      const open = expanded()
+      if (open === mark) return
+      if (open) escape()
+      requestAnimationFrame(() => {
+        if (!mark.isConnected || expanded() === mark) return
+        hoverOpening = true
+        mark.click()
+        hoverOpening = false
+      })
+    }
+    const onOut = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null
+      if (!target || !(target.closest('[role="dialog"]') || target.closest('[data-mark]'))) return
+      const to = e.relatedTarget instanceof Element ? e.relatedTarget : null
+      if (to && (to.closest('[role="dialog"]') || to.closest('[data-mark]'))) return
+      cancelClose()
+      closeTimer = window.setTimeout(() => expanded() && escape(), 250)
+    }
     // Clicking a highlight also selects the card it is on (the question, or the welcome or goodbye message), as a click anywhere else on the card does.
     const selectCard = (e: MouseEvent) => {
+      if (hoverOpening) return
       const mark = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-mark]') : null
       const card = mark?.closest<HTMLElement>('.rounded-xl.border')
-      if (card && mark?.getAttribute('aria-expanded') !== 'true') card.click()
+      if (!mark || !card) return
+      // The card is already open from the hover: the click must not toggle it shut.
+      if (mark.getAttribute('aria-expanded') === 'true') {
+        e.stopPropagation()
+        e.preventDefault()
+      }
+      card.click()
     }
     document.addEventListener('pointerdown', closeOnOutside, true)
     document.addEventListener('click', selectCard, true)
+    document.addEventListener('mouseover', onOver)
+    document.addEventListener('mouseout', onOut)
     return () => {
+      cancelClose()
+      document.removeEventListener('mouseover', onOver)
+      document.removeEventListener('mouseout', onOut)
       document.removeEventListener('click', selectCard, true)
       observer.disconnect()
       document.removeEventListener('pointerdown', closeOnOutside, true)
