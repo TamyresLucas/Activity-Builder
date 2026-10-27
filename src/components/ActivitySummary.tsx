@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
@@ -246,37 +246,60 @@ const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
 const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
-/** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
-function LimitStat({ label, value, tooLong, why, title, action }: { label: string; value: string | number; tooLong: boolean; why: string; /** With `action`: the pop up's bold first line, and a button that has the AI fix what it describes. */ title?: string; action?: { label: string; busyLabel: string; run: () => Promise<void> } }) {
+/** A stat that warns when it is too high: the yellow card explains why on hover or focus; with a `card` the explanation is the same card as the one on a highlighted text, with the reason and the button that has the AI fix it. */
+function LimitStat({ label, value, tooLong, why, card }: { label: string; value: string | number; tooLong: boolean; why: string; card?: { message: string; actionLabel: string; busyLabel: string; run: () => Promise<void> } }) {
+  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const card = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
-  if (!tooLong) return card
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{card}</TooltipTrigger>
-      {action ? (
-        // A pop up you can move into: the reason, and the button that has the AI fix it.
-        <TooltipContent
-          title={title}
-          description={why}
-          action={
-            <button
-              type="button"
-              className="underline underline-offset-2 disabled:opacity-60"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true)
-                void action.run().finally(() => setBusy(false))
-              }}
-            >
-              {busy ? action.busyLabel : action.label}
-            </button>
-          }
-        />
-      ) : (
+  const box = useRef<HTMLDivElement>(null)
+  // Closes on Escape or a click outside, like the card on a highlighted text.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+  if (!tooLong) return stat
+  if (!card)
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{stat}</TooltipTrigger>
         <TooltipContent>{why}</TooltipContent>
+      </Tooltip>
+    )
+  return (
+    <div ref={box} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)}>
+      {stat}
+      {open && (
+        // The card a highlighted text opens: just the reason and the button that has the AI fix it.
+        <div role="dialog" className="absolute top-full right-0 z-40 pt-2">
+          <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
+            <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>
+            <div className="flex items-center justify-end gap-3">
+              <Button
+                size="sm"
+                disabled={busy}
+                aria-busy={busy}
+                onClick={() => {
+                  setBusy(true)
+                  void card.run().finally(() => {
+                    setBusy(false)
+                    setOpen(false)
+                  })
+                }}
+              >
+                {busy ? card.busyLabel : card.actionLabel}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
-    </Tooltip>
+    </div>
   )
 }
 
@@ -358,8 +381,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
             // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
-            title={timeNote?.summary}
-            action={timeNote ? { label: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
+            card={timeNote ? { message: [timeNote.headline, timeNote.detail].filter(Boolean).join(' '), actionLabel: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
             why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
