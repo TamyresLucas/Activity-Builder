@@ -53,9 +53,9 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       const { name: asked, ...others } = action.updates
       const fitted = asked === undefined ? undefined : fitName(asked)
       const updates = asked === undefined ? others : { ...others, ...(fitted ? { name: fitted } : {}) }
-      // Rewriting the goal or the audience makes it the researcher's own: its Inferred tag goes.
-      const changed = (['goal', 'audienceDescription', 'learningObjectives'] as const).filter((k) => updates[k] !== undefined && JSON.stringify(updates[k]) !== JSON.stringify(a[k]))
-      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : f === 'objectives' ? 'learningObjectives' : 'audienceDescription'))
+      // Rewriting the goal or the objectives makes them the researcher's own: the Inferred tag goes.
+      const changed = (['goal', 'learningObjectives'] as const).filter((k) => updates[k] !== undefined && JSON.stringify(updates[k]) !== JSON.stringify(a[k]))
+      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'learningObjectives'))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
       const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
       return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...updates,

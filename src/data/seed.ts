@@ -137,7 +137,7 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
 const aiInterviewActivity = (): Activity => {
   const a = withObjectives(aiInterviewBase(), ['Understand what led subscribers to sign up and what mattered most to them.', 'Identify what keeps them subscribed today.', 'Learn what makes them consider cancelling or switching to a competitor.'], [1, 1, 1, 2, 2, 2, 3, 3])
   // What the AI inferred instead of asking, still tagged Inferred: the goal and audience it wrote, and each question's label, type, follow-ups and Context for AI.
-  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'audience', 'objectives'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
+  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'objectives'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
 }
 
 

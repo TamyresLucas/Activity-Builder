@@ -200,7 +200,8 @@ export interface CreationMessage {
 }
 
 /** The parts of the brief the AI can write for the researcher and that carry an Inferred tag until they confirm or rewrite them. */
-export type BriefField = 'goal' | 'audience' | 'objectives'
+/** The parts of the brief the AI can write (and tag Inferred): the audience profile is not one of them, it is chosen from the project's list. */
+export type BriefField = 'goal' | 'objectives'
 
 /** What the AI found when it read the questions against the learning objectives: the objectives no question covers (by meaning, whatever the questions are linked to). `key` is what it read; it stands while that is unchanged. */
 export interface CoverageReview {

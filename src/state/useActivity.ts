@@ -33,8 +33,11 @@ export function restore(saved: Activity): Activity {
   const reconstructed = saved.creationChat?.[0]?.id.startsWith('creation-')
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : saved
+  // The audience profile is chosen, never inferred: an older save may still tag it Inferred.
+  const brief = (named.inferredBrief as string[] | undefined)?.filter((f) => f !== 'audience') as Activity['inferredBrief']
   return withCreationChat({
     ...named,
+    inferredBrief: brief?.length ? brief : undefined,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
     questions: saved.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,

@@ -112,20 +112,21 @@ describe('the name of that conversation', () => {
 describe('what Auto mode inferred in the Decision Drivers sample', () => {
   const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
 
-  it('is tagged Inferred: the goal, the audience and each question’s label, type, follow-ups and Context for AI', () => {
-    expect(drivers.inferredBrief).toEqual(['goal', 'audience', 'objectives'])
+  it('is tagged Inferred: the goal, the learning objectives (never the audience profile, which is chosen) and each question’s label, type, follow-ups and Context for AI', () => {
+    expect(drivers.inferredBrief).toEqual(['goal', 'objectives'])
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
     expect(issuesSeedActivity().inferredBrief).toBeUndefined()
   })
 
-  it('loses a goal or audience tag once the researcher rewrites that text, and only that one', async () => {
+  it('loses a goal or objectives tag once the researcher rewrites that text, and only that one', async () => {
     const { activityReducer } = await import('../state/activityReducer')
     const state = { activity: drivers, past: [] }
     const goal = activityReducer(state, { type: 'UPDATE_META', updates: { goal: 'A new goal' } })
-    expect(goal.activity.inferredBrief).toEqual(['audience', 'objectives'])
+    expect(goal.activity.inferredBrief).toEqual(['objectives'])
     const same = activityReducer(state, { type: 'UPDATE_META', updates: { goal: drivers.goal } })
-    expect(same.activity.inferredBrief).toEqual(['goal', 'audience', 'objectives'])
+    expect(same.activity.inferredBrief).toEqual(['goal', 'objectives'])
+    // Choosing another audience profile never touches the tags: the audience is not inferred.
     const both = activityReducer(goal, { type: 'UPDATE_META', updates: { audienceDescription: 'New audience' } })
     expect(both.activity.inferredBrief).toEqual(['objectives'])
     // Rewriting the learning objectives makes them the researcher's own too, and a question points only at an objective that is still there.

@@ -3,7 +3,7 @@ import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
 import { applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote, in words: “the research goal and the learning objectives”. (The audience profile is the researcher's choice, never the AI's.) */
-const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', audience: 'the audience profile', objectives: 'the learning objectives' }
+const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives' }
 export const briefNames = (fields: BriefField[]) => (fields.length > 1 ? `${fields.slice(0, -1).map((f) => BRIEF_NAMES[f]).join(', ')} and ${BRIEF_NAMES[fields[fields.length - 1]]}` : BRIEF_NAMES[fields[0]])
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */

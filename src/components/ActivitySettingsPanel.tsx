@@ -20,7 +20,7 @@ import {
 import { Play, Stop } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
-import { deviceReason, methodFit, researchTypeChoices, researchTypeInfo, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
+import { deviceReason, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import type { Activity, ActivityOptions } from '../types'
 
@@ -88,7 +88,6 @@ export function ActivitySettings(props: Props) {
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). */}
           <Field
             label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
-            description={`${activity.researchType === 'unknown' ? 'No type fits yet, so start with open-ended questions. ' : ''}${activity.researchType ? researchTypeSummary(activity.researchType) : 'The type sets the devices, the question types that suit the study and what to add (stimuli, a link).'}${activity.researchType && methodFit(method, activity.researchType).reason ? ` Note: ${methodFit(method, activity.researchType).reason}.` : ''}`}
           >
             {(control) => (
               <Select value={activity.researchType} onValueChange={(v) => props.onResearchTypeChange?.(v as ResearchTypeId)} disabled={!props.onResearchTypeChange}>
@@ -153,7 +152,7 @@ export function ActivitySettings(props: Props) {
               />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">
-              Translates everything respondents see, once, with a free translation service. Check the translation before you launch. Respondents see only the translated version.
+              Translates what respondents see, once. Check it before you launch.
             </p>
             {translating && (
               <Select value={options.translateTo} onValueChange={(translateTo) => set({ translateTo })}>
