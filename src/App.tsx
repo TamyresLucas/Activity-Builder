@@ -29,6 +29,7 @@ import { recordFeedback } from './ai/feedback'
 import { applyDevices, type ResearchTypeId } from './researchTypes'
 import { METHODS } from './methods'
 import { planShorten } from './shorten'
+import { describeChange } from './ai/changeSummary'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
@@ -348,8 +349,7 @@ export default function App() {
     const number = activity.questions.findIndex((x) => x.id === question.id) + 1
     recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'down', wanted })
     dispatch({ type: 'RESOLVE_INFERRED', id: question.id, field })
-    // Said on the researcher's behalf: the chat opens and the AI answers and updates the question.
-    openChat()
+    // Said on the researcher's behalf: it shows in the chat, which is not opened for it, and the AI answers and updates the question.
     setAskAiIds([])
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
   }
@@ -376,7 +376,6 @@ export default function App() {
   const rejectBrief = (field: BriefField, wanted: string) => {
     recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'down', wanted })
     resolveBrief(field)
-    openChat()
     setAskAiIds([])
     void chat.send(`I don't want the ${BRIEF_NAMES[field]} you wrote (“${briefText(field)}”). I want this instead: ${wanted}`, missing, null)
   }
@@ -389,7 +388,6 @@ export default function App() {
     recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'down', wanted })
     const left = activity.inferredOptions?.filter((k) => k !== key)
     dispatch({ type: 'UPDATE_META', updates: { inferredOptions: left?.length ? left : undefined } })
-    openChat()
     setAskAiIds([])
     void chat.send(`I don't want the ${key} setting you chose (${String(activity.options[key])}). I want this instead: ${wanted}`, missing, null)
   }
@@ -499,7 +497,7 @@ export default function App() {
       ]
         .filter(Boolean)
         .join('\n\n')
-    })
+    }, latestActivity.current)
   /** Apply all on a card: its AI notes are worked through one at a time (the report is read again after each, since applying one can change or remove others), without opening any editor. */
   const applyAllOn = async (target: string) => {
     const tried = new Set<string>()
@@ -555,8 +553,43 @@ export default function App() {
     for (const id of plan.remove) dispatch({ type: 'DELETE_QUESTION', id })
     if (plan.lowerProbes) for (const c of await lowerProbesWithAI(latestActivity.current)) dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } })
   }
+  /** What the researcher's click said, as the message the chat shows for it ("Combine Questions 7 and 8", "Remove question 3", "Shorten the interview" …). */
+  const requestLabel = (findings: Finding[]) => {
+    const f = findings[0]
+    const place = latestActivity.current.questions.findIndex((q) => q.id === f?.target) + 1
+    if (!f) return 'Fix this'
+    if (f.rule === 'QLT-4') return 'Shorten the interview'
+    if (f.rule === 'ERR-2' || f.rule === 'QLT-5') return `Remove question ${place}`
+    if (f.rule === 'ERR-7') return `Add context for AI to question ${place}`
+    const said = (f.summary || f.headline).replace(/[.]+$/, '')
+    return f.severity === 'blocking' ? `Fix: ${said}` : said
+  }
+  /** An action the researcher asked for by clicking: it shows in the chat as their message, then the assistant describes what changed, and the message can restore the version before it. The chat is not opened. */
+  const chatRef = useRef(chat)
+  chatRef.current = chat
+  const request = async (label: string, work: () => Promise<void>) => {
+    const before = latestActivity.current
+    await chatRef.current.act(
+      label,
+      async () => {
+        await work()
+        // Let the changes land before they are read back.
+        await new Promise((resolve) => window.setTimeout(resolve, 300))
+        return describeChange(before, latestActivity.current)
+      },
+      before,
+    )
+  }
+  /** Puts back the version before a request: the activity as the message saved it (the version it replaces stays in Undo). */
+  const restoreVersion = (messageId: string) => {
+    const message = chat.messages.find((m) => m.id === messageId)
+    if (!message?.snapshot || message.snapshot.id !== latestActivity.current.id) return
+    dispatch({ type: 'RESTORE_ACTIVITY', activity: message.snapshot })
+    setEdited(new Set())
+    chat.say(`I restored the version from before “${message.text}”.`)
+  }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings))), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Apply all AI notes${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' || target === 'objectives' ? '' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Fix all errors', fixAllErrors), edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
@@ -669,8 +702,8 @@ export default function App() {
   const runQualityCheck = () => {
     if (chat.status !== 'idle') return
     aiReview.run()
-    openChat()
-    void chat.runReview(latestActivity.current)
+    // The request shows in the chat as the researcher's message, with the version before it to restore; the chat is not opened for it.
+    void chat.runReview(latestActivity.current, 'Run quality check')
   }
   const starters = locked
     ? []
@@ -684,6 +717,8 @@ export default function App() {
         <ChatPanel
           messages={chat.messages}
           status={chat.status}
+          activityId={activity.id}
+          onRestore={restoreVersion}
           draft={draft}
           onDraftChange={setDraft}
           conversations={chat.conversations}

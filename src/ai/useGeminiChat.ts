@@ -33,6 +33,8 @@ export interface ChatMessage {
   /** Text shown after the goal and audience cards. */
   after?: string
   blocks?: ChatBlock[]
+  /** A request the researcher made by clicking (Run quality check, Shorten the interview …): the activity as it was before it, so the researcher can restore that version from this message. */
+  snapshot?: Activity
 }
 
 const MAX_TOOL_ROUNDS = 6
@@ -224,9 +226,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
    * and what it returns is the AI's reply.
    */
   const act = useCallback(
-    async (label: string, run: () => Promise<string>) => {
+    async (label: string, run: () => Promise<string>, snapshot?: Activity) => {
       if (status !== 'idle') return
-      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: label, at: new Date() }])
+      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: label, at: new Date(), snapshot }])
       setStatus('thinking')
       let reply: string
       try {
@@ -297,7 +299,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
    * It runs once when an activity is created, and again each time the researcher clicks Run quality check.
    */
   const runReview = useCallback(
-    async (created: Activity) => {
+    async (created: Activity, request?: string) => {
+      // A quality check the researcher asked for shows as their message, with the version before it to restore.
+      if (request) setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: request, at: new Date(), snapshot: created }])
       const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       setStatus('thinking')

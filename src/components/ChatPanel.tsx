@@ -77,6 +77,9 @@ interface Props {
   /** Creates a suggested question in the activity. */
   /** Replaces a question's wording with the AI's suggestion (only when the researcher asks). */
   onApplySuggestion?: (messageId: string, number: number) => void
+  /** The id of the open activity, and the restore of the version before a request the researcher sent (a message with a snapshot of this activity). */
+  activityId?: string
+  onRestore?: (messageId: string) => void
   onCreateRecommendation?: (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => void
 }
 
@@ -135,7 +138,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters }: Props) {
+export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
   const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -253,9 +256,17 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               key={m.id}
               attachments={m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
               footer={
-                <Timestamp time={time(m.at)} timePosition="before">
-                  <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}><Copy size={14} /></Button>
-                </Timestamp>
+                <span className="flex items-center gap-2">
+                  {/* A request that changed the activity: the version from before it comes back with this button. */}
+                  {m.snapshot && onRestore && (
+                    <Button variant="ghost" size="sm" disabled={status !== 'idle' || m.snapshot.id !== activityId} onClick={() => onRestore(m.id)}>
+                      Restore this version
+                    </Button>
+                  )}
+                  <Timestamp time={time(m.at)} timePosition="before">
+                    <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}><Copy size={14} /></Button>
+                  </Timestamp>
+                </span>
               }
             >
               <span className="whitespace-pre-line">{m.text}</span>
