@@ -268,7 +268,7 @@ export const issuesSeedActivity = (): Activity => ({
       qualitySuggestion: 'Tell me about a time you thought about cancelling.',
     }),
     q({ id: 'i8', kind: 'open-end', text: 'Now let’s move on to talk about delivery from [brand].', label: 'Transition and placeholder', followUps: 3, aiContext: 'Understand delivery experience.' }),
-    q({ id: 'i9', kind: 'open-end', text: 'WHAT DO YOU THINK OF PRICING??  and  DELIVERY', label: 'Formatting', followUps: 3, aiContext: 'Understand pricing and delivery views.' }),
+    q({ id: 'i9', kind: 'open-end', text: 'WHAT DO YOU THINK OF PRICING??  and  DELIVERY', label: 'Formatting', followUps: 3, aiContext: '' }),
     q({ id: 'i10', kind: 'open-end', text: 'Why did you subscribe', label: 'No question mark', followUps: 3, aiContext: 'Understand the trigger.' }),
     q({ id: 'i11', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service.', label: 'Near duplicate A', followUps: 3, aiContext: 'Understand the trigger.' }),
     q({ id: 'i12', kind: 'open-end', text: 'Tell me about the reasons you first subscribed to this meal kit service please.', label: 'Near duplicate B', followUps: 3, aiContext: 'Understand the trigger.' }),

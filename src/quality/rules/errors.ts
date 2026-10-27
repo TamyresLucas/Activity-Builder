@@ -132,7 +132,8 @@ const badScale: Rule = ({ activity }) =>
 /** ERR-7: probes are on but the question has no Context for AI (AI-moderated open-ended and screen recording questions). */
 const missingContext: Rule = ({ activity }) =>
   activity.questions
-    .filter((q) => hasFollowUps(activity.method, q.kind) && q.followUps > 0 && !q.aiContext.trim())
+    // A question with no text has no context to write yet: its own error comes first.
+    .filter((q) => q.text.trim() && hasFollowUps(activity.method, q.kind) && q.followUps > 0 && !q.aiContext.trim())
     .map((q) =>
       finding({
         rule: 'ERR-7',
@@ -150,7 +151,7 @@ export const MIN_CONTEXT_LENGTH = 20
 /** ERR-18: Context for AI shorter than 20 characters where probes are on. It isn't an inline editor with a guardrail, so the check flags the question instead. */
 const shortContext: Rule = ({ activity }) =>
   activity.questions
-    .filter((q) => hasFollowUps(activity.method, q.kind) && q.followUps > 0 && q.aiContext.trim() && q.aiContext.trim().length < MIN_CONTEXT_LENGTH)
+    .filter((q) => q.text.trim() && hasFollowUps(activity.method, q.kind) && q.followUps > 0 && q.aiContext.trim() && q.aiContext.trim().length < MIN_CONTEXT_LENGTH)
     .map((q) =>
       finding({
         rule: 'ERR-18',

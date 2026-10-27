@@ -143,3 +143,15 @@ describe('a question with no text', () => {
     expect(await fixWithAI(reviewed, [empty])).toEqual({ kind: 'remove-question', questionId: 'e' })
   })
 })
+
+describe('an empty question hides the notes about its Context for AI', () => {
+  it('shows only its own error until it has text', () => {
+    const a = study()
+    const blank = { ...a, questions: [{ ...blankQuestion('open-end'), id: 'e', text: '', followUps: 2, aiContext: '' }] }
+    const rules = allFindings(blank).filter((f) => f.target === 'e').map((f) => f.rule)
+    expect(rules).toContain('ERR-2')
+    expect(rules).not.toContain('ERR-7')
+    const written = { ...blank, questions: [{ ...blank.questions[0], text: 'What made you start ordering meal kits?' }] }
+    expect(allFindings(written).some((f) => f.rule === 'ERR-7')).toBe(true)
+  })
+})
