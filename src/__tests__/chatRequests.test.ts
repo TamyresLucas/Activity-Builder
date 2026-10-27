@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { describeChange } from '../ai/changeSummary'
+import { oneFix } from '../proofread'
+import { fixableOn } from '../quality/aiNotes'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
@@ -28,5 +30,17 @@ describe('the chat shows what a click asked for, says what changed, and restores
     expect(restored.past[restored.past.length - 1].questions).toHaveLength(2)
     const other = activityReducer(changed, { type: 'RESTORE_ACTIVITY', activity: { ...before, id: 'another' } })
     expect(other).toBe(changed)
+  })
+})
+
+describe('a card’s Quality check line and the typo card', () => {
+  it('Fix all leaves out the notes that remove the card', () => {
+    const f = (rule: string) => ({ rule }) as never
+    expect(fixableOn([f('ERR-2'), f('QLT-5'), f('ERR-5'), f('QLT-AI')]).map((x: { rule: string }) => x.rule)).toEqual(['ERR-5', 'QLT-AI'])
+  })
+
+  it('repeated spaces are one correction, not a list to choose from', () => {
+    expect(oneFix('Thanks  for  taking  part')).toEqual(['Thanks for taking part'])
+    expect(oneFix('Thanks for taking part')).toBeNull()
   })
 })

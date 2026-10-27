@@ -2,13 +2,12 @@ import { Eye, Plus } from '@phosphor-icons/react'
 import { MinutesEdit } from './MinutesEdit'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
-import { aiNotesOn } from '../quality/aiNotes'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
-import { AiNotesBar, aiNoteUnits } from './AiNotesBar'
+import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { TranslateNotice } from './TranslateNotice'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
@@ -52,7 +51,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
   const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
   const listed = findings.filter((f) => !onText.has(f))
-  const noteUnits = !proofreadOn || quality.readOnly ? aiNotesOn(findings).length : aiNoteUnits(listed, findings, [{ text: value, pick: (f) => f.part === 'body' }])
+  const units = !proofreadOn || quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.part === 'body' }])
   const bodyProps = onText.size ? withInlineMarks(markProps(proofread, id, value, onChange, proofreadOn), value, findings, (f) => f.part === 'body', quality.dismiss) : markProps(proofread, id, value, onChange, proofreadOn)
   return (
     <section
@@ -119,16 +118,16 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
-        {(listed.length > 0 || noteUnits > 1 || outOfSync.length > 0) && (
+        {(listed.length > 0 || units > 1 || outOfSync.length > 0) && (
           <div className="flex flex-col gap-2 border-t border-border px-2 py-2 text-body-small text-surface-foreground">
             {outOfSync.length > 0 && (
               <div className="px-2">
                 <TranslateNotice scope={{ meta: outOfSync }} />
               </div>
             )}
-            {(listed.length > 0 || noteUnits > 1) && (
+            {(listed.length > 0 || units > 1) && (
               <>
-                <AiNotesBar findings={findings} units={noteUnits} />
+                <QualityCheckBar findings={findings} units={units} />
                 {listed.length > 0 && <FeedbackList findings={listed} />}
               </>
             )}

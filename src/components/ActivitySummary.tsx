@@ -7,10 +7,9 @@ import { useQuality } from '../quality/QualityContext'
 import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
-import { AiNotesBar, aiNoteUnits } from './AiNotesBar'
+import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { FeedbackList } from './FeedbackList'
 import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, allowsMultiple, audienceNameFor, selectedProfiles, selectionOf } from '../projectAudiences'
-import { aiNotesOn } from '../quality/aiNotes'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
@@ -59,7 +58,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
   const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
   const listed = findings.filter((f) => !onText.has(f))
-  const noteUnits = quality.readOnly ? aiNotesOn(findings).length : aiNoteUnits(listed, findings, [{ text: value, pick: (f) => f.fix === target }])
+  const units = quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.fix === target }])
   const textProps = onText.size ? withInlineMarks(markProps(proofread, proofreadKey, value, onChange), value, findings, (f) => f.fix === target, quality.dismiss) : markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
@@ -92,9 +91,9 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
         />
       </div>
       {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
-      {(listed.length > 0 || noteUnits > 1) && (
+      {(listed.length > 0 || units > 1) && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-          <AiNotesBar findings={findings} units={noteUnits} />
+          <QualityCheckBar findings={findings} units={units} />
           {listed.length > 0 && <FeedbackList findings={listed} />}
         </div>
       )}
@@ -151,7 +150,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
       </div>
       {findings.length > 0 && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-          <AiNotesBar findings={findings} />
+          <QualityCheckBar findings={findings} />
           <FeedbackList findings={findings} />
         </div>
       )}
@@ -231,7 +230,7 @@ export function AudienceProfileField({ activity, onSelect, tag }: { activity: Ac
       </Field>
       {findings.length > 0 && (
         <div className="-mx-2 text-body-small text-surface-foreground">
-          <AiNotesBar findings={findings} />
+          <QualityCheckBar findings={findings} />
           <FeedbackList findings={findings} />
         </div>
       )}

@@ -7,3 +7,6 @@ export const isAiNote = (f: Finding) => AI_RULES.has(f.rule)
 
 /** The AI notes among a card's open findings. */
 export const aiNotesOn = (findings: Finding[]) => findings.filter(isAiNote)
+
+/** The notes a card's Fix all works through: all of them, the AI's and the built-in checks', except the ones that remove the card itself (a blank or out-of-scope question keeps its own Remove button). */
+export const fixableOn = (findings: Finding[]) => findings.filter((f) => f.rule !== 'ERR-2' && f.rule !== 'QLT-5')

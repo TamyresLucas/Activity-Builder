@@ -11,7 +11,7 @@ export interface QualityState {
   apply: (finding: Finding) => void
   /** The AI resolves a message's findings by rewriting what they are about (falling back to the ready suggestion, or to opening the field, when it can't); only ever from the researcher's click. */
   fix: (findings: Finding[]) => Promise<void>
-  /** Applies every AI note on one card (a question id, 'goal', 'audience', 'objectives', 'welcome', 'goodbye'), one at a time; only ever from the researcher's click. */
+  /** Fixes every note on one card (a question id, 'goal', 'audience', 'objectives', 'welcome', 'goodbye'), one at a time, except the ones that remove the card; only ever from the researcher's click. */
   applyAll: (target: string) => Promise<void>
   /** Fixes every error that stops launch, one at a time (the Errors card's button); only ever from the researcher's click. */
   fixAllErrors: () => Promise<void>

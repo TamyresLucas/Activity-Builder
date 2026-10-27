@@ -6,7 +6,7 @@ import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { audienceTextFor } from './projectAudiences'
-import { aiNotesOn } from './quality/aiNotes'
+import { fixableOn } from './quality/aiNotes'
 import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
@@ -498,11 +498,11 @@ export default function App() {
         .filter(Boolean)
         .join('\n\n')
     }, latestActivity.current)
-  /** Apply all on a card: its AI notes are worked through one at a time (the report is read again after each, since applying one can change or remove others), without opening any editor. */
+  /** Fix all on a card: its notes (the AI's and the built-in checks') are worked through one at a time, except the ones that remove the card (the report is read again after each, since applying one can change or remove others), without opening any editor. */
   const applyAllOn = async (target: string) => {
     const tried = new Set<string>()
     for (let i = 0; i < 20; i++) {
-      const next = groupByComponent(aiNotesOn(latestReport.current.byTarget[target] ?? [])).find((g) => !tried.has(g.key))
+      const next = groupByComponent(fixableOn(latestReport.current.byTarget[target] ?? [])).find((g) => !tried.has(g.key))
       if (!next) break
       tried.add(next.key)
       const outcome = await fixFindings(next.findings, true)
@@ -589,7 +589,7 @@ export default function App() {
     chat.say(`I restored the version from before “${message.text}”.`)
   }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Apply all AI notes${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' || target === 'objectives' ? '' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Fix all errors', fixAllErrors), edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Fix all${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' ? ' on the audience profile' : target === 'objectives' ? ' on the learning objectives' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Fix all errors', fixAllErrors), edit: editFinding }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],

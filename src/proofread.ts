@@ -345,10 +345,16 @@ export const useProofread = () => useContext(ProofreadContext)
  * What a text field passes to the design system's inline editors to show the underlines: the marks as ranges with their corrections, what to do when a
  * correction is applied (the new text goes to `onTextChange`), and what to do when a mark is dismissed. `enabled` false (a translated view) shows none.
  */
+/**
+ * Repeated spaces are one mistake with one correction. The service answers it with a list (each space on its own, then both), which the design system shows as a "Choose a correction" list with no
+ * Apply button; here the marked words get the single corrected version, so the card has its Apply like any other.
+ */
+export const oneFix = (marked: string): string[] | null => (/\s{2,}/.test(marked) ? [marked.replace(/\s{2,}/g, ' ')] : null)
+
 export function markProps(proofread: Proofread, key: string, text: string, onTextChange: (text: string) => void, enabled = true) {
   const marks = enabled ? proofread.marksFor(key, text) : undefined
   return {
-    marks: marks?.map((m) => ({ start: m.start, end: m.end, suggestions: m.replacements })),
+    marks: marks?.map((m) => ({ start: m.start, end: m.end, suggestions: oneFix(text.slice(m.start, m.end)) ?? m.replacements })),
     onMarkApply: (mark: { start: number; end: number }, replacement: string) => onTextChange(replaceRange(text, mark.start, mark.end, replacement)),
     onMarkDismiss: (mark: { start: number; end: number }) => proofread.dismiss(key, text.slice(mark.start, mark.end)),
   }
