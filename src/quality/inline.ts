@@ -4,6 +4,9 @@ import type { Finding } from './types'
 /** Only recommendations about the wording go on the words: an error never does (it is a card that blocks launch), and neither does anything that is not about particular words. */
 const isInlineWording = (f: Finding) => !!f.inline && f.severity !== 'blocking' && (f.fix === 'text' || f.fix === 'options' || f.fix === 'goal' || ((f.fix === 'welcome' || f.fix === 'goodbye') && f.part === 'body'))
 
+/** Notes about the question as a whole (one job per question, scope, same topic) that are shown on its text. */
+const TEXT_JUDGEMENTS = new Set(['QLT-FOCUS', 'QLT-5', 'QLT-TOPIC'])
+
 export interface InlineMark {
   /** The findings this mark stands for: one, or several that are about overlapping words (the mark shows the first of them that is primary). */
   findings: Finding[]
@@ -38,7 +41,8 @@ export function inlineMarks(findings: Finding[], text: string, pick: (f: Finding
         start: lead.start,
         end: lead.end,
         tone: 'warning' as const,
-        message: lead.finding.inline!.message ?? [lead.finding.headline, lead.finding.detail].filter(Boolean).join(' '),
+        // The one-job, scope and same-topic notes sitting on the same words add their reason to the lead's, so none is lost when one mark stands for them all. Other overlapping notes are covered by the lead (see above).
+        message: [lead.finding, ...group.map((m) => m.finding).filter((f) => f !== lead.finding && TEXT_JUDGEMENTS.has(f.rule))].map((f) => f.inline!.message ?? [f.headline, f.detail].filter(Boolean).join(' ')).join(' '),
         suggestions: lead.replacement !== undefined ? [lead.replacement] : undefined,
       },
     }

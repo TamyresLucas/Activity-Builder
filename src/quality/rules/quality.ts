@@ -166,7 +166,7 @@ const overlappingQuestion: Rule = ({ activity }) =>
  */
 const noSingleFocus: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
-    q.focusNote ? [finding({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', target: q.id, headline: q.focusNote, detail: q.focusSuggestion ? `A focus for it: ${q.focusSuggestion}` : undefined, fix: 'text', about: q.focusNote })] : [],
+    q.focusNote ? [finding({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', target: q.id, headline: q.focusNote, detail: q.focusSuggestion ? `A focus for it: ${q.focusSuggestion}` : undefined, inline: q.text.trim() ? { text: q.text } : undefined, fix: 'text', about: q.focusNote })] : [],
   )
 
 /**
@@ -180,7 +180,7 @@ const sameTopic: Rule = ({ activity }) =>
     if (!t || at < 0 || at >= j || wordingKey(activity.questions[at]) !== t.key) return []
     // A question already reported as a repeat gets that finding, not this one.
     if (q.repeatOf || repeatedQuestionIds(activity).has(q.id)) return []
-    return [finding({ rule: 'QLT-TOPIC', category: 'quality', impact: 'low', target: q.id, headline: `Ask for new detail beyond Question ${at + 1}: ${t.note}`, related: t.id, suggestion: t.suggestion ? { field: 'text', value: t.suggestion, label: 'Invite new detail' } : undefined, fix: 'text', about: `${at}:${t.note}` })]
+    return [finding({ rule: 'QLT-TOPIC', category: 'quality', impact: 'low', target: q.id, headline: `Ask for new detail beyond Question ${at + 1}: ${t.note}`, related: t.id, suggestion: t.suggestion ? { field: 'text', value: t.suggestion, label: 'Invite new detail' } : undefined, inline: q.text.trim() ? { text: q.text, replacement: t.suggestion } : undefined, fix: 'text', about: `${at}:${t.note}` })]
   })
 
 /** QLT-OBJ: the study has questions but no learning objectives. A suggestion only: it never blocks (medium). */
@@ -268,7 +268,7 @@ const objectiveToSplit: Rule = ({ activity }) => {
 /** QLT-5: the AI found the question addresses neither the research goal nor the audience profile, so it seems out of scope (medium). Questions that fit get no message. */
 const outOfScope: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
-    q.scopeNote ? [finding({ rule: 'QLT-5', category: 'quality', impact: 'medium', target: q.id, headline: q.scopeNote, fix: 'text', about: q.scopeNote })] : [],
+    q.scopeNote ? [finding({ rule: 'QLT-5', category: 'quality', impact: 'medium', target: q.id, headline: q.scopeNote, inline: q.text.trim() ? { text: q.text } : undefined, fix: 'text', about: q.scopeNote })] : [],
   )
 
 /** The AI's notes on confusing or badly written answer options: a medium quality issue each, with its rewording as the suggestion. */
