@@ -1,5 +1,6 @@
 import type { Activity } from './types'
 import { METHODS } from './methods'
+import { tidy } from './suggestionText'
 import { welcomeFacts } from './quality/welcome'
 import { MAX_INTRODUCTION_LENGTH } from './types'
 import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
@@ -102,6 +103,18 @@ const FITS = [
   { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: true },
   { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: false },
 ]
+
+/**
+ * The welcome with the missing basics included, never over the 500 characters: the AI's rewrite when it fits, else the researcher's own text with the standard sentence for each missing basic added,
+ * else (the two together are too long) the template welcome, which has every basic and always fits. Undefined only when nothing is missing.
+ */
+export function welcomeWithBasics(a: Activity, missing: { id: string }[], rewrite?: string): string | undefined {
+  if (!missing.length) return undefined
+  const fits = (text: string | undefined) => (text && tidy(text).length > 0 && tidy(text).length <= MAX_INTRODUCTION_LENGTH ? tidy(text) : undefined)
+  const sentences = missing.map((m) => welcomeSentence(a, m.id))
+  const appended = sentences.every(Boolean) ? `${(a.welcome ?? '').trim()}\n\n${sentences.join(' ')}` : undefined
+  return fits(rewrite) ?? fits(appended) ?? fits(welcomeMessage(a).body)
+}
 
 /** The welcome: what it is about, what they will do in this kind of study, how long it takes, who asks, why they were invited, voluntary, confidential, recorded. Never over 500 characters. */
 export function welcomeMessage(a: Activity): Message {

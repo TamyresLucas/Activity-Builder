@@ -11,7 +11,7 @@ import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
-import { goodbyeMessage, welcomeMessage, welcomeSentence } from '../messages'
+import { goodbyeMessage, welcomeMessage, welcomeWithBasics } from '../messages'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
 
 /** What the AI writes when the researcher clicks Fix or Apply: the new value for the part of the activity the message is about. */
@@ -146,8 +146,8 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
   // The welcome message lacks some basics: the standard sentences for each, in the words of the study, added to the researcher's own text.
   if (f0.rule === 'QLT-WEL' && findings.length === 1) {
     const missing = missingWelcomeItems(activity)
-    const sentences = missing.map((m) => welcomeSentence(activity, m.id))
-    if (missing.length && sentences.every(Boolean)) return { kind: 'meta', field: 'welcome', value: `${(activity.welcome ?? '').trim()}\n\n${sentences.join(' ')}`.trim() }
+    const value = welcomeWithBasics(activity, missing)
+    if (value) return { kind: 'meta', field: 'welcome', value }
   }
   if (f0.target === 'welcome' || f0.target === 'goodbye') {
     const title = f0.part === 'title'
