@@ -247,13 +247,35 @@ const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hid
 const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus. */
-function LimitStat({ label, value, tooLong, why }: { label: string; value: string | number; tooLong: boolean; why: string }) {
+function LimitStat({ label, value, tooLong, why, title, action }: { label: string; value: string | number; tooLong: boolean; why: string; /** With `action`: the pop up's bold first line, and a button that has the AI fix what it describes. */ title?: string; action?: { label: string; busyLabel: string; run: () => Promise<void> } }) {
+  const [busy, setBusy] = useState(false)
   const card = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
   if (!tooLong) return card
   return (
     <Tooltip>
       <TooltipTrigger asChild>{card}</TooltipTrigger>
-      <TooltipContent>{why}</TooltipContent>
+      {action ? (
+        // A pop up you can move into: the reason, and the button that has the AI fix it.
+        <TooltipContent
+          title={title}
+          description={why}
+          action={
+            <button
+              type="button"
+              className="underline underline-offset-2 disabled:opacity-60"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true)
+                void action.run().finally(() => setBusy(false))
+              }}
+            >
+              {busy ? action.busyLabel : action.label}
+            </button>
+          }
+        />
+      ) : (
+        <TooltipContent>{why}</TooltipContent>
+      )}
     </Tooltip>
   )
 }
@@ -299,7 +321,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
   const briefTag = (field: BriefField) =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
-  const { report } = useQuality()
+  const quality = useQuality()
+  const { report } = quality
   const timeNote = report.findings.find((f) => f.rule === 'QLT-4')
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
   const aiNotice = useAiNotice()
@@ -335,7 +358,9 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
             // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
-            why={timeNote ? [timeNote.summary, timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+            title={timeNote?.summary}
+            action={timeNote ? { label: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
+            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">

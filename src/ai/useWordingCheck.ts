@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { ActivityAction } from '../state/activityReducer'
 import type { Activity } from '../types'
+import { METHODS } from '../methods'
+import { readingHints } from '../quality/rules/local'
 import { loadStore, runWordingReview } from './wordingRun'
 import type { WordingReview } from './wording'
 
@@ -43,6 +45,21 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     queue.current = []
     handled.current.clear()
   }, [activity.id])
+
+  // A question that is too long, hard to read or uses skip logic needs a rewrite to offer with its note: the ones opened without one are read once per visit (the reviews are remembered, so a
+  // question read before costs nothing).
+  const hinted = useRef(new Set<string>())
+  useEffect(() => {
+    if (!enabled || hinted.current.has(activity.id)) return
+    const a = latest.current
+    const english = (a.options?.language ?? 'en-US').toLowerCase().startsWith('en')
+    const ids = a.questions.filter((q) => q.text.trim() && !q.qualitySuggestion && !q.reviewSuggestion && readingHints(q.text, METHODS[a.method].aiModerator, english).length).map((q) => q.id)
+    if (!ids.length) return
+    hinted.current.add(activity.id)
+    for (const id of ids) if (!queue.current.includes(id)) queue.current.push(id)
+    void runQueue(generation.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.id, enabled])
 
   // The button (or a new activity): every question is read once.
   const lastRun = useRef(runs)

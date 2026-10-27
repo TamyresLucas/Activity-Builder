@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askJson } from '../ai/askJson'
 import { reviewActivity, unaddressedObjectives } from '../ai/review'
 import { rejectGoalRewrite } from '../ai/brief'
-import { fixByRules, fixWithAI } from '../ai/fix'
+import { fixByRules, fixWithAI, shortenByRules } from '../ai/fix'
 import { coverageKey } from '../ai/wording'
 import { isDemographic } from '../quality/demographics'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { allFindings } from '../quality/evaluate'
+import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import type { Activity } from '../types'
 
 vi.mock('../ai/askJson', () => ({ askJson: vi.fn() }))
@@ -177,5 +178,33 @@ describe('standard demographic questions are always in scope', () => {
     const summaries = allFindings(blank).filter((f) => f.target === 'b').map((f) => f.summary)
     expect(summaries).toContain('Question is blank.')
     expect(summaries).toContain('Option is blank.')
+  })
+})
+
+describe('an interview that is too long is shortened by lowering probe depth', () => {
+  const long = (): Activity => ({
+    ...seedActivity(),
+    method: 'ai-interview',
+    questions: Array.from({ length: 16 }, (_, i) => ({ ...blankQuestion('open-end'), id: `q${i}`, text: `Tell me about topic number ${i + 1} in your own words, please.`, followUps: 3 })),
+  })
+
+  it('lowers the last questions first, never removes one, and stops once the interview fits', () => {
+    const a = long()
+    expect(estimateMinutes(a)).toBeGreaterThan(RECOMMENDED_MAX_MINUTES)
+    const changes = shortenByRules(a)
+    expect(changes.length).toBeGreaterThan(0)
+    expect(changes[0].questionId).not.toBe('q0')
+    expect(changes.every((c) => c.followUps < 3 && c.followUps >= 0)).toBe(true)
+    const after = { ...a, questions: a.questions.map((q) => ({ ...q, followUps: changes.find((c) => c.questionId === q.id)?.followUps ?? q.followUps })) }
+    expect(estimateMinutes(after)).toBeLessThanOrEqual(RECOMMENDED_MAX_MINUTES)
+  })
+
+  it('starts from what the AI chose, and asks the AI for it', async () => {
+    const a = long()
+    const note = allFindings(a).find((f) => f.rule === 'QLT-4')!
+    vi.mocked(askJson).mockResolvedValue({ changes: [{ number: 1, followUps: 0 }, { number: 99, followUps: 0 }] })
+    const fix = await fixWithAI(a, [note])
+    expect(fix).toMatchObject({ kind: 'shorten-interview' })
+    expect((fix as { changes: { questionId: string; followUps: number }[] }).changes).toContainEqual({ questionId: 'q0', followUps: 0 })
   })
 })

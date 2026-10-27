@@ -415,6 +415,7 @@ export default function App() {
           })
         }
         else if (result.kind === 'question-text') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.value } })
+        else if (result.kind === 'shorten-interview') result.changes.forEach((c) => dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } }))
         else if (result.kind === 'remove-question') dispatch({ type: 'DELETE_QUESTION', id: result.questionId })
         else if (result.kind === 'merge-questions') {
           dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
