@@ -1,3 +1,4 @@
+import { ALL_PROFILES, audienceTextFor } from '../projectAudiences'
 import { creationSummary, FIRST_CHECK } from '../creationSummary'
 import { DEFAULT_OPTIONS } from '../options'
 import { DEFAULT_FOLLOW_UPS, isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
@@ -48,8 +49,8 @@ const aiInterviewBase = (): Activity => ({
   goal:
     'Understand why subscribers choose to remain subscribed to your meal kit service rather than switching to a competitor — and which factors (price, recipe variety, ingredient quality, convenience, brand reputation, etc.) most influence that decision.',
   audience: ['United States', 'Canada', 'Adult', '3 month subscription'],
-  audienceDescription:
-    'Adults in the United States and Canada who have subscribed to a meal kit service for at least three months.',
+  audienceSelection: ALL_PROFILES,
+  audienceDescription: audienceTextFor(ALL_PROFILES),
   updatedAt: new Date().toISOString(),
   status: 'draft',
   method: 'ai-interview',
@@ -156,7 +157,8 @@ const selfPacedBase = (): Activity => ({
   goodbye: 'Thank you for your answers! They help us make our meal kits better.',
   goal: 'Learn how subscribers plan, cook and share weeknight dinners, and where meal kits fit in.',
   audience: ['United States', 'Adult', 'Meal kit subscriber'],
-  audienceDescription: 'Adults in the United States who currently subscribe to a meal kit service.',
+  audienceSelection: 'us-subscribers',
+  audienceDescription: audienceTextFor('us-subscribers'),
   updatedAt: new Date().toISOString(),
   status: 'draft',
   method: 'self-paced',
@@ -200,7 +202,8 @@ const liveInterviewBase = (): Activity => ({
   goodbye: 'Thank you for your time. We will send your thank-you gift within a week.',
   goal: 'Understand in depth why subscribers stay or cancel, in a moderated conversation.',
   audience: ['United States', 'Canada', 'Adult'],
-  audienceDescription: 'Adults in the United States and Canada who subscribed to a meal kit service in the last year.',
+  audienceSelection: ALL_PROFILES,
+  audienceDescription: audienceTextFor(ALL_PROFILES),
   updatedAt: new Date().toISOString(),
   status: 'draft',
   method: 'live-interview',

@@ -1,10 +1,11 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
 import { blankQuestion, newId } from '../data/seed'
 import { readObjectives } from './intake'
+import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { RESEARCH_TYPES, applyDevices, isResearchTypeId, methodFit, researchTypeInfo } from '../researchTypes'
-import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -89,8 +90,8 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
       properties: {
         name: { type: Type.STRING, description: `Activity name, ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` },
         goal: { type: Type.STRING, description: 'Research goal.' },
-        learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): 1 to ${MAX_OBJECTIVES}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
-        audience_description: { type: Type.STRING, description: 'Audience profile sentence.' },
+        learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
+        audience_profile: { type: Type.STRING, description: `Who the study addresses, chosen from the project's audience profiles (they cannot be written freely): "${ALL_PROFILES_LABEL}" or the name of one of ${PROJECT_AUDIENCE_PROFILES.map((p) => `"${p.name}"`).join(', ')}.` },
         research_type: { type: Type.STRING, enum: RESEARCH_TYPES.map((t) => t.id), description: `AI interviews only: the kind of study (${RESEARCH_TYPES.map((t) => `${t.id} = ${t.label}`).join('; ')}). It sets the devices and which question types suit the study.` },
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
         welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
@@ -253,7 +254,6 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           summary.name = name
         }
         if (typeof args.goal === 'string') summary.goal = args.goal
-        if (typeof args.audience_description === 'string') summary.audienceDescription = args.audience_description
         if (typeof args.welcome_title === 'string') into.welcomeTitle = args.welcome_title
         if (typeof args.welcome === 'string') into.welcome = args.welcome
         if (typeof args.goodbye_title === 'string') into.goodbyeTitle = args.goodbye_title
@@ -265,6 +265,12 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           const fit = methodFit(working.method, args.research_type)
           if (fit.status === 'unavailable') return { ok: false, error: `${researchTypeInfo(args.research_type).label} isn't available for this method: ${fit.reason}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
+          done.push('default')
+        }
+        if (typeof args.audience_profile === 'string') {
+          const selection = selectionFrom(args.audience_profile)
+          if (!selection) return { ok: false, error: `Choose one of the project's audience profiles: ${[ALL_PROFILES_LABEL, ...PROJECT_AUDIENCE_PROFILES.map((p) => p.name)].join(', ')}.` }
+          apply({ type: 'UPDATE_META', updates: { audienceSelection: selection, audienceDescription: audienceTextFor(selection) } })
           done.push('default')
         }
         if (Array.isArray(args.learning_objectives)) {

@@ -43,7 +43,9 @@ function purposeOf(goal: string): string {
 const CONJUGATE: Record<string, string> = { has: 'have', is: 'are', was: 'were', does: 'do', their: 'your', they: 'you', them: 'you' }
 
 /** Why they were invited, from the audience when it says who they are by what they do ("who have subscribed to a meal kit for three months"). Empty when it doesn't. */
-function invitedBecause(audience: string): string {
+function invitedBecause(text: string): string {
+  // With several audience profiles (all of the project's) the first one says it: the sentences of the others are about other people.
+  const audience = text.trim().split(/(?<=[.!?])\s+/)[0] ?? ''
   const m = audience.match(/\bwho\s+((?:has|have|is|are|was|were|does|do|did|use[sd]?|buy|bought|subscribe[sd]?|cancel(?:l)?ed|live[sd]?|work(?:ed|s)?|own(?:ed|s)?|order(?:ed|s)?|cook(?:ed|s)?|shop(?:ped|s)?|visit(?:ed|s)?|tried|try|tries|recently|currently)\b.*)$/i)
   if (!m) return ''
   const clause = m[1].trim().replace(/[.!]+$/, '').replace(/\b(?:has|is|was|does|their|they|them)\b/gi, (w) => CONJUGATE[w.toLowerCase()] ?? w)

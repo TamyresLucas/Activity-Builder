@@ -9,6 +9,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { AiNotesBar } from './AiNotesBar'
 import { FeedbackList } from './FeedbackList'
+import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor } from '../projectAudiences'
 import { aiNotesOn } from '../quality/aiNotes'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
@@ -21,7 +22,8 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
-  onAudienceChange: (text: string) => void
+  /** The researcher chose who the study addresses: 'all' for every audience profile of the project, or one profile's id. */
+  onAudienceSelect: (selection: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: BriefField) => void
@@ -157,6 +159,56 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   )
 }
 
+/**
+ * The audience profile: who the study addresses, chosen from the audience profiles of the project (configured at the project level, which is out of scope here): all of them, or one. What is
+ * selected is shown below as plain text; there is no custom profile. What the checks say sits under the card.
+ */
+function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
+  const quality = useQuality()
+  const findings = quality.report.byTarget.audience ?? []
+  const selection = activity.audienceSelection
+  const shown = selection === ALL_PROFILES ? PROJECT_AUDIENCE_PROFILES.map((p) => p.text) : selection ? [audienceTextFor(selection)].filter(Boolean) : []
+  return (
+    <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`} onMouseDown={keepEditing}>
+      <div className="flex flex-col gap-3 p-4">
+        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+          Audience Profile
+          {tag}
+        </p>
+        <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
+          <SelectTrigger aria-label="Audience profile">
+            <SelectValue placeholder="Select who this study is for" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
+            {PROJECT_AUDIENCE_PROFILES.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {shown.length > 0 && (
+          <ul className="flex flex-col gap-1 text-body-small text-surface-foreground">
+            {shown.map((t) => (
+              <li key={t} className="flex gap-2">
+                {shown.length > 1 && <span aria-hidden>•</span>}
+                <span className="min-w-0 flex-1">{t}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {findings.length > 0 && (
+        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
+          <AiNotesBar findings={findings} />
+          <FeedbackList findings={findings} />
+        </div>
+      )}
+    </QuestionCard>
+  )
+}
+
 // The state icons beside a stat's value: check (good), warning (worth a look), error (a problem).
 const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria-hidden />
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
@@ -211,7 +263,7 @@ function QualityStat() {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const briefTag = (field: BriefField) =>
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
@@ -276,7 +328,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         )}
       </div>
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <TextCard label="Audience Profile" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} />
+      <AudienceProfileCard activity={activity} onSelect={onAudienceSelect} tag={briefTag('audience')} />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )

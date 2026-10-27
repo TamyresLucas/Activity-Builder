@@ -123,7 +123,6 @@ export async function checkTexts(items: ProofreadItem[], language: string): Prom
 export function proofreadItems(activity: Activity): ProofreadItem[] {
   const items: ProofreadItem[] = [
     { key: 'goal', text: activity.goal },
-    { key: 'audience', text: activity.audienceDescription },
     { key: 'welcomeTitle', text: activity.welcomeTitle ?? '' },
     { key: 'welcome', text: activity.welcome ?? '' },
     { key: 'goodbyeTitle', text: activity.goodbyeTitle ?? '' },

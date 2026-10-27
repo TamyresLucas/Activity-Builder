@@ -44,7 +44,7 @@ describe('a rewrite of a whole text is shown on the text, not as a card', () => 
   })
 
   it('marks the research goal, and leaves the audience profile as a card', () => {
-    const a = base({ goal: 'Understand which meal kit subscribers prefer and why they stay with it.', audienceDescription: 'Adults in the US who subscribe to a meal kit.' })
+    const a = base({ goal: 'Understand which meal kit subscribers prefer and why they stay with it.', audienceSelection: undefined, audienceDescription: 'Adults in the US who subscribe to a meal kit.' })
     const review = { key: briefKey(a), goal: { practice: 'G5', note: 'Name the subject and the angle.', suggestion: 'Understand which meal kit brand subscribers prefer, and why that brand keeps them subscribed.' }, audience: { practice: 'A2', note: 'Add criteria you can screen on.', suggestion: 'Adults in the US who subscribed to a meal kit for at least three months.' } }
     const goal = on({ ...a, briefReview: review }, 'goal').find((f) => f.rule === 'QLT-BRIEF')!
     const audience = on({ ...a, briefReview: review }, 'audience').find((f) => f.rule === 'QLT-BRIEF')!

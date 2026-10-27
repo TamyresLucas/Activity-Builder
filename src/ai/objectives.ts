@@ -4,7 +4,7 @@ import { askJson } from './askJson'
 import { readObjectives } from './intake'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { wordingKey } from './wording'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type LearningObjective, type Question } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, objectivesOf, type Activity, type LearningObjective, type Question } from '../types'
 import { blankQuestion, newId } from '../data/seed'
 import { contextFor } from '../intake/templates'
 
@@ -15,7 +15,7 @@ export interface WrittenObjectives {
 }
 
 const SYSTEM = `You are a senior market research methodologist. You write the learning objectives of a market research study: what the study sets out to learn. They are what the AI assistant that sets the study up checks the questions against (is every topic asked about, do questions overlap).
-Reply with JSON only: {"objectives": the learning objectives of the study, 1 to ${MAX_OBJECTIVES}, in the order the interview covers them, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn; they are the parts of the one research goal, so a study with a single aim has one or two; An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Keep the current ones unchanged unless a message asks for a change, and add one only for a topic the questions cover that no objective does, "links": for each question in order, the number of the objective it serves, or null when it fits none}`
+Reply with JSON only: {"objectives": the learning objectives of the study, ${OBJECTIVE_COUNT_RULE}, in the order the interview covers them, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn; they are the parts of the one research goal, so a study with a single aim has one or two; An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Keep the current ones unchanged unless a message asks for a change, and add one only for a topic the questions cover that no objective does, "links": for each question in order, the number of the objective it serves, or null when it fits none}`
 
 /**
  * Asks the AI to write the learning objectives from the goal, the audience profile and the questions, and to link every question to the one it serves. `messages` is what the researcher

@@ -36,13 +36,14 @@ function clean(raw: unknown, ids: Set<string>, length: { min: number; max: numbe
  * Asks the AI to check the goal and the audience against the built-in checklist (`src/quality/brief.ts`): one small call, and none when both texts are empty.
  * Returns what the AI found, with the key the review stands for. Throws when the service can't answer.
  */
-export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | 'audienceDescription'>): Promise<BriefReview | null> {
+export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | 'audienceDescription' | 'audienceSelection'>): Promise<BriefReview | null> {
   if (!activity.goal.trim() && !activity.audienceDescription.trim()) return null
   const prompt = [reviewMethodLine(activity), `Project market: ${PROJECT_MARKET} (it applies when the audience names no country).`, `Research goal: ${activity.goal.trim() || '(empty)'}`, `Audience profile: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
   const raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[])
   return {
     key: briefKey(activity),
     goal: activity.goal.trim() ? clean(raw.goal, practiceIds(GOAL_PRACTICES), GOAL_LENGTH) : undefined,
-    audience: activity.audienceDescription.trim() ? clean(raw.audience, practiceIds(AUDIENCE_PRACTICES), AUDIENCE_LENGTH) : undefined,
+    // A profile chosen from the project's is not reviewed here.
+    audience: activity.audienceDescription.trim() && !activity.audienceSelection ? clean(raw.audience, practiceIds(AUDIENCE_PRACTICES), AUDIENCE_LENGTH) : undefined,
   }
 }

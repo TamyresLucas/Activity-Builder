@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, extractMessages, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
+import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractMessages, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 
@@ -14,10 +14,11 @@ describe('looksLikeGoal', () => {
 })
 
 describe('readMessage (the first message)', () => {
-  it('uses a stated goal as written, and finds the audience when the text names it', () => {
+  it('uses a stated goal as written, and does not read an audience from the text (the profile is chosen from the project\'s)', () => {
     const { draft, note } = readMessage(`${GOAL}. Audience profile: adults in the US who subscribed in the last year.`)
     expect(draft.goal).toContain('why our subscribers stay')
-    expect(draft.audience).toBe('adults in the US who subscribed in the last year')
+    expect(draft.audience).toBe('')
+    expect(draft.audienceSelection).toBeUndefined()
     expect(draft.questions).toEqual([])
     expect(note).toBe('')
     expect(draft.name).toBe('Subscribers stay with us instead')
@@ -110,8 +111,12 @@ describe('the system asks what is missing', () => {
     expect(draft.name).toBe('Subscribers stay with us instead')
     const audience = nextAsk(draft, 'as-written')!
     expect(audience.kind).toBe('audience')
-    draft = applyAnswer(draft, audience, 'for adults who subscribed this year')!
-    expect(draft.audience).toBe('adults who subscribed this year')
+    // The choices are the project's audience profiles; wording of one's own is not an answer.
+    expect(audience.clarification.choices?.map((c) => c.label)).toEqual(['All audience profiles', 'United States subscribers', 'Canada subscribers'])
+    expect(applyAnswer(draft, audience, 'adults who subscribed this year')).toBeNull()
+    draft = applyAnswer(draft, audience, 'Canada subscribers: Adults in Canada who have subscribed to a meal kit service for at least three months.')!
+    expect(draft.audienceSelection).toBe('ca-subscribers')
+    expect(draft.audience).toContain('Adults in Canada')
     // The learning objectives come last, in Manual only, and an answer with no usable objective is not accepted.
     const objectives = nextAsk(draft, 'as-written')!
     expect(objectives.kind).toBe('objectives')
@@ -138,10 +143,10 @@ describe('the system asks what is missing', () => {
     expect(applyAnswer(draft, scale, '   ')).toBeNull()
   })
 
-  it('a stated goal answer also gives the audience when it names one', () => {
+  it('a goal answer is only the goal, even when it names an audience', () => {
     const goal = nextAsk(emptyDraft(), 'review')!
     const draft = applyAnswer(emptyDraft(), goal, 'We want to learn why people cancel. The audience is lapsed subscribers from the last year.')!
-    expect(draft.audience).toBe('lapsed subscribers from the last year')
+    expect(draft.audience).toBe('')
   })
 })
 
@@ -166,9 +171,7 @@ describe('small helpers', () => {
     expect(parseOptionList('1) Price\n2) Variety')).toEqual(['Price', 'Variety'])
   })
 
-  it('finds audience, settings, a name and default scale ends', () => {
-    expect(extractAudience('Among our subscribers in the UK who joined last year.')).toBe('our subscribers in the UK who joined last year')
-    expect(extractAudience('We want to learn about price.')).toBe('')
+  it('finds settings, a name and default scale ends', () => {
     expect(detectSettings('Please write it in Spanish').language).toEqual({ value: 'es-ES', stated: true })
     expect(detectSettings('Queremos entender por qué los clientes cancelan el servicio para mejorar la experiencia con la entrega').language).toBeUndefined()
     expect(detectSettings('We want to learn about price.')).toEqual({})

@@ -185,7 +185,7 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'Tell me about a time you switched.' }), 'ERR-10')).toBe(true)
   })
   it('QLT-AUD recommends writing the audience profile when it is empty, as a note on the audience field', () => {
-    const empty = { ...seedActivity(), audienceDescription: '  ' }
+    const empty = { ...seedActivity(), audienceSelection: undefined, audienceDescription: '  ' }
     const f = allFindings(empty).find((x) => x.rule === 'QLT-AUD')
     expect(f).toMatchObject({ target: 'audience', category: 'quality', fix: 'audience' })
     expect(evaluate(empty).byTarget.audience).toHaveLength(1)

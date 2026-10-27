@@ -6,6 +6,7 @@ vi.mock('../ai/cooldown', () => ({ pauseAfter: vi.fn(), waitForReviews: async ()
 
 import { backfillObjectives, needsObjectives, objectivesActions, objectivesFromLines, writeObjectives, type WrittenObjectives } from '../ai/objectives'
 import { blankQuestion, seedActivityFor } from '../data/seed'
+import { MAX_OBJECTIVES, OBJECTIVE_COUNT_RULE } from '../types'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import type { Activity, Question } from '../types'
 
@@ -157,5 +158,33 @@ describe('the lines a researcher writes become the objectives', () => {
     // b's line is gone and a different line took its place: that is a reword by position, and it is the only way to tell; one that moved elsewhere unchanged is not.
     const moved = objectivesFromLines(['Understand why they sign up.', 'Learn why they cancel.', 'Identify what keeps them.'], had, make)
     expect(moved.map((o) => o.id)).toEqual(['a', 'c', 'b'])
+  })
+})
+
+describe('the rules the AI follows when it defines the learning objectives', () => {
+  const many = Array.from({ length: 8 }, (_, i) => `Understand how topic number ${i + 1} shapes their choices.`)
+
+  it('is told to define at least one and no more than five, grouping related topics', async () => {
+    expect(MAX_OBJECTIVES).toBe(5)
+    expect(OBJECTIVE_COUNT_RULE).toContain('at least one and no more than 5')
+    expect(OBJECTIVE_COUNT_RULE).toContain('group related ones under one objective')
+    askJson.mockResolvedValue({ objectives: ['Understand why they sign up.'], links: [1, 1] })
+    await writeObjectives(old('s', 'review'))
+    expect(askJson.mock.calls[0][0] as string).toContain(OBJECTIVE_COUNT_RULE)
+  })
+
+  it('keeps no more than five when the AI gives more, in the order it gave them', async () => {
+    askJson.mockResolvedValue({ objectives: many, links: [1, 8] })
+    const written = await writeObjectives(old('s', 'review'))
+    expect(written?.objectives).toEqual(many.slice(0, 5))
+    // A question it linked to an objective that was cut is not linked.
+    expect(written?.links).toEqual([1, null])
+  })
+
+  it('defines nothing rather than nothing usable: an answer with no objective is null, one objective is enough', async () => {
+    askJson.mockResolvedValue({ objectives: [], links: [] })
+    expect(await writeObjectives(old('s', 'review'))).toBeNull()
+    askJson.mockResolvedValue({ objectives: ['Understand why they sign up.'], links: [1, 1] })
+    expect((await writeObjectives(old('s', 'review')))?.objectives).toHaveLength(1)
   })
 })

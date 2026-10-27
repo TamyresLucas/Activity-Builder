@@ -11,7 +11,7 @@ type Tab = 'summary' | 'settings' | 'moderator'
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
-  onAudienceChange: (text: string) => void
+  onAudienceSelect: (selection: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
   onConfirmBrief?: (field: BriefField) => void
   /** The research type the researcher picked in the Summary, and a thumbs up on the one the AI chose. */
@@ -32,7 +32,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
@@ -59,7 +59,7 @@ export function ActivityPanel({ activity, onGoalChange, onAudienceChange, onObje
         <ActivitySummary
           activity={activity}
           onGoalChange={onGoalChange}
-          onAudienceChange={onAudienceChange}
+          onAudienceSelect={onAudienceSelect}
           onObjectivesChange={onObjectivesChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}

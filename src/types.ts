@@ -192,7 +192,7 @@ export interface CreationMessage {
   at: string
   file?: { name: string; type: string }
   /** The research goal and audience profile the AI proposed, shown under its text. */
-  proposal?: { goal: string; audience: string; objectives?: string[] }
+  proposal?: { goal: string; audience: string; audienceSelection?: string; objectives?: string[] }
   /** Text shown after the goal and audience cards. */
   after?: string
 }
@@ -218,7 +218,9 @@ export interface LearningObjective {
 
 export const MIN_OBJECTIVE_LENGTH = 10
 export const MAX_OBJECTIVE_LENGTH = 200
-export const MAX_OBJECTIVES = 6
+export const MAX_OBJECTIVES = 5
+/** The rule on how many learning objectives the AI defines, as the prompts say it: at least one, never more than the maximum. */
+export const OBJECTIVE_COUNT_RULE = `at least one and no more than ${MAX_OBJECTIVES} (when more topics come up, group related ones under one objective instead of adding another)`
 
 /** The learning objectives of an activity (none for one saved before they existed). */
 export const objectivesOf = (a: { learningObjectives?: LearningObjective[] }): LearningObjective[] => a.learningObjectives ?? []
@@ -253,6 +255,9 @@ export interface Activity {
   /** What the study sets out to learn, in the order the interview covers it: one or several (a study has one research goal). Each question points to the one it serves (`Question.objectiveId`). Unset means none. */
   learningObjectives?: LearningObjective[]
   audience: string[]
+  /** Who the study addresses: 'all' for every audience profile of the project, or the id of one (`src/projectAudiences.ts`). Unset for a study whose audience was written as text before profiles. */
+  audienceSelection?: string
+  /** The audience as text, for the AI to read: the selected profile or profiles' text, kept in step with `audienceSelection` (or the text a study was made with). */
   audienceDescription: string
   /** The AI's recommendations for the welcome and goodbye messages. */
   messageReview?: MessageReview

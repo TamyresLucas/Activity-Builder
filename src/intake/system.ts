@@ -1,5 +1,6 @@
 import { standardOptions } from './templates'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
+import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
 
 /**
@@ -12,7 +13,10 @@ import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, ty
 export interface Draft {
   name: string
   goal: string
+  /** The audience as text, for the cards: what the chosen profile (or all of the project's) says. Empty until the researcher chooses. */
   audience: string
+  /** Who the study addresses, chosen from the project's audience profiles (never written by the AI): 'all', or one profile's id. */
+  audienceSelection?: string
   /** The learning objectives, when the researcher wrote them or the AI wrote them to be confirmed. */
   objectives?: string[]
   questions: ProposedQuestion[]
@@ -23,7 +27,7 @@ export interface Draft {
 }
 
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
-export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Messages the researcher wrote
@@ -248,14 +252,6 @@ export function extractObjectives(text: string): { objectives: string[]; rest: s
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Audience, settings, name
 
-/** The audience, when the text says who it is ("audience profile: …", "among …"). */
-export function extractAudience(text: string): string {
-  const named = text.match(/(?:target\s+audience|audience\s+profile|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i)
-  if (named) return named[1].trim().replace(/[.;,]+$/, '')
-  const among = text.match(/\b(?:among|amongst)\s+((?:our|my|the|us|uk|u\.s\.|[a-z]+)\s[^.\n]{4,160})/i)
-  return among ? among[1].trim().replace(/[.;,]+$/, '') : ''
-}
-
 /** A language found in a text: one the app supports, or any other (which the researcher is asked about). */
 export type DetectedLanguage = 'en-US' | 'es-ES' | 'other'
 
@@ -339,7 +335,6 @@ export function readMessage(fullText: string): FirstMessage {
     draft.questions = questions.map(toQuestion)
     if (looksLikeGoal(proseText)) draft.goal = proseText
   }
-  draft.audience = extractAudience(text)
   draft.name = draft.goal ? nameFromGoal(draft.goal) : ''
   return { draft, note: draft.goal ? '' : proseText }
 }
@@ -398,7 +393,8 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
   if (mode === 'review' && !draft.questions.length && !draft.goal.trim() && answered !== 'questions')
     return { kind: 'questions', intro: 'Let’s start with what you want to ask.', clarification: { question: 'Paste your questions or attach a file with them, or tell me what you are trying to learn.' } }
   if (!draft.goal.trim()) return { kind: 'goal', intro: 'Let’s start with your research goal.', clarification: { question: 'What are you trying to learn, and why does it matter?' } }
-  if (!draft.audience.trim()) return { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
+  // The audience is chosen from the project's audience profiles, in Manual and Auto alike: the AI never writes it, and this step needs no AI call.
+  if (!draft.audienceSelection) return { kind: 'audience', intro: 'Thanks. Now, who is this study for?', clarification: { question: 'Which audience profiles should this study address? Choose all of the project’s audience profiles, or one.', choices: [{ label: ALL_PROFILES_LABEL, description: 'Every audience profile of the project' }, ...PROJECT_AUDIENCE_PROFILES.map((p) => ({ label: p.name, description: p.text }))] } }
   // The learning objectives come after the goal and the audience. Auto mode never asks for them (the AI infers them, and a missing set is only suggested in the Summary); Manual asks when no model could write them.
   if (mode === 'as-written' && !draft.objectives?.length) return { kind: 'objectives', intro: 'Thanks. Last, what should the study learn?', clarification: { question: 'List one or more learning objectives, one per line, in the order the interview covers them. Each is a sentence that starts with a verb, for example “Understand why subscribers cancel.”' } }
   return null
@@ -448,20 +444,21 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
       ...draft,
       questions: read.questions,
       goal: draft.goal || read.goal || (read.questions.length ? '' : answer),
-      audience: draft.audience || read.audience,
       name: draft.name || read.name,
       settings: { ...detectSettings(answer), ...draft.settings },
     }
   }
   if (ask.kind === 'goal') {
-    const audience = draft.audience || extractAudience(answer)
-    return { ...draft, goal: answer, name: draft.name || nameFromGoal(answer), audience, settings: { ...detectSettings(answer), ...draft.settings } }
+    return { ...draft, goal: answer, name: draft.name || nameFromGoal(answer), settings: { ...detectSettings(answer), ...draft.settings } }
   }
   if (ask.kind === 'objectives') {
     const objectives = parseObjectiveList(answer)
     return objectives.length ? { ...draft, objectives } : null
   }
-  if (ask.kind === 'audience') return { ...draft, audience: answer.replace(/^(?:for|it is for|it’s for|it's for|my (?:target )?audience is|(?:target )?audience(?: profile)?:?)\s+/i, '') }
+  if (ask.kind === 'audience') {
+    const selection = selectionFrom(answer)
+    return selection ? { ...draft, audienceSelection: selection, audience: audienceTextFor(selection) } : null
+  }
   if (ask.kind === 'scale') {
     const stated = scaleStated(answer) ?? (answer.match(/\b(\d{1,2})\b/) ? { max: Number(answer.match(/\b(\d{1,2})\b/)![1]) } : undefined)
     if (!stated || (stated.max !== 3 && stated.max !== 5)) return null
@@ -477,7 +474,7 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
 }
 
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
-export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.audience.trim() ? [] : (['audience'] as const)), ...(draft.objectives?.length ? [] : (['objectives'] as const))]
+export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.objectives?.length ? [] : (['objectives'] as const))]
 
 /** What the AI reads to write the goal and the audience in Auto mode: the questions as the researcher listed them, with their options, and the goal when there is one. */
 export function briefSource(draft: Draft, written: string): string {
@@ -506,17 +503,16 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
 // Without AI: what a document says about itself, and fallbacks for when no model can answer
 
 /** The goal, the audience and a name as the document itself states them ("Research goal: …", "Audience: …", "Title: …"), or, failing that, a goal-sounding paragraph and an audience phrase. Whatever it can't find is left empty (the chat then asks for it). */
-export function readDocumentBrief(text: string, fileName = ''): { goal: string; audience: string; name: string } {
+export function readDocumentBrief(text: string, fileName = ''): { goal: string; name: string } {
   const labelled = (label: string) => text.match(new RegExp(`^\\s*(?:${label})\\s*[:\\-–]\\s*(\\S.*)$`, 'im'))?.[1].trim().replace(/[.;]+$/, '') ?? ''
   const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean)
   const prose = lines.filter((l) => !NUMBERED.test(l) && !OPTION_MARK.test(l) && !endsWithQuestionMark(l))
   const goal = labelled('(?:research\\s+)?(?:goals?|objectives?|aims?|purpose)') || prose.find((l) => l.split(/\s+/).length >= 6 && looksLikeGoal(l)) || ''
-  const audience = labelled('(?:target\\s+)?(?:audience(?:\\s+profile)?|respondents|participants|sample|who)') || extractAudience(text)
   const named = labelled('(?:title|study|project|activity(?:\\s+name)?|name)')
   const heading = prose[0] && prose[0].split(/\s+/).length <= 8 && !/[:.]$/.test(prose[0]) && !looksLikeGoal(prose[0]) ? prose[0] : ''
   const fromFile = fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
   const name = named || heading || (goal ? nameFromGoal(goal) : '') || (fromFile ? `${fromFile.charAt(0).toUpperCase()}${fromFile.slice(1)}` : '')
-  return { goal, audience, name }
+  return { goal, name }
 }
 
 /** Answer options for a choice question that came with none, when no model can propose them: the standard list if there is one, otherwise numbered placeholders to edit. */
@@ -534,6 +530,10 @@ export function applyOfflineChange(draft: Draft, request: string): Draft | null 
     const objectives = parseObjectiveList(value)
     return objectives.length ? { ...draft, objectives } : null
   }
-  const field = /goal/i.test(m[1]) ? 'goal' : /audience/i.test(m[1]) ? 'audience' : 'name'
-  return { ...draft, [field]: value }
+  if (/audience/i.test(m[1])) {
+    // Only a profile of the project can be chosen, by its name (or all of them).
+    const selection = selectionFrom(value)
+    return selection ? { ...draft, audienceSelection: selection, audience: audienceTextFor(selection) } : null
+  }
+  return { ...draft, [/goal/i.test(m[1]) ? 'goal' : 'name']: value }
 }

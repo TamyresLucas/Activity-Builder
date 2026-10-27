@@ -22,13 +22,14 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, Lightbulb, Minus, Plus, Target, Users, Warning } from '@phosphor-icons/react'
+import { CaretDown, Copy, Lightbulb, Minus, Plus, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
 import { iconType } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
+import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 
@@ -271,7 +272,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
-                  <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={m.proposal.audience} />
+                  <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
                   <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   {m.after && <p>{m.after}</p>}
                 </div>

@@ -33,7 +33,7 @@ describe('reading learning objectives', () => {
     expect(parseObjectiveList('Understand why people cancel; identify what brings them back; Compare the two')).toHaveLength(3)
     expect(parseObjectiveList('too short')).toEqual([])
     expect(parseObjectiveList(`- ${'x'.repeat(250)}`)).toEqual([])
-    expect(parseObjectiveList(Array.from({ length: 9 }, (_, i) => `- Understand topic number ${i}.`).join('\n'))).toHaveLength(6)
+    expect(parseObjectiveList(Array.from({ length: 9 }, (_, i) => `- Understand topic number ${i}.`).join('\n'))).toHaveLength(5)
   })
 
   it('takes the objectives out of a text that lists them under that heading, so they are not read as questions', () => {
@@ -67,7 +67,7 @@ describe('building an activity with learning objectives', () => {
   })
 
   it('tags the objectives Inferred in Auto mode when the AI wrote them, and in Manual tags nothing', () => {
-    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['goal', 'audience', 'objectives'])
+    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['goal', 'objectives'])
     expect(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['objectives'])
     expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written').inferredBrief).toBeUndefined()
   })

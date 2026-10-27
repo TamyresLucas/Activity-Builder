@@ -4,6 +4,7 @@ import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } f
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
+import { audienceTextFor } from './projectAudiences'
 import { aiNotesOn } from './quality/aiNotes'
 import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
@@ -285,7 +286,7 @@ export default function App() {
       setSelectedId(null)
       setActivityOpen(true)
       setRightPanel('activity')
-      later(q('button[aria-label^="Audience Profile:"]'))
+      later(q('button[aria-label="Audience profile"]'))
       return
     }
     if (f.target === 'objectives') {
@@ -536,7 +537,7 @@ export default function App() {
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
-        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
+        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.audienceSelection ? { audienceSelection: m.proposal!.audienceSelection } : {}), ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
     )
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
@@ -737,7 +738,7 @@ export default function App() {
               <ActivityPanel
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
-                onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription } })}
+                onAudienceSelect={(audienceSelection) => dispatch({ type: 'UPDATE_META', updates: { audienceSelection, audienceDescription: audienceTextFor(audienceSelection) } })}
                 onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}

@@ -20,8 +20,15 @@ const noAi = (): IntakeAi => ({
 
 const doc = (text: string): IntakeFile => ({ name: 'research.docx', type: 'DOCX', text })
 
-/** Plays the turns of a chat: each message answers what the system asked last. */
-async function chat(turns: { text: string; file?: IntakeFile }[], mode: 'as-written' | 'review', ai: IntakeAi) {
+const ALL = 'All audience profiles'
+/** What choosing every project profile writes as the audience. */
+const ALL_TEXT = expect.stringContaining('United States')
+
+/**
+ * Plays the turns of a chat: each message answers what the system asked last. The audience profile is the researcher's choice from the project's (never the AI's), so the chat always
+ * ends by asking for it; unless a test is about that step (`chooseAudience: false`), the helper chooses all profiles when it is asked, and the log shows what is asked after that.
+ */
+async function chat(turns: { text: string; file?: IntakeFile }[], mode: 'as-written' | 'review', ai: IntakeAi, { chooseAudience = true }: { chooseAudience?: boolean } = {}) {
   let previous: Proposal | null = null
   let pending: Ask | null = null
   const log: { asked: string | undefined; used: string[] }[] = []
@@ -31,32 +38,38 @@ async function chat(turns: { text: string; file?: IntakeFile }[], mode: 'as-writ
     pending = result.pending
     log.push({ asked: result.pending?.kind, used: result.usedAi })
   }
+  if (chooseAudience && pending?.kind === 'audience') {
+    const result = await advanceIntake({ text: ALL, file: null, previous, pending, mode }, ai)
+    previous = result.proposal
+    pending = result.pending
+    log[log.length - 1] = { asked: result.pending?.kind, used: [...log[log.length - 1].used, ...result.usedAi] }
+  }
   return { proposal: previous!, pending, log }
 }
 
 describe('a goal in the text', () => {
-  it('uses it as the goal, tries the AI once for the audience, and asks for it when no model answers', async () => {
+  it('uses it as the goal, asks for the audience profile (a choice, no AI), and then the objectives when no model answers', async () => {
     const ai = noAi()
-    const { proposal, log } = await chat([{ text: GOAL }, { text: 'Adults in the US who subscribed in the last year' }, { text: 'Understand why subscribers stay with the service.\nIdentify what they value most.' }], 'as-written', ai)
-    // The AI is tried for the missing audience and learning objectives on the first message only: the answers that follow are read by rules.
+    const { proposal, log } = await chat([{ text: GOAL }, { text: ALL }, { text: 'Understand why subscribers stay with the service.\nIdentify what they value most.' }], 'as-written', ai)
+    // The AI is tried for the learning objectives on the first message only: the audience is chosen, never written, and the answers that follow are read by rules.
     expect(log).toEqual([{ asked: 'audience', used: ['document'] }, { asked: 'objectives', used: [] }, { asked: undefined, used: [] }])
     expect(proposal.objectives).toEqual(['Understand why subscribers stay with the service', 'Identify what they value most'])
     expect(proposal.goal).toBe(GOAL)
-    expect(proposal.audience).toBe('Adults in the US who subscribed in the last year')
+    expect(proposal.audience).toEqual(ALL_TEXT)
     expect(proposal.name).toBe('Subscribers stay with us instead')
     expect(proposal.clarifications).toEqual([])
     expect(ai.full).not.toHaveBeenCalled()
   })
 
-  it('Manual: the AI writes the audience the text does not give, to be confirmed', async () => {
+  it('Manual: the AI never writes the audience; the researcher chooses it, and only the objectives are inferred', async () => {
     const ai = noAi()
-    ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'US adults who subscribed to a meal kit in the last year.', objectives: ['Understand why subscribers stay with the service.'], links: [] }))
+    ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'ignored: the audience is chosen', objectives: ['Understand why subscribers stay with the service.'], links: [] }))
     const { proposal, log } = await chat([{ text: GOAL }], 'as-written', ai)
     expect(log).toEqual([{ asked: undefined, used: ['document'] }])
     expect(proposal.goal).toBe(GOAL)
-    expect(proposal.audience).toBe('US adults who subscribed to a meal kit in the last year.')
+    expect(proposal.audience).toEqual(ALL_TEXT)
     expect(proposal.inferredBrief).toBe(true)
-    expect(proposal.inferredFields).toEqual(['audience', 'objectives'])
+    expect(proposal.inferredFields).toEqual(['objectives'])
     expect(proposal.objectives).toEqual(['Understand why subscribers stay with the service.'])
   })
 
@@ -73,10 +86,10 @@ describe('a goal in the text', () => {
 })
 
 describe('questions pasted, no goal', () => {
-  it('Manual: asks the scale, then the goal, then the audience when no model can write them', async () => {
+  it('Manual: asks the scale, then the goal, then the audience profile when no model can write them', async () => {
     const ai = noAi()
     const { proposal, log } = await chat(
-      [{ text: '1. Why did you subscribe?\n2. How satisfied are you with delivery?' }, { text: '5 points: 1 = Poor, 5 = Excellent' }, { text: GOAL }, { text: 'Adults who subscribed this year' }, { text: 'Understand why subscribers stay with the service.\nIdentify what they value most.' }],
+      [{ text: '1. Why did you subscribe?\n2. How satisfied are you with delivery?' }, { text: '5 points: 1 = Poor, 5 = Excellent' }, { text: GOAL }, { text: ALL }, { text: 'Understand why subscribers stay with the service.\nIdentify what they value most.' }],
       'as-written',
       ai,
     )
@@ -103,7 +116,7 @@ describe('nothing that states a goal', () => {
     expect(proposal.goal).toBe('')
   })
 
-  it('Manual reads a document with the AI: its questions, and the goal and audience it does not state', async () => {
+  it('Manual reads a document with the AI: its questions, and the goal it does not state', async () => {
     const ai = noAi()
     const read = { name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Understand why subscribers stay.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }, { text: 'Which of the following mattered most?', kind: 'select-one' as const, options: ['Price', 'Variety'] }] } as Proposal
     ai.full = vi.fn(async () => read)
@@ -111,7 +124,7 @@ describe('nothing that states a goal', () => {
     expect(log).toEqual([{ asked: undefined, used: ['full'] }])
     expect(ai.full).toHaveBeenCalledTimes(1)
     expect(ai.fromDocument).not.toHaveBeenCalled()
-    expect(proposal).toMatchObject({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers', inferredBrief: true, inferredFields: ['goal', 'audience', 'objectives'] })
+    expect(proposal).toMatchObject({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: ALL_TEXT, inferredBrief: true, inferredFields: ['goal', 'objectives'] })
     expect(proposal.questions.map((q) => q.kind)).toEqual(['open-end', 'select-one'])
   })
 
@@ -152,25 +165,25 @@ describe('nothing that states a goal', () => {
     expect(proposal.questions.map((q) => q.kind)).toEqual(['open-end', 'select-one'])
   })
 
-  it('Manual keeps the goal and audience the text states, whatever the AI finds in the document', async () => {
+  it('Manual keeps the goal the text states, whatever the AI finds in the document', async () => {
     const ai = noAi()
     ai.full = vi.fn(async () => ({ name: 'n', goal: 'AI goal', audience: 'AI audience', objectives: ['Understand why subscribers stay.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
     const { proposal, log } = await chat([{ text: `${GOAL}. Audience profile: adults who subscribed this year.`, file: doc('1. Why did you subscribe?') }], 'as-written', ai)
     expect(log).toEqual([{ asked: undefined, used: ['full'] }])
     expect(proposal.goal).toContain(GOAL)
     expect(proposal.goal).not.toContain('AI goal')
-    expect(proposal.audience).toBe('adults who subscribed this year')
+    expect(proposal.audience).toEqual(ALL_TEXT)
     // Only the learning objectives were written by the AI.
     expect(proposal.inferredFields).toEqual(['objectives'])
   })
 
-  it('when the text states the goal but not the audience, the AI’s reading of the document supplies only the audience', async () => {
+  it('when the text states the goal, the AI’s reading of the document supplies only the objectives; the audience is chosen', async () => {
     const ai = noAi()
     ai.full = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'ignored: already known', audience: 'US subscribers of 3+ months', objectives: ['Understand why subscribers stay.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
     const { proposal, log } = await chat([{ text: GOAL, file: doc('1. Why did you subscribe?') }], 'as-written', ai)
     expect(log).toEqual([{ asked: undefined, used: ['full'] }])
     expect(ai.full).toHaveBeenCalledTimes(1)
-    expect(proposal).toMatchObject({ goal: GOAL, audience: 'US subscribers of 3+ months', inferredBrief: true, inferredFields: ['audience', 'objectives'] })
+    expect(proposal).toMatchObject({ goal: GOAL, audience: ALL_TEXT, inferredBrief: true, inferredFields: ['objectives'] })
   })
 
   it('hands a PDF, which only the AI can read, to the full AI understanding', async () => {
@@ -178,8 +191,8 @@ describe('nothing that states a goal', () => {
     const understood = { name: 'From pdf', goal: 'g', audience: 'a', questions: [], settings: {}, intro: 'i', outro: 'o', clarifications: [] } as Proposal
     ai.full = vi.fn(async () => understood)
     const { proposal, log } = await chat([{ text: '', file: { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } } }], 'review', ai)
-    expect(log).toEqual([{ asked: undefined, used: ['full'] }])
-    expect(proposal).toEqual({ ...understood, inferredBrief: true })
+    expect(log).toEqual([{ asked: undefined, used: ['full', 'document'] }])
+    expect(proposal).toMatchObject({ name: 'From pdf', goal: 'g', audience: ALL_TEXT, inferredBrief: true })
   })
 })
 
@@ -231,15 +244,13 @@ describe('Auto mode', () => {
     expect(withQuestions.proposal.questions[1].options).toEqual(['Price', 'Variety', 'Quality'])
   })
 
-  it('asks nothing when only a goal was given: the AI writes the audience and the first review suggests questions', async () => {
+  it('asks only for the audience profile when a goal alone was given, and the first review suggests questions', async () => {
     const ai = noAi()
-    ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '', audience: 'Adults who subscribe to a meal kit' }))
+    ai.fromDocument = vi.fn(async () => ({ name: 'Why subscribers stay', goal: '' }))
     const { proposal, log } = await chat([{ text: GOAL }], 'review', ai)
     expect(log).toEqual([{ asked: undefined, used: ['document'] }])
     expect(proposal.goal).toBe(GOAL)
-    expect(proposal.audience).toBe('Adults who subscribe to a meal kit')
-    expect(proposal.inferredBrief).toBe(true)
-    expect(proposal.inferredFields).toEqual(['audience'])
+    expect(proposal.audience).toEqual(ALL_TEXT)
   })
 
   it('asks what the study is about when nothing usable was given, then takes the words as the goal', async () => {
@@ -252,14 +263,14 @@ describe('Auto mode', () => {
     expect(answered.pending).toBeNull()
   })
 
-  it('infers the goal and the audience from the questions alone (one AI read) and asks nothing else', async () => {
+  it('infers the goal from the questions alone (one AI read) and asks only for the audience profile', async () => {
     const ai = noAi()
     ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.' }))
     const { proposal, log } = await chat([{ text: '1. Why did you subscribe?\n2. Walk me through a time you thought about cancelling.' }], 'review', ai)
     expect(log).toEqual([{ asked: undefined, used: ['document'] }])
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text).toContain('Why did you subscribe?')
-    expect(proposal).toMatchObject({ goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.', name: 'Meal kit retention', inferredBrief: true })
-    expect(proposal.intro).toContain('Summary')
+    expect(proposal).toMatchObject({ goal: 'Understand why subscribers stay with a meal kit.', audience: ALL_TEXT, name: 'Meal kit retention', inferredBrief: true })
+    expect(proposal.intro).toContain('bigger picture')
   })
 
   it('asks for the goal and audience only when no model can write them', async () => {
@@ -283,8 +294,8 @@ describe('after the system understood', () => {
     const ai = noAi()
     const changed = { name: 'n', goal: 'changed', audience: 'a', questions: [], settings: {}, intro: 'i', outro: 'o', clarifications: [] } as Proposal
     ai.full = vi.fn(async () => changed)
-    const { proposal, log } = await chat([{ text: `${GOAL}. Audience: subscribers.\nLearning objectives:\n- Understand why subscribers stay.` }, { text: 'Make it about lapsed customers instead' }], 'as-written', ai)
-    expect(log).toEqual([{ asked: undefined, used: [] }, { asked: undefined, used: ['full'] }])
+    const { proposal, log } = await chat([{ text: `${GOAL}.\nLearning objectives:\n- Understand why subscribers stay.` }, { text: ALL }, { text: 'Make it about lapsed customers instead' }], 'as-written', ai)
+    expect(log).toEqual([{ asked: 'audience', used: [] }, { asked: undefined, used: [] }, { asked: undefined, used: ['full'] }])
     expect(proposal.goal).toBe('changed')
   })
 })
@@ -347,13 +358,13 @@ describe('when no AI model can answer', () => {
     }),
   })
 
-  it('reads the goal, audience and name a document states itself when no model can read it (Manual tries once, then the rules carry on)', async () => {
+  it('reads the goal and name a document states itself when no model can read it (Manual tries once, then the rules carry on)', async () => {
     const ai = down()
     const text = 'Meal kit cancellations\nResearch goal: Understand why subscribers cancel a meal kit and what would bring them back.\nAudience profile: US adults who cancelled in the last 3 months.\nLearning objectives:\n- Understand why subscribers cancel.\n\n1. Why did you cancel your subscription to the meal kit?'
     const { proposal, log } = await chat([{ text: '', file: doc(text) }], 'as-written', ai)
     expect(ai.fromDocument).not.toHaveBeenCalled()
     expect(log).toEqual([{ asked: undefined, used: ['full'] }])
-    expect(proposal).toMatchObject({ goal: 'Understand why subscribers cancel a meal kit and what would bring them back', audience: 'US adults who cancelled in the last 3 months', name: 'Meal kit cancellations' })
+    expect(proposal).toMatchObject({ goal: 'Understand why subscribers cancel a meal kit and what would bring them back', audience: ALL_TEXT, name: 'Meal kit cancellations' })
     expect(proposal.inferredBrief).toBeUndefined()
   })
 
@@ -370,14 +381,14 @@ describe('when no AI model can answer', () => {
     expect(proposal.outro).toContain('generic answer options')
   })
 
-  it('changes the goal, audience or name by rules, and says what it cannot do for anything else', async () => {
+  it('changes the goal or name by rules, and says what it cannot do for anything else', async () => {
     const ai = down()
-    const first = await chat([{ text: GOAL }, { text: 'Adults who subscribed this year' }, { text: 'Understand why subscribers stay with the service.' }, { text: 'Change the audience to US adults who cancelled' }], 'as-written', ai)
-    expect(first.proposal.audience).toBe('US adults who cancelled')
-    expect(first.proposal.goal).toBe(GOAL)
-    const other = await chat([{ text: GOAL }, { text: 'Adults who subscribed this year' }, { text: 'Understand why subscribers stay with the service.' }, { text: 'Make it more exciting' }], 'as-written', ai)
-    expect(other.proposal.audience).toBe('Adults who subscribed this year')
-    expect(other.proposal.intro).toContain('change the audience to')
+    const first = await chat([{ text: GOAL }, { text: ALL }, { text: 'Understand why subscribers stay with the service.' }, { text: 'Change the goal to understand why subscribers cancel' }], 'as-written', ai)
+    expect(first.proposal.audience).toEqual(ALL_TEXT)
+    expect(first.proposal.goal).toContain('cancel')
+    const other = await chat([{ text: GOAL }, { text: ALL }, { text: 'Understand why subscribers stay with the service.' }, { text: 'Make it more exciting' }], 'as-written', ai)
+    expect(other.proposal.audience).toEqual(ALL_TEXT)
+    expect(other.proposal.intro).toContain('change the goal')
     expect(other.proposal.intro).not.toMatch(/\bAI\b|rules/)
   })
 
@@ -415,8 +426,8 @@ describe('messages in the researcher’s own text or document', () => {
     expect(proposal.welcome).toBeUndefined()
   })
   it('survives the answers to later asks', async () => {
-    const { proposal } = await chat([{ text: `Welcome message: Hello friend, thanks for joining.\n${GOAL}.` }, { text: 'Adults in the US who subscribed in the last year' }], 'as-written', noAi())
+    const { proposal } = await chat([{ text: `Welcome message: Hello friend, thanks for joining.\n${GOAL}.` }, { text: ALL }], 'as-written', noAi())
     expect(proposal.welcome).toBe('Hello friend, thanks for joining.')
-    expect(proposal.audience).toBe('Adults in the US who subscribed in the last year')
+    expect(proposal.audience).toEqual(ALL_TEXT)
   })
 })

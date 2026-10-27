@@ -13,7 +13,7 @@ import type { Activity } from '../types'
 
 const GOAL = 'Understand why subscribers stay with our meal kit service instead of switching to a competitor, so we can decide which parts of the experience to protect when we change pricing next quarter.'
 const AUDIENCE = 'Adults in the United States who have subscribed to a meal kit service for at least three months and have ordered in the last 30 days, including people who have thought about cancelling.'
-const base = (over: Partial<Activity> = {}): Activity => ({ ...seedActivity(), goal: GOAL, audienceDescription: AUDIENCE, ...over })
+const base = (over: Partial<Activity> = {}): Activity => ({ ...seedActivity(), goal: GOAL, audienceSelection: undefined, audienceDescription: AUDIENCE, ...over })
 const brief = (a: Activity) => allFindings(a).filter((f) => f.rule === 'QLT-BRIEF')
 
 describe('the checklist', () => {

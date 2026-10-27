@@ -10,7 +10,8 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp, Users } from '@phosphor-icons/react'
+import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { researchTypeOf, type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
@@ -216,7 +217,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                 {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
                   <>
                     <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
-                    <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={m.proposal.audience} />
+                    <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
                     <ObjectivesTopicCard objectives={m.proposal.objectives} />
                     <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>
                   </>

@@ -5,11 +5,12 @@ import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { blankQuestion, newId } from '../data/seed'
-import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
+import { audienceTextFor } from '../projectAudiences'
+import { DEFAULT_OPTIONS, LANGUAGES, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { RESEARCH_TYPES, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, typeForMethod, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, QUESTION_KIND_LABELS, fitName, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -59,11 +60,14 @@ export interface Clarification {
   choices?: { label: string; description?: string }[]
 }
 
-/** What the AI understood from the researcher: the goal, the audience and any questions they brought. */
+/** What the AI understood from the researcher: the goal, the learning objectives and any questions they brought, with the audience the researcher chose. */
 export interface Proposal {
   name: string
   goal: string
+  /** The audience as text, from the profile the researcher chose (the AI never writes it); empty until they choose. */
   audience: string
+  /** The researcher's choice from the project's audience profiles: 'all', or one profile's id. */
+  audienceSelection?: string
   /** What the study sets out to learn (one or several, in the order the interview covers them); empty or unset when none were given or inferred. */
   objectives?: string[]
   questions: ProposedQuestion[]
@@ -97,8 +101,7 @@ From everything they give you, work out:
 - "researchType": the kind of study this is, one of: ${RESEARCH_TYPES.map((t) => `${t.id} (${t.label})`).join(', ')}. Use "unknown" when none clearly fits; never force a type,
 - "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
-- the audience profile: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
-- "objectives": the learning objectives of the study: one to ${MAX_OBJECTIVES}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them. They are the parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. When the researcher listed learning objectives (a section with that name), copy them; otherwise infer them from the goal and the questions. Empty only when there is nothing to infer them from,
+- "objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them. They are the parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. When the researcher listed learning objectives (a section with that name), copy them; otherwise infer them from the goal and the questions. Empty only when there is nothing to infer them from,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "objective": the number of the learning objective the question serves (its position in "objectives"), or null when it fits none,
   - "kind": the closest type from: ${KINDS.join(', ')},
@@ -113,7 +116,7 @@ From everything they give you, work out:
 - The attached file is as important as the typed message. When the message is short or generic (for example "create an activity from this", "here is my file"), still read the whole attached file: take the goal, audience, questions and settings from it. When a file is attached but its content can't be read, and the message does not itself contain the questions, make "clarifications" a single item asking the researcher to paste the questions (or the key content) here, and do not invent a goal from the file name.
 Also write "intro": one sentence introducing your understanding (for example "From your questions, here's the bigger picture I think you're after:"; when "clarifications" is not empty, instead say you read their questions and need a few details about how they are answered before you can confirm the bigger picture), and "outro": one sentence inviting corrections (for example "Let me know if I understood correctly, or ask me to make adjustments.").
 If you are given a previous understanding, update it according to the researcher's latest message and return the complete updated result; keep the questions and settings unless they ask to change them.
-Reply with JSON only: {"name": string, "researchType": string, "welcome": string, "goodbye": string, "goal": string, "audience": string, "objectives": string[], "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "objective": number | null, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
+Reply with JSON only: {"name": string, "researchType": string, "welcome": string, "goodbye": string, "goal": string, "objectives": string[], "intro": string, "outro": string, "settings": {...}, "questions": [{"text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number, "objective": number | null, "scale": {"max": number, "lowLabel": string, "highLabel": string}, "stated": string[]}], "clarifications": [{"question": string, "choices": [{"label": string, "description": string}]}]}`
 
 /** Appended when the researcher chose "Review and improve": the AI fills in what is missing instead of asking. */
 const REVIEW_RULES = `
@@ -237,7 +240,9 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
   const proposal: Proposal = {
     name: fitName(str(raw.name, fallback.name)) || fallback.name,
     goal: str(raw.goal, fallback.goal),
-    audience: str(raw.audience, fallback.audience),
+    // The audience is the researcher's choice from the project's profiles, never the AI's: what was chosen stays.
+    audience: fallback.audience,
+    audienceSelection: fallback.audienceSelection,
     objectives,
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
     // A message is the researcher's own only when their words really contain it: the AI never writes one here.
@@ -407,7 +412,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     projectName,
     goal: proposal.goal,
     audience: [],
-    audienceDescription: proposal.audience,
+    audienceSelection: proposal.audienceSelection,
+    audienceDescription: audienceTextFor(proposal.audienceSelection) || proposal.audience,
     // The sample's objectives are not this study's: only the ones this proposal has.
     learningObjectives: learningObjectives.length ? learningObjectives : undefined,
     questions,
@@ -417,7 +423,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     inferredResearchType: confirmed?.researchType ? undefined : true,
     handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
-    inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : (['goal', 'audience', ...(learningObjectives.length ? ['objectives'] : [])] as BriefField[])) : undefined,
+    inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : (['goal', ...(learningObjectives.length ? ['objectives'] : [])] as BriefField[])) : undefined,
     redirectUrl: '',
     collectInterest: false,
     updatedAt: new Date().toISOString(),
@@ -433,15 +439,13 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
 const DOC_FIELDS = {
   name: '"name": a short name for the activity (3 to 5 words, at most 50 characters).',
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
-  audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
-  objectives: `"objectives": the learning objectives of the study: one to ${MAX_OBJECTIVES}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
+  objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
 } as const
 
 /** What is already known about the activity: the AI is told, and only writes what is missing. */
 export interface KnownDetails {
   name?: string
   goal?: string
-  audience?: string
   objectives?: string[]
 }
 
@@ -449,17 +453,17 @@ export interface KnownDetails {
  * Reads a document the system can read as text, once, for everything it still needs from it: the goal, the audience and a name, whichever are missing (what is
  * already known is handed over, so it isn't written again). The questions in the document are read by rules, not by the AI.
  */
-export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string; objectives: string[]; links: (number | null)[] }> {
+export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; objectives: string[]; links: (number | null)[] }> {
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? !known.objectives?.length : !(known[k] as string | undefined)?.trim()))
   const shape = wanted.map((k) => (k === 'objectives' ? '"objectives": string[], "links": (number | null)[]' : `"${k}": string`)).join(', ')
   const system = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {${shape}}.\n${wanted.map((k) => `- ${DOC_FIELDS[k]}`).join('\n')}${wanted.includes('objectives') ? '\n- "links": for each numbered question under "Questions:" in order, the number of the learning objective it serves (its position in "objectives"), or null when it fits none.' : ''}`
-  const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
+  const already = [...(['goal'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
   const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
   const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true)
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)
   const links = (Array.isArray(raw.links) ? raw.links : []).map((n) => renumber(n))
-  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
+  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
 }
 
 const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and audience profile, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`

@@ -341,6 +341,8 @@ const briefNotes: Rule = ({ activity }) => {
   const local = localBriefNotes(activity)
   const ai = activity.briefReview && activity.briefReview.key === briefKey(activity) ? activity.briefReview : undefined
   return (['goal', 'audience'] as const).flatMap((target) => {
+    // An audience profile chosen from the project's is the project's to word: it is not reviewed here.
+    if (target === 'audience' && activity.audienceSelection) return []
     const text = target === 'goal' ? activity.goal : activity.audienceDescription
     // The AI's review decides while it stands for this text (including when it found nothing); the patterns stand in until there is one.
     const note = text?.trim() ? (ai ? ai[target] : local[target]) : undefined
@@ -363,11 +365,11 @@ const briefNotes: Rule = ({ activity }) => {
   })
 }
 
-/** QLT-AUD: no audience profile is written (medium). The AI weighs every question against it, so without one it can't tell whether a question suits the people taking part. */
+/** QLT-AUD: no audience profile is chosen (medium). The AI weighs every question against it, so without one it can't tell whether a question suits the people taking part. */
 const audienceMissing: Rule = ({ activity }) =>
-  (activity.audienceDescription ?? '').trim()
+  (activity.audienceDescription ?? '').trim() || activity.audienceSelection
     ? []
-    : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Say who should take part: the AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
+    : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Choose who this study is for: all the audience profiles of the project, or one. The AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
 export const qualityRules: Rule[] = [tooLong, kindNotSuited, typeNotForMethod, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, questionNotLinked, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
 
