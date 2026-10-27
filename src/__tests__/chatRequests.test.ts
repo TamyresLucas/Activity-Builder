@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { describeChange } from '../ai/changeSummary'
-import { oneFix } from '../proofread'
+import { markProps, oneFix } from '../proofread'
 import { fixableOn } from '../quality/aiNotes'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
@@ -42,5 +42,11 @@ describe('a card’s Quality check line and the typo card', () => {
   it('repeated spaces are one correction, not a list to choose from', () => {
     expect(oneFix('Thanks  for  taking  part')).toEqual(['Thanks for taking part'])
     expect(oneFix('Thanks for taking part')).toBeNull()
+  })
+
+  it('a typo card offers the best correction only, so every card has its Apply', () => {
+    const proofread = { marksFor: () => [{ start: 0, end: 7, replacements: ['receive', 'relieve', 'recede'] }], dismiss: () => undefined } as never
+    const props = markProps(proofread, 'k', 'recieve it', () => undefined)
+    expect(props.marks).toEqual([{ start: 0, end: 7, suggestions: ['receive'] }])
   })
 })

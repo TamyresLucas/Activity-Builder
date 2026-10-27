@@ -346,6 +346,8 @@ export const useProofread = () => useContext(ProofreadContext)
  * correction is applied (the new text goes to `onTextChange`), and what to do when a mark is dismissed. `enabled` false (a translated view) shows none.
  */
 /**
+ * A typo card offers one correction with an Apply, like every other card: the service's best suggestion (the first). The design system shows several as a "Choose a correction" list with no Apply button.
+ *
  * Repeated spaces are one mistake with one correction. The service answers it with a list (each space on its own, then both), which the design system shows as a "Choose a correction" list with no
  * Apply button; here the marked words get the single corrected version, so the card has its Apply like any other.
  */
@@ -354,7 +356,7 @@ export const oneFix = (marked: string): string[] | null => (/\s{2,}/.test(marked
 export function markProps(proofread: Proofread, key: string, text: string, onTextChange: (text: string) => void, enabled = true) {
   const marks = enabled ? proofread.marksFor(key, text) : undefined
   return {
-    marks: marks?.map((m) => ({ start: m.start, end: m.end, suggestions: oneFix(text.slice(m.start, m.end)) ?? m.replacements })),
+    marks: marks?.map((m) => ({ start: m.start, end: m.end, suggestions: oneFix(text.slice(m.start, m.end)) ?? m.replacements.slice(0, 1) })),
     onMarkApply: (mark: { start: number; end: number }, replacement: string) => onTextChange(replaceRange(text, mark.start, mark.end, replacement)),
     onMarkDismiss: (mark: { start: number; end: number }) => proofread.dismiss(key, text.slice(mark.start, mark.end)),
   }
