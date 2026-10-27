@@ -19,6 +19,8 @@ export type FixResult =
   | { kind: 'question-text'; questionId: string; value: string }
   | { kind: 'question-context'; questionId: string; value: string }
   | { kind: 'question-options'; questionId: string; value: string[] }
+  /** An out-of-scope question the researcher chose to remove. */
+  | { kind: 'remove-question'; questionId: string }
   | { kind: 'question-follow-ups'; questionId: string; value: number }
   /** A question that asks two things: the first keeps the question, the second becomes the next question. */
   | { kind: 'split-question'; questionId: string; first: string; second: string }
@@ -110,6 +112,8 @@ function fromSuggestion(activity: Activity, f: Finding): FixResult | null {
 export function fixByRules(activity: Activity, findings: Finding[]): FixResult | null {
   const [f0] = findings
   if (!f0) return null
+  // The out-of-scope recommendation is removing the question: nothing to ask the AI.
+  if (f0.rule === 'QLT-5' && findings.every((f) => f.rule === 'QLT-5') && activity.questions.some((q) => q.id === f0.target)) return { kind: 'remove-question', questionId: f0.target }
   const local = localFix(activity, findings)
   if (local) return local
   const question = activity.questions.find((q) => q.id === f0.target)

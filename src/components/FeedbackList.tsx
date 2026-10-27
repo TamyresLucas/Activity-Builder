@@ -20,6 +20,7 @@ const SHOWN = 3
 /** The notes whose one recommendation is to combine questions: their button says Combine. */
 const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
 
+
 /** A card 466px wide or narrower keeps its buttons under the text; a wider one puts them at the right of it. */
 const WIDE_FROM = 466
 
@@ -169,7 +170,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
-                      {g.findings.every((f) => COMBINE_RULES.has(f.rule)) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                      {g.findings.every((f) => f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule)) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
                     </Button>
                   )}
                 </div>

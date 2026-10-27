@@ -266,11 +266,19 @@ const objectiveToSplit: Rule = ({ activity }) => {
   })
 }
 
-/** QLT-5: the AI found the question addresses neither the research goal nor the audience profile, so it seems out of scope (medium). Questions that fit get no message. */
-const outOfScope: Rule = ({ activity }) =>
-  activity.questions.flatMap((q) =>
-    q.scopeNote ? [finding({ rule: 'QLT-5', category: 'quality', impact: 'medium', target: q.id, headline: q.scopeNote, inline: q.text.trim() ? { text: q.text } : undefined, fix: 'text', about: q.scopeNote })] : [],
-  )
+/**
+ * QLT-5: the AI found the question is outside what the study sets out to learn (medium): when it read the study against the learning objectives and found the question serves none of them
+ * (a question the researcher linked to an objective is not reported), or, from the wording review, that it addresses neither the goal nor the audience profile. The recommendation is to remove it:
+ * "Remove out-of-scope question." with one short reason, Dismiss to keep it, and Remove. Questions that fit get no message.
+ */
+const outOfScope: Rule = ({ activity }) => {
+  const review = activity.coverageReview?.key === coverageKey(activity) ? activity.coverageReview : undefined
+  return activity.questions.flatMap((q) => {
+    const reading = !q.objectiveId ? review?.assignments?.find((a) => a.questionId === q.id && a.objectiveId === null)?.note : undefined
+    const note = reading ?? q.scopeNote
+    return note ? [finding({ rule: 'QLT-5', summary: 'Remove out-of-scope question.', category: 'quality', impact: 'medium', target: q.id, headline: note, fix: 'text', about: note })] : []
+  })
+}
 
 /** The AI's notes on confusing or badly written answer options: a medium quality issue each, with its rewording as the suggestion. */
 const aiOptionNotes: Rule = ({ activity }) =>

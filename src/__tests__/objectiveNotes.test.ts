@@ -107,3 +107,27 @@ describe('a chat review note lands on the question it is about', () => {
     expect((await reviewActivity(three())).issues.map((i) => i.number)).toEqual([3])
   })
 })
+
+describe('a question that serves no objective is recommended for removal', () => {
+  const unscoped = (): Activity => {
+    const a = study()
+    const questions = [...a.questions, { ...blankQuestion('open-end'), id: 'f', text: 'What is your favourite football team, and why do you support them?' }]
+    const withQuestions = { ...a, questions }
+    return { ...withQuestions, coverageReview: { key: coverageKey(withQuestions), gaps: [], assignments: [{ questionId: 'f', objectiveId: null, note: 'None of the learning objectives is about football.' }] } }
+  }
+
+  it('says Remove out-of-scope question with the AI’s short reason, only while the question is unlinked', () => {
+    const a = unscoped()
+    const f = allFindings(a).find((x) => x.rule === 'QLT-5')!
+    expect(f).toMatchObject({ target: 'f', summary: 'Remove out-of-scope question.', headline: 'None of the learning objectives is about football.' })
+    const linked = { ...a, questions: a.questions.map((q) => (q.id === 'f' ? { ...q, objectiveId: 'o1' } : q)) }
+    expect(allFindings(linked).some((x) => x.rule === 'QLT-5')).toBe(false)
+  })
+
+  it('removes the question when applied, with no AI call', async () => {
+    const a = unscoped()
+    const f = allFindings(a).find((x) => x.rule === 'QLT-5')!
+    expect(await fixWithAI(a, [f])).toEqual({ kind: 'remove-question', questionId: 'f' })
+    expect(askJson).not.toHaveBeenCalled()
+  })
+})

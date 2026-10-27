@@ -213,7 +213,7 @@ export interface CoverageReview {
   /** An objective that does not follow research design best practice, as the researcher wrote it, and the objective rewritten so it does. */
   wording?: { objectiveId: string; note: string; suggestion: string }[]
   /** For each question that served no objective when the AI read the study: the objective it serves, or null when it serves none (it is outside the study). Applied to the questions as the review lands. */
-  assignments?: { questionId: string; objectiveId: string | null }[]
+  assignments?: { questionId: string; objectiveId: string | null; /** When it serves none: one short sentence on why it is outside the study, from the learning objectives. */ note?: string }[]
 }
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
