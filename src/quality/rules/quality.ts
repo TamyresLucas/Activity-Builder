@@ -5,7 +5,7 @@ import { missingWelcomeItems } from '../welcome'
 import { welcomeWithBasics } from '../../messages'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { splitFor } from '../../objectiveSplit'
-import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
+import { MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
 import { METHODS } from '../../methods'
 import { isTypeAvailable, methodFit, researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
@@ -164,9 +164,15 @@ const overlappingQuestion: Rule = ({ activity }) =>
  * QLT-FOCUS: the AI found the question has no single focus (one job per question), so its answers blur. The note says what it mixes; the detail offers the focus it could have in one line.
  * Stands until the question text is edited (medium).
  */
+/** The question rewritten with one focus, when the AI gave one that reads as a question (an older review gave the focus as a line, which is not offered as wording). */
+const focusRewrite = (q: { text: string; focusSuggestion?: string }) => {
+  const s = q.focusSuggestion?.trim()
+  return s && s.length >= MIN_QUESTION_LENGTH && /[?:]$|\?/.test(s) && s !== q.text.trim() ? s : undefined
+}
+
 const noSingleFocus: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
-    q.focusNote ? [finding({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', target: q.id, headline: q.focusNote, detail: q.focusSuggestion ? `A focus for it: ${q.focusSuggestion}` : undefined, inline: q.text.trim() ? { text: q.text } : undefined, fix: 'text', about: q.focusNote })] : [],
+    q.focusNote ? [finding({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', target: q.id, headline: q.focusNote, suggestion: focusRewrite(q) ? { field: 'text', value: focusRewrite(q)!, label: 'Use the suggested wording' } : undefined, inline: q.text.trim() ? { text: q.text, replacement: focusRewrite(q) } : undefined, fix: 'text', about: q.focusNote })] : [],
   )
 
 /**

@@ -11,7 +11,7 @@ const RETRIES = 2
 /** Questions reviewed in one request (the rest of the study still goes along as context): a small batch keeps each review sharp and a failed reply cheap. */
 export const MAX_BATCH = 8
 // v7: reviews now also hold the focus and same-topic findings, so earlier ones are read again.
-export const STORE_KEY = 'activity-builder:wording:v7'
+export const STORE_KEY = 'activity-builder:wording:v8'
 export const MAX_STORED = 400
 
 const hash = (text: string) => {

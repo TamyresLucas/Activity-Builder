@@ -95,3 +95,13 @@ describe('the yes/no opener is a mark on the words, not a card in the list', () 
     expect(shownOnText([f], a.questions[0].text, (x) => x.option === undefined).has(f)).toBe(true)
   })
 })
+
+describe('a scripted lead-in is a mark on the lead-in', () => {
+  it('marks the lead-in and the letter after it, and applying capitalises that letter', () => {
+    const a = base({ questions: [q({ kind: 'open-end', text: 'Now let’s move on to talk about delivery: how did your last order arrive?', options: [], followUps: 2, aiContext: 'Learn how the last delivery went; probe when the answer is vague.' })] })
+    const f = on(a, 'a').find((x) => x.rule === 'CNT-6')!
+    expect(f.inline).toEqual({ text: 'Now let’s move on to talk about delivery: how did your last order arrive?'.slice(0, 'Now let’s move on to t'.length), replacement: 'T' })
+    const [mark] = inlineMarks([f], a.questions[0].text, (x) => x.option === undefined)
+    expect(a.questions[0].text.slice(mark.mark.end)).toBe('alk about delivery: how did your last order arrive?')
+  })
+})

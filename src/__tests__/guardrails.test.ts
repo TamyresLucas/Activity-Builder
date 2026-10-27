@@ -170,14 +170,15 @@ describe('guardrails against repetitive interviews, as a researcher sees them', 
     expect(cards('a2').find((f) => f.rule === 'QLT-CTX')?.suggestion).toMatchObject({ field: 'context' })
   })
 
-  it('shows same-topic as a low-impact suggestion that invites new detail, and one job per question as a note with a focus line', async () => {
+  it('shows same-topic as a low-impact suggestion that invites new detail, and one job per question as a note with the question rewritten to one focus', async () => {
     await review()
     const topic = cards('a6')[0]
     expect(topic).toMatchObject({ impact: 'low', related: 'a2', headline: expect.stringContaining('Ask for new detail beyond Question 2') })
     expect(topic.suggestion).toMatchObject({ field: 'text', label: 'Invite new detail', value: expect.stringContaining('Beyond anything you have already mentioned') })
     const focus = cards('a5')[0]
     expect(focus.impact).toBe('medium')
-    expect(focus.detail).toContain('A focus for it: Which delivery option do you use, and why?')
+    expect(focus.suggestion).toMatchObject({ field: 'text', value: 'Which delivery option do you use, and why?' })
+    expect(focus.inline).toMatchObject({ replacement: 'Which delivery option do you use, and why?' })
   })
 
   it('takes a finding off once its question is reworded, and none of them block launch', async () => {

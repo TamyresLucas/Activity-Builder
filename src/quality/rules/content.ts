@@ -19,6 +19,10 @@ const transitions: Rule = ({ activity, config }) => {
     if (!hit) return []
     const rest = q.text.replace(hit, '').replace(/^[\s,:;.\-–—]+/, '').trim()
     const example = rest.length >= 10 ? `${rest.charAt(0).toUpperCase()}${rest.slice(1)}` : undefined
+    // The lead-in and the first letter after it are marked on the text; applying drops the lead-in and capitalises that letter. With no usable remainder only the lead-in is marked.
+    const at = q.text.indexOf(hit)
+    const next = example ? q.text.slice(at + hit.length).match(/^[\s,:;.\-–—]*(\p{L})/u) : null
+    const inline = next ? { text: `${hit}${next[0]}`, replacement: next[1].toUpperCase() } : { text: hit }
     return [
       finding({
         rule: 'CNT-6',
@@ -27,6 +31,7 @@ const transitions: Rule = ({ activity, config }) => {
         target: q.id,
         headline: `Drop lead-ins like ${quote(hit)}; the moderator moves between questions itself.`,
         suggestion: example ? { field: 'text', value: example, label: 'Use the wording without the lead-in' } : undefined,
+        inline,
         fix: 'text',
         about: hit,
       }),

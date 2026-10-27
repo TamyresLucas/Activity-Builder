@@ -18,7 +18,7 @@ export interface WordingReview {
   context?: { note: string; suggestion?: string }
   /** Set only when the question seems to address neither the research goal nor the audience profile. */
   scope?: { note: string }
-  /** The question has no single focus to name: what it mixes, and the focus it could have in one line. */
+  /** The question has no single focus to name: what it mixes, and the question rewritten with one focus. */
   focus?: { note: string; suggestion?: string }
   /** A later question that builds on a topic an earlier one may already have drawn out (not a repeat): the earlier question (its wording at the time stands for the finding), the shared topic, and the question reworded to invite new detail. */
   topicOverlap?: { id: string; key: string; note: string; suggestion?: string }
@@ -45,7 +45,7 @@ const RULES = `${RULES_HEAD}
 ${RULE_REPEAT}
 ${RULES_TAIL}`
 /** Guardrails against repetitive interviews that are judged with the wording of each question (the batch only; the one-question prompt kept for the comparison has neither). */
-const RULE_FOCUS = `5. One job per question: say whether the question has one clear focus, so that its answers are about one thing. Only when the question mixes unrelated asks or has no focus that can be named in one line, set "focus" to {"note": one sentence that LEADS WITH A VERB (Focus, Narrow, State …) saying what the question tries to cover at once and why the answers will blur, "suggestion": the focus the question could have, in one line, in the researcher's terms (for example "What made the main action hard to find")}. Do not flag a question for being short or open, and do not flag a question only for putting two asks in one sentence, which another check handles. Otherwise set "focus" to null.`
+const RULE_FOCUS = `5. One job per question: say whether the question has one clear focus, so that its answers are about one thing. Only when the question mixes unrelated asks or has no focus that can be named in one line, set "focus" to {"note": one sentence that LEADS WITH A VERB (Focus, Narrow, State …) saying what the question tries to cover at once and why the answers will blur, "suggestion": the question rewritten so it asks about one thing only, the focus that matters most for the research goal, in the same language, grammatically correct, with the same type of answer and ready to use (for example "What made the main action hard to find?")}. Do not flag a question for being short or open, and do not flag a question only for putting two asks in one sentence, which another check handles. Otherwise set "focus" to null.`
 const RULE_TASK = `6. Observation tasks (only for a question of type Screen recording): the task is about what the respondent does. When its text or its Context for AI asks for opinions or evaluation (what they think of the page, how clear or well laid out it is, whether they like it), recommend keeping the task on what they do and moving the opinion questions to the questions that follow: give it as the "text" note, with a "suggestion" that rewrites the task to be only about what the respondent does, and as the "context" note when the Context for AI asks for the opinions. Otherwise do not comment on it.`
 const BATCH_RULES = `${RULES_HEAD}\n${RULE_FOCUS}\n${RULE_TASK}\n${RULES_TAIL}`
 
