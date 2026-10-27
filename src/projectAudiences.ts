@@ -19,16 +19,43 @@ export const PROJECT_AUDIENCE_PROFILES: AudienceProfile[] = [
 export const ALL_PROFILES = 'all'
 export const ALL_PROFILES_LABEL = 'All audience profiles'
 
-/** What the AI reads as a study's audience profile for a selection: the one profile, or all of them. Empty for no selection or a profile the project no longer has. */
-export function audienceTextFor(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string {
-  if (selection === ALL_PROFILES) return profiles.map((p) => p.text).join(' ')
-  return profiles.find((p) => p.id === selection)?.text ?? ''
+/**
+ * More than two profiles: a study can then address any number of them, so the dropdown allows multiple selection. With one or two it is a single choice (all of them, or one). A selection
+ * of several is saved as the ids joined by commas, and choosing every profile is saved as `ALL_PROFILES`.
+ */
+export const allowsMultiple = (profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES) => profiles.length > 2
+
+/** The profiles a selection stands for, in the project's order: all, one, or the several named by their ids. A profile the project no longer has is left out. */
+export function selectedProfiles(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): AudienceProfile[] {
+  if (selection === ALL_PROFILES) return profiles
+  const ids = new Set((selection ?? '').split(',').map((id) => id.trim()).filter(Boolean))
+  return profiles.filter((p) => ids.has(p.id))
 }
 
-/** The name of a selection, for a summary line. */
+/** The selection for these profile ids: none is no selection, every profile is `ALL_PROFILES`, otherwise their ids in the project's order. */
+export function selectionOf(ids: string[], profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string | undefined {
+  const chosen = profiles.filter((p) => ids.includes(p.id))
+  if (!chosen.length) return undefined
+  return chosen.length === profiles.length ? ALL_PROFILES : chosen.map((p) => p.id).join(',')
+}
+
+/** Whether a saved selection can still be read: all, or every id it names is a profile of the project. */
+export function validSelection(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): boolean {
+  if (!selection) return false
+  if (selection === ALL_PROFILES) return true
+  const ids = selection.split(',').map((id) => id.trim()).filter(Boolean)
+  return ids.length > 0 && ids.every((id) => profiles.some((p) => p.id === id)) && (ids.length === 1 || allowsMultiple(profiles))
+}
+
+/** What the AI reads as a study's audience profile for a selection: the profile or profiles chosen, or all of them. Empty for no selection or a profile the project no longer has. */
+export function audienceTextFor(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string {
+  return selectedProfiles(selection, profiles).map((p) => p.text).join(' ')
+}
+
+/** The name of a selection, for a summary line and the dropdown: all, or the names of the profiles chosen. */
 export function audienceNameFor(selection: string | undefined, profiles: AudienceProfile[] = PROJECT_AUDIENCE_PROFILES): string {
   if (selection === ALL_PROFILES) return ALL_PROFILES_LABEL
-  return profiles.find((p) => p.id === selection)?.name ?? ''
+  return selectedProfiles(selection, profiles).map((p) => p.name).join(', ')
 }
 
 /**
@@ -49,5 +76,8 @@ export function selectionFrom(answer: string, profiles: AudienceProfile[] = PROJ
   const a = answer.trim().toLowerCase()
   if (!a) return undefined
   if (a.startsWith(ALL_PROFILES_LABEL.toLowerCase()) || a === ALL_PROFILES || /^(?:all|every|any|both)\b/.test(a)) return ALL_PROFILES
-  return profiles.find((p) => a.startsWith(p.name.toLowerCase()) || a === p.id || a.includes(p.name.toLowerCase()))?.id
+  const named = profiles.filter((p) => a === p.id || a.includes(p.name.toLowerCase()))
+  // Several names in the answer ("United States subscribers and Canada subscribers") are several profiles, when the project allows that.
+  if (named.length > 1 && allowsMultiple(profiles)) return selectionOf(named.map((p) => p.id), profiles)
+  return (profiles.find((p) => a.startsWith(p.name.toLowerCase())) ?? named[0])?.id
 }

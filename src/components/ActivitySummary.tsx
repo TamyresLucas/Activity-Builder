@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
+import { AIMiniAvatar, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { CaretDown, CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
@@ -9,7 +9,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { AiNotesBar } from './AiNotesBar'
 import { FeedbackList } from './FeedbackList'
-import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor } from '../projectAudiences'
+import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, allowsMultiple, audienceNameFor, selectedProfiles, selectionOf } from '../projectAudiences'
 import { aiNotesOn } from '../quality/aiNotes'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
@@ -167,7 +167,8 @@ function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; 
   const quality = useQuality()
   const findings = quality.report.byTarget.audience ?? []
   const selection = activity.audienceSelection
-  const shown = selection === ALL_PROFILES ? PROJECT_AUDIENCE_PROFILES.map((p) => p.text) : selection ? [audienceTextFor(selection)].filter(Boolean) : []
+  const shown = selectedProfiles(selection).map((p) => p.text)
+  const chosen = selectedProfiles(selection).map((p) => p.id)
   return (
     <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`} onMouseDown={keepEditing}>
       <div className="flex flex-col gap-3 p-4">
@@ -175,19 +176,49 @@ function AudienceProfileCard({ activity, onSelect, tag }: { activity: Activity; 
           Audience Profile
           {tag}
         </p>
-        <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
-          <SelectTrigger aria-label="Audience profile">
-            <SelectValue placeholder="Select who this study is for" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
-            {PROJECT_AUDIENCE_PROFILES.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {allowsMultiple() ? (
+          // More than two profiles: any number of them can be chosen. Choosing every profile is "All audience profiles"; clearing the last one is not allowed (a study always has an audience).
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild disabled={quality.readOnly}>
+              <Button variant="outline" aria-label="Audience profile" className="w-full justify-between">
+                <span className="min-w-0 truncate text-left">{selection ? audienceNameFor(selection) : 'Select who this study is for'}</span>
+                <CaretDown size={16} aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
+              <DropdownMenuCheckboxItem checked={selection === ALL_PROFILES} onSelect={(e) => e.preventDefault()} onCheckedChange={() => onSelect(ALL_PROFILES)}>
+                {ALL_PROFILES_LABEL}
+              </DropdownMenuCheckboxItem>
+              {PROJECT_AUDIENCE_PROFILES.map((p) => (
+                <DropdownMenuCheckboxItem
+                  key={p.id}
+                  checked={chosen.includes(p.id)}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={(on) => {
+                    const next = selectionOf(on ? [...chosen, p.id] : chosen.filter((id) => id !== p.id))
+                    if (next) onSelect(next)
+                  }}
+                >
+                  {p.name}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
+            <SelectTrigger aria-label="Audience profile">
+              <SelectValue placeholder="Select who this study is for" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>
+              {PROJECT_AUDIENCE_PROFILES.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {shown.length > 0 && (
           <ul className="flex flex-col gap-1 text-body-small text-surface-foreground">
             {shown.map((t) => (

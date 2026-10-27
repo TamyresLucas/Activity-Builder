@@ -80,7 +80,9 @@ const YES_NO = /^\s*(?:do|did|does|has|have|had|is|are|was|were|would|can|could|
 const yesNo: Rule = ({ activity }) =>
   activity.questions.flatMap((q) => {
     if (!hasFollowUps(activity.method, q.kind) || q.followUps === 0 || !YES_NO.test(q.text)) return []
-    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Avoid starting open questions with a yes/no verb, as in ${quote(words(q.text).slice(0, 4).join(' '))}.`, fix: 'text', about: q.text })]
+    // The words that open the question are marked on the text, with the note in the card on them (a rewording recommendation lives on the words, not in the list).
+    const opener = q.text.trimStart().split(/\s+/).slice(0, 4).join(' ')
+    return [finding({ rule: 'QLT-7', category: 'quality', impact: 'medium', target: q.id, headline: `Avoid starting open questions with a yes/no verb, as in ${quote(words(q.text).slice(0, 4).join(' '))}.`, inline: q.text.includes(opener) ? { text: opener } : undefined, fix: 'text', about: q.text })]
   })
 
 /** QLT-11: more than 15 open-ended questions; shown on open-ended question 16 and beyond (medium). */

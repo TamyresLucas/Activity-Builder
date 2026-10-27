@@ -1,10 +1,11 @@
 import { TopicCard } from '@discuss-ds/ui'
 import { Users } from '@phosphor-icons/react'
-import { ALL_PROFILES, PROJECT_AUDIENCE_PROFILES } from '../projectAudiences'
+import { selectedProfiles } from '../projectAudiences'
 
-/** The audience profile as a card in a chat message, beside the research goal and the learning objectives: the profile the researcher chose, or each of the project's profiles when they chose all. */
+/** The audience profile as a card in a chat message, beside the research goal and the learning objectives: each profile the researcher chose (all of them, one, or several). */
 export function AudienceTopicCard({ text, selection }: { text: string; selection?: string }) {
-  const lines = selection === ALL_PROFILES ? PROJECT_AUDIENCE_PROFILES.map((p) => p.text) : [text]
+  const chosen = selectedProfiles(selection).map((p) => p.text)
+  const lines = chosen.length ? chosen : [text]
   return (
     <TopicCard
       icon={<Users size={24} aria-hidden />}

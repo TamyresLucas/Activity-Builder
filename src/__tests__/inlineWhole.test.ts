@@ -85,3 +85,13 @@ describe('a mark on the whole text and the typo marks', () => {
     expect(out.marks).toEqual([{ start: 6, end: 10 }])
   })
 })
+
+describe('the yes/no opener is a mark on the words, not a card in the list', () => {
+  it('marks the opening words of a yes/no question and lists nothing under it', () => {
+    const a = base({ questions: [q({ kind: 'open-end', text: 'Has there been a point where you considered switching to a competitor?', options: [], followUps: 2, aiContext: 'Learn what made them consider switching; probe when the answer is vague.' })] })
+    const f = on(a, 'a').find((x) => x.rule === 'QLT-7')!
+    expect(f.inline).toEqual({ text: 'Has there been a' })
+    expect(inlineMarks([f], a.questions[0].text, (x) => x.option === undefined)).toHaveLength(1)
+    expect(shownOnText([f], a.questions[0].text, (x) => x.option === undefined).has(f)).toBe(true)
+  })
+})
