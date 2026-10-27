@@ -1,3 +1,4 @@
+import { useWidePopups } from './components/useWidePopups'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
@@ -72,6 +73,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 }
 
 export default function App() {
+  useWidePopups()
   const { activity, activities, chatSources, switchTo, addActivity, dispatch } = useActivity()
   const intake = useIntake()
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
