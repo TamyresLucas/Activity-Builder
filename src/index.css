@@ -4,3 +4,8 @@
 [data-draft-marks="true"] {
   display: none;
 }
+
+/* The buttons of the card on a highlight sit at the right whatever the card holds: the design system spreads Dismiss and Apply to the two ends when the card has no message (a typo), which looked like a different card. */
+[role="dialog"][data-side] > div.flex.items-center.gap-3.justify-between {
+  justify-content: flex-end;
+}
