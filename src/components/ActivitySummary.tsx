@@ -300,6 +300,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
     activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   const minutes = estimateMinutes(activity)
   const { report } = useQuality()
+  const timeNote = report.findings.find((f) => f.rule === 'QLT-4')
+  const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
   const aiNotice = useAiNotice()
   return (
     <div className="flex flex-col gap-6">
@@ -332,7 +334,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
             label="Completion time"
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
-            why={`This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+            // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
+            why={timeNote ? [timeNote.summary, timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -345,9 +348,9 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceSelect, onOb
           <QualityStat />
         </div>
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
-        {activityFindings(report.findings).length > 0 && (
+        {listedActivity.length > 0 && (
           <div className="-mx-2">
-            <FeedbackList findings={activityFindings(report.findings)} />
+            <FeedbackList findings={listedActivity} />
           </div>
         )}
         {aiReview && (
