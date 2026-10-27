@@ -1,3 +1,4 @@
+import { isDemographic } from '../quality/demographics'
 import { embedTexts, cosine, type Embedder } from '../semantic'
 import { wordingKey, type WordingReview } from './wording'
 import type { Question } from '../types'
@@ -56,7 +57,7 @@ export async function localWordingReview(
   const goal = at(base + options.length)
   const audience = at(base + options.length + 1)
   const related = [context.goal.trim() ? cosine(at(0), goal) : 1, context.audience.trim() ? cosine(at(0), audience) : 1]
-  if (question.text.trim().split(/\s+/).length >= MIN_WORDS_FOR_SCOPE && Math.max(...related) < OFF_TOPIC) review.scope = { note: 'It asks about something unrelated to your research goal and your audience profile.' }
+  if (question.text.trim().split(/\s+/).length >= MIN_WORDS_FOR_SCOPE && !isDemographic(question.text) && Math.max(...related) < OFF_TOPIC) review.scope = { note: 'It asks about something unrelated to your research goal and your audience profile.' }
 
   return review
 }

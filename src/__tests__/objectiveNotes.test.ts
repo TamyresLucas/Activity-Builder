@@ -4,6 +4,7 @@ import { reviewActivity, unaddressedObjectives } from '../ai/review'
 import { rejectGoalRewrite } from '../ai/brief'
 import { fixByRules, fixWithAI } from '../ai/fix'
 import { coverageKey } from '../ai/wording'
+import { isDemographic } from '../quality/demographics'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { allFindings } from '../quality/evaluate'
 import type { Activity } from '../types'
@@ -153,5 +154,28 @@ describe('an empty question hides the notes about its Context for AI', () => {
     expect(rules).not.toContain('ERR-7')
     const written = { ...blank, questions: [{ ...blank.questions[0], text: 'What made you start ordering meal kits?' }] }
     expect(allFindings(written).some((f) => f.rule === 'ERR-7')).toBe(true)
+  })
+})
+
+describe('standard demographic questions are always in scope', () => {
+  it('recognises the usual ones and not a study question', () => {
+    for (const t of ['What is your age group?', 'How old are you?', 'What is your gender?', 'What is your annual household income?', 'What is the highest level of education you have completed?', 'Which country do you live in?']) expect(isDemographic(t)).toBe(true)
+    for (const t of ['What made you start ordering meal kits?', 'What is your favourite football team?']) expect(isDemographic(t)).toBe(false)
+  })
+
+  it('are not called out of scope even when the AI or an old note says so', () => {
+    const a = study()
+    const demo = { ...blankQuestion('select-one'), id: 'd', text: 'What is your age group?', options: ['18 to 34', '35 to 54', '55 and over'], scopeNote: 'Not related to the learning objectives.' }
+    const withDemo = { ...a, questions: [...a.questions, demo] }
+    const reviewed = { ...withDemo, coverageReview: { key: coverageKey(withDemo), gaps: [], assignments: [{ questionId: 'd', objectiveId: null, note: 'None of the objectives is about age.' }] } }
+    expect(allFindings(reviewed).some((f) => f.rule === 'QLT-5' && f.target === 'd')).toBe(false)
+  })
+
+  it('a blank question and a blank option say they are blank', () => {
+    const a = study()
+    const blank = { ...a, questions: [{ ...blankQuestion('select-one'), id: 'b', text: '', options: ['A', ''] }] }
+    const summaries = allFindings(blank).filter((f) => f.target === 'b').map((f) => f.summary)
+    expect(summaries).toContain('Question is blank.')
+    expect(summaries).toContain('Option is blank.')
   })
 })

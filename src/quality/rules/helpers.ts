@@ -59,7 +59,7 @@ interface Spec {
 /** The very short first sentence of each rule's message. */
 const SUMMARIES: Record<string, string> = {
   'ERR-1': 'Research goal missing.',
-  'ERR-2': 'Question has no text.',
+  'ERR-2': 'Question is blank.',
   'ERR-3': 'Too few answer options.',
   'ERR-4': 'Too many answer options.',
   'ERR-5': 'Blank or repeated option.',

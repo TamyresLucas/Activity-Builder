@@ -80,7 +80,7 @@ const blankOrDuplicateOptions: Rule = ({ activity }) =>
       out.push(
         finding({
           rule: 'ERR-5',
-          summary: 'Blank option.',
+          summary: 'Option is blank.',
           category: 'error',
           target: q.id,
           headline: `Fill in option ${i + 1}, or remove it.`,

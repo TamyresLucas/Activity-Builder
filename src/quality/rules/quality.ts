@@ -3,6 +3,7 @@ import { coverageKey, messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { welcomeWithBasics } from '../../messages'
+import { isDemographic } from '../demographics'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { splitFor } from '../../objectiveSplit'
 import { MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
@@ -274,8 +275,8 @@ const objectiveToSplit: Rule = ({ activity }) => {
 const outOfScope: Rule = ({ activity }) => {
   const review = activity.coverageReview?.key === coverageKey(activity) ? activity.coverageReview : undefined
   return activity.questions.flatMap((q) => {
-    // A question with no text has its own error ("Question has no text"); it is not also called out of scope.
-    if (!q.text.trim()) return []
+    // A blank question has its own error ("Question is blank"); it is not also called out of scope.
+    if (!q.text.trim() || isDemographic(q.text)) return []
     const reading = !q.objectiveId ? review?.assignments?.find((a) => a.questionId === q.id && a.objectiveId === null)?.note : undefined
     const note = reading ?? q.scopeNote
     return note ? [finding({ rule: 'QLT-5', summary: 'Remove out-of-scope question.', category: 'quality', impact: 'medium', target: q.id, headline: note, fix: 'text', about: note })] : []
