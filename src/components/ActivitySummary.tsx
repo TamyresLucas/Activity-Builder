@@ -53,9 +53,9 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { label: string; value: string; max: number; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode }) {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean }) {
   const quality = useQuality()
-  const findings = quality.report.byTarget[target ?? ''] ?? []
+  const findings = withNotes ? quality.report.byTarget[target ?? ''] ?? [] : []
   const proofread = useProofread()
   // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
   const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
@@ -79,14 +79,14 @@ function TextCard({ label, value, max, onChange, target, proofreadKey, tag }: { 
         </p>
         <InlineEdit
           multiline
-          minLength={MIN_CHARS}
+          minLength={min}
           maxLength={max}
           showLimits
           submitOnEnter
           className="-mx-3 w-auto"
           aria-label={label}
           value={value}
-          placeholder={`Add the ${label.toLowerCase()}`}
+          placeholder={placeholder ?? `Add the ${label.toLowerCase()}`}
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
           {...textProps}

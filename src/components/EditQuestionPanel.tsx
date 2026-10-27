@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import {
   Button,
   Field,
-  InlineEdit,
   Input,
   NumberInput,
   QuestionTypeIcon,
@@ -14,10 +12,10 @@ import {
 } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
+import { TextCard } from './ActivitySummary'
+import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
 import { StimulusSection } from './StimulusSection'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
-import { keepEditing } from '../keepEditing'
-import { markProps, useProofread } from '../proofread'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -54,10 +52,6 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
-  const proofread = useProofread()
-  // The Context for AI's length hint and live count show only while its text is being edited.
-  const [editingContext, setEditingContext] = useState(false)
-  const [contextDraft, setContextDraft] = useState(question.aiContext)
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
@@ -187,36 +181,18 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
               />
             </div>
           </div>
-          <div onMouseDown={keepEditing}>
-            <p id="context-label" className="mb-1 flex items-center gap-2 text-ui-label text-surface-foreground">
-              Context for AI{inferred.has('aiContext') && tag('aiContext')}
-            </p>
-            {/* An inline editor like the question text: it shows the saved text with its mistakes underlined, and saves when you leave the field. */}
-            <InlineEdit
-              multiline
-              className="-mx-3 w-auto"
-              aria-label="Context for AI"
-              value={question.aiContext}
-              maxLength={MAX_CONTEXT_LENGTH}
-              placeholder="Describe what the AI moderator should listen for"
-              onValueChange={(aiContext) => onChange({ aiContext })}
-              textClassName="whitespace-pre-line"
-              onEditingChange={(editing) => {
-                setEditingContext(editing)
-                if (editing) setContextDraft(question.aiContext)
-              }}
-              onDraftChange={setContextDraft}
-              {...markProps(proofread, `c:${question.id}`, question.aiContext, (aiContext) => onChange({ aiContext }))}
-            />
-            {editingContext && (
-              <div className="flex items-start justify-between gap-2 text-ui-caption text-secondary-muted-foreground">
-                <span>20 characters minimum</span>
-                <span className="tabular-nums">
-                  {contextDraft.length} / {MAX_CONTEXT_LENGTH.toLocaleString()} characters
-                </span>
-              </div>
-            )}
-          </div>
+          {/* The same card as the research goal: a label over the inline editor, with its length range. The notes about the Context for AI are on the question's card, not repeated here. */}
+          <TextCard
+            label="Context for AI"
+            tag={inferred.has('aiContext') && tag('aiContext')}
+            value={question.aiContext}
+            min={MIN_CONTEXT_LENGTH}
+            max={MAX_CONTEXT_LENGTH}
+            placeholder="Describe what the AI moderator should listen for"
+            onChange={(aiContext) => onChange({ aiContext })}
+            proofreadKey={`c:${question.id}`}
+            withNotes={false}
+          />
         </section>
         )}
 
