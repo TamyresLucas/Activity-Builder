@@ -286,7 +286,7 @@ export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learning
   for (const entry of (Array.isArray((raw as { assign?: unknown }).assign) ? (raw as { assign: unknown[] }).assign : []) as ({ question?: unknown; objective?: unknown; note?: unknown } | null)[]) {
     const qn = entry && typeof entry.question === 'number' ? Math.round(entry.question) - 1 : NaN
     const question = activity.questions[qn]
-    if (!question || question.objectiveId || assignments.some((a) => a.questionId === question.id)) continue
+    if (!question || !question.text.trim() || question.objectiveId || assignments.some((a) => a.questionId === question.id)) continue
     const on = typeof entry?.objective === 'number' ? Math.round(entry.objective) - 1 : NaN
     const why = typeof entry?.note === 'string' && entry.note.trim() && !isMechanical(entry.note) ? tidy(entry.note) : undefined
     assignments.push({ questionId: question.id, objectiveId: objectives[on]?.id ?? null, ...(!objectives[on] && why ? { note: why } : {}) })

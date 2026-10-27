@@ -112,8 +112,8 @@ function fromSuggestion(activity: Activity, f: Finding): FixResult | null {
 export function fixByRules(activity: Activity, findings: Finding[]): FixResult | null {
   const [f0] = findings
   if (!f0) return null
-  // The out-of-scope recommendation is removing the question: nothing to ask the AI.
-  if (f0.rule === 'QLT-5' && findings.every((f) => f.rule === 'QLT-5') && activity.questions.some((q) => q.id === f0.target)) return { kind: 'remove-question', questionId: f0.target }
+  // The out-of-scope recommendation and the empty question's button both remove the question: nothing to ask the AI.
+  if ((f0.rule === 'QLT-5' || f0.rule === 'ERR-2') && findings.every((f) => f.rule === f0.rule) && activity.questions.some((q) => q.id === f0.target)) return { kind: 'remove-question', questionId: f0.target }
   const local = localFix(activity, findings)
   if (local) return local
   const question = activity.questions.find((q) => q.id === f0.target)

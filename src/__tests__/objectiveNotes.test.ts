@@ -131,3 +131,15 @@ describe('a question that serves no objective is recommended for removal', () =>
     expect(askJson).not.toHaveBeenCalled()
   })
 })
+
+describe('a question with no text', () => {
+  it('has only its own error, and removing is what its button does', async () => {
+    const a = study()
+    const blank = { ...a, questions: [...a.questions, { ...blankQuestion('open-end'), id: 'e', text: '' }] }
+    const reviewed = { ...blank, coverageReview: { key: coverageKey(blank), gaps: [], assignments: [{ questionId: 'e', objectiveId: null, note: 'None of the learning objectives is about this.' }] } }
+    const found = allFindings(reviewed).filter((f) => f.target === 'e')
+    expect(found.some((f) => f.rule === 'QLT-5')).toBe(false)
+    const empty = found.find((f) => f.rule === 'ERR-2')!
+    expect(await fixWithAI(reviewed, [empty])).toEqual({ kind: 'remove-question', questionId: 'e' })
+  })
+})

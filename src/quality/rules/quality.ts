@@ -274,6 +274,8 @@ const objectiveToSplit: Rule = ({ activity }) => {
 const outOfScope: Rule = ({ activity }) => {
   const review = activity.coverageReview?.key === coverageKey(activity) ? activity.coverageReview : undefined
   return activity.questions.flatMap((q) => {
+    // A question with no text has its own error ("Question has no text"); it is not also called out of scope.
+    if (!q.text.trim()) return []
     const reading = !q.objectiveId ? review?.assignments?.find((a) => a.questionId === q.id && a.objectiveId === null)?.note : undefined
     const note = reading ?? q.scopeNote
     return note ? [finding({ rule: 'QLT-5', summary: 'Remove out-of-scope question.', category: 'quality', impact: 'medium', target: q.id, headline: note, fix: 'text', about: note })] : []

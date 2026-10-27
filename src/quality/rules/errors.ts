@@ -32,7 +32,7 @@ const kindUnavailable: Rule = ({ activity, methodLabel }) =>
 const emptyText: Rule = ({ activity }) =>
   activity.questions
     .filter((q) => !q.text.trim())
-    .map((q) => finding({ rule: 'ERR-2', category: 'error', target: q.id, headline: 'Add what respondents will see, or delete the card.', fix: 'text', about: '' }))
+    .map((q) => finding({ rule: 'ERR-2', category: 'error', target: q.id, headline: 'Add what respondents will see, or remove the question.', fix: 'text', about: '' }))
 
 const filled = (options: string[]) => options.filter((o) => o.trim())
 

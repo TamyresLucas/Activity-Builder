@@ -170,7 +170,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
-                      {g.findings.every((f) => f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule)) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                      {g.findings.every((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule)) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
                     </Button>
                   )}
                 </div>
