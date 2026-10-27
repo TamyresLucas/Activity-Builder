@@ -21,25 +21,25 @@ export interface ShortenPlan {
   /** Questions to remove: the blank ones and the ones found out of scope. */
   remove: string[]
   /** Pairs to combine: the later question goes into the earlier one, which takes the combined wording and options when there are any. */
-  merges: { keepId: string; removeId: string; text?: string; options?: string[] }[]
-  /** Probe depth to lower, only when there is nothing to remove or combine. */
-  probes: { questionId: string; followUps: number }[]
+  merges: { keepId: string; removeId: string; text?: string; options?: string[]; /** An overlap the AI found with no combined wording written: the AI writes it when the button is clicked (the only part of the button that needs it). */ finding?: Finding }[]
+  /** True when there is nothing to remove or combine: the probe depth is lowered instead (the AI picks which, so the caller asks it). */
+  lowerProbes: boolean
 }
 
 const isChoice = (q: Question) => q.options.length > 0 && q.kind !== 'open-end' && q.kind !== 'rating' && q.kind !== 'screen-recording'
 
 /**
- * What "Shorten the interview" does, by rules only (the AI's part was done when the quality check ran and left its recommendations): the blank questions and the ones found out of scope are
+ * What "Shorten the interview" does with rules first (the AI is used only for what rules cannot do, and the quality check already left its recommendations): the blank questions and the ones found out of scope are
  * removed, the pairs with a recommendation to combine are combined (an exact duplicate keeps the earlier question; an overlap the AI found takes the combined wording it wrote, a choice
- * question the union of the options), and only when there is none of that is the probe depth of the last questions lowered.
+ * question the union of the options), and only when there is none of that is the probe depth lowered (the AI picks which questions).
  */
 export function planShorten(activity: Activity, findings: Finding[]): ShortenPlan {
   const at = (id: string | undefined) => activity.questions.findIndex((q) => q.id === id)
   const remove = new Set<string>([...activity.questions.filter((q) => !q.text.trim()).map((q) => q.id), ...findings.filter((f) => f.rule === 'QLT-5').map((f) => f.target)].filter((id) => at(id) >= 0))
-  type Pair = { keep: string; drop: string; text?: string }
+  type Pair = { keep: string; drop: string; text?: string; finding?: Finding }
   const pairs: Pair[] = []
   for (const f of findings) {
-    if ((f.rule === 'ERR-16' || f.rule === 'QLT-MERGE') && at(f.target) > at(f.related) && at(f.related) >= 0) pairs.push({ keep: f.related!, drop: f.target, text: f.rule === 'QLT-MERGE' ? activity.questions[at(f.target)].repeatOf?.combined : undefined })
+    if ((f.rule === 'ERR-16' || f.rule === 'QLT-MERGE') && at(f.target) > at(f.related) && at(f.related) >= 0) pairs.push({ keep: f.related!, drop: f.target, text: f.rule === 'QLT-MERGE' ? activity.questions[at(f.target)].repeatOf?.combined : undefined, finding: f.rule === 'QLT-MERGE' && !activity.questions[at(f.target)].repeatOf?.combined ? f : undefined })
     if (f.rule === 'QLT-OBJCOMBINE') {
       const c = activity.coverageReview?.combine?.find((x) => x.objectiveId === f.related)
       if (c) {
@@ -68,8 +68,7 @@ export function planShorten(activity: Activity, findings: Finding[]): ShortenPla
     }
     gone.add(p.drop)
     survivor.set(p.drop, keep)
-    merges.push({ keepId: keep, removeId: p.drop, text: p.text, options: union })
+    merges.push({ keepId: keep, removeId: p.drop, text: p.text, options: union, finding: p.finding })
   }
-  const probes = remove.size + merges.length === 0 ? shortenByRules(activity) : []
-  return { remove: [...remove], merges, probes }
+  return { remove: [...remove], merges, lowerProbes: remove.size + merges.length === 0 }
 }

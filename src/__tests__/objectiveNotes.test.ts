@@ -200,12 +200,16 @@ describe('an interview that is too long is shortened by lowering probe depth', (
     expect(estimateMinutes(after)).toBeLessThanOrEqual(RECOMMENDED_MAX_MINUTES)
   })
 
-  it('has no AI call: the probe depth is lowered by rules', async () => {
+  it('asks the AI which questions to probe less, and the rules lower the last ones until it fits; with no model the rules alone', async () => {
     const a = long()
     const note = allFindings(a).find((f) => f.rule === 'QLT-4')!
+    vi.mocked(askJson).mockResolvedValueOnce({ changes: [{ number: 1, followUps: 0 }, { number: 99, followUps: 0 }] })
     const fix = await fixWithAI(a, [note])
+    expect(askJson).toHaveBeenCalledTimes(1)
     expect(fix).toMatchObject({ kind: 'shorten-interview' })
-    expect(askJson).not.toHaveBeenCalled()
+    expect((fix as { changes: { questionId: string; followUps: number }[] }).changes).toContainEqual({ questionId: 'q0', followUps: 0 })
+    vi.mocked(askJson).mockRejectedValueOnce(new Error('daily_limit'))
+    expect(await fixWithAI(a, [note])).toMatchObject({ kind: 'shorten-interview' })
   })
 })
 
@@ -229,7 +233,7 @@ describe('Shorten the interview is by rules: remove, combine, and only then lowe
     const plan = planShorten(withScope, allFindings(withScope))
     expect(plan.remove.sort()).toEqual(['c', 'd'])
     expect(plan.merges).toEqual([{ keepId: 'a', removeId: 'b', text: undefined, options: undefined }])
-    expect(plan.probes).toEqual([])
+    expect(plan.lowerProbes).toBe(false)
   })
 
   it('takes the combined wording the AI wrote for an overlap and the union of the options of choice questions', () => {
@@ -247,6 +251,6 @@ describe('Shorten the interview is by rules: remove, combine, and only then lowe
     const plan = planShorten(a, [])
     expect(plan.remove).toEqual([])
     expect(plan.merges).toEqual([])
-    expect(plan.probes.length).toBeGreaterThan(0)
+    expect(plan.lowerProbes).toBe(true)
   })
 })

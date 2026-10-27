@@ -11,6 +11,7 @@ import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
+import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from '../methods'
 import { shortenByRules } from '../shorten'
 import { goodbyeMessage, welcomeMessage, welcomeWithBasics } from '../messages'
 import { MAX_CHOICES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, objectivesOf, type Activity, type Question } from '../types'
@@ -141,6 +142,33 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   return null
 }
 
+/**
+ * The probe depth to lower, when removing and combining questions is not enough (or there is nothing to remove or combine): the AI picks the lower-priority questions by the learning objectives,
+ * and the rules then lower the last ones until the interview fits. When no model answers, the rules alone.
+ */
+export async function lowerProbesWithAI(activity: Activity): Promise<{ questionId: string; followUps: number }[]> {
+  const objectives = objectivesOf(activity)
+  const probing = activity.questions.flatMap((q, i) => (hasFollowUps(activity.method, q.kind) && q.followUps > 0 ? [`${i + 1}. ${q.text.slice(0, 120)} [probes: ${q.followUps}${q.objectiveId ? `, serves objective ${objectives.findIndex((o) => o.id === q.objectiveId) + 1}` : ''}]`] : []))
+  const start = new Map<string, number>()
+  if (probing.length) {
+    try {
+      const raw = await askJson<{ changes?: { number?: unknown; followUps?: unknown }[] }>(
+        'You are a senior market research methodologist. An AI-moderated interview is too long. Choose the lower-priority questions (the ones least needed for the learning objectives) and lower how many follow-up probes each may ask, so the interview gets closer to 30 minutes. Never remove a question and never raise a number. Reply with JSON only: {"changes": [{"number": the question\'s number, "followUps": its new number of probes, lower than now}]}',
+        [{ role: 'user', parts: [{ text: [`Research goal: ${activity.goal}`, `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Estimated time: ${estimateMinutes(activity)} minutes; the target is ${RECOMMENDED_MAX_MINUTES}.`, 'Questions with probes:', ...probing].join('\n') }] }] as Content[],
+        true,
+      )
+      for (const c of raw.changes ?? []) {
+        const q = typeof c.number === 'number' ? activity.questions[Math.round(c.number) - 1] : undefined
+        if (q && hasFollowUps(activity.method, q.kind) && typeof c.followUps === 'number' && c.followUps >= 0 && c.followUps < q.followUps) start.set(q.id, Math.round(c.followUps))
+      }
+    } catch (err) {
+      // No model answers: the rules alone lower the last questions.
+      console.error(err)
+    }
+  }
+  return shortenByRules(activity, start)
+}
+
 /** Resolves a message's findings: mechanical fixes by rules (see `fixByRules`), otherwise by asking the AI to rewrite the part of the activity they are about, with the rules' simpler version (`fallbackFix`) only if no model can answer. Returns null when the target isn't text the AI can rewrite or the answer doesn't hold up. Throws when the service can't answer and no rule can help. */
 export async function fixWithAI(activity: Activity, findings: Finding[]): Promise<FixResult | null> {
   const ruled = fixByRules(activity, findings)
@@ -207,9 +235,9 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     if (!pair) return null
     f0 = { ...f0, target: pair[1], related: pair[0] }
   }
-  // An interview over the recommended length: the probe depth of the last questions is lowered by rules (the Shorten the interview button first removes and combines questions, see `shorten.ts`).
+  // An interview over the recommended length: the AI picks the lower-priority questions to probe less (the Shorten the interview button first removes and combines questions by rules, see `shorten.ts`).
   if (f0.rule === 'QLT-4') {
-    const changes = shortenByRules(activity)
+    const changes = await lowerProbesWithAI(activity)
     return changes.length ? { kind: 'shorten-interview', changes } : null
   }
 

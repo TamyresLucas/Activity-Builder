@@ -29,7 +29,7 @@ import { recordFeedback } from './ai/feedback'
 import { applyDevices, type ResearchTypeId } from './researchTypes'
 import { METHODS } from './methods'
 import { planShorten } from './shorten'
-import { fixWithAI } from './ai/fix'
+import { fixWithAI, lowerProbesWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
@@ -531,18 +531,29 @@ export default function App() {
     await fixMatching((f) => f.severity === 'blocking')
   }
   /**
-   * "Shorten the interview", by rules only (the AI's part was done when the quality check ran): the blank and out-of-scope questions are removed, the pairs with a recommendation to combine are
-   * combined (the later question into the earlier one), and only when there is none of that the probe depth of the last questions is lowered. Run quality check finds more to cut; click again.
+   * "Shorten the interview": rules first, the AI only where rules cannot do it. The blank and out-of-scope questions are removed, the pairs with a recommendation to combine are combined (the later
+   * question into the earlier one; an overlap the quality check found without a combined wording has the AI write it), and only when there is none of that the AI picks the lower-priority
+   * questions to probe less. Run quality check finds more to cut; click again.
    */
   const shortenInterview = async () => {
     const plan = planShorten(latestActivity.current, latestReport.current.findings)
     for (const m of plan.merges) {
-      const updates = { ...(m.text ? { text: m.text } : {}), ...(m.options ? { options: m.options } : {}) }
+      let { text, options } = m
+      if (m.finding) {
+        try {
+          const written = await fixWithAI(latestActivity.current, [m.finding])
+          if (written?.kind === 'merge-questions') ({ text, options } = { text: written.text, options: written.options ?? options })
+        } catch (err) {
+          // No model answers: the earlier question keeps its own wording.
+          console.error(err)
+        }
+      }
+      const updates = { ...(text ? { text } : {}), ...(options ? { options } : {}) }
       if (Object.keys(updates).length) dispatch({ type: 'UPDATE_QUESTION', id: m.keepId, updates })
       dispatch({ type: 'DELETE_QUESTION', id: m.removeId })
     }
     for (const id of plan.remove) dispatch({ type: 'DELETE_QUESTION', id })
-    for (const c of plan.probes) dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } })
+    if (plan.lowerProbes) for (const c of await lowerProbesWithAI(latestActivity.current)) dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } })
   }
   const quality = useMemo<QualityState>(
     () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings))), applyAll: applyAllOn, fixAllErrors, edit: editFinding }),

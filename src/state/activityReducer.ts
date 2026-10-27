@@ -26,6 +26,8 @@ export type ActivityAction =
   | { type: 'UNDO' }
   /** Replaces the whole activity (switching activities); clears undo history. */
   | { type: 'LOAD_ACTIVITY'; activity: Activity }
+  /** Puts an earlier version of this activity back (the chat's restore on a request the researcher sent); the version it replaces is kept for Undo. */
+  | { type: 'RESTORE_ACTIVITY'; activity: Activity }
 
 export interface TranslationPatch {
   fields?: Partial<Pick<Translation, 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'consentForm'>>
@@ -183,6 +185,7 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     return previous ? { activity: previous, past: state.past.slice(0, -1) } : state
   }
   if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
+  if (action.type === 'RESTORE_ACTIVITY') return action.activity.id === state.activity.id ? { activity: touch(action.activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : state
   const applied = applyAction(state.activity, action)
   if (applied === state.activity) return state
   const next = touch(applied)
