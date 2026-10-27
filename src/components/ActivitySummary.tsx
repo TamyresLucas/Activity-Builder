@@ -341,7 +341,7 @@ function QualityStat({ activity }: { activity: Activity }) {
   const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
   const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
   const stat = <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} tabIndex={0} />
-  // What lowers the score, the most first: each open issue with where it is and the points it takes off (an error takes off like a high-impact issue).
+  // What lowers the score, the most first: each open issue with where it is (the points it takes off set the order and are not shown).
   const where = (target: string) => {
     const at = activity.questions.findIndex((q) => q.id === target)
     if (at >= 0) return `Question ${at + 1}`
@@ -360,9 +360,9 @@ function QualityStat({ activity }: { activity: Activity }) {
           <p>{impacting.length === 0 ? 'Nothing lowers the score.' : message}</p>
           {impacting.length > 0 && (
             <ul className="flex max-h-60 flex-col gap-1.5 overflow-y-auto">
-              {impacting.slice(0, SHOWN_ISSUES).map(({ f, points }) => (
+              {impacting.slice(0, SHOWN_ISSUES).map(({ f }) => (
                 <li key={f.key + f.target} className="flex gap-2">
-                  <span className="w-7 shrink-0 text-ui-label tabular-nums">−{points}</span>
+                  <span aria-hidden>•</span>
                   <span className="min-w-0 flex-1">
                     <span className="text-ui-label">{where(f.target)}: </span>
                     {f.summary || f.headline}
