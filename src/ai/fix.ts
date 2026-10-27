@@ -117,6 +117,12 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   if (!f0) return null
   // The out-of-scope recommendation and the empty question's button both remove the question: nothing to ask the AI.
   if ((f0.rule === 'QLT-5' || f0.rule === 'ERR-2') && findings.every((f) => f.rule === f0.rule) && activity.questions.some((q) => q.id === f0.target)) return { kind: 'remove-question', questionId: f0.target }
+  // A question that asks two, split where the second starts (the rules know where): no AI needed.
+  if (f0.rule === 'QLT-L1' && findings.every((f) => f.rule === 'QLT-L1')) {
+    const q = activity.questions.find((x) => x.id === f0.target)
+    const parts = q && q.kind === 'open-end' ? splitTwoQuestions(q.text) : null
+    if (q && parts && parts.every((p) => p.length >= MIN_QUESTION_LENGTH && p.length <= MAX_QUESTION_LENGTH)) return { kind: 'split-question', questionId: q.id, first: parts[0], second: parts[1] }
+  }
   const local = localFix(activity, findings)
   if (local) return local
   const question = activity.questions.find((q) => q.id === f0.target)

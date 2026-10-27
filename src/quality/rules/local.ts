@@ -2,6 +2,7 @@ import type { Finding } from '../types'
 import rs from 'text-readability'
 import { finding, quote, type Rule } from './helpers'
 import { SKIP_LOGIC } from './errors'
+import { MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH } from '../../types'
 
 /**
  * Wording weaknesses that plain patterns can find, so the researcher gets them with no AI call. They are deliberately conservative (a missed
@@ -33,7 +34,11 @@ const doubleBarrelled: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
     const hit = q.text.match(SECOND_QUESTION)?.[0] ?? q.text.match(TWO_THINGS)?.[0]
     if (!hit || !q.text.includes('?')) return []
-    return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask about one thing at a time: ${quote(hit)} makes this two questions in one.`, detail: 'Split it into two questions so each answer is clear.', inline: { text: hit }, fix: 'text', about: q.text })]
+    // When the two questions can be told apart, the card on the text shows them (the question as two) and applying splits the card into two questions; otherwise the words are marked.
+    const parts = splitTwoQuestions(q.text)
+    const split = parts && parts.every((p) => p.length >= MIN_QUESTION_LENGTH && p.length <= MAX_QUESTION_LENGTH) ? parts : null
+    const inline = split ? { text: q.text, replacement: `${split[0]} ${split[1]}`, fixOnApply: true } : { text: hit }
+    return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask about one thing at a time: ${quote(hit)} makes this two questions in one.`, detail: 'Split it into two questions so each answer is clear.', inline, fix: 'text', about: q.text })]
   })
 
 const LEADING = /\b(?:obviously|clearly|surely|of course|everyone knows|don[’']t you (?:agree|think|feel)|wouldn[’']t you|isn[’']t it (?:true|clear)|do you agree that|you must|amazing|terrible|awful|fantastic|awesome|horrible)\b/i

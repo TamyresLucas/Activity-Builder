@@ -73,6 +73,7 @@ export function withInlineMarks<M extends { start: number; end: number }>(
   findings: Finding[],
   pick: (f: Finding) => boolean,
   dismiss: (f: Finding) => void,
+  fix?: (findings: Finding[]) => Promise<void> | void,
 ) {
   const spell = base.marks ?? []
   // A mark on the whole text (the AI's rewrite of all of it) takes the place of the typo marks it covers: its replacement is the corrected text. Any other warning mark yields to a typo.
@@ -96,7 +97,12 @@ export function withInlineMarks<M extends { start: number; end: number }>(
   return {
     marks: [...spell.filter((s) => !covered(s)), ...warnings.map((w) => corrected(w.mark))] as (M | (typeof warnings)[number]['mark'])[],
     // A warning mark applies its replacement for just those words; the note goes with the old text (see the reducer). Anything else is the spellcheck's.
-    onMarkApply: (mark: { start: number; end: number }, replacement: string) => base.onMarkApply(mark, replacement),
+    onMarkApply: (mark: { start: number; end: number }, replacement: string) => {
+      const w = warningAt(mark)
+      const fixing = w?.findings.filter((f) => f.inline?.fixOnApply) ?? []
+      if (fix && fixing.length) void fix(fixing)
+      else base.onMarkApply(mark, replacement)
+    },
     // Dismissing a mark dismisses every note on it.
     onMarkDismiss: (mark: { start: number; end: number }) => {
       const w = warningAt(mark)

@@ -189,12 +189,12 @@ describe('Fix and Apply do by rules only what is mechanical', () => {
 describe('splitting a question that asks two', () => {
   beforeEach(() => ask.mockReset())
 
-  it('asks the AI to split it, and splits it where the second question starts only when no model can answer', async () => {
+  it('splits it where the second question starts, with no AI call: the card on the text shows the same two questions', async () => {
     const a = activityWith(q({ id: 'q1', text: 'How satisfied were you with the delivery of your boxes and what would you change about it?' }))
-    ask.mockResolvedValueOnce({ text: 'How satisfied were you with the delivery of your boxes?' })
-    expect(await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))).toMatchObject({ kind: 'question-text', questionId: 'q1' })
-    ask.mockRejectedValueOnce(new Error('daily_limit'))
-    expect(await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))).toEqual({ kind: 'split-question', questionId: 'q1', first: 'How satisfied were you with the delivery of your boxes?', second: 'What would you change about it?' })
+    const f = findingsOf(a, 'q1', 'QLT-L1')
+    expect(f[0].inline).toMatchObject({ replacement: 'How satisfied were you with the delivery of your boxes? What would you change about it?', fixOnApply: true })
+    expect(await fixWithAI(a, f)).toEqual({ kind: 'split-question', questionId: 'q1', first: 'How satisfied were you with the delivery of your boxes?', second: 'What would you change about it?' })
+    expect(ask).not.toHaveBeenCalled()
   })
 
   it('leaves a question that names two things without a second question to the AI', async () => {

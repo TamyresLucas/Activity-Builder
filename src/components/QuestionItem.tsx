@@ -57,7 +57,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const proofread = useProofread()
   // Typos, repeated punctuation, placeholders and sentence case are underlined in the saved text; Apply writes the correction, Dismiss keeps the word from being marked again.
   const spellProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
-  const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss)
+  const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss, quality.fix)
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   return (
     <section
