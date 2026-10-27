@@ -70,22 +70,20 @@ describe('Fix and Apply let the AI rewrite what a message is about', () => {
     expect(JSON.stringify(ask.mock.calls.at(-1)?.[1])).toContain('Facts you may use: about')
   })
 
-  it('merges two overlapping questions into the earlier one or rephrases the later one, case by case', async () => {
+  it('combines two overlapping questions into the earlier one, whichever of the two the note is applied from', async () => {
     const first = q({ id: 'a', kind: 'select-one', text: 'Which factor mattered most when you signed up?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] })
     const second = q({ id: 'b', kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] })
     const a = activityWith(first, second)
-    const findings = allFindings(a).filter((f) => f.target === 'b' && f.rule === 'ERR-16')
-    expect(findings).toHaveLength(1)
-    expect(findings[0].related).toBe('a')
-    ask.mockResolvedValue({ action: 'merge', text: 'Which of these matter most when you choose a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] })
-    expect(await fixWithAI(a, findings)).toEqual({ kind: 'merge-questions', keepId: 'a', removeId: 'b', text: 'Which of these matter most when you choose a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] })
-    // A merge of choice questions needs the merged options.
-    ask.mockResolvedValue({ action: 'merge', text: 'Which of these matter most when you choose a meal kit?' })
-    expect(await fixWithAI(a, findings)).toBeNull()
-    ask.mockResolvedValue({ action: 'rephrase', text: 'Which aspect of the service keeps you subscribed today?' })
-    expect(await fixWithAI(a, findings)).toEqual({ kind: 'question-text', questionId: 'b', value: 'Which aspect of the service keeps you subscribed today?' })
-    ask.mockResolvedValue({ action: 'delete', text: 'Whatever it says here is fine' })
-    expect(await fixWithAI(a, findings)).toBeNull()
+    const all = allFindings(a).filter((f) => f.rule === 'ERR-16')
+    // The note is on both questions.
+    expect(all.map((f) => f.target).sort()).toEqual(['a', 'b'])
+    const merged = { kind: 'merge-questions', keepId: 'a', removeId: 'b', text: 'Which of these matter most when you choose a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] }
+    ask.mockResolvedValue({ text: merged.text, options: merged.options })
+    expect(await fixWithAI(a, all.filter((f) => f.target === 'b'))).toEqual(merged)
+    expect(await fixWithAI(a, all.filter((f) => f.target === 'a'))).toEqual(merged)
+    // A combine of choice questions needs the combined options.
+    ask.mockResolvedValue({ text: merged.text })
+    expect(await fixWithAI(a, all.filter((f) => f.target === 'b'))).toBeNull()
   })
 
   it('does nothing for a setting that is not text (the caller falls back), and lets a service error through', async () => {

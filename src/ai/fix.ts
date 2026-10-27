@@ -187,6 +187,12 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     if (!pair) return null
     f0 = { ...f0, target: pair[1], related: pair[0] }
   }
+  // A combine note is on both questions: whichever one it is applied from, the later question is merged into the earlier one.
+  if (f0.related) {
+    const here = activity.questions.findIndex((x) => x.id === f0.target)
+    const there = activity.questions.findIndex((x) => x.id === f0.related)
+    if (here >= 0 && there > here && (f0.rule === 'ERR-16' || f0.rule === 'QLT-MERGE')) f0 = { ...f0, target: f0.related, related: f0.target }
+  }
   const base = [`Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
@@ -248,19 +254,17 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   const others = activity.questions.map((q, i) => (i === index ? '' : `${i + 1}. ${q.text}${q.options.length ? ` (options: ${q.options.join(' | ')})` : ''}`)).filter(Boolean).join('\n')
   const about = [`Question ${index + 1} of ${activity.questions.length}, type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question text: ${question.text || '(empty)'}`, ...(question.options.length ? [`Answer options: ${question.options.map((o, i) => `${i + 1}. ${o || '(blank)'}`).join(' | ')}`] : []), `Context for AI: ${question.aiContext || '(empty)'}`, `Other questions (for context only):\n${others}`]
 
-  // Overlapping questions: case by case, merge them into one or reword so each asks something different.
+  // Overlapping questions: always combined (the one recommendation): the two become one question that gets both, in the earlier one's place, and this question is removed.
   const other = activity.questions.find((x) => x.id === f0.related)
   const otherIndex = other ? activity.questions.indexOf(other) : -1
   if (other && otherIndex >= 0) {
     const raw = await ask(
       [...about, `The overlapping question: Question ${otherIndex + 1} (${QUESTION_KIND_LABELS[other.kind]}): ${other.text}${other.options.length ? ` (options: ${other.options.join(' | ')})` : ''}`],
-      `Decide case by case. If the two really ask for the same information, MERGE them into one question that gets both (it replaces Question ${otherIndex + 1} and this question is removed). If they differ in an important way, REPHRASE this question so it asks something clearly different from Question ${otherIndex + 1}. Shape: {"action": "merge" | "rephrase", "text": the merged question text or this question's new text (${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters), "options": for a merge where the merged question has answer options, the complete merged list (2 to ${MAX_CHOICES}, distinct, none blank), otherwise omit}`,
+      `COMBINE them into one question that gets both: it replaces Question ${otherIndex + 1} and this question is removed. Shape: {"text": the combined question text (${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters, grammatically correct, plain words this audience uses, neutral), "options": for a combined question that has answer options, the complete combined list (2 to ${MAX_CHOICES}, distinct, none blank), otherwise omit}`,
     )
     const text = asText(raw.text)
     if (!text || text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH) return null
-    if (raw.action === 'rephrase') return { kind: 'question-text', questionId: question.id, value: text }
-    if (raw.action !== 'merge') return null
-    const merged = Array.isArray(raw.options) ? raw.options.filter((o): o is string => typeof o === 'string').map((o) => o.trim()) : undefined
+    const merged = Array.isArray(raw.options) ? raw.options.filter((o): o is string => typeof o === 'string').map((o) => tidy(o)) : undefined
     const choice = other.kind !== 'open-end' && other.kind !== 'rating' && other.kind !== 'screen-recording' && other.options.length > 0
     if (choice && !merged) return null
     if (merged && !(merged.length >= 2 && merged.length <= MAX_CHOICES && merged.every((o) => o && o.length <= MAX_OPTION_LENGTH) && new Set(merged.map((o) => o.toLowerCase())).size === merged.length)) return null

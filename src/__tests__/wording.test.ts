@@ -105,8 +105,10 @@ describe('wording review', () => {
     const marked = { ...second, repeatOf: { id: 'c0', key: wordingKey(first), note: 'both ask what drives the decision' } }
     const a = { ...seedActivity(), questions: [first, marked] }
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE')
-    expect(f).toMatchObject({ category: 'quality', impact: 'medium', target: 'c1', related: 'c0', summary: 'Merge overlapping questions.' })
-    expect(f?.headline).toBe('Merge it into Question 1, or reword so each asks something different: both ask what drives the decision')
+    expect(f).toMatchObject({ category: 'quality', impact: 'medium', target: 'c1', related: 'c0', summary: 'Combine Questions 1 and 2.' })
+    expect(f?.headline).toBe('both ask what drives the decision')
+    // The same note is on the earlier question too, resolved by the same Apply.
+    expect(evaluate(a).findings.find((x) => x.rule === 'QLT-MERGE' && x.target === 'c0')).toMatchObject({ related: 'c1', summary: 'Combine Questions 1 and 2.' })
     // The earlier question was reworded since the AI looked: the finding no longer stands.
     expect(evaluate({ ...a, questions: [{ ...first, text: 'Tell me about the day you subscribed.' }, marked] }).findings.some((x) => x.rule === 'QLT-MERGE')).toBe(false)
     // The question itself is reworded: the AI's finding about it goes.

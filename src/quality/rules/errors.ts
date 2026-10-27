@@ -293,7 +293,9 @@ export const SHARED_OPTIONS = 0.75
  * differently leaves contradictory data.
  */
 /** The ids of the questions the repeated-question error already reports (same words or same options as an earlier question). */
-export const repeatedQuestionIds = (activity: Parameters<Rule>[0]['activity']) => new Set(repeatedQuestion({ activity } as Parameters<Rule>[0]).map((f) => f.target))
+// The later question of each pair (the combine note is on both questions; the later one is the one that repeats).
+export const repeatedQuestionIds = (activity: Parameters<Rule>[0]['activity']) =>
+  new Set(repeatedQuestion({ activity } as Parameters<Rule>[0]).filter((f) => activity.questions.findIndex((q) => q.id === f.target) > activity.questions.findIndex((q) => q.id === f.related)).map((f) => f.target))
 
 const repeatedQuestion: Rule = ({ activity }) => {
   const sets = activity.questions.map((q) => contentWords(q.text))
@@ -303,20 +305,20 @@ const repeatedQuestion: Rule = ({ activity }) => {
       const words = sets[i].size >= 4 && sets[j].size >= 4 ? [...sets[j]].filter((w) => sets[i].has(w)).length / (sets[i].size + sets[j].size - [...sets[j]].filter((w) => sets[i].has(w)).length) : 0
       const shared = [...options[j]].filter((o) => options[i].has(o)).length
       const sameOptions = options[i].size >= 3 && options[j].size >= 3 && shared / Math.min(options[i].size, options[j].size) >= SHARED_OPTIONS
-      if (words >= DUPLICATE_SIMILARITY || sameOptions)
-        return [
-          finding({
-            rule: 'ERR-16',
-            category: 'quality',
-            impact: 'medium',
-            target: q.id,
-            headline: words >= DUPLICATE_SIMILARITY ? `It reads almost the same as Question ${i + 1}.` : `It offers the same options as Question ${i + 1}.`,
-            detail: 'If respondents answer them differently the data will conflict. Merge them into one question, or reword so each asks something different.',
-            related: activity.questions[i].id,
-            fix: 'text',
-            about: `${i}:${q.text}:${q.options.join('|')}`,
-          }),
-        ]
+      if (words >= DUPLICATE_SIMILARITY || sameOptions) {
+        const spec = {
+          rule: 'ERR-16',
+          category: 'quality' as const,
+          impact: 'medium' as const,
+          // One recommendation: combine them. It is on both questions; applying it on either merges the later one into the earlier one, keeping what both ask.
+          summary: `Combine Questions ${i + 1} and ${j + 1}.`,
+          headline: `${words >= DUPLICATE_SIMILARITY ? 'They read almost the same' : 'They offer the same options'}, so respondents may answer them differently and the data will conflict.`,
+          detail: `Combining merges Question ${j + 1} into Question ${i + 1}.`,
+          fix: 'text' as const,
+          about: `${i}:${q.text}:${q.options.join('|')}`,
+        }
+        return [finding({ ...spec, target: q.id, related: activity.questions[i].id }), finding({ ...spec, target: activity.questions[i].id, related: q.id })]
+      }
     }
     return []
   })

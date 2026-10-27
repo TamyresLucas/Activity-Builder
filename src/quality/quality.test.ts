@@ -113,7 +113,8 @@ describe('errors', () => {
       { kind: 'select-multiple', text: 'Which of the following matter most to you when choosing a meal kit?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience', 'Brand reputation'] },
     )
     const f = allFindings(a).find((x) => x.rule === 'ERR-16')
-    expect(f?.headline).toBe('It offers the same options as Question 1.')
+    expect(f?.summary).toBe('Combine Questions 1 and 2.')
+    expect(f?.headline).toBe('They offer the same options, so respondents may answer them differently and the data will conflict.')
     expect(f?.target).toBe('t1')
     const different = withQuestions(
       { kind: 'select-one', text: 'Which factor mattered most when you signed up?', options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'] },
@@ -271,7 +272,7 @@ describe('quality issues', () => {
     expect(f?.category).toBe('quality')
     expect(f?.impact).toBe('medium')
     expect(evaluate(withQuestions({ text: 'How satisfied are you with the delivery of your meal kit?' }, { text: 'How satisfied are you with the delivery of your meal kit box?' })).errors).toBe(0)
-    expect(f?.headline).toBe('It reads almost the same as Question 1.')
+    expect(f?.headline).toBe('They read almost the same, so respondents may answer them differently and the data will conflict.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
   })
   it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI interview)', () => {

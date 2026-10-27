@@ -157,7 +157,9 @@ const overlappingQuestion: Rule = ({ activity }) =>
     // The deterministic repeated-question error already covers a question that repeats an earlier one by its words or options.
     if (!ai || at < 0 || at >= j || wordingKey(activity.questions[at]) !== ai.key) return []
     if (repeatedQuestionIds(activity).has(q.id)) return []
-    return [finding({ rule: 'QLT-MERGE', category: 'quality', impact: 'medium', target: q.id, headline: `Merge it into Question ${at + 1}, or reword so each asks something different: ${ai.note}`, related: ai.id, fix: 'text', about: `${at}:${ai.note}` })]
+    // On both questions: applying it on either combines them.
+    const spec = { rule: 'QLT-MERGE', category: 'quality' as const, impact: 'medium' as const, summary: `Combine Questions ${at + 1} and ${j + 1}.`, headline: ai.note, detail: `Combining merges Question ${j + 1} into Question ${at + 1}.`, fix: 'text' as const, about: `${at}:${ai.note}` }
+    return [finding({ ...spec, target: q.id, related: ai.id }), finding({ ...spec, target: ai.id, related: q.id })]
   })
 
 /**
