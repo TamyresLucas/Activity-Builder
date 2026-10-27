@@ -340,7 +340,7 @@ const typeSystem = () => `You say what kind of study a market researcher is sett
  */
 export async function rankResearchTypesWithAI(brief: string): Promise<ResearchTypeId[]> {
   const raw = await askJson<{ order?: unknown }>(
-    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Leave out a type that clearly does not fit, and never include "unknown". Reply with JSON only: {"order": string[]} with the type ids.`,
+    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". Reply with JSON only: {"order": string[]} with the type ids.`,
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
     true,
   )

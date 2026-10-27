@@ -67,6 +67,9 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
   const [ranked, setRanked] = useState<ResearchTypeId[]>(() => rankResearchTypes(brief))
+  // 'pending' until the AI has answered; 'failed' when no model could (then the rules' order, or the whole list, is all there is).
+  const [aiRank, setAiRank] = useState<'pending' | 'done' | 'failed'>('pending')
+  const [showAll, setShowAll] = useState(false)
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
@@ -74,8 +77,12 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
     if (!asksType || !brief) return
     let alive = true
     rankResearchTypesWithAI(brief)
-      .then((order) => alive && order.length && setRanked(order))
-      .catch(() => undefined)
+      .then((order) => {
+        if (!alive) return
+        setRanked(order)
+        setAiRank('done')
+      })
+      .catch(() => alive && setAiRank('failed'))
     return () => {
       alive = false
     }
@@ -110,17 +117,25 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
           </div>
         </ChatChoices>
       )
-    // Fourteen types, the ones defined and Not sure are taller than a screen, so the list scrolls inside its own box.
+    // Only the types that fit what was said are listed (at most five, most relevant first): the rest are one click away. When no model could rank them and the rules found nothing, the whole list is
+    // shown, because there is nothing to tell the relevant ones apart.
+    const all = researchTypeChoices(ranked).filter((t) => t.id !== 'unknown')
+    const relevant = ranked.length ? all.slice(0, Math.min(5, all.length)).filter((t) => ranked.includes(t.id)) : []
+    const everything = showAll || (aiRank === 'failed' && !ranked.length)
+    const listed = everything ? all : relevant
+    const unknown = researchTypeChoices().find((t) => t.id === 'unknown')!
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research type, or choose Not sure if none fits">
-        {researchTypeChoices(ranked).map((t) => (
+      <ChatChoices className="max-h-[45vh] overflow-y-auto" title={aiRank === 'pending' && !ranked.length ? 'Finding the research types that fit your study…' : 'Please confirm the research type, or choose Not sure if none fits'}>
+        {listed.map((t) => (
           <ChatOption
             key={t.id}
             title={t.label}
-            description={t.id === 'unknown' ? 'No type fits, or you would rather not choose. You can change it later in Settings.' : `${t.suggested ? 'Most relevant to what you wrote. ' : ''}${t.description ? `${t.description} ` : ''}${researchTypeSummary(t.id)}`}
+            description={`${t.suggested && !everything ? 'Most relevant to what you wrote. ' : ''}${t.description ? `${t.description} ` : ''}${researchTypeSummary(t.id)}`}
             onClick={() => choose(t.id)}
           />
         ))}
+        <ChatOption title={unknown.label} description="No type fits, or you would rather not choose. You can change it later in Settings." onClick={() => choose('unknown')} />
+        {!everything && <ChatOption title="Show all types" description="The other research types, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
       </ChatChoices>
     )
