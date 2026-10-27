@@ -5,6 +5,7 @@ import type { Finding } from '../quality/types'
 import { recommendedQuestion, writeObjectives } from './objectives'
 import { splitFor, splitWritten } from '../objectiveSplit'
 import { coverageKey } from './wording'
+import { FIELD_MAX, tidy } from '../suggestionText'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
@@ -34,10 +35,10 @@ export type FixResult =
 const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
 
 const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their activity (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
-Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number.
+Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number. What you write is read by respondents as it is: it must be grammatically correct, free of typos and stray spaces, and within the character limit of the part you are given (count the characters; shorten rather than go over).
 Reply with JSON only, in the shape asked for below.`
 
-const asText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+const asText = (v: unknown) => (typeof v === 'string' && tidy(v) ? tidy(v) : undefined)
 
 const normOption = (o: string) => o.trim().replace(/\s+/g, ' ').toLowerCase()
 
@@ -226,9 +227,12 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
       `Facts you may use: about ${facts.minutes} minutes, ${facts.questions} questions${facts.aiModerator ? ', moderated by an AI' : ''}${facts.recorded ? `, ${facts.video ? 'audio and video' : 'audio'} is recorded` : ''}.`,
       `Questions in the study: ${activity.questions.map((q) => q.text).join(' | ')}`,
     ]
-    const raw = await ask(lines, title ? 'Shape: {"text": the new header, 8 words or fewer, sentence case}' : 'Shape: {"text": the new paragraph, warm and short, in the same language as the current text}')
-    const text = asText(raw.text)
-    return text ? { kind: 'meta', field, value: text } : null
+    const max = FIELD_MAX[field]
+    const shape = title ? `Shape: {"text": the new header, 8 words or fewer and at most ${max} characters, sentence case}` : `Shape: {"text": the new paragraph, warm and short, at most ${max} characters, in the same language as the current text}`
+    let text = asText((await ask(lines, shape)).text)
+    // Over the limit: one more try, told by how much.
+    if (text && text.length > max) text = asText((await ask([...lines, `Your last answer was ${text.length} characters and the limit is ${max}: shorten it to fit and keep what matters most.`], shape)).text)
+    return text && text.length <= max ? { kind: 'meta', field, value: text } : null
   }
 
   const index = activity.questions.findIndex((q) => q.id === f0.target)

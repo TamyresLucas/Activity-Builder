@@ -1,3 +1,4 @@
+import { usable } from '../../suggestionText'
 import { RESEARCH_METHOD_LABELS, type Activity, type Question } from '../../types'
 import { METHODS, type MethodConfig } from '../../methods'
 import type { Category, Finding, FixTarget, Impact, Severity, Suggestion } from '../types'
@@ -110,6 +111,14 @@ const SUMMARIES: Record<string, string> = {
 }
 
 export function finding({ about, impact, summary, ...spec }: Spec): Finding {
+  // What a note offers to write is clean (no stray spaces) and fits the field it goes in: one that would not fit is not offered.
+  const offered = spec.suggestion
+  if (offered && typeof offered.value === 'string') {
+    const value = usable(offered.field, offered.value)
+    spec = { ...spec, suggestion: value === undefined ? undefined : { ...offered, value } }
+  }
+  // A replacement for the whole text is the suggestion itself (same field, same limit); one for just some words only has to be clean.
+  if (spec.inline?.replacement !== undefined) spec = { ...spec, inline: { ...spec.inline, replacement: usable(spec.inline.replacement === offered?.value ? offered.field : '', spec.inline.replacement) } }
   return { ...spec, summary: summary ?? SUMMARIES[spec.rule] ?? '', impact: impact ?? 'none', severity: severityOf(spec.category, impact ?? 'none'), key: `${spec.rule}|${spec.target}|${hash(about)}` }
 }
 

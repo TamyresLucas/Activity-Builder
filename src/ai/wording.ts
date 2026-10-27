@@ -3,6 +3,7 @@ import { askJson } from './askJson'
 import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
 import { missingWelcomeItems, welcomeFacts } from '../quality/welcome'
 import { readObjectives } from './intake'
+import { FIELD_MAX, tidy, usable } from '../suggestionText'
 import { QUESTION_KIND_LABELS, objectivesOf, type Activity, type CoverageReview, type LearningObjective, type MessageReview, type Question } from '../types'
 
 /** What the AI found in a question: wording that is confusing or badly written, and whether it asks the same thing as an earlier question (nothing is applied without the researcher). */
@@ -37,6 +38,7 @@ For each note give a short "note" worded as a market research best-practice reco
 /** The repeat rule: the one judgement the batched review leaves to its own call, because it is the one most likely to be missed when questions share a prompt. */
 const RULE_REPEAT = `5. If you are given earlier questions, say whether this question asks for essentially the same information as one of them, even when the wording, type or options differ (for example "What is the main reason you subscribed?" and "Which of these matter most to you?" both ask what drives the decision). Then set "repeats" to {"number": the earlier question's number, "note": one short sentence on what both ask, stated plainly as a fact}. Questions that only share a topic but ask for different things are NOT repeats.`
 const RULES_TAIL = `${MECHANICAL_RULE}
+Every "suggestion" and "replacement" is shown to the researcher to apply as it is, so it must be grammatically correct, free of typos and stray spaces, follow best practice for respondent engagement and stay within the field's character limit (question text up to 4,000 characters and about 200 or fewer is best, an answer option up to 250, a Context for AI up to 2,000): count the characters and shorten rather than go over.
 For the question text and for each option note, ${TITLE_RULE}
 For the question text and for each option note also give "quote": the exact words (copied character for character, at most 8 words) of that text or option that the note is about, and "replacement": those words rewritten as the note recommends, ready to put in their place (not the whole text). Give both or neither: use null for both when the note is about the text as a whole.`
 const RULES = `${RULES_HEAD}
@@ -272,7 +274,7 @@ export const messagesKey = (a: Activity) =>
   JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim(), a.welcomeTitle ?? '', a.welcome ?? '', a.goodbyeTitle ?? '', a.goodbye ?? '', a.questions.map((q) => q.text.trim()), missingWelcomeItems(a).map((m) => m.id), welcomeFacts(a)])
 
 const MESSAGES_SYSTEM = `You are a senior market research methodologist. You review the welcome and goodbye messages (a short header and a paragraph each) of an AI-moderated research activity, given its research goal and audience profile.
-If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this audience profile better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. A rewrite also corrects the typos and grammar slips in the text it replaces. Never leave a placeholder such as [brand] or {product} in a rewrite: when it needs a real name you do not have, reword so no name is needed (for example "this study" or "the meal kit service", taken from the research goal). Keep the other fixed details the text already has, never change the meaning, and leave good wording alone.
+If "Missing from the welcome" is given, the welcome paragraph must also cover those basics: set "welcome" to the current paragraph reworked so it keeps its voice and adds them in a sentence or two each at most, using ONLY the facts provided (never invent company names, contact details, incentives, retention periods or numbers; if a fact is not provided, phrase it generally, for example "your answers are kept confidential and used only for this research"). The note then names what you added. Otherwise use the questions in the study to judge what the messages should say (the topic, how long it feels, what is asked) and recommend a rewrite of the header or paragraph only when it would clearly suit this research goal and this audience profile better and follow market research best practice for respondent engagement: a warm, plain, conversational tone the audience uses; a welcome that says what the activity is about and why their view matters, without leading them or revealing the research goal in a way that biases answers; a goodbye that thanks them and says what happens next. Headers stay short (about 8 words or fewer) in sentence case. Every suggestion is read by respondents as it is: it must be grammatically correct, free of typos and stray spaces, and within the character limit (welcome paragraph 500 characters, goodbye paragraph 800, headers 100: count them and shorten rather than go over). A rewrite also corrects the typos and grammar slips in the text it replaces. Never leave a placeholder such as [brand] or {product} in a rewrite: when it needs a real name you do not have, reword so no name is needed (for example "this study" or "the meal kit service", taken from the research goal). Keep the other fixed details the text already has, never change the meaning, and leave good wording alone.
 For each recommendation give a short "note" worded as a recommendation to the researcher that LEADS WITH A VERB (Use, Welcome, Thank, Name …), names the exact words in quotes and says why, and a "suggestion": the full reworded text ready to use.
 ${MECHANICAL_RULE}
 For each recommendation, ${TITLE_RULE}
@@ -287,7 +289,8 @@ export function normalizeMessages(raw: unknown, activity: Activity): MessageRevi
   const out: MessageReview = { key: messagesKey(activity) }
   for (const f of FIELDS) {
     const note = str(r[f]?.note)
-    const suggestion = str(r[f]?.suggestion)
+    // Clean (no stray spaces) and within the field's character limit, or not offered.
+    const suggestion = usable(f, str(r[f]?.suggestion))
     if (note && !isMechanical(note) && suggestion !== (activity[f] ?? '').trim()) out[f] = { note, title: cleanTitle(r[f]?.title), suggestion }
   }
   return out
@@ -309,5 +312,12 @@ export async function reviewMessages(activity: Activity): Promise<MessageReview>
     ...activity.questions.map((q, i) => describe(q, i)),
   ]
   const raw = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[])
-  return normalizeMessages(raw, activity)
+  // A suggestion over its field's limit is asked again once, told by how much.
+  const over = FIELDS.flatMap((f) => {
+    const v = (raw as Record<string, { suggestion?: unknown } | null> | null)?.[f]?.suggestion
+    return typeof v === 'string' && tidy(v).length > FIELD_MAX[f] ? [`${f} (${tidy(v).length} characters, the limit is ${FIELD_MAX[f]})`] : []
+  })
+  if (!over.length) return normalizeMessages(raw, activity)
+  const again = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: [...parts, `Your last answer was too long for: ${over.join('; ')}. Shorten those suggestions to fit, keep what matters most, and answer again in full.`].join('\n') }] }] as Content[])
+  return normalizeMessages(again, activity)
 }

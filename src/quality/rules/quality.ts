@@ -3,6 +3,7 @@ import { coverageKey, messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
 import { missingWelcomeItems } from '../welcome'
 import { welcomeSentence } from '../../messages'
+import { usable } from '../../suggestionText'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { splitFor } from '../../objectiveSplit'
 import { RECOMMENDED_QUESTION_LENGTH, RESEARCH_METHOD_LABELS, objectivesOf } from '../../types'
@@ -291,7 +292,7 @@ const welcomeBasics: Rule = ({ activity }) => {
   // A note this long does not fit a card in the list (it wraps to many lines and its buttons would move): it goes on the paragraph, in the card on its words, with the version that includes the basics as its Apply.
   const text = activity.welcome ?? ''
   const sentences = missing.map((m) => welcomeSentence(activity, m.id))
-  const included = rewrite ?? (sentences.every(Boolean) ? `${text.trim()}\n\n${sentences.join(' ')}`.trim() : undefined)
+  const included = usable('welcome', rewrite ?? (sentences.every(Boolean) ? `${text.trim()}\n\n${sentences.join(' ')}`.trim() : undefined))
   const inline = `${summary} ${headline}`.length > MAX_LIST_NOTE && text.trim() ? { text, replacement: included, primary: true, message: `${summary} ${headline}` } : undefined
   return [
     finding({
