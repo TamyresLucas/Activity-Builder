@@ -101,8 +101,9 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
           <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
             {improved.map((i) => (
               <div key={i.label ?? 'one'} className="flex flex-col gap-1">
-                <p className="text-ui-label text-surface-foreground">{improved.length > 1 && i.label ? `Your original ${i.label}` : 'Your original'}</p>
-                <p className="min-w-0 break-words whitespace-pre-line text-body-small text-secondary-muted-foreground">{i.original}</p>
+                {/* What the researcher wrote is struck through in red; a label is only there to tell two fields apart. */}
+                {improved.length > 1 && i.label && <p className="text-ui-label text-surface-foreground first-letter:uppercase">{i.label}</p>}
+                <p className="min-w-0 break-words whitespace-pre-line text-body-small text-destructive line-through">{i.original}</p>
                 <p className="min-w-0 break-words text-body-small text-surface-foreground">{i.reason}</p>
               </div>
             ))}
