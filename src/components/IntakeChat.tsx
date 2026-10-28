@@ -138,9 +138,9 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
             onClick={() => choose(t.id)}
           />
         ))}
-        <ChatOption title={unknown.label} description="No type fits, or you would rather not choose. You can change it later in Settings." onClick={() => choose('unknown')} />
         {!everything && <ChatOption title="Show all types" description="The other research types, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
+        <ChatOption title={unknown.label} description="No type fits, or you would rather not choose. You can change it later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
     )
   }
