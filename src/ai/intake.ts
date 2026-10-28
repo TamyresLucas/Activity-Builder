@@ -10,7 +10,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { allResearchTypes, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -471,6 +471,16 @@ export interface KnownDetails {
   goal?: string
   audience?: string
   objectives?: string[]
+}
+
+/**
+ * Names a study the researcher did not name (and no document named): the AI reads the goal, the learning objectives and the questions. Throws when no model answers (the name the rules cut from the goal stays).
+ */
+export async function nameStudy(details: { goal: string; audience?: string; objectives?: string[]; questions?: string[] }): Promise<string> {
+  const system = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study", "survey" or "activity" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
+  const text = [`Research goal: ${details.goal}`, details.audience ? `Audience: ${details.audience}` : '', details.objectives?.length ? `Learning objectives: ${details.objectives.join(' | ')}` : '', details.questions?.length ? `Questions: ${details.questions.slice(0, 8).join(' | ')}` : ''].filter(Boolean).join('\n')
+  const raw = await askJson<{ name?: unknown }>(system, [{ role: 'user', parts: [{ text: text.slice(0, 6000) }] }] as Content[])
+  return typeof raw.name === 'string' ? fitName(raw.name.trim().replace(/^["“]+|["”]+$/g, '').replace(/\.+$/, '')) : ''
 }
 
 /**

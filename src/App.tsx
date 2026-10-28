@@ -12,7 +12,8 @@ import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } f
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK } from './creationSummary'
-import { buildActivity, confirmedSettingsText, type ConfirmedSettings } from './ai/intake'
+import { buildActivity, confirmedSettingsText, nameStudy, type ConfirmedSettings } from './ai/intake'
+import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
@@ -639,6 +640,11 @@ export default function App() {
     // A blank study (no questions) is filled from its research type, used as a template and adapted to the goal, the audience profile and the learning objectives.
     const fromTemplate = canPopulate(created)
     if (fromTemplate) created = { ...created, questions: await populateFromType(created) }
+    // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
+    if (ruleNamed(created)) {
+      const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean) }).catch(() => '')
+      if (named) created = { ...created, name: named }
+    }
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: Auto mode doesn't show what it inferred. */

@@ -29,6 +29,9 @@ export interface Draft {
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
 export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
 
+/** Whether the name is only the one the rules took from the goal (or none): the researcher or a document did not give one, so the AI names the study. */
+export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() || d.name === 'New research activity' || d.name === nameFromGoal(d.goal)
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Messages the researcher wrote
 

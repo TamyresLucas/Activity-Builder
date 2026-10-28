@@ -1,6 +1,6 @@
 import type { BriefField } from '../types'
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it reads is offered as a profile of the project instead, with no tag.) */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives' }
@@ -71,7 +71,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
           ...d,
           goal: d.goal || read.goal,
           audience: d.audience || read.audience,
-          name: d.name || read.name || nameFromGoal(read.goal),
+          // The AI's name suits the study better than the one the rules cut from the goal; a name the researcher or a document gave is kept.
+          name: ruleNamed(d) ? read.name || d.name || nameFromGoal(read.goal) : d.name,
           // The objectives the AI wrote come with the objective each question serves; the researcher's own are left as they are.
           ...(wroteObjectives ? { objectives: read.objectives, questions: d.questions.map((q, i) => (q.objective || !read.links?.[i] ? q : { ...q, objective: read.links[i]! })) } : {}),
         }

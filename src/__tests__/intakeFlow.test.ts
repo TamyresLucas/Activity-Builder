@@ -61,6 +61,13 @@ describe('a goal in the text', () => {
     expect(proposal.objectives).toEqual(['Understand why subscribers stay with the service.'])
   })
 
+  it('the AI names a study the researcher did not name, not the words the rules cut from the goal', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit loyalty drivers', goal: '', audience: 'US adults who subscribed to a meal kit in the last year.', objectives: ['Understand why subscribers stay with the service.'], links: [] }))
+    const { proposal } = await chat([{ text: GOAL }], 'as-written', ai)
+    expect(proposal.name).toBe('Meal kit loyalty drivers')
+  })
+
   it('goes straight to the cards when the text also names the audience', async () => {
     const objectives = 'Learning objectives:\n- Understand why subscribers stay with us.\n- Identify what they value most.'
     const { log, proposal } = await chat([{ text: `${GOAL}. Audience profile: adults who subscribed in the last year.\n${objectives}` }], 'as-written', noAi())
