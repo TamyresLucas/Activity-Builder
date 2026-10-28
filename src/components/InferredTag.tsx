@@ -9,7 +9,7 @@ interface Props {
   /** A thumbs down opens a box for what the researcher wants instead; sending it calls this (and the tag goes). */
   onReject?: (wanted: string) => void
   /** Content the AI improved in Auto mode: clicking the tag opens a card with what the researcher wrote and why it changed, with a button to put it back. */
-  improved?: { label?: string; original: string; reason: string }[]
+  improved?: { label?: string; original: string; improved: string; reason: string }[]
   onRevert?: () => void
 }
 
@@ -23,7 +23,8 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
   const closeTimer = useRef<number>(undefined)
   const showCard = () => {
     window.clearTimeout(closeTimer.current)
-    setCard(true)
+    // The box for what they want instead is open under the tag: the card stays out of its way.
+    if (!open) setCard(true)
   }
   const hideCard = () => {
     window.clearTimeout(closeTimer.current)
@@ -49,6 +50,14 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
     }
   }, [card])
   const [wanted, setWanted] = useState('')
+  // On a card of the canvas (which clips what is inside it) the box is drawn over the page, at the tag.
+  const floating = !!improved?.length
+  const [boxAt, setBoxAt] = useState<{ left: number; top: number }>()
+  useLayoutEffect(() => {
+    if (!open || !floating || !cardBox.current) return
+    const r = cardBox.current.getBoundingClientRect()
+    setBoxAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - 356)), top: r.bottom + 8 })
+  }, [open, floating])
   // The box opens under the tag, shifted left when it would run past the edge of its panel (the settings drawer is at the right edge).
   const box = useRef<HTMLDivElement>(null)
   const [shift, setShift] = useState(0)
@@ -75,6 +84,22 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
     setOpen(false)
     setWanted('')
   }
+  // What is written here is sent to the AI chat on the researcher's behalf (the design system's Ask AI input; its send button is round in the design, so it is rounded here until the design system does it).
+  const askBox = (fixed: { left: number; top: number } | undefined) => (
+    <div ref={box} role="dialog" aria-label="What do you want instead?" style={fixed ?? { left: shift }} className={`${fixed ? 'fixed z-50' : 'absolute top-full z-20 mt-2'} w-84.5 [&_button]:rounded-full`} onClick={(e) => e.stopPropagation()}>
+      <AskAiInput
+        autoFocus
+        aria-label="What do you want instead?"
+        sendLabel="Ask AI"
+        value={wanted}
+        onValueChange={setWanted}
+        onSubmit={send}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false)
+        }}
+      />
+    </div>
+  )
   return (
     <span ref={cardBox} className="relative inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
       {improved?.length ? (
@@ -91,7 +116,10 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
         </Button>
       )}
       {onReject && (
-        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: say what you want instead" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: say what you want instead" aria-expanded={open} onClick={() => {
+            setCard(false)
+            setOpen((v) => !v)
+          }}>
           <ThumbsDown size={14} weight={open ? 'fill' : 'regular'} aria-hidden />
         </Button>
       )}
@@ -103,8 +131,11 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
               <div key={i.label ?? 'one'} className="flex flex-col gap-1">
                 {/* What the researcher wrote is struck through in red; a label is only there to tell two fields apart. */}
                 {improved.length > 1 && i.label && <p className="text-ui-label text-surface-foreground first-letter:uppercase">{i.label}</p>}
-                <p className="min-w-0 break-words whitespace-pre-line text-body-small text-destructive line-through">{i.original}</p>
-                <p className="min-w-0 break-words text-body-small text-surface-foreground">{i.reason}</p>
+                {/* The same look as a highlighted text's card: what the researcher wrote struck through in red, what the AI wrote in orchid. */}
+                <p className="min-w-0 break-words whitespace-pre-line text-body-base">
+                  <s className="text-destructive-foreground">{i.original}</s> <span className="font-semibold text-accent-foreground">{i.improved}</span>
+                </p>
+                <p className="min-w-0 break-words text-body-small text-secondary-muted-foreground">{i.reason}</p>
               </div>
             ))}
             <div className="flex items-center justify-end">
@@ -123,22 +154,7 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
         document.body,
       )
         : null}
-      {open && (
-        // What is written here is sent to the AI chat on the researcher's behalf (the design system's Ask AI input; its send button is round in the design, so it is rounded here until the design system does it).
-        <div ref={box} role="dialog" aria-label="What do you want instead?" style={{ left: shift }} className="absolute top-full z-20 mt-2 w-84.5 [&_button]:rounded-full">
-          <AskAiInput
-            autoFocus
-            aria-label="What do you want instead?"
-            sendLabel="Ask AI"
-            value={wanted}
-            onValueChange={setWanted}
-            onSubmit={send}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setOpen(false)
-            }}
-          />
-        </div>
-      )}
+      {open && (floating ? boxAt && createPortal(askBox({ left: boxAt.left, top: boxAt.top }), document.body) : askBox(undefined))}
     </span>
   )
 }

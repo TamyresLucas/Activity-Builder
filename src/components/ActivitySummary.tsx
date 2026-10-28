@@ -378,12 +378,12 @@ function QualityStat({ activity }: { activity: Activity }) {
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
 export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
-  const { improvements, revert, keep } = useImprovements()
+  const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // The researcher's own goal or objectives, improved in Auto: the tag opens the original and why it changed; the AI's own words have the usual thumbs.
     const key = field === 'goal' ? 'goal' : 'objectives'
     const improved = improvedFor(improvements, key, field === 'goal' ? activity.goal : objectivesOf(activity).map((o) => o.text).join('\n'))
-    if (improved) return <InferredTag improved={[{ original: improved.original, reason: improved.reason }]} onConfirm={() => keep(key)} onRevert={() => revert(key)} />
+    if (improved) return <InferredTag improved={[improved]} onConfirm={() => keep(key)} onReject={(wanted) => reject(key, wanted)} onRevert={() => revert(key)} />
     return activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   }
   const minutes = estimateMinutes(activity)

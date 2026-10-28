@@ -7,9 +7,11 @@ export interface ImprovementsApi {
   revert: (keys: string | string[]) => void
   /** Keeps the improved text and stops marking it (a thumbs up). */
   keep: (keys: string | string[]) => void
+  /** A thumbs down: what the researcher wants instead goes to the AI chat as their own message. */
+  reject: (keys: string | string[], wanted: string) => void
 }
 
-const none: ImprovementsApi = { improvements: {}, revert: () => undefined, keep: () => undefined }
+const none: ImprovementsApi = { improvements: {}, revert: () => undefined, keep: () => undefined, reject: () => undefined }
 export const ImprovementsContext = createContext<ImprovementsApi>(none)
 export const useImprovements = () => useContext(ImprovementsContext)
 

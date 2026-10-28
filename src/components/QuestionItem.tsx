@@ -61,7 +61,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss, quality.fix)
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   // What the AI improved in Auto mode, while the text is still the AI's: the tag opens the researcher's original with the reason.
-  const { improvements, revert, keep } = useImprovements()
+  const { improvements, revert, keep, reject } = useImprovements()
   const textKey = `q:${question.id}:text`
   const optionsKey = `q:${question.id}:options`
   const textImp = locked ? undefined : improvedFor(improvements, textKey, question.text)
@@ -125,8 +125,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             )}
             {improvedKeys.length > 0 && (
               <InferredTag
-                improved={[...(textImp ? [{ label: 'question', original: textImp.original, reason: textImp.reason }] : []), ...(optionsImp ? [{ label: 'answer options', original: optionsImp.original, reason: optionsImp.reason }] : [])]}
+                improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
                 onConfirm={() => keep(improvedKeys)}
+                onReject={(wanted) => reject(improvedKeys, wanted)}
                 onRevert={() => revert(improvedKeys)}
               />
             )}

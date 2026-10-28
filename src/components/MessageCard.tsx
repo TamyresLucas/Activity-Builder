@@ -49,7 +49,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   const stale = useTranslationSync().stale?.meta
   const outOfSync = (['Title', ''] as const).map((part) => `${id}${part}` as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle').filter((k) => stale?.has(k))
   const quality = useQuality()
-  const { improvements, revert, keep } = useImprovements()
+  const { improvements, revert, keep, reject } = useImprovements()
   const improved = proofreadOn ? improvedFor(improvements, id, value) : undefined
   const findings = quality.report.byTarget[id] ?? []
   // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
@@ -81,7 +81,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
               {label}
             </Badge>
             {minutes !== undefined && onMinutesChange && <MinutesEdit value={minutes} onChange={onMinutesChange} label={label} />}
-            {improved && <InferredTag improved={[{ original: improved.original, reason: improved.reason }]} onConfirm={() => keep(id)} onRevert={() => revert(id)} />}
+            {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. */}
           <Button

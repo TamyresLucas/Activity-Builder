@@ -610,16 +610,31 @@ export default function App() {
   )
 
   // What the AI improved in Auto mode (shown as Inferred tags with the researcher's original): putting the original back, or keeping the improved text.
-  const improvementsApi = useMemo<ImprovementsApi>(() => {
+  const improvementsApi: ImprovementsApi = (() => {
     const drop = (keys: string[]) => {
       const rest = { ...latestActivity.current.improvements }
       for (const k of keys) delete rest[k]
       dispatch({ type: 'UPDATE_META', updates: { improvements: rest } })
     }
     const list = (keys: string | string[]) => (Array.isArray(keys) ? keys : [keys])
+    /** What an improvement is about, as the researcher would say it. */
+    const aboutKey = (key: string) => (key === 'goal' ? 'the research goal' : key === 'objectives' ? 'the learning objectives' : key === 'welcome' || key === 'goodbye' ? `the ${key} message` : `question ${latestActivity.current.questions.findIndex((q) => q.id === key.split(':')[1]) + 1}`)
     return {
       improvements: activity.improvements ?? {},
-      keep: (keys) => drop(list(keys)),
+      keep: (keys) => {
+        for (const key of list(keys)) recordFeedback({ subject: `improved ${aboutKey(key)}`, value: latestActivity.current.improvements?.[key]?.improved ?? '', rating: 'up' })
+        drop(list(keys))
+      },
+      // A thumbs down: what they want instead goes to the chat as their own message, the AI answers and updates it, and the tag goes.
+      reject: (keys, wanted) => {
+        const ks = list(keys)
+        const now = latestActivity.current
+        const what = [...new Set(ks.map(aboutKey))].join(' and ')
+        recordFeedback({ subject: `improved ${what}`, value: ks.map((k) => now.improvements?.[k]?.improved ?? '').join(' | '), rating: 'down', wanted })
+        drop(ks)
+        setAskAiIds([])
+        void chat.send(`I don't want the way you improved ${what} (“${now.improvements?.[ks[0]]?.improved ?? ''}”). I want this instead: ${wanted}`, missing, null)
+      },
       revert: (keys) => {
         const now = latestActivity.current
         for (const key of list(keys)) {
@@ -636,8 +651,7 @@ export default function App() {
         drop(list(keys))
       },
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity.improvements, dispatch])
+  })()
 
   /** Auto: improves a question the researcher added and wrote, once, keeping their original behind its Inferred tag. */
   improveRef.current = async (id: string) => {
