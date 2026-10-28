@@ -27,11 +27,11 @@ const has = (a: Activity, rule: string) => rules(a).includes(rule)
 const none = (a: Activity, rule: string) => !rules(a).includes(rule)
 
 describe('the sample activities', () => {
-  it('have no errors, and no findings but the yes/no phrasing in the AI interview sample', () => {
+  it('have no errors and no findings: Auto already improved the AI interview sample’s yes/no question', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
     expect(rules(seedActivityFor('live-interview'))).toEqual([]) // 26 minutes, under the recommended 30
-    expect(rules(seedActivity())).toEqual(['QLT-7'])
+    expect(rules(seedActivity())).toEqual([])
   })
 })
 

@@ -66,7 +66,8 @@ describe('the conversation that led to an activity', () => {
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
     const chat = drivers.creationChat!
     expect(chat.map((m) => m.role)).toEqual(['user', 'ai', 'user', 'ai', 'ai'])
-    for (const q of drivers.questions) expect(chat[0].text).toContain(q.text)
+    // The researcher's message has their own wording, also for the question Auto improved.
+    for (const q of drivers.questions) expect(chat[0].text).toContain(drivers.improvements?.[`q:${q.id}:text`]?.original ?? q.text)
     expect(chat[0].text).not.toMatch(/goal|audience/i)
     // Auto mode doesn't show or ask to confirm the goal and audience it inferred: the chat goes straight to the method.
     expect(chat[1].proposal).toBeUndefined()

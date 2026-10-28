@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
-import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
+import { IMPROVED_Q8, issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
 import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
@@ -25,6 +25,14 @@ function restoreStimulus(q: Question): Question {
   return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
+/** The Decision Drivers sample saved before Auto improved its question 8 gets that improvement (and its Inferred tag), as long as the question is still the researcher's original. */
+function withSampleImprovement(a: Activity): Activity {
+  if (a.id !== 'ai-interview' || a.improvements) return a
+  const q = a.questions.find((x) => x.id === 'q7')
+  if (!q || q.text !== IMPROVED_Q8.original) return a
+  return { ...a, improvements: { 'q:q7:text': IMPROVED_Q8 }, questions: a.questions.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
+}
+
 /** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
 export function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
@@ -32,14 +40,15 @@ export function restore(saved: Activity): Activity {
   const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
   const reconstructed = saved.creationChat?.[0]?.id.startsWith('creation-')
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
-  const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : saved
+  const sampled = withSampleImprovement(saved)
+  const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
   // The audience profile is chosen, never inferred: an older save may still tag it Inferred.
   const brief = (named.inferredBrief as string[] | undefined)?.filter((f) => f !== 'audience') as Activity['inferredBrief']
   return withCreationChat({
     ...named,
     inferredBrief: brief?.length ? brief : undefined,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
-    questions: saved.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
+    questions: named.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },

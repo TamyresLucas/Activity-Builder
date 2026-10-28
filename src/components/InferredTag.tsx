@@ -19,6 +19,17 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
   const [card, setCard] = useState(false)
   const cardBox = useRef<HTMLSpanElement>(null)
   const cardPopup = useRef<HTMLDivElement>(null)
+  // The card opens when the pointer is over the tag, stays while it is over the tag or the card, and closes a moment after it leaves both (like a highlighted text's card); a click or the keyboard opens it too.
+  const closeTimer = useRef<number>(undefined)
+  const showCard = () => {
+    window.clearTimeout(closeTimer.current)
+    setCard(true)
+  }
+  const hideCard = () => {
+    window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => setCard(false), 250)
+  }
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
   // The card is drawn over the page (a card on the canvas clips what is inside it), at the tag.
   const [at, setAt] = useState<{ left: number; top: number }>()
   useLayoutEffect(() => {
@@ -68,7 +79,7 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
     <span ref={cardBox} className="relative inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
       {improved?.length ? (
         // The tag itself opens what the AI changed: the original, why, and a way back (the same white card a highlighted text opens).
-        <button type="button" aria-expanded={card} aria-label="Inferred: see what the AI improved" className="cursor-pointer rounded-full focus-visible:outline-2" onClick={() => setCard((v) => !v)}>
+        <button type="button" aria-expanded={card} aria-label="Inferred: see what the AI improved" className="cursor-pointer rounded-full focus-visible:outline-2" onMouseEnter={showCard} onMouseLeave={hideCard} onFocus={showCard} onClick={showCard}>
           <Badge type="secondary">Inferred</Badge>
         </button>
       ) : (
@@ -86,7 +97,7 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
       )}
       {card && improved?.length && at
         ? createPortal(
-        <div ref={cardPopup} role="dialog" aria-label="What the AI improved" style={{ left: at.left, top: at.top }} className="fixed z-50" onClick={(e) => e.stopPropagation()}>
+        <div ref={cardPopup} role="dialog" aria-label="What the AI improved" style={{ left: at.left, top: at.top }} className="fixed z-50" onClick={(e) => e.stopPropagation()} onMouseEnter={showCard} onMouseLeave={hideCard}>
           <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
             {improved.map((i) => (
               <div key={i.label ?? 'one'} className="flex flex-col gap-1">

@@ -142,7 +142,17 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
 const aiInterviewActivity = (): Activity => {
   const a = withObjectives(aiInterviewBase(), ['Understand what led subscribers to sign up and what mattered most to them.', 'Identify what keeps them subscribed today.', 'Learn what makes them consider cancelling or switching to a competitor.'], [1, 1, 1, 2, 2, 2, 3, 3])
   // What the AI inferred instead of asking, still tagged Inferred: the goal and audience it wrote, and each question's label, type, follow-ups and Context for AI.
-  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'objectives'], questions: a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() })) }
+  const inferred = a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() }))
+  // Auto mode improved question 8, which opened with a yes/no verb: its Inferred tag opens the researcher's original and why it changed, with a way back.
+  const improvements = { 'q:q7:text': IMPROVED_Q8 }
+  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'objectives'], improvements, questions: inferred.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
+}
+
+/** The Decision Drivers sample's question 8 as the researcher wrote it, and as Auto improved it. */
+export const IMPROVED_Q8 = {
+  original: 'Has there been a point where you considered switching to a competitor?',
+  improved: 'What, if anything, has made you consider switching to a competitor?',
+  reason: 'Opens with What, not a yes/no verb.',
 }
 
 
