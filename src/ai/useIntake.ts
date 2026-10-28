@@ -132,7 +132,7 @@ export function useIntake() {
       role: 'ai',
       text: settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
-          ? `Almost there! Let’s pick a research type for your ${label} activity. It tells me what kind of study this is, like a concept test or a usability test, so I can give you better advice on your questions. If you start with a blank activity, I’ll also use it to suggest the first questions. You can change it anytime in Settings.`
+          ? `Almost there! Let’s pick a research type for your ${label} activity. It tells the AI assistant what kind of study this is, like a concept test or a usability test, so it can give you better advice on your questions. If you start with a blank activity, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} activity, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
           ? `Thanks. I’m building your ${label} activity, with everything you didn’t specify taken from your project’s settings.`
