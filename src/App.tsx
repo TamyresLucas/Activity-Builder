@@ -7,7 +7,7 @@ import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { audienceTextFor } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
-import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
+import { MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -711,6 +711,8 @@ export default function App() {
         if (proposal.welcome?.trim()) who.record.push('welcome')
         if (proposal.goodbye?.trim()) who.record.push('goodbye')
       }
+      // Fewer than two learning objectives is never left: the AI writes the others.
+      if (objectivesOf(created).length < MIN_OBJECTIVES && !who.silent.includes('objectives') && !who.record.includes('objectives')) who.silent.push('objectives')
       created = await improveContent(created, who)
     }
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.

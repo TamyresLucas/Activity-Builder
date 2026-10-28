@@ -92,3 +92,30 @@ describe('improveContent (model answers written by hand)', () => {
     expect(await improveContent(a, { record: ['goal', 'q:a'], silent: [] })).toBe(a)
   })
 })
+
+describe('Auto leaves nothing for the notes even when the first answer improves nothing', () => {
+  it('rewrites a yes/no question, adds the why to the goal and the missing objective', async () => {
+    const a: Activity = {
+      ...study(),
+      goal: 'I want to learn if my customers enrolled in the last 3 months are happy with the internet service we provide',
+      learningObjectives: [{ id: 'o1', text: 'Evaluate overall customer satisfaction with the internet service among recently enrolled users.' }],
+      questions: [{ ...blankQuestion('open-end'), id: 'a', text: 'Has there been a point where you considered switching to a competitor?', aiContext: 'Listen for the trigger and probe for examples.', followUps: 2, objectiveId: 'o1' }],
+    }
+    vi.mocked(askJson).mockImplementation((async (system: string) => {
+      if (system.startsWith('You improve the wording')) return { goal: null, objectives: null, welcome: null, goodbye: null, questions: [{ n: 1, text: null, options: null, reason: '' }] }
+      if (system.includes('RESEARCH GOAL CHECKLIST') || system.includes('checklist')) return { goal: { practice: 'G2', note: 'Say why the findings matter. State the decision.', suggestion: 'Understand whether customers who enrolled in the last 3 months are happy with our internet service and what shapes their satisfaction, so we can decide what to improve to keep them.' }, audience: null }
+      if (system.startsWith('You fix the wording')) return { fixes: [{ n: 1, text: 'What, if anything, has made you consider switching to a competitor?', reason: 'Opens with What, not a yes/no verb.' }] }
+      if (system.includes('write the learning objectives')) return { objectives: ['Understand how satisfied recently enrolled customers are with the internet service.', 'Identify what would make them consider switching to a competitor.'], links: [1] }
+      throw new Error(`unexpected prompt: ${system.slice(0, 60)}`)
+    }) as never)
+    const out = await improveContent(a, { record: ['goal', 'q:a'], silent: ['objectives'] })
+    expect(out.goal).toContain('so we can decide what to improve')
+    expect(out.improvements?.goal?.original).toBe(a.goal)
+    expect(out.questions[0].text).toBe('What, if anything, has made you consider switching to a competitor?')
+    expect(out.improvements?.['q:a:text']?.original).toBe('Has there been a point where you considered switching to a competitor?')
+    expect(out.learningObjectives).toHaveLength(2)
+    expect(out.questions[0].objectiveId).toBe(out.learningObjectives![0].id)
+    // The objectives the AI wrote itself carry no original to go back to.
+    expect(out.improvements?.objectives).toBeUndefined()
+  })
+})
