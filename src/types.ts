@@ -217,6 +217,13 @@ export interface CoverageReview {
   assignments?: { questionId: string; objectiveId: string | null; /** When it serves none: one short sentence on why it is outside the study, from the learning objectives. */ note?: string }[]
 }
 
+/** What the AI improved in Auto mode: the researcher's own words, the improved text now in the activity (the tag shows only while the text is still this one) and why, in a few words. */
+export interface Improvement {
+  original: string
+  improved: string
+  reason: string
+}
+
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
 export interface LearningObjective {
   id: string
@@ -246,6 +253,8 @@ export interface Activity {
   inferredOptions?: (keyof ActivityOptions)[]
   /** The research goal and audience profile the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
   inferredBrief?: BriefField[]
+  /** The content the AI improved in Auto mode, by field (`goal`, `objectives`, `welcome`, `goodbye`, `q:<question id>:text`, `q:<question id>:options`): shown as an Inferred tag with the original and a way back. */
+  improvements?: Record<string, Improvement>
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */

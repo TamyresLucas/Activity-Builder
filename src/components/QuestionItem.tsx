@@ -2,6 +2,8 @@ import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Eye, Plus, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
+import { InferredTag } from './InferredTag'
+import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList, WorstTag } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
@@ -58,6 +60,13 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const spellProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
   const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss, quality.fix)
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
+  // What the AI improved in Auto mode, while the text is still the AI's: the tag opens the researcher's original with the reason.
+  const { improvements, revert, keep } = useImprovements()
+  const textKey = `q:${question.id}:text`
+  const optionsKey = `q:${question.id}:options`
+  const textImp = locked ? undefined : improvedFor(improvements, textKey, question.text)
+  const optionsImp = locked ? undefined : improvedFor(improvements, optionsKey, question.options.join('\n'))
+  const improvedKeys = [...(textImp ? [textKey] : []), ...(optionsImp ? [optionsKey] : [])]
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
@@ -112,6 +121,13 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 value={question.minutes}
                 label={`Question ${index + 1}`}
                 onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
+              />
+            )}
+            {improvedKeys.length > 0 && (
+              <InferredTag
+                improved={[...(textImp ? [{ label: 'question', original: textImp.original, reason: textImp.reason }] : []), ...(optionsImp ? [{ label: 'answer options', original: optionsImp.original, reason: optionsImp.reason }] : [])]}
+                onConfirm={() => keep(improvedKeys)}
+                onRevert={() => revert(improvedKeys)}
               />
             )}
             <WorstTag worst={worstOf(findings)} />

@@ -1,0 +1,20 @@
+import { createContext, useContext } from 'react'
+import type { Improvement } from './types'
+
+export interface ImprovementsApi {
+  improvements: Record<string, Improvement>
+  /** Puts the researcher's original back (and the tag goes). */
+  revert: (keys: string | string[]) => void
+  /** Keeps the improved text and stops marking it (a thumbs up). */
+  keep: (keys: string | string[]) => void
+}
+
+const none: ImprovementsApi = { improvements: {}, revert: () => undefined, keep: () => undefined }
+export const ImprovementsContext = createContext<ImprovementsApi>(none)
+export const useImprovements = () => useContext(ImprovementsContext)
+
+/** The improvement under `key`, only while the text is still the one the AI wrote (once the researcher edits it, it is theirs and the tag goes). */
+export const improvedFor = (improvements: Record<string, Improvement>, key: string, current: string): Improvement | undefined => {
+  const i = improvements[key]
+  return i && i.improved === current ? i : undefined
+}

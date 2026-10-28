@@ -93,7 +93,7 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
 }
 
 /** The findings about the wording of a question that the built-in checks make: what the quality check would offer to reword. */
-const wordingFindings = (activity: Activity, questions: Question[]) =>
+export const wordingFindings = (activity: Activity, questions: Question[]) =>
   evaluate({ ...activity, questions }).findings.filter((f) => questions.some((q) => q.id === f.target) && (f.fix === 'text' || f.rule === 'ERR-17'))
 
 /**

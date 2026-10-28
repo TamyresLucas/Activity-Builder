@@ -7,7 +7,7 @@ import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { audienceTextFor } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
-import { objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -23,6 +23,9 @@ import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
+import { ImprovementsContext, type ImprovementsApi } from './improvements'
+import { improveContent, type Who } from './ai/improve'
+import { objectivesFromLines } from './ai/objectives'
 import { useWordingCheck } from './ai/useWordingCheck'
 import { useAiReviewMode } from './ai/reviewMode'
 import { ProofreadContext, useProofreading } from './proofread'
@@ -85,6 +88,12 @@ export default function App() {
   const dispatch = useCallback(
     (action: Parameters<typeof dispatchEdit>[0]) => {
       if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined) setEdited((s) => new Set(s).add(action.id))
+      // In Auto, a question the researcher adds and writes is improved once when its text is first saved; the questions the study already had (and those the AI wrote) are left to the checks.
+      const seen = (seenQuestions.current[latestActivity.current.id] ??= new Set(latestActivity.current.questions.map((q) => q.id)))
+      if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined && latestActivity.current.handling === 'review' && !seen.has(action.id) && action.updates.text.trim().length >= MIN_QUESTION_LENGTH) {
+        seen.add(action.id)
+        window.setTimeout(() => void improveRef.current(action.id), 0)
+      }
       if (action.type === 'UPDATE_META') {
         const u = action.updates
         setEdited((s) => {
@@ -99,6 +108,8 @@ export default function App() {
     },
     [dispatchEdit],
   )
+  const seenQuestions = useRef<Record<string, Set<string>>>({})
+  const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
   const intake = useIntake()
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
@@ -598,6 +609,50 @@ export default function App() {
     [report, locked, dispatch],
   )
 
+  // What the AI improved in Auto mode (shown as Inferred tags with the researcher's original): putting the original back, or keeping the improved text.
+  const improvementsApi = useMemo<ImprovementsApi>(() => {
+    const drop = (keys: string[]) => {
+      const rest = { ...latestActivity.current.improvements }
+      for (const k of keys) delete rest[k]
+      dispatch({ type: 'UPDATE_META', updates: { improvements: rest } })
+    }
+    const list = (keys: string | string[]) => (Array.isArray(keys) ? keys : [keys])
+    return {
+      improvements: activity.improvements ?? {},
+      keep: (keys) => drop(list(keys)),
+      revert: (keys) => {
+        const now = latestActivity.current
+        for (const key of list(keys)) {
+          const imp = now.improvements?.[key]
+          if (!imp) continue
+          if (key === 'goal') dispatch({ type: 'UPDATE_META', updates: { goal: imp.original } })
+          else if (key === 'objectives') dispatch({ type: 'UPDATE_META', updates: { learningObjectives: objectivesFromLines(imp.original.split('\n'), objectivesOf(now)) } })
+          else if (key === 'welcome' || key === 'goodbye') dispatch({ type: 'UPDATE_META', updates: { [key]: imp.original } })
+          else {
+            const [, id, field] = key.split(':')
+            dispatch({ type: 'UPDATE_QUESTION', id, updates: field === 'options' ? { options: imp.original.split('\n') } : { text: imp.original } })
+          }
+        }
+        drop(list(keys))
+      },
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.improvements, dispatch])
+
+  /** Auto: improves a question the researcher added and wrote, once, keeping their original behind its Inferred tag. */
+  improveRef.current = async (id: string) => {
+    const sent = latestActivity.current.questions.find((q) => q.id === id)?.text
+    if (!sent) return
+    const improved = await improveContent(latestActivity.current, { record: [`q:${id}`], silent: [] })
+    const now = latestActivity.current
+    const next = improved.questions.find((q) => q.id === id)
+    // The researcher may have gone on editing while the AI worked: then their text stays.
+    if (!next || now.questions.find((q) => q.id === id)?.text !== sent || (next.text === sent && next.options.join('\n') === now.questions.find((q) => q.id === id)!.options.join('\n'))) return
+    const mine = Object.fromEntries(Object.entries(improved.improvements ?? {}).filter(([k]) => k.startsWith(`q:${id}:`)))
+    dispatch({ type: 'UPDATE_QUESTION', id, updates: { text: next.text, options: next.options } })
+    dispatch({ type: 'UPDATE_META', updates: { improvements: { ...now.improvements, ...mine } } })
+  }
+
   const toggleAskAi = (id: string, pressed: boolean) => {
     const next = pressed ? [...askAiIds, id] : askAiIds.filter((x) => x !== id)
     // Swap the context prefix, keeping anything the user has typed after it.
@@ -640,6 +695,24 @@ export default function App() {
     // A blank study (no questions) is filled from its research type, used as a template and adapted to the goal, the audience profile and the learning objectives.
     const fromTemplate = canPopulate(created)
     if (fromTemplate) created = { ...created, questions: await populateFromType(created) }
+    // The content is optimized before the researcher lands in the builder. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to go
+    // back to; in Auto what the researcher wrote is improved too, with their original kept behind an Inferred tag. Manual keeps the researcher's own words as they are (the AI notes offer the rewording).
+    {
+      const proposal = intake.proposal
+      const aiWrote = new Set<string>(proposal.inferredBrief ? (proposal.inferredFields ?? ['goal', 'objectives']) : [])
+      const who: Who = { record: [], silent: [] }
+      for (const field of ['goal', 'objectives'] as const) {
+        if (aiWrote.has(field)) who.silent.push(field)
+        else if (intake.mode === 'review' && !(field === 'objectives' && !objectivesOf(created).length)) who.record.push(field)
+      }
+      // A blank study filled from its type was written by the AI to the same checks already: only what the researcher brought is left to improve.
+      if (intake.mode === 'review' && !fromTemplate) {
+        for (const q of created.questions) if (q.text.trim()) who.record.push(`q:${q.id}`)
+        if (proposal.welcome?.trim()) who.record.push('welcome')
+        if (proposal.goodbye?.trim()) who.record.push('goodbye')
+      }
+      created = await improveContent(created, who)
+    }
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
     if (ruleNamed(created)) {
       const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean) }).catch(() => '')
@@ -763,6 +836,7 @@ export default function App() {
       <ToastProvider>
         <HoverProvider>
         <QualityContext.Provider value={quality}>
+        <ImprovementsContext.Provider value={improvementsApi}>
         <ProofreadContext.Provider value={proofread}>
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
@@ -908,6 +982,7 @@ export default function App() {
         <ToastViewport />
         </TranslationSyncContext.Provider>
         </ProofreadContext.Provider>
+        </ImprovementsContext.Provider>
         </QualityContext.Provider>
         </HoverProvider>
       </ToastProvider>

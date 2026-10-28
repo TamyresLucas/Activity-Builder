@@ -1,5 +1,7 @@
 import { Eye, Plus } from '@phosphor-icons/react'
 import { MinutesEdit } from './MinutesEdit'
+import { InferredTag } from './InferredTag'
+import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
 import { shownOnText, withInlineMarks } from '../quality/inline'
@@ -47,6 +49,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   const stale = useTranslationSync().stale?.meta
   const outOfSync = (['Title', ''] as const).map((part) => `${id}${part}` as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle').filter((k) => stale?.has(k))
   const quality = useQuality()
+  const { improvements, revert, keep } = useImprovements()
+  const improved = proofreadOn ? improvedFor(improvements, id, value) : undefined
   const findings = quality.report.byTarget[id] ?? []
   // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
   const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
@@ -77,6 +81,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
               {label}
             </Badge>
             {minutes !== undefined && onMinutesChange && <MinutesEdit value={minutes} onChange={onMinutesChange} label={label} />}
+            {improved && <InferredTag improved={[{ original: improved.original, reason: improved.reason }]} onConfirm={() => keep(id)} onRevert={() => revert(id)} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. */}
           <Button

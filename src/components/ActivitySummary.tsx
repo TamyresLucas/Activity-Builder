@@ -14,6 +14,7 @@ import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
 import { InferredTag } from './InferredTag'
+import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
@@ -377,8 +378,14 @@ function QualityStat({ activity }: { activity: Activity }) {
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
 export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
-  const briefTag = (field: BriefField) =>
-    activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
+  const { improvements, revert, keep } = useImprovements()
+  const briefTag = (field: BriefField) => {
+    // The researcher's own goal or objectives, improved in Auto: the tag opens the original and why it changed; the AI's own words have the usual thumbs.
+    const key = field === 'goal' ? 'goal' : 'objectives'
+    const improved = improvedFor(improvements, key, field === 'goal' ? activity.goal : objectivesOf(activity).map((o) => o.text).join('\n'))
+    if (improved) return <InferredTag improved={[{ original: improved.original, reason: improved.reason }]} onConfirm={() => keep(key)} onRevert={() => revert(key)} />
+    return activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
+  }
   const minutes = estimateMinutes(activity)
   const quality = useQuality()
   const { report } = quality
