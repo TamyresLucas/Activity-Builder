@@ -131,7 +131,9 @@ export function useIntake() {
     push({
       role: 'ai',
       text: settingsSteps(picked, proposalRef.current, modeRef.current).length
-        ? `Before I build your ${label} activity, please confirm the settings that have the biggest impact on how it runs.`
+        ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
+          ? `Before I build your ${label} activity, I need its research type: the kind of study you are running, such as a concept test or a usability test. The AI assistant uses it as context when it reviews your questions, and if you start with no questions, it is the template the first ones come from. You can change it later in Settings.`
+          : `Before I build your ${label} activity, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
           ? `Thanks. I’m building your ${label} activity, with everything you didn’t specify taken from your project’s settings.`
           : `Thanks. I have everything I need to build your ${label} activity.`,
