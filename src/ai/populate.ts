@@ -5,6 +5,7 @@ import { blankQuestion, newId } from '../data/seed'
 import { METHODS } from '../methods'
 import { researchTypeInfo, researchTypeLine } from '../researchTypes'
 import { tidy } from '../suggestionText'
+import { evaluate } from '../quality/evaluate'
 import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question, type QuestionKind } from '../types'
 
 const MOST = 8
@@ -12,7 +13,7 @@ const MOST = 8
 /** Whether a blank study (no questions) has a research type to fill it from. */
 export const canPopulate = (a: Pick<Activity, 'questions' | 'researchType'>) => a.questions.length === 0 && !!a.researchType && a.researchType !== 'unknown'
 
-const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template. You are given the kind of study (research type) with what such a study usually asks, the research goal, the audience profile and the learning objectives. Adapt the template to THIS study: use the audience's words and the study's subject, drop template questions that do not serve the research goal, add questions for any learning objective the template does not cover, and make every question serve one learning objective. Write ${MOST} questions at most, in the order of an interview, each neutral, one thing at a time, ${MIN_QUESTION_LENGTH} to 200 characters, grammatically correct. Do not invent facts, brand names or numbers. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to ${MAX_FOLLOW_UPS}, "objective": the number of the learning objective it serves or null}]}`
+const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template. You are given the kind of study (research type) with what such a study usually asks, the research goal, the audience profile and the learning objectives. Adapt the template to THIS study: use the audience's words and the study's subject, drop template questions that do not serve the research goal, add questions for any learning objective the template does not cover, and make every question serve one learning objective. Write ${MOST} questions at most, in the order of an interview, each ready to use as written, with nothing for the quality check to reword: ${MIN_QUESTION_LENGTH} to 200 characters, grammatically correct, 35 words or fewer at about a grade 8 reading level, neutral (no leading or loaded words), ONE question only (never two joined by "and" or "or", never a trailing "and why?": the moderator probes the why), not opening an open question with a yes/no verb (start with What, How, Which, Tell me or Describe), no vague frequency words (often, usually, recently) without a timeframe, no skip logic ("if you answered yes"), and no "which of the following" wording on an open question. Do not invent facts, brand names or numbers. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to ${MAX_FOLLOW_UPS}, "objective": the number of the learning objective it serves or null}]}`
 
 /**
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the
@@ -79,10 +80,49 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
         },
       ]
     })
-    if (made.length) return made.slice(0, MOST)
+    if (made.length) return await polished(made.slice(0, MOST), activity)
   } catch (err) {
     // No model answers: the template as it is.
     console.error(err)
   }
   return (type.template ?? []).slice(0, MOST).map((text, i) => build(text, i, { followUps: DEFAULT_FOLLOW_UPS }))
+}
+
+/** The findings about the wording of a question that the built-in checks make: what the quality check would offer to reword. */
+const wordingFindings = (activity: Activity, questions: Question[]) =>
+  evaluate({ ...activity, questions }).findings.filter((f) => questions.some((q) => q.id === f.target) && (f.fix === 'text' || f.rule === 'ERR-17'))
+
+/**
+ * What the AI wrote is meant to need no rewording. The built-in checks read it once; a question they would still mark gets one more request, told what each note says, and its new text is used only
+ * when the checks no longer mark it (the original is kept otherwise).
+ */
+async function polished(written: Question[], activity: Activity): Promise<Question[]> {
+  // A multiple-choice question with no way out gets "None of these" (mechanical, as the Fix button does it), so no note is left for it.
+  const noWayOut = new Set(evaluate({ ...activity, questions: written }).findings.filter((f) => f.rule === 'QLT-L3').map((f) => f.target))
+  const questions = written.map((q) => (noWayOut.has(q.id) && q.options.length < MAX_CHOICES ? { ...q, options: [...q.options, 'None of these'] } : q))
+  const flagged = wordingFindings(activity, questions)
+  if (!flagged.length) return questions
+  const ids = [...new Set(flagged.map((f) => f.target))]
+  const list = ids.map((id) => {
+    const q = questions.find((x) => x.id === id)!
+    return { n: questions.indexOf(q) + 1, text: q.text, notes: flagged.filter((f) => f.target === id).map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`) }
+  })
+  try {
+    const raw = await askJson<{ fixes?: { n?: unknown; text?: unknown }[] }>(
+      `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, ${MIN_QUESTION_LENGTH} to 200 characters, keeping what the question is about. When a note says the question asks two things, keep the more important one. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question}]}.`,
+      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[],
+    )
+    const fixed = questions.map((q, i) => {
+      const fix = (raw.fixes ?? []).find((x) => x.n === i + 1)
+      const text = typeof fix?.text === 'string' ? tidy(fix.text) : ''
+      if (!text || text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH || !ids.includes(q.id)) return q
+      const candidate = { ...q, text }
+      return wordingFindings(activity, [candidate]).length ? q : candidate
+    })
+    return fixed
+  } catch (err) {
+    // No model answers: the questions stay as written.
+    console.error(err)
+    return questions
+  }
 }

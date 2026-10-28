@@ -43,7 +43,7 @@ describe('a blank study is filled from its research type, used as a template', (
     const made = await populateFromType(blank())
     expect(made).toHaveLength(2)
     expect(made[0]).toMatchObject({ text: 'What first made you cancel your meal kit?', kind: 'open-end', objectiveId: 'o1', followUps: 2 })
-    expect(made[1]).toMatchObject({ text: 'Which of these would bring you back?', kind: 'select-multiple', options: ['Lower price', 'More variety'], objectiveId: 'o2' })
+    expect(made[1]).toMatchObject({ text: 'Which of these would bring you back?', kind: 'select-multiple', options: ['Lower price', 'More variety', 'None of these'], objectiveId: 'o2' })
     // The AI was told the type, what it usually asks, the goal, the audience and the objectives.
     const prompt = JSON.stringify(vi.mocked(askJson).mock.calls[0][1])
     expect(prompt).toContain('Churn / Exit Interviews')
@@ -67,5 +67,51 @@ describe('a blank study is filled from its research type, used as a template', (
     vi.mocked(askJson).mockResolvedValue({ questions: [{ text: 'What did you feel as you unwrapped the gift?', kind: 'open-end', objective: 1 }] })
     await populateFromType(blank({ researchType: type.id }))
     expect(JSON.stringify(vi.mocked(askJson).mock.calls[0][1])).toContain('Respondents unwrap a gift on camera')
+  })
+})
+
+describe('what the AI writes needs no rewording', () => {
+  const first = { text: 'What first made you cancel your meal kit?', kind: 'open-end', label: 'Cancel trigger', context: 'Listen for the trigger and probe when it stays general.', followUps: 2, objective: 1 }
+  const doubled = { text: 'What made you cancel, and what would bring you back?', kind: 'open-end', label: 'Cancel and return', context: 'Listen for the trigger and probe when it stays general.', followUps: 2, objective: 1 }
+
+  it('asks once more for a question the built-in checks would mark, and uses the fixed text', async () => {
+    vi.mocked(askJson)
+      .mockResolvedValueOnce({ questions: [first, doubled] })
+      .mockResolvedValueOnce({ fixes: [{ n: 2, text: 'What would bring you back to the meal kit?' }] })
+    const made = await populateFromType(blank())
+    expect(made.map((q) => q.text)).toEqual(['What first made you cancel your meal kit?', 'What would bring you back to the meal kit?'])
+    expect(vi.mocked(askJson)).toHaveBeenCalledTimes(2)
+    // The second request was told what the check says.
+    expect(JSON.stringify(vi.mocked(askJson).mock.calls[1][1])).toContain('two questions in one')
+  })
+
+  it('makes no second request when nothing is marked', async () => {
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [first] })
+    await populateFromType(blank())
+    expect(vi.mocked(askJson)).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the original when the fixed text is still marked, or when the second request fails', async () => {
+    vi.mocked(askJson)
+      .mockResolvedValueOnce({ questions: [doubled] })
+      .mockResolvedValueOnce({ fixes: [{ n: 1, text: 'What made you cancel, and why did you stay so long?' }] })
+    expect((await populateFromType(blank()))[0].text).toBe(doubled.text)
+    vi.mocked(askJson).mockReset()
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [doubled] }).mockRejectedValueOnce(new Error('busy'))
+    expect((await populateFromType(blank()))[0].text).toBe(doubled.text)
+  })
+
+  it('the prompt lists what the check looks for', async () => {
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [first] })
+    await populateFromType(blank())
+    const system = vi.mocked(askJson).mock.calls[0][0] as string
+    expect(system).toContain('ONE question only')
+    expect(system).toContain('yes/no verb')
+  })
+
+  it('adds None of these to a multiple-choice question that has no way out', async () => {
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [{ text: 'Which of these would bring you back?', kind: 'select-multiple', options: ['Lower price', 'More variety', 'Faster delivery'], followUps: 0, objective: 2 }] })
+    const made = await populateFromType(blank())
+    expect(made[0].options).toEqual(['Lower price', 'More variety', 'Faster delivery', 'None of these'])
   })
 })
