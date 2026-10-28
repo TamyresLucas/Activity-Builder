@@ -13,6 +13,31 @@ interface Props {
   onRevert?: () => void
 }
 
+/**
+ * Where a card drawn over the page goes: under the element, kept inside the window, and following the element when the page (or any panel in it) scrolls, so it stays where it was opened instead of
+ * sticking to the screen.
+ */
+function useAnchored(anchor: React.RefObject<HTMLElement | null>, active: boolean, width: number, gap: number) {
+  const [at, setAt] = useState<{ left: number; top: number }>()
+  useLayoutEffect(() => {
+    if (!active) return
+    const place = () => {
+      if (!anchor.current) return
+      const r = anchor.current.getBoundingClientRect()
+      setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - width)), top: r.bottom + gap })
+    }
+    place()
+    // Scrolling does not bubble: the capture phase hears every panel that scrolls.
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [anchor, active, width, gap])
+  return active ? at : undefined
+}
+
 /** Marks a setting the AI chose from its own understanding rather than because the researcher asked for it, with a thumbs up and down. */
 export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) {
   const [open, setOpen] = useState(false)
@@ -32,12 +57,7 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
   }
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
   // The card is drawn over the page (a card on the canvas clips what is inside it), at the tag.
-  const [at, setAt] = useState<{ left: number; top: number }>()
-  useLayoutEffect(() => {
-    if (!card || !cardBox.current) return
-    const r = cardBox.current.getBoundingClientRect()
-    setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - 296)), top: r.bottom + 4 })
-  }, [card])
+  const at = useAnchored(cardBox, card, 296, 4)
   useEffect(() => {
     if (!card) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setCard(false)
@@ -52,12 +72,7 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
   const [wanted, setWanted] = useState('')
   // On a card of the canvas (which clips what is inside it) the box is drawn over the page, at the tag.
   const floating = !!improved?.length
-  const [boxAt, setBoxAt] = useState<{ left: number; top: number }>()
-  useLayoutEffect(() => {
-    if (!open || !floating || !cardBox.current) return
-    const r = cardBox.current.getBoundingClientRect()
-    setBoxAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - 356)), top: r.bottom + 8 })
-  }, [open, floating])
+  const boxAt = useAnchored(cardBox, open && floating, 356, 8)
   // The box opens under the tag, shifted left when it would run past the edge of its panel (the settings drawer is at the right edge).
   const box = useRef<HTMLDivElement>(null)
   const [shift, setShift] = useState(0)
