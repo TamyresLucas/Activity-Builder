@@ -12,7 +12,7 @@ import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } f
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK } from './creationSummary'
-import { buildActivity, confirmedSettingsText, nameStudy, type ConfirmedSettings } from './ai/intake'
+import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
@@ -645,6 +645,8 @@ export default function App() {
       const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean) }).catch(() => '')
       if (named) created = { ...created, name: named }
     }
+    // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
+    if (fromTemplate) created = withMessagesFor(created, intake.proposal)
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: Auto mode doesn't show what it inferred. */

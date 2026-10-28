@@ -14,13 +14,16 @@ import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 const LEAD_IN = /^(?:(?:i|we)(?:['’]d|['’]re)?\s+(?:would\s+)?(?:want|need|aim|hope|like|plan|wish|intend|are trying|am trying|'re trying)\s+to\s+|to\s+)/i
 const LEARN_VERB = /^(?:understand|learn(?:\s+about)?|know|find out|figure out|explore|identify|measure|test|validate|discover|evaluate|assess|determine|investigate|uncover|gauge|compare|map)\s+(?:about\s+)?/i
 /** Where the main clause of a goal ends: the part after is the "why it matters", or an aside. */
-const CLAUSE_END = /\s+[—–-]\s+|;\s+|\.\s+|,\s+(?:and|so|which|to)\s+|\s+so that\s+|\s+in order to\s+|\s+to inform\b|\s+to help\b|\s+to decide\b|\s+to improve\b/i
+const CLAUSE_END = /\s+[—–-]\s+|;\s+|\.\s+|,\s+(?:and|so|which|to)\s+|\s+so that\s+|\s+in order to\s+|(?<!\b(?:want|wants|wanted|need|needs|needed|how|what|way|ways|able|going|plan|plans|trying|try|tries|like|likes|used|ought|helps|hope|hopes))\s+(?:to inform|to help|to decide|to improve)\b/i
 const MAX_TOPIC = 110
+const CLAUSE_END_HEAD = /^(?:\s+[—–-]\s+|;\s+|\.\s+|,\s+(?=(?:and|so|which|to)\s)|\s+)/i
+const PURPOSE_VERB = /^(?:decide|improve|inform|guide|shape|plan|choose|prioriti[sz]e|make|build|design|fix|reduce|increase|launch|develop|focus|select|identify|understand|prepare|set|create|refine|update|support|evaluate)\b/i
 
 const trimAt = (text: string, max: number) => {
   if (text.length <= max) return text
   const cut = text.slice(0, max)
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/[,;:]+$/, '')
+  // Cut at a word, and never leave a dangling word ("…are with the new") at the end.
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/(?:\s+(?:a|an|the|of|with|to|in|on|for|and|or|are|is|new|their|your|our|about|from|that|who|which))+$/i, '').replace(/[,;:]+$/, '')
 }
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s)
 
@@ -37,8 +40,14 @@ export function topicOf(goal: string, name = ''): string {
 
 /** What the researcher is after, for the goodbye: the "why it matters" part of the goal ("improve the box"), when it has one. */
 function purposeOf(goal: string): string {
-  const m = goal.match(/\b(?:so that|in order to|to inform|to help(?:\s+us)?|to decide|to improve|to guide|to shape)\s+(.+?)(?:[.;]|$)/i)
-  return m ? lowerFirst(m[1].trim().replace(/^(?:we|you)\s+(?:can|could|will|would|may|might)\s+/i, '')).replace(/[.,;:]+$/, '') : ''
+  // Only what comes after the main clause is the purpose ("so the university can decide what to improve next"); "to improve" inside the main clause is not.
+  const at = goal.search(CLAUSE_END)
+  if (at < 0) return ''
+  let tail = goal.slice(at).replace(CLAUSE_END_HEAD, '').replace(/^(?:so that|so|in order to|which|and)\s+/i, '').replace(/^to\s+(?=help\b)/i, '').replace(/^help(?:\s+us)?\s+/i, '')
+  // "the university can decide what to improve" -> "decide what to improve"
+  tail = tail.replace(/^(?:we|you|they|the [a-z' -]+?|[a-z' -]+?)\s+(?:can|could|will|would|may|might)\s+/i, '').replace(/^to\s+/i, '').trim()
+  if (!PURPOSE_VERB.test(tail)) return ''
+  return lowerFirst(tail.replace(/[.,;:!?]+$/, '').split(/[.;]/)[0].trim())
 }
 
 const CONJUGATE: Record<string, string> = { has: 'have', is: 'are', was: 'were', does: 'do', their: 'your', they: 'you', them: 'you' }
@@ -92,10 +101,15 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 
-/** What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, how the interview is structured, the camera hint, why they were invited, and last what they will do. */
-const FITS = [
+/**
+ * What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, how the interview is structured, the camera hint, why they were invited, and last what they will do.
+ * A step marked `whole` is tried only when the whole topic fits it: the invitation sentence goes before the topic is cut short, since a topic cut in the middle ("…are with the new campus") says something else.
+ */
+const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean; why: boolean; doing: boolean; whole?: boolean }[] = [
   { topic: MAX_TOPIC, wrong: true, structure: true, camera: true, why: true, doing: true },
   { topic: 80, wrong: true, structure: true, camera: true, why: true, doing: true },
+  { topic: 80, wrong: false, structure: true, camera: true, why: true, doing: true, whole: true },
+  { topic: 80, wrong: false, structure: true, camera: true, why: false, doing: true, whole: true },
   { topic: 60, wrong: true, structure: true, camera: true, why: true, doing: true },
   { topic: 60, wrong: false, structure: true, camera: true, why: true, doing: true },
   { topic: 60, wrong: false, structure: false, camera: true, why: true, doing: true },
@@ -149,7 +163,8 @@ export function welcomeMessage(a: Activity): Message {
       .join(' ')
     return `${first}\n\n${second}`
   }
-  const body = FITS.map(assemble).find((b) => b.length <= MAX_INTRODUCTION_LENGTH) ?? assemble(FITS[FITS.length - 1])
+  const fits = FITS.filter((use) => !use.whole || fullTopic.length <= use.topic)
+  const body = fits.map(assemble).find((b) => b.length <= MAX_INTRODUCTION_LENGTH) ?? assemble(FITS[FITS.length - 1])
   return { title: 'Welcome', body }
 }
 

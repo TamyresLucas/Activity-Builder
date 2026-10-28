@@ -10,7 +10,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { allResearchTypes, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -124,6 +124,13 @@ const REVIEW_RULES = `
 The researcher chose "Review and improve": you may infer what is missing. Do NOT ask about question types, answer options or scale points: decide them yourself from the wording and the research goal. Set "kind" for every question; for every choice or ranking question without listed options, propose 3 to 6 sensible options (keep any the researcher listed); for every rating question without a scale, set "scale" with a fitting number of points (usually 5) and end labels. "clarifications" must be an empty list, with one exception: when an attached file can't be read and the message does not contain the questions, ask for them as described above.`
 
 const asKind = (value: unknown): QuestionKind => (KINDS.includes(value as QuestionKind) ? (value as QuestionKind) : 'open-end')
+
+const WAY_OUT = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i
+/** A multiple-choice list with "None of these" at the end when it has no way out (Auto mode only; the list stays when it is full). */
+const withWayOut = (options: string[], kind: QuestionKind, mode: IntakeMode): string[] => {
+  const filled = options.filter((o) => o.trim())
+  return mode === 'review' && kind === 'select-multiple' && filled.length >= 2 && filled.length < MAX_CHOICES && !filled.some((o) => WAY_OUT.test(o)) ? [...filled, 'None of these'] : options
+}
 
 const FIELDS: QuestionField[] = ['label', 'kind', 'followUps', 'aiContext']
 
@@ -393,7 +400,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       ...blank,
       text: q.text,
       label,
-      options: needsOptions ? (q.options?.length ? q.options : blank.options) : [],
+      // "Review and improve" gives a multiple-choice question a way out (as the Fix button does), so no note about it is waiting on arrival; "Program as written" keeps the researcher's list.
+      options: needsOptions ? withWayOut(q.options?.length ? q.options : blank.options, q.kind, mode) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
       aiContext: q.context?.trim() || contextFor(q.text, q.kind, proposal.goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
@@ -456,6 +464,16 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const welcome = welcomeMessage(created)
   const goodbye = goodbyeMessage(created)
   return { ...created, welcomeTitle: welcome.title, welcome: proposal.welcome?.trim() || welcome.body, goodbyeTitle: goodbye.title, goodbye: proposal.goodbye?.trim() || goodbye.body }
+}
+
+/**
+ * The welcome and goodbye of a study whose questions were written after it was built (a blank study filled from its type): the template is written again with the questions in it, so it says how long it takes
+ * and how the interview goes. A message the researcher wrote is kept.
+ */
+export function withMessagesFor(a: Activity, written: { welcome?: string; goodbye?: string }): Activity {
+  const welcome = welcomeMessage(a)
+  const goodbye = goodbyeMessage(a)
+  return { ...a, ...(written.welcome?.trim() ? {} : { welcomeTitle: welcome.title, welcome: welcome.body }), ...(written.goodbye?.trim() ? {} : { goodbyeTitle: goodbye.title, goodbye: goodbye.body }) }
 }
 
 const DOC_FIELDS = {
