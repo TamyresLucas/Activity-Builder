@@ -338,13 +338,16 @@ const typeSystem = () => `You say what kind of study a market researcher is sett
  * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
  * answer, `rankResearchTypes` (rules) orders them. A type the reply leaves out is added by the list after, in the table's order.
  */
-export async function rankResearchTypesWithAI(brief: string): Promise<ResearchTypeId[]> {
-  const raw = await askJson<{ order?: unknown }>(
-    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". Reply with JSON only: {"order": string[]} with the type ids.`,
+export async function rankResearchTypesWithAI(brief: string): Promise<{ order: ResearchTypeId[]; suggestion?: { label: string; description: string } }> {
+  const raw = await askJson<{ order?: unknown; suggestion?: { label?: unknown; description?: unknown } | null }>(
+    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Reply with JSON only: {"order": string[], "suggestion": {"label": string, "description": string} | null} with the type ids.`,
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
     true,
   )
-  return (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown')
+  const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown')
+  const label = typeof raw.suggestion?.label === 'string' ? raw.suggestion.label.trim().slice(0, 60) : ''
+  const description = typeof raw.suggestion?.description === 'string' ? raw.suggestion.description.trim().slice(0, 300) : ''
+  return { order, ...(!order.length && label.length >= 3 ? { suggestion: { label, description } } : {}) }
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */

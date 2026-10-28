@@ -70,6 +70,8 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   // 'pending' until the AI has answered; 'failed' when no model could (then the rules' order, or the whole list, is all there is).
   const [aiRank, setAiRank] = useState<'pending' | 'done' | 'failed'>('pending')
   const [showAll, setShowAll] = useState(false)
+  // When no built-in type fits, the AI proposes a new one, offered first.
+  const [suggested, setSuggested] = useState<{ label: string; description: string } | undefined>()
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
@@ -77,9 +79,10 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
     if (!asksType || !brief) return
     let alive = true
     rankResearchTypesWithAI(brief)
-      .then((order) => {
+      .then(({ order, suggestion }) => {
         if (!alive) return
         setRanked(order)
+        setSuggested(suggestion)
         setAiRank('done')
       })
       .catch(() => alive && setAiRank('failed'))
@@ -126,6 +129,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
     const unknown = researchTypeChoices().find((t) => t.id === 'unknown')!
     return (
       <ChatChoices className="max-h-[45vh] overflow-y-auto" title={aiRank === 'pending' && !ranked.length ? 'Finding the research types that fit your study…' : 'Please confirm the research type, or choose Not sure if none fits'}>
+        {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
             key={t.id}
