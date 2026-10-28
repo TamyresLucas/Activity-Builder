@@ -17,7 +17,7 @@ import { InferredTag } from './InferredTag'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
-import { MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
+import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
   activity: Activity
@@ -116,6 +116,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   /** The lines as objectives: one kept or reworded in place keeps its id, so the questions linked to it stay linked. */
   const commit = (lines: string[]) => onChange(objectivesFromLines(lines, objectives))
   const validate = (lines: string[]) => {
+    if (lines.length < MIN_OBJECTIVES) return `At least ${MIN_OBJECTIVES} learning objectives: one per line.`
     if (lines.length > MAX_OBJECTIVES) return `At most ${MAX_OBJECTIVES} learning objectives: one per line.`
     if (lines.some((l) => l.length < MIN_OBJECTIVE_LENGTH)) return `Each line is one learning objective of at least ${MIN_OBJECTIVE_LENGTH} characters.`
     return null

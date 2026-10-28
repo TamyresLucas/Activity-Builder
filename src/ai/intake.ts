@@ -10,7 +10,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { allResearchTypes, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -480,7 +480,7 @@ const DOC_FIELDS = {
   name: '"name": a short name for the activity (3 to 5 words, at most 50 characters).',
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
   audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
-  objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
+  objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; when some are already known keep them and add the others so there are at least two; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
 } as const
 
 /** What is already known about the activity: the AI is told, and only writes what is missing. */
@@ -506,7 +506,7 @@ export async function nameStudy(details: { goal: string; audience?: string; obje
  * already known is handed over, so it isn't written again). The questions in the document are read by rules, not by the AI.
  */
 export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string; objectives: string[]; links: (number | null)[] }> {
-  const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? !known.objectives?.length : !(known[k] as string | undefined)?.trim()))
+  const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? (known.objectives?.length ?? 0) < MIN_OBJECTIVES : !(known[k] as string | undefined)?.trim()))
   const shape = wanted.map((k) => (k === 'objectives' ? '"objectives": string[], "links": (number | null)[]' : `"${k}": string`)).join(', ')
   const system = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {${shape}}.\n${wanted.map((k) => `- ${DOC_FIELDS[k]}`).join('\n')}${wanted.includes('objectives') ? '\n- "links": for each numbered question under "Questions:" in order, the number of the learning objective it serves (its position in "objectives"), or null when it fits none.' : ''}`
   const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]

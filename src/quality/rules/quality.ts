@@ -6,7 +6,7 @@ import { welcomeWithBasics } from '../../messages'
 import { isDemographic } from '../demographics'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
 import { splitFor } from '../../objectiveSplit'
-import { MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, objectivesOf } from '../../types'
+import { MIN_OBJECTIVES, MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, objectivesOf } from '../../types'
 import { METHODS } from '../../methods'
 import { researchTypeInfo } from '../../researchTypes'
 import { finding, quote, words, type Rule } from './helpers'
@@ -174,9 +174,9 @@ const sameTopic: Rule = ({ activity }) =>
 
 /** QLT-OBJ: the study has questions but no learning objectives. A suggestion only: it never blocks (medium). */
 const noObjectives: Rule = ({ activity }) =>
-  objectivesOf(activity).length || !activity.questions.length
+  objectivesOf(activity).length >= MIN_OBJECTIVES || !activity.questions.length
     ? []
-    : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: 'Say what the study should learn: add one or more learning objectives.', detail: 'The quality check reads your questions against them, to see whether every topic has a question and whether questions overlap, and each question can be linked to the one it serves.', fix: 'objectives', about: 'none' })]
+    : [finding({ rule: 'QLT-OBJ', category: 'quality', impact: 'medium', target: 'objectives', headline: objectivesOf(activity).length ? 'Add at least one more learning objective: a study needs at least two.' : 'Say what the study should learn: add at least two learning objectives.', detail: 'The quality check reads your questions against them, to see whether every topic has a question and whether questions overlap, and each question can be linked to the one it serves.', fix: 'objectives', about: String(objectivesOf(activity).length) })]
 
 /**
  * QLT-OBJGAP: a learning objective no question covers, so the study never asks about that topic. When the AI has read the questions against the objectives (Run quality check) and

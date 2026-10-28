@@ -1,4 +1,4 @@
-import type { BriefField } from '../types'
+import { MIN_OBJECTIVES, type BriefField } from '../types'
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
 import { ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
@@ -59,12 +59,12 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
     // uses it for), to be confirmed. If no model can, the chat asks for what is still missing.
     const tried = !!previous?.aiBriefTried
-    if ((!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || !d.objectives?.length) && (d.questions.length || d.goal.trim()) && !usedAi.includes('document') && !aiFailed && !tried) {
+    if ((!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim()) && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
       try {
         const missing = missingBrief(d)
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
-        const wroteObjectives = !d.objectives?.length && !!read.objectives?.length
+        const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
         // Only what the AI really wrote is marked as written by it.
         wrote = missing.filter((k) => k !== 'objectives' || wroteObjectives)
         d = {
@@ -159,7 +159,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       // The learning objectives a document lists under that heading are read by rules and left out of the text read as questions and goal.
       const listed = extractObjectives(fromFile.rest)
       const fileText = listed.rest
-      if (listed.objectives.length && !draft.objectives?.length) draft = { ...draft, objectives: listed.objectives }
+      if (listed.objectives.length && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) draft = { ...draft, objectives: listed.objectives }
       draft = { ...draft, ...(fromFile.welcome && !draft.welcome ? { welcome: fromFile.welcome } : {}), ...(fromFile.goodbye && !draft.goodbye ? { goodbye: fromFile.goodbye } : {}) }
       if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(fileText) }
       draft = { ...draft, settings: { ...detectSettings(fileText), ...draft.settings } }
@@ -181,7 +181,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         goal: draft.goal || aiRead.goal,
         audience: draft.audience || aiRead.audience,
         // The AI's objectives are used only when the researcher gave none; its question links go with its questions (a list the researcher wrote is not relinked).
-        ...(!draft.objectives?.length && aiRead.objectives?.length ? { objectives: aiRead.objectives } : {}),
+        ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (aiRead.objectives?.length ?? 0) >= MIN_OBJECTIVES ? { objectives: aiRead.objectives } : {}),
         // The AI's name suits the study better than the one the rules take from a heading or the file name.
         name: aiRead.name && aiRead.name !== 'New research activity' ? aiRead.name : draft.name,
         settings: { ...aiRead.settings, ...draft.settings },

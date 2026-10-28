@@ -1,7 +1,7 @@
 import { standardOptions } from './templates'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
 
 /**
  * The system side of creating an activity: everything about the researcher's first message and the questions that follow that a rule can do, so the AI is
@@ -411,7 +411,7 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
       ? { kind: 'audience', intro: 'Thanks. Now, who is this study for?', clarification: { question: 'Who should take part? Choose an audience profile of the project, or tell me about their country, behaviour, tenure or demographics.', choices: [...(PROJECT_AUDIENCE_PROFILES.length > 1 ? [{ label: ALL_PROFILES_LABEL, description: 'Every audience profile of the project' }] : []), ...PROJECT_AUDIENCE_PROFILES.map((p) => ({ label: p.name, description: p.text }))] } }
       : { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
   // The learning objectives come after the goal and the audience. Auto mode never asks for them (the AI infers them, and a missing set is only suggested in the Summary); Manual asks when no model could write them.
-  if (mode === 'as-written' && !draft.objectives?.length) return { kind: 'objectives', intro: 'Thanks. Last, what should the study learn?', clarification: { question: 'List one or more learning objectives, one per line, in the order the interview covers them. Each is a sentence that starts with a verb, for example “Understand why subscribers cancel.”' } }
+  if (mode === 'as-written' && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) return { kind: 'objectives', intro: 'Thanks. Last, what should the study learn?', clarification: { question: 'List at least two learning objectives, one per line, in the order the interview covers them. Each is a sentence that starts with a verb, for example “Understand why subscribers cancel.”' } }
   return null
 }
 
@@ -470,7 +470,7 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
   }
   if (ask.kind === 'objectives') {
     const objectives = parseObjectiveList(answer)
-    return objectives.length ? { ...draft, objectives } : null
+    return objectives.length >= MIN_OBJECTIVES ? { ...draft, objectives } : null
   }
   if (ask.kind === 'audience') {
     // A profile of the project, by its name; words of the researcher's own become a profile of the project when the activity is built.
@@ -492,7 +492,7 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
 }
 
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
-export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...(draft.objectives?.length ? [] : (['objectives'] as const))]
+export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES ? [] : (['objectives'] as const))]
 
 /** What the AI reads to write the goal and the audience in Auto mode: the questions as the researcher listed them, with their options, and the goal when there is one. */
 export function briefSource(draft: Draft, written: string): string {
@@ -547,7 +547,7 @@ export function applyOfflineChange(draft: Draft, request: string): Draft | null 
   if (!value) return null
   if (/objective/i.test(m[1])) {
     const objectives = parseObjectiveList(value)
-    return objectives.length ? { ...draft, objectives } : null
+    return objectives.length >= MIN_OBJECTIVES ? { ...draft, objectives } : null
   }
   if (/audience/i.test(m[1])) {
     // A profile of the project, by its name (or all of them); otherwise the words become a profile of the project when the activity is built.

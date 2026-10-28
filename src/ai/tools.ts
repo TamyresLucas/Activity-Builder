@@ -5,7 +5,7 @@ import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selecti
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { allResearchTypes, applyDevices, isResearchTypeId, researchTypeLine } from '../researchTypes'
-import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -272,7 +272,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         }
         if (Array.isArray(args.learning_objectives)) {
           const written = readObjectives(args.learning_objectives).objectives
-          if (!written.length) return { ok: false, error: `Each learning objective must be ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters, at most ${MAX_OBJECTIVES} of them.` }
+          if (written.length < MIN_OBJECTIVES) return { ok: false, error: `A study has at least ${MIN_OBJECTIVES} learning objectives and at most ${MAX_OBJECTIVES}, each ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters.` }
           // An objective whose words are kept keeps its id, so the questions linked to it stay linked.
           const had = objectivesOf(working)
           apply({ type: 'UPDATE_META', updates: { learningObjectives: written.map((text) => ({ id: had.find((o) => o.text === text)?.id ?? newId(), text })) } })

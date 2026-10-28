@@ -89,9 +89,9 @@ describe('the document read asks for objectives and the question each serves', (
 
   it('does not ask again for objectives the researcher already has', async () => {
     askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a' })
-    const out = await inferFromDocument(file, '', { objectives: ['Understand why they cancel.'] })
+    const out = await inferFromDocument(file, '', { objectives: ['Understand why they cancel.', 'Identify what would bring them back.'] })
     expect(askJson.mock.calls[0][0] as string).not.toContain('"objectives": string[]')
-    expect(out.objectives).toEqual(['Understand why they cancel.'])
+    expect(out.objectives).toEqual(['Understand why they cancel.', 'Identify what would bring them back.'])
   })
 })
 

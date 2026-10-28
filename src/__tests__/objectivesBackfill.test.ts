@@ -164,9 +164,9 @@ describe('the lines a researcher writes become the objectives', () => {
 describe('the rules the AI follows when it defines the learning objectives', () => {
   const many = Array.from({ length: 8 }, (_, i) => `Understand how topic number ${i + 1} shapes their choices.`)
 
-  it('is told to define at least one and no more than five, grouping related topics', async () => {
+  it('is told to define at least two and no more than five, grouping related topics', async () => {
     expect(MAX_OBJECTIVES).toBe(5)
-    expect(OBJECTIVE_COUNT_RULE).toContain('at least one and no more than 5')
+    expect(OBJECTIVE_COUNT_RULE).toContain('at least two and no more than 5')
     expect(OBJECTIVE_COUNT_RULE).toContain('group related ones under one objective')
     askJson.mockResolvedValue({ objectives: ['Understand why they sign up.'], links: [1, 1] })
     await writeObjectives(old('s', 'review'))

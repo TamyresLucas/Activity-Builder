@@ -226,8 +226,10 @@ export interface LearningObjective {
 export const MIN_OBJECTIVE_LENGTH = 10
 export const MAX_OBJECTIVE_LENGTH = 200
 export const MAX_OBJECTIVES = 5
-/** The rule on how many learning objectives the AI defines, as the prompts say it: at least one, never more than the maximum. */
-export const OBJECTIVE_COUNT_RULE = `at least one and no more than ${MAX_OBJECTIVES} (when more topics come up, group related ones under one objective instead of adding another)`
+/** A study has at least two learning objectives (user, 2026-10-28): one is a restatement of the goal. */
+export const MIN_OBJECTIVES = 2
+/** The rule on how many learning objectives the AI defines, as the prompts say it: at least two, never more than the maximum. */
+export const OBJECTIVE_COUNT_RULE = `at least two and no more than ${MAX_OBJECTIVES}, never a single one (when the study seems to have one aim, split it into its main parts, for example what drives it and what should change as a result; when more topics come up, group related ones under one objective instead of adding another)`
 
 /** The learning objectives of an activity (none for one saved before they existed). */
 export const objectivesOf = (a: { learningObjectives?: LearningObjective[] }): LearningObjective[] => a.learningObjectives ?? []

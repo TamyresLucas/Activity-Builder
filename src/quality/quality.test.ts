@@ -1,3 +1,4 @@
+import { coverageKey } from '../ai/wording'
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, issuesSeedActivity, seedActivities, seedActivity, seedActivityFor } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
@@ -9,12 +10,18 @@ import { missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
 /** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
-const withQuestions = (...qs: Partial<Question>[]): Activity => ({
-  ...seedActivity(),
-  // One learning objective that every question serves, so these tests are not about the objectives.
-  learningObjectives: [{ id: 'o1', text: 'Understand what stood out to them about their orders.' }],
-  questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', objectiveId: 'o1', ...p })),
-})
+const withQuestions = (...qs: Partial<Question>[]): Activity => {
+  const a: Activity = {
+    ...seedActivity(),
+    // Two learning objectives (the least a study has) that the questions serve, so these tests are not about the objectives: a standing reading says nothing is uncovered.
+    learningObjectives: [
+      { id: 'o1', text: 'Understand what stood out to them about their orders.' },
+      { id: 'o2', text: 'Identify what they would change about their orders.' },
+    ],
+    questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', objectiveId: 'o1', ...p })),
+  }
+  return { ...a, coverageReview: { key: coverageKey(a), gaps: [] } }
+}
 const rules = (a: Activity) => allFindings(a).map((f) => f.rule)
 const has = (a: Activity, rule: string) => rules(a).includes(rule)
 const none = (a: Activity, rule: string) => !rules(a).includes(rule)
