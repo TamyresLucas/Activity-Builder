@@ -900,6 +900,7 @@ export default function App() {
                 onAskAdjustments={intake.askAdjustments}
                 onChooseMethod={intake.chooseMethod}
                 onConfirmSettings={finishIntake}
+                onCancel={() => intake.reset()}
               />
             )
           ) : stage === 'launch' ? (

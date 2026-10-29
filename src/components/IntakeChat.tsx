@@ -12,9 +12,10 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, Copy, Gear, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
+import { StudyPlanDialog } from './StudyPlanDialog'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
@@ -25,7 +26,7 @@ import { InferredTag } from './InferredTag'
 import { settingsSteps } from '../intake/steps'
 import { METHODS } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
+import type { ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -47,6 +48,8 @@ interface Props {
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
+  /** The researcher backed out of the study plan: back to the first intake screen. */
+  onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
 }
@@ -188,7 +191,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -367,28 +370,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={proposal.goal} />
           <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} />
           <ObjectivesTopicCard objectives={proposal.objectives} />
-          {settings && method && (
-            <TopicCard
-              icon={<Gear size={24} aria-hidden />}
-              title="Setup"
-              description={
-                <span className="flex flex-col gap-1">
-                  <span>Method: {RESEARCH_METHOD_LABELS[method]}</span>
-                  {settings.researchType && <span>Research type: {researchTypeChoices().find((t) => t.id === settings.researchType)?.label ?? settings.researchType}</span>}
-                  <span>Language: {LANGUAGES.find((l) => l.value === settings.language)?.label ?? settings.language}</span>
-                  {settings.recordVideo !== undefined && <span>Video recording: {settings.recordVideo ? 'On' : 'Off'}</span>}
-                </span>
-              }
-            />
-          )}
-          {/* Shown only once everything is collected: the brief, the method and the settings. */}
-          {settings && !building && (
-            <Button className="self-end" onClick={() => onConfirmSettings(settings)}>
-              Build study
-            </Button>
-          )}
         </aside>
       )}
+      {/* Once everything is collected the plan is shown at a glance; Cancel goes back to the first intake screen. */}
+      {settings && method && proposal && !building && <StudyPlanDialog open proposal={proposal} method={method} settings={settings} onBuild={() => onConfirmSettings(settings)} onCancel={onCancel} />}
     </main>
   )
 }

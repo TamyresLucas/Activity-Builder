@@ -4,22 +4,21 @@ import { selectedProfiles } from '../projectAudiences'
 
 /** The audience profile as a card in a chat message, beside the research goal and the learning objectives: each profile the researcher chose (all of them, one, or several). */
 export function AudienceTopicCard({ text, selection }: { text: string; selection?: string }) {
+  return <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" description={<AudienceText text={text} selection={selection} />} />
+}
+
+/** The audience's words: each profile the researcher chose, one line each. */
+export function AudienceText({ text, selection }: { text: string; selection?: string }) {
   const chosen = selectedProfiles(selection).map((p) => p.text)
   const lines = chosen.length ? chosen : [text]
   return (
-    <TopicCard
-      icon={<Users size={24} aria-hidden />}
-      title="Audience Profile"
-      description={
-        <span className="flex flex-col gap-1">
-          {lines.map((t) => (
-            <span key={t} className="flex gap-2">
-              {lines.length > 1 && <span aria-hidden>•</span>}
-              <span className="min-w-0 flex-1">{t}</span>
-            </span>
-          ))}
+    <span className="flex flex-col gap-1">
+      {lines.map((t) => (
+        <span key={t} className="flex gap-2">
+          {lines.length > 1 && <span aria-hidden>•</span>}
+          <span className="min-w-0 flex-1">{t}</span>
         </span>
-      }
-    />
+      ))}
+    </span>
   )
 }
