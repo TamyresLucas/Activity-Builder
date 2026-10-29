@@ -135,6 +135,8 @@ export function useIntake() {
 
   /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
   const chooseMethod = useCallback(async (picked: ResearchMethod) => {
+    // Choosing the method also says the goal, audience and objectives are right.
+    setBriefConfirmed(true)
     setMethod(picked)
     push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
     const label = RESEARCH_METHOD_LABELS[picked]
@@ -175,14 +177,6 @@ export function useIntake() {
     })
   }, [setMethod])
 
-  /** The goal and audience are right: the researcher's choice reads as a message they sent, the assistant asks for the method, and the list of methods follows. */
-  const confirmBrief = useCallback(() => {
-    push({ role: 'user', text: 'Continue to method selection' })
-    // The assistant always answers: it asks for the method, which the list below it offers (two messages of the researcher never follow each other).
-    push({ role: 'ai', text: 'Thanks. Which research method would you like to use for this activity?' })
-    setBriefConfirmed(true)
-  }, [])
-
   /** The researcher wants changes: the AI asks what to change, and whatever they write next is sent as a request for changes. */
   const askAdjustments = useCallback(() => {
     push({ role: 'user', text: 'Ask for adjustments' })
@@ -217,5 +211,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, adjusting, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
 }

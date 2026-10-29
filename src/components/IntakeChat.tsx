@@ -40,7 +40,6 @@ interface Props {
   /** The goal and audience the AI wrote were confirmed, or the researcher is about to write what to change. */
   briefConfirmed: boolean
   adjusting: boolean
-  onConfirmBrief: () => void
   onAskAdjustments: () => void
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
@@ -196,7 +195,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onAskAdjustments, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -354,22 +353,15 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   />
                 ))}
               </ChatChoices>
-            ) : proposal?.inferredBrief && !briefConfirmed && mode !== 'review' && !building && status === 'idle' ? (
-              adjusting ? undefined : (
-                <ChatChoices title="Are the research goal, audience profile and learning objectives correct?">
-                  {/* Either answer is sent as a message; continuing moves on to the method. */}
-                  <ChatOption title="Continue to method selection" description="The goal, audience and objectives are right." onClick={onConfirmBrief} />
-                  <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />
-                </ChatChoices>
-              )
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
-            ) : proposal && !method ? (
-              <ChatChoices title={briefConfirmed ? 'Choose your research method.' : 'If everything is correct, please choose your research method.'}>
-                {/* Choosing a method sends it as a message and brings up the settings to confirm; confirming them opens the builder. */}
+            ) : proposal && !method && !adjusting ? (
+              <ChatChoices title="If everything is correct, please choose your research method.">
+                {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Or the researcher asks for changes. */}
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
+                <ChatOption title="Ask for adjustments" description="Tell me what to change." disabled={status !== 'idle' || building} onClick={onAskAdjustments} />
               </ChatChoices>
             ) : undefined
           }
