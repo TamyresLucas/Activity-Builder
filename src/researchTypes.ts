@@ -351,3 +351,21 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
   if (config.devices && researchTypeInfo(to).device === 'any') set({ computer: preset.devices !== 'mobile', mobile: preset.devices !== 'computer' })
   return next
 }
+
+/**
+ * Whether the options still suit the research method they were set for (user, 2026-10-30): the recording, the randomizing and the devices are as the method sets them, and the study ends the way it
+ * does (a respondent limit, an end date, or neither); the number of respondents or the date can be changed freely. A method with no settings, or Custom, always fits.
+ */
+export function matchesMethodSettings(options: ActivityOptions, id: ResearchTypeId, method: ResearchMethod): boolean {
+  const preset = METHOD_SETTINGS[id as BuiltInResearchTypeId]
+  if (!preset) return true
+  const config = METHODS[method].options
+  if (preset.end === 'none' ? options.limitRespondents || !!options.endDate : 'limit' in preset.end ? !options.limitRespondents : !options.endDate) return false
+  if (config.recordVideo && options.recordVideo !== preset.video) return false
+  if (config.randomizeOrder && options.randomizeOrder !== preset.randomize) return false
+  if (config.devices && researchTypeInfo(id).device === 'any') {
+    const wanted = { computer: preset.devices !== 'mobile', mobile: preset.devices !== 'computer' }
+    if (options.computer !== wanted.computer || options.mobile !== wanted.mobile) return false
+  }
+  return true
+}

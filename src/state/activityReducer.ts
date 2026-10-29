@@ -1,6 +1,7 @@
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
+import { matchesMethodSettings } from '../researchTypes'
 import { fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
@@ -58,7 +59,10 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'learningObjectives'))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
       const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
-      return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...updates,
+      // Changing the settings so they no longer suit the research method makes the study Custom (the settings are the researcher's now; a change that arrives with a new method is that method's own).
+      const touched = !!updates.options && (['limitRespondents', 'endDate', 'recordVideo', 'randomizeOrder', 'computer', 'mobile'] as const).some((k) => updates.options![k] !== a.options[k])
+      const leftTheMethod = touched && !('researchType' in updates) && !!a.researchType && a.researchType !== 'unknown' && !matchesMethodSettings(updates.options!, a.researchType, a.method)
+      return { ...a, ...(changed.length && !('inferredBrief' in updates) ? { inferredBrief: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...(leftTheMethod ? { researchType: 'unknown', inferredResearchType: undefined } : {}), ...updates,
         // A question points only at a learning objective that still exists.
         ...(updates.learningObjectives ? { questions: a.questions.map((q) => (q.objectiveId && !updates.learningObjectives!.some((o) => o.id === q.objectiveId) ? { ...q, objectiveId: undefined } : q)) } : {}),
       }

@@ -3,6 +3,8 @@ import { buildActivity, type Proposal } from '../ai/intake'
 import { DEFAULT_OPTIONS } from '../options'
 import { applyMethodSettings, setsVideo } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
+import { activityReducer } from '../state/activityReducer'
+import { seedActivity } from '../data/seed'
 
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Study', goal: 'Understand why people stay.', audience: 'US adults', objectives: ['Understand why.', 'Identify what.'], questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
 
@@ -54,5 +56,34 @@ describe('the settings a research method starts with (Master Configuration Matri
     expect(setsVideo('unknown', 'ai-interview')).toBe(false)
     expect(setsVideo('churn-exit', 'self-paced')).toBe(false)
     expect(settingsSteps('ai-interview', proposal(), 'as-written')).toContain('video')
+  })
+})
+
+describe('settings that no longer suit the assigned method', () => {
+  const churn = () => {
+    const a = { ...seedActivity(), method: 'ai-interview' as const, researchType: 'churn-exit' as const, inferredResearchType: true }
+    return { ...a, options: applyMethodSettings(a.options, undefined, 'churn-exit', 'ai-interview') }
+  }
+  const change = (a: ReturnType<typeof churn>, options: Partial<typeof DEFAULT_OPTIONS>) => activityReducer({ activity: a, past: [] }, { type: 'UPDATE_META', updates: { options: { ...a.options, ...options } } }).activity
+  it('turns on video for a churn study and the method becomes Custom', () => {
+    const a = change(churn(), { recordVideo: true })
+    expect(a.researchType).toBe('unknown')
+    expect(a.inferredResearchType).toBeUndefined()
+  })
+  it('the same for an end date, randomizing or a device the method does not use', () => {
+    expect(change(churn(), { endDate: '2030-01-01T00:00:00.000Z' }).researchType).toBe('unknown')
+    expect(change(churn(), { randomizeOrder: true }).researchType).toBe('unknown')
+    expect(change(churn(), { mobile: false }).researchType).toBe('unknown')
+  })
+  it('keeps the method when the change is to something the method does not set (the language)', () => {
+    const a = churn()
+    expect(change({ ...a, options: { ...a.options, recordVideo: true } }, { translateTo: 'none' }).researchType).toBe('churn-exit')
+  })
+  it('keeps the method when the change still suits it, and when it comes with a new method', () => {
+    const a = { ...seedActivity(), method: 'ai-interview' as const, researchType: 'discovery-interviews' as const }
+    const fit = { ...a, options: applyMethodSettings(a.options, undefined, 'discovery-interviews', 'ai-interview') }
+    expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 35 } } }).activity.researchType).toBe('discovery-interviews')
+    const switched = activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { researchType: 'churn-exit', options: applyMethodSettings(fit.options, 'discovery-interviews', 'churn-exit', 'ai-interview') } }).activity
+    expect(switched.researchType).toBe('churn-exit')
   })
 })
