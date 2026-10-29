@@ -229,15 +229,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const confirmed: Partial<ConfirmedSettings> = settings ?? (partial && partial.method === method ? partial.values : {})
   /** What the researcher already confirmed (a thumbs up on the goal or the objectives): their tag is gone. */
   const [kept, setKept] = useState<string[]>([])
+  const built = useRef(false)
   useEffect(() => {
-    if (!nothingToConfirm || building || status !== 'idle' || settings || !proposal) return
-    // Auto mode inherits the project's settings for what wasn't said (here, recording); what was said or inferred wins.
-    setCollected({
-      method: method!,
-      settings: {
-        language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
-        ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
-      },
+    if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
+    built.current = true
+    // Auto mode asks nothing after the method: it inherits the project's settings for what wasn't said (here, recording), what was said or inferred wins, and the study is built.
+    onConfirmSettings({
+      language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
+      ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
     })
   })
   /** The study plan is shown beside the chat once the AI has written the brief (and nothing about the questions is still being asked). */
