@@ -123,7 +123,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title="Skip" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown')} />
+        <ChatOption title="Skip to language selection" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
     )
   }
