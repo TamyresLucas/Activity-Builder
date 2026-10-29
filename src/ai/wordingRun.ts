@@ -66,7 +66,9 @@ interface Run {
  * Reads the given questions with the AI, all the ones that are not remembered in one request (more than MAX_BATCH in several). A remembered review costs nothing.
  * Each question's result is applied as soon as its request returns; a question the reply left out gets one more request, then the local model.
  */
-export async function runWordingReview({ ids, current, latest, cache, dispatch, handled }: Run) {
+export async function runWordingReview({ ids, current, latest, cache, dispatch, handled }: Run): Promise<{ local: string[] }> {
+  /** The questions that only the small local model could read (no AI answered): what it says about them is a guess, not the AI's reading. */
+  const local: string[] = []
   const study = latest()
   /** What each question is asked about, with the key its review is remembered by. */
   const todo = ids.flatMap((id) => {
@@ -125,7 +127,7 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     return null
   }
   const repeats = await findRepeats()
-  if (!current()) return
+  if (!current()) return { local }
 
   /** Reads one batch; returns the questions it could not get a review for. A reply that can't be read (cut off, not JSON) is read again as two half batches. */
   const read = async (batch: typeof misses): Promise<typeof misses> => {
@@ -176,8 +178,12 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
 
   // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject). Not remembered as the AI's.
   for (const m of unanswered) {
-    if (!current()) return
-    const local = await localWordingReview({ goal: study.goal, audience: study.audienceDescription }, study.questions[m.index], study.questions.slice(0, m.index))
-    if (local && current()) apply(m.id, m.key, local)
+    if (!current()) return { local }
+    const review = await localWordingReview({ goal: study.goal, audience: study.audienceDescription }, study.questions[m.index], study.questions.slice(0, m.index))
+    if (review && current()) {
+      apply(m.id, m.key, review)
+      local.push(m.id)
+    }
   }
+  return { local }
 }

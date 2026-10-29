@@ -14,7 +14,33 @@ const MOST = 8
 /** Whether a blank study (no questions) has a research type to fill it from. */
 export const canPopulate = (a: Pick<Activity, 'questions' | 'researchType'>) => a.questions.length === 0 && !!a.researchType && a.researchType !== 'unknown'
 
-const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template. You are given the kind of study (research method) with what such a study usually asks, the research goal, the audience profile and the learning objectives. Adapt the template to THIS study: use the audience's words and the study's subject, drop template questions that do not serve the research goal, add questions for any learning objective the template does not cover, and make every question serve one learning objective. Write ${MOST} questions at most, in the order of an interview, each ready to use as written, with nothing for the quality check to reword: ${MIN_QUESTION_LENGTH} to 200 characters, grammatically correct, 35 words or fewer at about a grade 8 reading level, neutral (no leading or loaded words), ONE question only (never two joined by "and" or "or", never a trailing "and why?": the moderator probes the why), not opening an open question with a yes/no verb (start with What, How, Which, Tell me or Describe), no vague frequency words (often, usually, recently) without a timeframe, no skip logic ("if you answered yes"), and no "which of the following" wording on an open question. Spell every word correctly for the study's language, with American spelling for English (the project's market is the United States: "center", not "centre"). Do not invent facts, brand names or numbers. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to ${MAX_FOLLOW_UPS}, "objective": the number of the learning objective it serves or null}]}`
+const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template, for a researcher who will open the study and expect nothing to be flagged. You are given the research method (the kind of study, with what such a study usually asks), the data collection mode, the research goal, the audience profile and the learning objectives.
+
+HOW TO BUILD THE LIST
+1. Cover every learning objective: each one gets at least one question, and no question serves more than one objective. Write 1 to 2 questions per objective and 8 questions at most. If there are more objectives than room, give each its one best question.
+2. Adapt the template to THIS study: use the audience's words and the study's subject, drop template questions that do not serve the research goal, and add questions for any objective the template does not cover.
+3. Order them as an interview flows: easy, concrete context first; then the core questions in the order the objectives build on each other; then what they would change or want next. Never open with a sensitive or demanding question.
+4. Give every question its own focus. No two questions ask the same thing in other words, and no two stay on the same topic unless each explores a different aspect of it. Do not write standard screening or demographic questions (age, gender, income) unless an objective needs them.
+
+HOW TO WRITE EACH QUESTION (ready to use as written, with nothing for a quality check to reword)
+- 20 to 200 characters, grammatically correct, 35 words or fewer, plain words at about a grade 8 reading level, no jargon or unexplained abbreviations.
+- ONE question only: never two joined by "and" or "or", never a trailing "and why?" (the moderator probes the why), never a question inside a question.
+- Neutral: no leading or loaded words ("great", "easy", "frustrating"), no assumption that the respondent used, owned or felt something (ask "What, if anything, ..." when they may not have), no double negatives, no hint of the answer you hope for.
+- An open question does not start with a yes/no verb (do, does, did, is, are, was, have, would, can): start with What, How, Which, Tell me or Describe, and never use "which of the following" wording on it.
+- No vague frequency words (often, usually, recently, regularly) without a timeframe ("in the last 30 days").
+- No skip logic or references to other answers ("if you answered yes", "as you said earlier").
+- Concrete over abstract: ask about a specific moment, task or example the respondent can recall, in the audience's own words.
+- Spell every word correctly for the study's language, with American spelling for English (the project's market is the United States: "center", not "centre"). Do not invent facts, brand names or numbers.
+
+CLOSED QUESTIONS (use them where a count or a comparison is what is needed, not instead of the open questions that carry the depth)
+- Choice questions: 3 to 6 options that are distinct, mutually exclusive and cover the obvious answers, in neutral wording, none blank. A multiple-choice question ends with "None of these".
+- Rating questions: a 5-point scale unless 3 suits better, and the labels name both ends in the question's own words ("Very dissatisfied" and "Very satisfied" for a satisfaction question; never a generic "Not likely / Very likely" that does not fit).
+
+THE MODERATOR'S CONTEXT ("context"): one or two sentences that give THIS question a narrow goal of its own, tied to the research goal and to the objective it serves: what a complete answer covers, and to probe with a follow-up when it is missing. It is never generic ("get more detail"), never a list of fixed follow-up questions, and never says what not to probe.
+
+FOLLOW-UPS: "followUps" is how many follow-up questions the moderator may ask (0 to 5): 2 or 3 for an open question, 0 or 1 for a choice or rating question. When the data collection mode has no moderator (a self-paced activity) it is 0 and every question must stand on its own.
+
+Before you reply, check every question against these rules and fix any that fails. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null}]}`
 
 /**
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the
@@ -132,6 +158,9 @@ async function polished(written: Question[], activity: Activity): Promise<Questi
     return questions
   }
 }
+
+/** What the AI wrote, read by the built-in checks once and repaired once (see `polished`): also used for questions added after the study was written. */
+export const polishQuestions = polished
 
 /** The scale of a rating question the AI wrote: 3 or 5 points (the ones supported) with both ends named; the ends the question's wording suggests when the AI gave none. */
 function ratingOf(scale: { max?: unknown; lowLabel?: unknown; highLabel?: unknown } | undefined, text: string): Question['rating'] {
