@@ -39,7 +39,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * language, recording) as each is known. Build Study appears only once everything is collected; Cancel goes back to the first intake screen.
  */
 export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, onKeep, onAdjust, building, onBuild, onCancel }: Props) {
-  const type = confirmed.researchType ?? proposal.researchType
+  const type = confirmed.researchType
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   // Every language the activity can use, the chosen default first.
   const languages = confirmed.language ? [...LANGUAGES].sort((a, b) => Number(b.value === confirmed.language) - Number(a.value === confirmed.language)) : []

@@ -103,13 +103,16 @@ describe('a method is offered only with its data collection mode', () => {
   })
 })
 
-describe('the research method step is skipped when the researcher brought questions', () => {
-  it('is asked first for someone starting without questions, in every mode of data collection', () => {
+describe('the research method step is always asked in Manual', () => {
+  it('is asked first, in every mode of data collection', () => {
     for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(settingsSteps(mode, proposal({ questions: [] }), 'as-written')[0]).toBe('researchType')
   })
-  it('is not asked when the proposal has questions (typed or from a document); the language is still asked', () => {
-    for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(settingsSteps(mode, proposal(), 'as-written')).not.toContain('researchType')
-    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toEqual(['language', 'video'])
+  it('is asked even when the proposal has questions (typed or from a document), before the language and the recording', () => {
+    for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(settingsSteps(mode, proposal(), 'as-written')[0]).toBe('researchType')
+    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toEqual(['researchType', 'language', 'video'])
+  })
+  it('always has Custom to pick, for every mode', () => {
+    for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(researchTypeChoices([], mode).map((t) => t.label)).toContain('Custom')
   })
   it('Auto asks nothing either way', () => {
     expect(settingsSteps('ai-interview', proposal({ questions: [] }), 'review')).toEqual([])

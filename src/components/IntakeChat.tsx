@@ -67,7 +67,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
   // A research method that sets the recording itself (see `METHOD_SETTINGS`) leaves the video question out.
   const stepsFor = (type: ResearchTypeId | undefined) => baseSteps.filter((s) => !(s === 'video' && type && setsVideo(type, method)))
-  const steps = stepsFor(researchType ?? proposal?.researchType)
+  const steps = stepsFor(researchType)
   const asksVideo = steps.includes('video')
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''

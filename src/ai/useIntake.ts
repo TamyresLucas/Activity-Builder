@@ -150,7 +150,7 @@ export function useIntake() {
     const label = RESEARCH_METHOD_LABELS[picked]
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.
-    if (proposalRef.current && (modeRef.current === 'review' || proposalRef.current.questions.length)) {
+    if (modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
         const { type } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
@@ -161,7 +161,7 @@ export function useIntake() {
         setStatus('idle')
       }
     }
-    // Manual asks the research type next (only when there are no questions; with questions the AI assigned one above): the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
+    // Manual asks the research method next, always: the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
     if (modeRef.current !== 'review' && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
       setStatus('thinking')
       try {
