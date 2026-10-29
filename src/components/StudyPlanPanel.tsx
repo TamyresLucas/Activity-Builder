@@ -32,7 +32,8 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  */
 export function StudyPlanPanel({ proposal, method, settings, building, onBuild, onCancel }: Props) {
   const type = settings?.researchType ?? proposal.researchType
-  const language = settings && (LANGUAGES.find((l) => l.value === settings.language)?.label ?? settings.language)
+  // Every language the activity can use, the chosen default first.
+  const languages = settings ? [...LANGUAGES].sort((a, b) => Number(b.value === settings.language) - Number(a.value === settings.language)) : []
   return (
     <aside aria-label="Study plan" className="ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
@@ -52,11 +53,15 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
             <span className="flex flex-col gap-4">
               {method && <Field label="Method">{RESEARCH_METHOD_LABELS[method]}</Field>}
               {settings && type && <Field label="Research Type">{researchTypeInfo(type).label}</Field>}
-              {language && (
+              {settings && (
                 <Field label="Languages">
-                  <span className="flex items-center gap-2">
-                    {language}
-                    <Badge type="secondary">Default</Badge>
+                  <span className="flex flex-col gap-1">
+                    {languages.map((l) => (
+                      <span key={l.value} className="flex items-center gap-2">
+                        {l.label}
+                        {l.value === settings.language && <Badge type="secondary">Default</Badge>}
+                      </span>
+                    ))}
                   </span>
                 </Field>
               )}
