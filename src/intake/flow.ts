@@ -2,7 +2,7 @@ import { MIN_OBJECTIVES, type BriefField } from '../types'
 import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
 import { ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
-/** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it reads is offered as a profile of the project instead, with no tag.) */
+/** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it writes is offered as a profile of the project in the built study, with no tag; in the chat it carries the Inferred tag, `inferredAudience`.) */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives' }
 export const briefNames = (fields: BriefField[]) => (fields.length > 1 ? `${fields.slice(0, -1).map((f) => BRIEF_NAMES[f]).join(', ')} and ${BRIEF_NAMES[fields[fields.length - 1]]}` : BRIEF_NAMES[fields[0]])
 
@@ -55,8 +55,9 @@ const readConfirmation = (n: number, fromFile: boolean) =>
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
-  const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'languageConflict'> = {}): FlowResult => {
+  const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'languageConflict'> = {}): FlowResult => {
     const proposal = { ...r.proposal }
+    if (flags.inferredAudience) proposal.inferredAudience = true
     if (flags.inferredBrief) {
       proposal.inferredBrief = true
       const fields = flags.inferredFields ?? (wrote.length ? wrote : undefined)
@@ -66,6 +67,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     return { ...r, proposal }
   }
   let inferred = false
+  /** The AI wrote the audience profile (the researcher gave none): the chat tags it Inferred. */
+  let audienceWritten = false
   let wrote: BriefField[] = []
   /** A model could not answer this turn: the others are not tried (it is the same service), the rules carry on. */
   let aiFailed = false
@@ -85,6 +88,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         const missing = missingBrief(d)
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
         const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
+        if (!d.audience.trim() && !d.audienceSelection && read.audience.trim()) audienceWritten = true
         // Only what the AI really wrote is marked as written by it.
         wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
         d = {
@@ -122,6 +126,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     }
     const proposal = replyFor(d, ask, note)
     if (tried || usedAi.includes('document') || aiFailed) proposal.aiBriefTried = true
+    if (audienceWritten) proposal.inferredAudience = true
     if (inferred) {
       proposal.inferredBrief = true
       if (wrote.length) proposal.inferredFields = wrote
@@ -148,7 +153,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   if (previous) {
     usedAi.push('full')
     try {
-      return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, { inferredBrief: true })
+      return marked({ proposal: await ai.full(text, file, previous), pending: null, usedAi }, { inferredBrief: true, inferredAudience: previous.inferredAudience })
     } catch {
       // No model can answer: the goal, audience and name can still be changed by rules.
       const changed = applyOfflineChange(draftOf(previous), text)
@@ -232,6 +237,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         const missing = missingBrief(draft)
         const doc = await ai.fromDocument(file.text !== undefined ? file : { name: file.name, type: file.type, text: briefSource(draft, text) }, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
         const wroteObjectives = (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (doc.objectives?.length ?? 0) >= MIN_OBJECTIVES
+        if (!draft.audience.trim() && doc.audience.trim()) audienceWritten = true
         inferredBrief = true
         wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
         const goal = draft.goal || doc.goal

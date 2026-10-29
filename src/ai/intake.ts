@@ -83,6 +83,8 @@ export interface Proposal {
   inferredBrief?: boolean
   /** Which of the goal and the audience the AI wrote (all of them when it isn't known). */
   inferredFields?: BriefField[]
+  /** The audience profile was written by the AI (from the context, or the questions): it carries the Inferred tag in the chat. In the built study it is a profile of the project, never tagged. */
+  inferredAudience?: boolean
   /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */
   aiBriefTried?: boolean
   /** The welcome (introduction) and goodbye messages the researcher wrote themselves, kept as written. When unset the activity gets the best-practice template for its research type. */
@@ -102,7 +104,7 @@ From everything they give you, work out:
 - "researchType": the kind of study this is, one of: {{TYPES}}. Use "unknown" when none clearly fits; never force a type,
 - "welcome" and "goodbye": ONLY when the researcher wrote a welcome or introduction message, or a goodbye or thank-you message, themselves (typed or in the file): copy it verbatim. Otherwise "". Never write one yourself,
 - the research goal: one or two sentences saying what they are trying to learn and why it matters,
-- the audience profile: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
+- the audience profile: who should answer (country, behaviour, tenure, demographics) in one or two sentences, inferred from what they said; if nothing is said, propose a sensible audience and write it as a plain description, with no label or note that it is an assumption. The project's market is ${PROJECT_MARKET}: when the researcher names no country, write the audience for that market (for example "US adults who …"); never replace a country they named,
 - "objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them. They are the parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. When the researcher listed learning objectives (a section with that name), copy them; otherwise infer them from the goal and the questions. Empty only when there is nothing to infer them from,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "objective": the number of the learning objective the question serves (its position in "objectives"), or null when it fits none,
@@ -233,6 +235,17 @@ export function readObjectives(raw: unknown): { objectives: string[]; renumber: 
 
 export const cleanObjectives = (raw: unknown): string[] => readObjectives(raw).objectives
 
+/**
+ * The audience the AI wrote, without any note that it is an assumption ("Assumption: …", "the US market is assumed"): it is shown as plainly as the researcher's own words, with the Inferred tag
+ * saying who wrote it. Sentences are dropped, not reworded; the text is left as it was when nothing else would remain.
+ */
+export const plainAudience = (text: string): string => {
+  const sentences = text.split(/(?<=[.!?])\s+/)
+  const kept = sentences.filter((s) => !/\bassum(?:e|es|ed|ing|ption|ptions)\b/i.test(s))
+  const out = kept.join(' ').trim()
+  return out || text.replace(/^\s*assumptions?\s*[:\-–]\s*/i, '').trim()
+}
+
 function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
   const read = readObjectives(raw.objectives)
@@ -250,7 +263,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     name: fitName(str(raw.name, fallback.name)) || fallback.name,
     goal: str(raw.goal, fallback.goal),
     // What the researcher chose from the project's profiles stays; otherwise the audience is what they said or the AI read (it joins the project's profiles when the activity is built).
-    audience: fallback.audienceSelection ? fallback.audience : str(raw.audience, fallback.audience),
+    audience: fallback.audienceSelection ? fallback.audience : plainAudience(str(raw.audience, fallback.audience)),
     audienceSelection: fallback.audienceSelection,
     objectives,
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
@@ -495,7 +508,7 @@ export function withMessagesFor(a: Activity, written: { welcome?: string; goodby
 const DOC_FIELDS = {
   name: '"name": a short name for the study (3 to 5 words, at most 50 characters).',
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
-  audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and say it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
+  audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and write it as a plain description, with no label or note that it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
   objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; when some are already known keep them and add the others so there are at least two; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
 } as const
 
@@ -556,7 +569,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)
   const links = (Array.isArray(raw.links) ? raw.links : []).map((n) => renumber(n))
-  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: str(raw.audience) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
+  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: plainAudience(str(raw.audience)) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
 }
 
 const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and audience profile, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`

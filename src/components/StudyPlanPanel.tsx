@@ -43,7 +43,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, on
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   // Every language the activity can use, the chosen default first.
   const languages = confirmed.language ? [...LANGUAGES].sort((a, b) => Number(b.value === confirmed.language) - Number(a.value === confirmed.language)) : []
-  const tag = (field: 'goal' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
+  const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
@@ -53,7 +53,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, on
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
-          <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} />
+          <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
           <ObjectivesTopicCard objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
         </div>
         <TopicCard

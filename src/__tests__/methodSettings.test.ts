@@ -101,3 +101,12 @@ describe('a study that targets several audience profiles', () => {
     expect(matchesMethodSettings(three, 'discovery-interviews', 'ai-interview', 1)).toBe(false)
   })
 })
+
+describe('the audience profile the AI writes', () => {
+  it('has no assumption note, and the chat tags it Inferred when the AI wrote it', async () => {
+    const { plainAudience } = await import('../ai/intake')
+    expect(plainAudience('Adults in the US who subscribed to a meal kit. Assumption: the US market is assumed.')).toBe('Adults in the US who subscribed to a meal kit.')
+    expect(plainAudience('Assumption: US adults who cook at home.')).toBe('US adults who cook at home.')
+    expect(plainAudience('Students and staff who use the renovated rooms.')).toBe('Students and staff who use the renovated rooms.')
+  })
+})

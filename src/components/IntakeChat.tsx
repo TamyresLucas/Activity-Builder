@@ -286,7 +286,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {mode === 'review' && (
                       <>
                         <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} description={m.proposal.goal} />
-                        <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
+                        <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} badge={briefTag(m.proposal, 'audience', m.proposal.audience, 'audience profile', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                         <ObjectivesTopicCard objectives={m.proposal.objectives} badge={briefTag(m.proposal, 'objectives', (m.proposal.objectives ?? []).join('\n'), 'learning objectives', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                       </>
                     )}
