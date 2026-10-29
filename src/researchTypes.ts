@@ -1,3 +1,4 @@
+import { METHODS } from './methods'
 import type { ActivityOptions, QuestionKind, ResearchMethod } from './types'
 
 /**
@@ -280,4 +281,72 @@ export function researchTypeLine(id: ResearchTypeId | undefined): string {
   if (!id || id === 'unknown') return ''
   const t = researchTypeInfo(id)
   return `Research method: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this kind usually ask about: ${t.template.join('; ')}.` : ''}`
+}
+
+/**
+ * The settings each research method starts with (user, 2026-10-30, from the "Master Configuration Matrix"): how the study ends, whether the respondent is recorded on video, whether the questions are
+ * randomized and which devices may take part. They are set when the method is chosen (in the intake, in Settings or by the chat) and the researcher changes them freely afterwards.
+ * Each only applies where the data collection mode has the setting (video, devices and randomizing are for an AI-led interview; randomizing also for a self-paced activity).
+ */
+export interface MethodSettings {
+  /** A respondent limit (completes), an end date a number of days from now, or no end at all. */
+  end: { limit: number } | { days: number } | 'none'
+  video: boolean
+  randomize: boolean
+  devices: 'both' | 'computer' | 'mobile'
+}
+
+const DISCOVERY: MethodSettings = { end: { limit: 30 }, video: true, randomize: false, devices: 'both' }
+const USABILITY: MethodSettings = { end: { limit: 20 }, video: true, randomize: false, devices: 'computer' }
+const CONCEPT: MethodSettings = { end: { limit: 60 }, video: true, randomize: false, devices: 'computer' }
+const CHURN: MethodSettings = { end: 'none', video: false, randomize: false, devices: 'both' }
+const VOC: MethodSettings = { end: { days: 14 }, video: false, randomize: false, devices: 'both' }
+const DIARY: MethodSettings = { end: { days: 14 }, video: true, randomize: false, devices: 'mobile' }
+
+/** The matrix has six profiles; each method takes the one it is closest to (the rows of the matrix are marked). Information Architecture has no profile, so it keeps the defaults. */
+export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettings>> = {
+  'discovery-interviews': DISCOVERY, // matrix: Discovery / Generative
+  'moderated-usability': USABILITY, // matrix: Usability Study
+  'win-loss': { ...DISCOVERY, end: { limit: 15 }, devices: 'computer' }, // Discovery, enterprise (B2B): computer only
+  'contextual-inquiry': DISCOVERY,
+  'sensitive-studies': DISCOVERY,
+  'concept-validation': CONCEPT, // matrix: Concept Validation
+  'churn-exit': CHURN, // matrix: Churn & Exit Study
+  'feature-adoption': VOC, // a pulse after a rollout runs like a feedback window
+  'jtbd-discovery': DISCOVERY,
+  'multilingual-research': { ...DISCOVERY, end: { limit: 40 } },
+  'usability-benchmarking': { ...USABILITY, end: { limit: 40 } }, // 30 to 50 for unmoderated task metrics
+  'transactional-feedback': VOC,
+  'voc-tracking': VOC, // matrix: VoC / Relationship Feedback
+  'preference-tradeoff': { ...CONCEPT, end: { limit: 100 }, randomize: true }, // discrete options to trade off: randomizing removes order bias
+  'diary-checkins': DIARY, // matrix: Diary / Longitudinal Check-in
+}
+
+/** Whether the method sets the recording (so the intake need not ask for it). */
+export const setsVideo = (id: ResearchTypeId, method: ResearchMethod): boolean => !!METHOD_SETTINGS[id as BuiltInResearchTypeId] && METHODS[method].options.recordVideo
+
+/**
+ * The options after the research method changes from `from` to `to`: a method with a restricted device switches off the other one (and gives it back when the next has none), then the method's own
+ * settings are set where the data collection mode has them. `keep` lists options the researcher stated or confirmed, which are never changed.
+ */
+export function applyMethodSettings(options: ActivityOptions, from: ResearchTypeId | undefined, to: ResearchTypeId, method: ResearchMethod, keep: (keyof ActivityOptions)[] = []): ActivityOptions {
+  const config = METHODS[method].options
+  let next = config.devices ? applyDevices(options, from, to) : options
+  const preset = METHOD_SETTINGS[to as BuiltInResearchTypeId]
+  if (!preset) return next
+  const set = (updates: Partial<ActivityOptions>) => {
+    const allowed = Object.fromEntries(Object.entries(updates).filter(([k]) => !keep.includes(k as keyof ActivityOptions)))
+    next = { ...next, ...allowed }
+  }
+  if (preset.end === 'none') set({ endDate: '', limitRespondents: false })
+  else if ('limit' in preset.end) set({ endDate: '', limitRespondents: true, respondentLimit: preset.end.limit })
+  else {
+    const end = new Date(Date.now() + preset.end.days * 86_400_000)
+    end.setHours(23, 59, 0, 0)
+    set({ endDate: end.toISOString(), limitRespondents: false })
+  }
+  if (config.recordVideo) set({ recordVideo: preset.video })
+  if (config.randomizeOrder) set({ randomizeOrder: preset.randomize })
+  if (config.devices && researchTypeInfo(to).device === 'any') set({ computer: preset.devices !== 'mobile', mobile: preset.devices !== 'computer' })
+  return next
 }

@@ -10,7 +10,7 @@ import { addInferredProfile, audienceTextFor } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { allResearchTypes, applyDevices, detectResearchType, fitsMode, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { allResearchTypes, applyMethodSettings, detectResearchType, fitsMode, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -448,7 +448,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   // A study that starts from the researcher's own questions is not asked for a research method, and none is inferred; otherwise only one offered with this data collection mode counts.
   const named = proposal.questions.length ? undefined : researchTypeOf(proposal)
   const researchType = confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown'
-  const typedOptions = METHODS[method].options.devices ? applyDevices(options, undefined, researchType) : options
+  // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
+  const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)
+  const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])])
   const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,

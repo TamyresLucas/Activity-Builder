@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { buildActivity, type Proposal } from '../ai/intake'
+import { DEFAULT_OPTIONS } from '../options'
+import { applyMethodSettings, setsVideo } from '../researchTypes'
+import { settingsSteps } from '../intake/steps'
+
+const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Study', goal: 'Understand why people stay.', audience: 'US adults', objectives: ['Understand why.', 'Identify what.'], questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
+
+describe('the settings a research method starts with (Master Configuration Matrix)', () => {
+  it('Discovery: a respondent limit, video, questions in order, computer and mobile', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, randomizeOrder: true, computer: false }, undefined, 'discovery-interviews', 'ai-interview')
+    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 30, endDate: '', recordVideo: true, randomizeOrder: false, computer: true, mobile: true })
+  })
+  it('Churn & Exit: no end date and no limit, audio only', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, limitRespondents: true, endDate: '2030-01-01T00:00:00.000Z', recordVideo: true }, undefined, 'churn-exit', 'ai-interview')
+    expect(o).toMatchObject({ limitRespondents: false, endDate: '', recordVideo: false, computer: true, mobile: true })
+  })
+  it('Diary: an end date about two weeks away, video, mobile only', () => {
+    const o = applyMethodSettings(DEFAULT_OPTIONS, undefined, 'diary-checkins', 'ai-interview')
+    expect(o).toMatchObject({ limitRespondents: false, recordVideo: true, computer: false, mobile: true })
+    const days = (new Date(o.endDate).getTime() - Date.now()) / 86_400_000
+    expect(days).toBeGreaterThan(13)
+    expect(days).toBeLessThan(15)
+  })
+  it('Concept validation: computer only; usability: a limit and computer only', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'concept-validation', 'ai-interview')).toMatchObject({ respondentLimit: 60, computer: true, mobile: false, randomizeOrder: false })
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'moderated-usability', 'live-interview')).toMatchObject({ respondentLimit: 20 })
+  })
+  it('sets only what the data collection mode has: a self-paced activity gets the end and the randomizing, never video or devices', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'preference-tradeoff', 'self-paced')
+    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 100, randomizeOrder: true, recordVideo: false, computer: true, mobile: true })
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'diary-checkins', 'self-paced')).toMatchObject({ computer: true, mobile: true, recordVideo: false })
+  })
+  it('never changes what the researcher stated or confirmed, and leaves a method without a profile alone', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'churn-exit', 'ai-interview', ['recordVideo']).recordVideo).toBe(DEFAULT_OPTIONS.recordVideo)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'information-architecture', 'self-paced')).toEqual(DEFAULT_OPTIONS)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'ai-interview')).toEqual(DEFAULT_OPTIONS)
+  })
+  it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
+    const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit' }, 'as-written')
+    expect(built.options).toMatchObject({ recordVideo: false, limitRespondents: false })
+    const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit', recordVideo: true }, 'as-written')
+    expect(own.options.recordVideo).toBe(true)
+  })
+  it('the intake does not ask about video when the method sets it, and still does when it does not', () => {
+    expect(setsVideo('churn-exit', 'ai-interview')).toBe(true)
+    expect(setsVideo('unknown', 'ai-interview')).toBe(false)
+    expect(setsVideo('churn-exit', 'self-paced')).toBe(false)
+    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toContain('video')
+  })
+})

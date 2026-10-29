@@ -15,7 +15,7 @@ import { ArrowClockwise, Copy, ThumbsDown, ThumbsUp } from '@phosphor-icons/reac
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
-import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
@@ -59,11 +59,14 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
-  const steps = settingsSteps(method, proposal, mode)
-  const asksVideo = steps.includes('video')
+  const baseSteps = settingsSteps(method, proposal, mode)
   const [step, setStep] = useState(0)
-  const asksType = steps.includes('researchType')
+  const asksType = baseSteps.includes('researchType')
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
+  // A research method that sets the recording itself (see `METHOD_SETTINGS`) leaves the video question out.
+  const stepsFor = (type: ResearchTypeId | undefined) => baseSteps.filter((s) => !(s === 'video' && type && setsVideo(type, method)))
+  const steps = stepsFor(researchType)
+  const asksVideo = steps.includes('video')
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
   // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order, or the whole list, is all there is).
@@ -85,7 +88,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
     const choose = (id: ResearchTypeId) => {
       setResearchType(id)
       onPartial({ researchType: id })
-      if (steps.length === 1) onConfirm({ language, researchType: id })
+      if (stepsFor(id).length === 1) onConfirm({ language, researchType: id })
       else setStep(step + 1)
     }
     if (defining)
@@ -140,7 +143,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
             onClick={() => {
               setLanguage(l.value)
               onPartial({ language: l.value })
-              if (steps.length === 1) finish(undefined, l.value)
+              if (step + 1 >= steps.length) finish(undefined, l.value)
               else setStep(step + 1)
             }}
           />
