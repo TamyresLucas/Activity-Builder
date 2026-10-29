@@ -886,6 +886,7 @@ export default function App() {
               <IntakeChat
                 messages={intake.messages}
                 status={intake.status}
+                typeRanking={intake.typeRanking}
                 error={intake.error}
                 building={building}
                 mode={intake.mode}

@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
-import { inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, type IntakeAi, type IntakePhase } from '../intake/flow'
-import { chooseResearchType } from '../intake/researchType'
+import { briefOf, chooseResearchType } from '../intake/researchType'
+import type { ResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
@@ -21,6 +22,9 @@ export const methodNamedIn = (text: string): ResearchMethod | null =>
   /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
 
 /** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
+/** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
+export type TypeRanking = { order: ResearchTypeId[]; suggestion?: { label: string; description: string } } | 'failed'
+
 export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 
 /**
@@ -33,6 +37,8 @@ export function useIntake() {
   /** Set when the AI could not answer the last message; cleared by the next attempt. */
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
+  /** Asked once the method is chosen, before the research type step is shown: the options appear only when the AI has ordered them. */
+  const [typeRanking, setTypeRanking] = useState<TypeRanking | null>(null)
   /** The researcher confirmed the goal and audience the AI wrote (the chat then moves to the method), or asked to adjust them (the next thing they write is the adjustment). */
   const [briefConfirmed, setBriefConfirmed] = useState(false)
   const [adjusting, setAdjusting] = useState(false)
@@ -136,6 +142,17 @@ export function useIntake() {
         setStatus('idle')
       }
     }
+    // Manual asks the research type next: the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
+    if (modeRef.current !== 'review' && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
+      setStatus('thinking')
+      try {
+        setTypeRanking(await rankResearchTypesWithAI(briefOf(proposalRef.current)))
+      } catch {
+        setTypeRanking('failed')
+      } finally {
+        setStatus('idle')
+      }
+    }
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
     push({
       role: 'ai',
@@ -178,6 +195,7 @@ export function useIntake() {
     setBriefConfirmed(false)
     setAdjusting(false)
     setMethod(null)
+    setTypeRanking(null)
     setMode('as-written')
     modeRef.current = 'as-written'
     sourceRef.current = { text: '', verifiable: true }
@@ -190,5 +208,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
 }

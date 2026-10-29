@@ -15,12 +15,12 @@ import {
 import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
-import { rankResearchTypesWithAI, type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
+import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
-import type { IntakeMessage, IntakeStatus } from '../ai/useIntake'
+import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps } from '../intake/steps'
 import { METHODS } from '../methods'
@@ -30,6 +30,7 @@ import type { ResearchMethod } from '../types'
 interface Props {
   messages: IntakeMessage[]
   status: IntakeStatus
+  typeRanking?: TypeRanking | null
   /** Why the AI couldn't answer the last message (nothing is made up in its place). */
   error: string | null
   mode: IntakeMode
@@ -55,7 +56,7 @@ interface Props {
  * video recording) instead of applying defaults silently: one input at a time in the message box, like the method and the scale. What the AI inferred
  * is tagged.
  */
-function SettingsChoices({ method, proposal, mode, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, ranking, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
@@ -66,31 +67,15 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
-  const [ranked, setRanked] = useState<ResearchTypeId[]>(() => rankResearchTypes(brief))
-  // 'pending' until the AI has answered; 'failed' when no model could (then the rules' order, or the whole list, is all there is).
-  const [aiRank, setAiRank] = useState<'pending' | 'done' | 'failed'>('pending')
+  // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order, or the whole list, is all there is).
+  const aiRank = ranking === 'failed' ? 'failed' : 'done'
+  const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief)
   const [showAll, setShowAll] = useState(false)
   // When no built-in type fits, the AI proposes a new one, offered first.
-  const [suggested, setSuggested] = useState<{ label: string; description: string } | undefined>()
+  const suggested = ranking && ranking !== 'failed' ? ranking.suggestion : undefined
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
-  useEffect(() => {
-    if (!asksType || !brief) return
-    let alive = true
-    rankResearchTypesWithAI(brief)
-      .then(({ order, suggestion }) => {
-        if (!alive) return
-        setRanked(order)
-        setSuggested(suggestion)
-        setAiRank('done')
-      })
-      .catch(() => alive && setAiRank('failed'))
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asksType, brief])
   const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}), ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
@@ -128,7 +113,7 @@ function SettingsChoices({ method, proposal, mode, onConfirm }: { method: Resear
     const listed = everything ? all : relevant
     const unknown = researchTypeChoices().find((t) => t.id === 'unknown')!
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto" title={aiRank === 'pending' && !ranked.length ? 'Finding the research types that fit your study…' : 'Please confirm the research type, or choose Not sure if none fits'}>
+      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research type, or choose Not sure if none fits">
         {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
@@ -203,7 +188,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -360,7 +345,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
                 </ChatChoices>
               )
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm ? (
-              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} onConfirm={onConfirmSettings} />
+              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onConfirm={onConfirmSettings} />
             ) : proposal && !method ? (
               <ChatChoices title={briefConfirmed ? 'Choose your research method.' : 'If everything is correct, please choose your research method.'}>
                 {/* Choosing a method sends it as a message and brings up the settings to confirm; confirming them opens the builder. */}
