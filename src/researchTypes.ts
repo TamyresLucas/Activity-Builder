@@ -325,15 +325,18 @@ export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettin
 /** Whether the method sets the recording (so the intake need not ask for it). */
 export const setsVideo = (id: ResearchTypeId, method: ResearchMethod): boolean => !!METHOD_SETTINGS[id as BuiltInResearchTypeId] && METHODS[method].options.recordVideo
 
-/** How many times the limit counts: a live interview recruits 20% above the target to absorb cancellations, and a limit per language counts once for each language the study is in. */
-const limitScale = (limit: { perLanguage?: boolean }, options: ActivityOptions, method: ResearchMethod) =>
-  (method === 'live-interview' ? 1.2 : 1) * (limit.perLanguage && options.translateTo !== 'none' && options.translateTo !== options.language ? 2 : 1)
+/**
+ * How many times the limit counts: a live interview recruits 20% above the target to absorb cancellations, a limit per language counts once for each language the study is in, and the limit is for one
+ * audience profile, so a study that targets several (`cohorts`) multiplies it.
+ */
+const limitScale = (limit: { perLanguage?: boolean }, options: ActivityOptions, method: ResearchMethod, cohorts: number) =>
+  (method === 'live-interview' ? 1.2 : 1) * (limit.perLanguage && options.translateTo !== 'none' && options.translateTo !== options.language ? 2 : 1) * cohorts
 
 /**
  * The options after the research method changes from `from` to `to`: a method with a restricted device switches off the other one (and gives it back when the next has none), then the method's own
  * settings are set where the data collection mode has them. `keep` lists options the researcher stated or confirmed, which are never changed.
  */
-export function applyMethodSettings(options: ActivityOptions, from: ResearchTypeId | undefined, to: ResearchTypeId, method: ResearchMethod, keep: (keyof ActivityOptions)[] = []): ActivityOptions {
+export function applyMethodSettings(options: ActivityOptions, from: ResearchTypeId | undefined, to: ResearchTypeId, method: ResearchMethod, keep: (keyof ActivityOptions)[] = [], cohorts = 1): ActivityOptions {
   const config = METHODS[method].options
   let next = config.devices ? applyDevices(options, from, to) : options
   const preset = METHOD_SETTINGS[to as BuiltInResearchTypeId]
@@ -342,7 +345,7 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
     const allowed = Object.fromEntries(Object.entries(updates).filter(([k]) => !keep.includes(k as keyof ActivityOptions)))
     next = { ...next, ...allowed }
   }
-  if (preset.limit) set({ limitRespondents: true, respondentLimit: Math.ceil(preset.limit.cap * limitScale(preset.limit, next, method)) })
+  if (preset.limit) set({ limitRespondents: true, respondentLimit: Math.ceil(preset.limit.cap * limitScale(preset.limit, next, method, cohorts)) })
   else set({ limitRespondents: false })
   if (preset.days) {
     const end = new Date(Date.now() + preset.days * 86_400_000)
@@ -359,12 +362,12 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
  * Whether the options still suit the research method they were set for: the recording, the randomizing and the devices are as the method sets them, the study ends the way it does (a limit within the
  * recommended range, an end date, or neither) and the respondent limit is in the method's range. A method with no settings, or Custom, always fits.
  */
-export function matchesMethodSettings(options: ActivityOptions, id: ResearchTypeId, method: ResearchMethod): boolean {
+export function matchesMethodSettings(options: ActivityOptions, id: ResearchTypeId, method: ResearchMethod, cohorts = 1): boolean {
   const preset = METHOD_SETTINGS[id as BuiltInResearchTypeId]
   if (!preset) return true
   const config = METHODS[method].options
   if (preset.limit) {
-    const scale = limitScale(preset.limit, options, method)
+    const scale = limitScale(preset.limit, options, method, cohorts)
     if (!options.limitRespondents || options.respondentLimit < Math.floor(preset.limit.min * scale) || options.respondentLimit > Math.ceil(preset.limit.max * scale)) return false
   } else if (options.limitRespondents) return false
   if (preset.days ? !options.endDate : !preset.limit && !!options.endDate) return false

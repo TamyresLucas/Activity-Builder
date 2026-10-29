@@ -2,7 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import { render } from '../../server/template'
 import { blankQuestion, newId } from '../data/seed'
 import { readObjectives } from './intake'
-import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
+import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, cohortsOf, selectionFrom } from '../projectAudiences'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { allResearchTypes, applyMethodSettings, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
@@ -262,7 +262,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         const done: ('default' | 'translation')[] = []
         if (args.research_type !== undefined) {
           if (!isResearchTypeId(args.research_type) || !fitsMode(args.research_type, working.method)) return { ok: false, error: `Unknown research method for this data collection mode. Use one of: ${allResearchTypes(working.method).map((t) => t.id).join(', ')}.` }
-          apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyMethodSettings(working.options, working.researchType, args.research_type, working.method) } })
+          apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyMethodSettings(working.options, working.researchType, args.research_type, working.method, [], cohortsOf(working.audienceSelection)) } })
           done.push('default')
         }
         if (typeof args.audience_profile === 'string') {

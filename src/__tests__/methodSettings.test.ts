@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { DEFAULT_OPTIONS } from '../options'
-import { applyMethodSettings, setsVideo } from '../researchTypes'
+import { applyMethodSettings, matchesMethodSettings, setsVideo } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import { activityReducer } from '../state/activityReducer'
 import { seedActivity } from '../data/seed'
@@ -63,7 +63,7 @@ describe('the settings a research method starts with (Master Configuration Matri
 
 describe('settings that no longer suit the assigned method', () => {
   const churn = () => {
-    const a = { ...seedActivity(), method: 'ai-interview' as const, researchType: 'churn-exit' as const, inferredResearchType: true }
+    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'churn-exit' as const, inferredResearchType: true }
     return { ...a, options: applyMethodSettings(a.options, undefined, 'churn-exit', 'ai-interview') }
   }
   const change = (a: ReturnType<typeof churn>, options: Partial<typeof DEFAULT_OPTIONS>) => activityReducer({ activity: a, past: [] }, { type: 'UPDATE_META', updates: { options: { ...a.options, ...options } } }).activity
@@ -82,12 +82,22 @@ describe('settings that no longer suit the assigned method', () => {
     expect(change({ ...a, options: { ...a.options, recordVideo: true } }, { translateTo: 'none' }).researchType).toBe('churn-exit')
   })
   it('keeps the method when the change still suits it (a limit inside the recommended range), and when it comes with a new method', () => {
-    const a = { ...seedActivity(), method: 'ai-interview' as const, researchType: 'discovery-interviews' as const }
+    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'discovery-interviews' as const }
     const fit = { ...a, options: applyMethodSettings(a.options, undefined, 'discovery-interviews', 'ai-interview') }
     expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 28 } } }).activity.researchType).toBe('discovery-interviews')
     // Outside the recommended range (15 to 30) the settings no longer suit it.
     expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 200 } } }).activity.researchType).toBe('unknown')
     const switched = activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { researchType: 'churn-exit', options: applyMethodSettings(fit.options, 'discovery-interviews', 'churn-exit', 'ai-interview') } }).activity
     expect(switched.researchType).toBe('churn-exit')
+  })
+})
+
+describe('a study that targets several audience profiles', () => {
+  it('multiplies the respondent limit by the number of profiles, and the range with it', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 1).respondentLimit).toBe(20)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 3).respondentLimit).toBe(60)
+    const three = applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 3)
+    expect(matchesMethodSettings(three, 'discovery-interviews', 'ai-interview', 3)).toBe(true)
+    expect(matchesMethodSettings(three, 'discovery-interviews', 'ai-interview', 1)).toBe(false)
   })
 })

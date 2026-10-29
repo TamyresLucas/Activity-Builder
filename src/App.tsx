@@ -5,7 +5,7 @@ import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } f
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
-import { audienceTextFor } from './projectAudiences'
+import { audienceTextFor, cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
@@ -373,7 +373,7 @@ export default function App() {
   /** The researcher picks a research type: it is theirs now (no Inferred tag) and the devices follow it. */
   const changeResearchType = (type: ResearchTypeId) => {
     if (activity.inferredResearchType) recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
-    dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: applyMethodSettings(activity.options, activity.researchType, type, activity.method) } })
+    dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: applyMethodSettings(activity.options, activity.researchType, type, activity.method, [], cohortsOf(activity.audienceSelection)) } })
   }
   /** The goal or learning objectives the AI wrote (the audience profile is chosen, never written): a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
   const BRIEF_NAMES = { goal: 'research goal', objectives: 'learning objectives' } as const

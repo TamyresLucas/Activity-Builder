@@ -6,7 +6,7 @@ import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { blankQuestion, newId } from '../data/seed'
-import { addInferredProfile, audienceTextFor } from '../projectAudiences'
+import { addInferredProfile, audienceTextFor, cohortsOf } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
@@ -450,7 +450,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const researchType = confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown'
   // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
   const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)
-  const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])])
+  const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))
   const created: Activity = {
     ...base,
     id: `activity-${Date.now().toString(36)}`,

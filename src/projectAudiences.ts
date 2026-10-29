@@ -114,3 +114,6 @@ export function selectionFrom(answer: string, profiles: AudienceProfile[] = PROJ
   if (named.length > 1 && allowsMultiple(profiles)) return selectionOf(named.map((p) => p.id), profiles)
   return (profiles.find((p) => a.startsWith(p.name.toLowerCase())) ?? named[0])?.id
 }
+
+/** How many audience profiles a study targets (at least one): a respondent limit is for one profile, so a study with several multiplies it. */
+export const cohortsOf = (selection: string | undefined): number => Math.max(1, selectedProfiles(selection).length)
