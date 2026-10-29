@@ -30,8 +30,6 @@ import type { ResearchMethod } from '../types'
 interface Props {
   messages: IntakeMessage[]
   status: IntakeStatus
-  /** What the system read in the questions, shown with the status while the goal is drafted. */
-  readNote?: string
   /** Why the AI couldn't answer the last message (nothing is made up in its place). */
   error: string | null
   mode: IntakeMode
@@ -205,7 +203,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, readNote, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
+export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -298,7 +296,7 @@ export function IntakeChat({ messages, status, readNote, error, mode, onSend, on
               </div>
             ),
           )}
-          {status !== 'idle' && <AIMiniAvatar status="thinking" label={readNote && status === 'drafting-goal' ? `${readNote} ${STATUS_LABELS[status]}` : STATUS_LABELS[status]} />}
+          {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
           {building && <AIMiniAvatar status="thinking" label="Building your activity..." />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
