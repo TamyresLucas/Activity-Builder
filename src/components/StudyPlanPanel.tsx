@@ -56,7 +56,7 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
               </Field>
               {language && (
                 <Field label="Languages">
-                  <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
                     {language}
                     <span className="rounded-md bg-secondary px-2 py-1 text-body-small text-secondary-foreground">Default</span>
                   </span>
