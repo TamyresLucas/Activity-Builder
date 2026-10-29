@@ -25,7 +25,7 @@ describe('until the project has settings, the audience the AI infers is offered 
     expect(selectedProfiles(a.id).map((p) => p.id)).toEqual([a.id])
   })
 
-  it('an activity built from a proposal with an audience selects that profile', () => {
+  it('a study built from a proposal with an audience selects that profile', () => {
     const built = buildActivity(proposal({ audience: 'Adults in Germany who subscribed to a meal kit in the last year.' }), 'ai-interview', 'Project')
     expect(built.audienceSelection).toBeDefined()
     expect(built.audienceSelection).toMatch(/^inferred-/)

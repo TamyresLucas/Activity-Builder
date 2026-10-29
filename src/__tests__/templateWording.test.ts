@@ -5,7 +5,7 @@ import { blankQuestion, seedActivity } from '../data/seed'
 import { contextFor } from '../intake/templates'
 
 /** A blank study filled from its type's template (the fallback when no model answers, and what the AI adapts) must raise no wording note: the text is already well written. */
-describe('the research types’ template questions', () => {
+describe('the research methods’ template questions', () => {
   for (const t of RESEARCH_TYPES.filter((r) => r.template?.length)) {
     it(`${t.label}: no finding on any question`, () => {
       const base = seedActivity()

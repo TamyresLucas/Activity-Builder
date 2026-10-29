@@ -119,7 +119,7 @@ describe('translating only the changes', () => {
     expect(next?.questions[choice.id].options).toEqual(['Uno', 'Dos (mío)', 'Tres', 'es:D'])
   })
 
-  it('translates the whole activity the first time', async () => {
+  it('translates the whole study the first time', async () => {
     const fresh = { ...translated(), translations: undefined }
     const next = await translateActivity(fresh, 'es-ES')
     expect(next?.welcome).toBe('es:Thanks for joining')

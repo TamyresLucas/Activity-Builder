@@ -101,9 +101,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
-          aria-label="Activity name"
+          aria-label="Study name"
           value={activity.name}
-          placeholder="Untitled activity"
+          placeholder="Untitled study"
           minLength={NAME_LENGTH.min}
           maxLength={NAME_LENGTH.max}
           showLimits

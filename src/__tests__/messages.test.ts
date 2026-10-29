@@ -90,7 +90,7 @@ describe('the sentences added to an existing welcome message', () => {
   })
 })
 
-describe('the messages follow the research type', () => {
+describe('the messages follow the research method', () => {
   const base = seedActivity() // an AI interview, no research type
   const typed = (researchType: Activity['researchType'], over: Partial<Activity> = {}): Activity => ({ ...base, researchType, ...over })
 

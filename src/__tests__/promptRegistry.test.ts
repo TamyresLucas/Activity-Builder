@@ -67,7 +67,7 @@ describe('the prompt registry', () => {
     expect(render(t('research-type-choice'), { types: 'a (A), b (B)' })).toBe(typeSystemFor('a (A), b (B)'))
     expect(render(t('fix'), { shape: 'Shape: {}' })).toBe(`${FIX_SYSTEM}\nShape: {}`)
     expect(render(t('questions-from-type'), { kinds: 'open-end, rating' })).toBe(POPULATE_SYSTEM(['open-end', 'rating']))
-    expect(render(t('chat-quality-review'), { method: 'AI interview', max_recommendations: 3, kinds: 'open-end' })).toBe(reviewSystemFor('AI interview', 3, 'open-end'))
+    expect(render(t('chat-quality-review'), { method: 'AI-led interview', max_recommendations: 3, kinds: 'open-end' })).toBe(reviewSystemFor('AI-led interview', 3, 'open-end'))
     expect(render(t('translation-fallback'), { from_name: 'English', to_name: 'Spanish' })).toBe(translateSystem('en', 'es'))
   })
 

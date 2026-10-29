@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(askJson).mockReset()
 })
 
-describe('a blank study is filled from its research type, used as a template', () => {
+describe('a blank study is filled from its research method, used as a template', () => {
   it('only when it has no questions and a type that is not Not sure', () => {
     expect(canPopulate(blank())).toBe(true)
     expect(canPopulate(blank({ researchType: 'unknown' }))).toBe(false)

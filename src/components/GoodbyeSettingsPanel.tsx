@@ -44,8 +44,8 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
               <Switch aria-labelledby="interest-title" checked={collectInterest} onCheckedChange={(collectInterest) => onChange({ collectInterest })} />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">
-              Respondents can indicate if they are interested in participating in a future Live Interview. If yes, they will be Tech Checked
-              after the activity. <span className="text-accent-foreground">Learn more</span>.
+              Respondents can indicate if they are interested in participating in a future Live interview. If yes, they will be Tech Checked
+              after the study. <span className="text-accent-foreground">Learn more</span>.
             </p>
             <p className="rounded-md bg-secondary p-4 text-body-small text-surface-foreground">
               Enable <span className="text-accent-foreground">Candidate Availability Collection</span>. This will let you determine which of

@@ -30,7 +30,7 @@ export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', ques
 export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
 
 /** Whether the name is only the one the rules took from the goal (or none): the researcher or a document did not give one, so the AI names the study. */
-export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() || d.name === 'New research activity' || d.name === nameFromGoal(d.goal)
+export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() || d.name === 'New research study' || d.name === nameFromGoal(d.goal)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Messages the researcher wrote
@@ -313,9 +313,9 @@ export function nameFromGoal(goal: string): string {
     .replace(/^(?:why|how|what|whether|if|which|who|when|where)\s+/i, '')
     .replace(/^(?:our|my|the|their|these|those)\s+/i, '')
   const words = body.replace(/[.?!]+$/g, '').split(/\s+/).filter(Boolean).slice(0, 5)
-  if (words.length < 2) return 'New research activity'
+  if (words.length < 2) return 'New research study'
   const name = words.join(' ')
-  return fitName(`${name.charAt(0).toUpperCase()}${name.slice(1)}`) || 'New research activity'
+  return fitName(`${name.charAt(0).toUpperCase()}${name.slice(1)}`) || 'New research study'
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -510,7 +510,7 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
   const found = draft.questions.length
   return {
     ...draft,
-    name: draft.name || 'New research activity',
+    name: draft.name || 'New research study',
     intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.` : 'I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.',
     outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],

@@ -16,7 +16,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   return [
   {
     name: 'add_question',
-    description: 'Add a new question to the activity.',
+    description: 'Add a new question to the study.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -28,7 +28,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         ai_context: { type: Type.STRING, description: 'Briefing for the AI moderator: a narrow, specific goal for this question’s own focus: what to listen for in the answer; the moderator probes when the answer lacks it.' },
         url: { type: Type.STRING, description: 'Screen recording type only: optional link shown to respondents via a Copy link button.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
-        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the activity’s learning objectives).' },
+        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the study’s learning objectives).' },
         position: { ...numberProp, description: 'Insert at this question number. Omit to append.' },
       },
       required: ['kind', 'text'],
@@ -48,7 +48,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         ai_context: { type: Type.STRING },
         url: { type: Type.STRING, description: 'Screen recording type only: link for the Copy link button. Empty string clears it.' },
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
-        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the activity’s learning objectives); 0 unlinks it.' },
+        objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the study’s learning objectives); 0 unlinks it.' },
         video_minutes: { type: Type.INTEGER, description: `Video upload type only: the longest video respondents may send, in minutes (one of ${VIDEO_LENGTHS.join(', ')}).` },
       },
       required: ['number'],
@@ -80,16 +80,16 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_settings',
-    description: 'Change an activity setting: whether the questions are shown in random order.',
+    description: 'Change a study setting: whether the questions are shown in random order.',
     parameters: { type: Type.OBJECT, properties: { randomize_questions: { type: Type.BOOLEAN, description: 'Show the questions in random order.' } } },
   },
   {
     name: 'update_summary',
-    description: 'Update the activity summary: research goal, audience profile, learning objectives, research type (AI interviews), welcome message, goodbye message or name.',
+    description: 'Update the study summary: research goal, audience profile, learning objectives, research method (AI interviews), welcome message, goodbye message or name.',
     parameters: {
       type: Type.OBJECT,
       properties: {
-        name: { type: Type.STRING, description: `Activity name, ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` },
+        name: { type: Type.STRING, description: `Study name, ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters.` },
         goal: { type: Type.STRING, description: 'Research goal.' },
         learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
         audience_profile: { type: Type.STRING, description: `Who the study addresses, chosen from the project's audience profiles (they cannot be written freely): "${ALL_PROFILES_LABEL}" or the name of one of ${PROJECT_AUDIENCE_PROFILES.map((p) => `"${p.name}"`).join(', ')}.` },
@@ -240,7 +240,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
       }
       case 'update_settings': {
         if (typeof args.randomize_questions !== 'boolean') return { ok: false, error: 'Nothing to change' }
-        if (!METHODS[method()].options.randomizeOrder) return { ok: false, error: `Randomizing the questions isn’t available for this research method.` }
+        if (!METHODS[method()].options.randomizeOrder) return { ok: false, error: `Randomizing the questions isn’t available for this data collection mode.` }
         apply({ type: 'UPDATE_META', updates: { options: { ...working.options, randomizeOrder: args.randomize_questions } } })
         return { ok: true, ...note(['default']) }
       }
@@ -261,7 +261,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
         if (args.research_type !== undefined) {
-          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research type. Use one of: ${allResearchTypes().map((t) => t.id).join(', ')}.` }
+          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research method. Use one of: ${allResearchTypes().map((t) => t.id).join(', ')}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
           done.push('default')
         }
@@ -312,7 +312,7 @@ export function serializeActivity(a: Activity): string {
     .join('\n')
   return [
     `Name: ${a.name}`,
-    `Research method: ${RESEARCH_METHOD_LABELS[a.method]}`,
+    `Data collection mode: ${RESEARCH_METHOD_LABELS[a.method]}`,
     `Research goal: ${a.goal}`,
     ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     ...(objectivesOf(a).length ? ['Learning objectives:', ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`)] : []),
@@ -348,8 +348,8 @@ export interface LanguageInfo {
  * The chat assistant's system instruction as a template that the Braintrust prompt shares: what depends on the method and on the languages is a value or a section, shown
  * only when it applies. `systemInstructionFor` fills it in.
  */
-export const CHAT_TEMPLATE = `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is {{{method_label}}}.
-Help the user create and improve the activity. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
+export const CHAT_TEMPLATE = `You are the AI assistant inside Study Builder, a tool where researchers design research studies (a welcome message, a sequence of questions and a goodbye message). This study's data collection mode is {{{method_label}}}.
+Help the user create and improve the study. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
 Question types available for this method: {{{kinds}}}. Do not use other types.
 {{#screen_recording}}
 screen-recording is answered like an open end and may carry an optional link (url).
@@ -361,12 +361,12 @@ The AI moderator can ask follow-ups (0-{{{max_follow_ups}}}) on: {{{follow_up_ki
 No AI moderator follows up in this method; do not set follow-ups or AI context.
 {{/no_moderator}}
 {{#per_question_time}}
-Each question has its own time in minutes; the activity time is their sum.
+Each question has its own time in minutes; the study time is their sum.
 {{/per_question_time}}
 Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.
-The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.
+The study has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.
 {{#languages}}
-This activity is available in more than one language: {{{default_name}}} (the default language) and {{{others}}}. Always tell the user which language version each change was made in. Changes to structure and settings (adding, deleting, moving or retyping questions, adding, removing or reordering choices, follow-ups, AI context, label, link, minutes) are ALWAYS made in the {{{default_name}}} version only, so write any new question or choice text in {{{default_name}}}; say so in your reply, and that the other language{{{others_get}}} the new text when the user switches to {{{others_them}}}.
+This study is available in more than one language: {{{default_name}}} (the default language) and {{{others}}}. Always tell the user which language version each change was made in. Changes to structure and settings (adding, deleting, moving or retyping questions, adding, removing or reordering choices, follow-ups, AI context, label, link, minutes) are ALWAYS made in the {{{default_name}}} version only, so write any new question or choice text in {{{default_name}}}; say so in your reply, and that the other language{{{others_get}}} the new text when the user switches to {{{others_them}}}.
 {{#shown}}
 The user is looking at the {{{shown}}} translation right now. Rewording text they can see (question text, the wording of an existing choice, the welcome and goodbye messages) is made in {{{shown}}}: say so. The tool results tell you where each change was applied (appliedTo): repeat that in your reply.
 {{/shown}}

@@ -343,7 +343,7 @@ function QualityStat({ activity }: { activity: Activity }) {
   const where = (target: string) => {
     const at = activity.questions.findIndex((q) => q.id === target)
     if (at >= 0) return `Question ${at + 1}`
-    return ({ welcome: 'Welcome message', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The activity'
+    return ({ welcome: 'Welcome message', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The study'
   }
   const impacting = report.findings
     .map((f) => ({ f, points: f.severity === 'blocking' ? ERROR_DEDUCTION : DEDUCTION[f.impact] }))
@@ -433,9 +433,9 @@ export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, on
             label="Errors"
             count={report.errors}
             variant="destructive"
-            why={report.errors === 1 ? 'One error stops this activity from launching. Fix it first.' : `${report.errors} errors stop this activity from launching. Fix them first.`}
+            why={report.errors === 1 ? 'One error stops this study from launching. Fix it first.' : `${report.errors} errors stop this study from launching. Fix them first.`}
             // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
-            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this activity from launching.' : `${report.errors} errors stop this activity from launching.`, actionLabel: report.errors === 1 ? 'Fix the error' : 'Fix all errors', busyLabel: 'Fixing…', run: () => quality.fixAllErrors() }}
+            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Fix the error' : 'Fix all errors', busyLabel: 'Fixing…', run: () => quality.fixAllErrors() }}
           />
           <QualityStat activity={activity} />
         </div>

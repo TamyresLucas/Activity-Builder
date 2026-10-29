@@ -348,7 +348,7 @@ describe('the default language', () => {
   })
 
   it('an explicit request wins over what the text is written in', async () => {
-    const { proposal } = await chat([{ text: `${withBrief(EN_Q)}\nPlease write the activity in Spanish.` }], 'as-written', noAi())
+    const { proposal } = await chat([{ text: `${withBrief(EN_Q)}\nPlease write the study in Spanish.` }], 'as-written', noAi())
     expect(proposal.settings.language).toEqual({ value: 'es-ES', stated: true })
   })
 })
@@ -407,7 +407,7 @@ describe('when no AI model can answer', () => {
   })
 })
 
-describe('the research type', () => {
+describe('the research method', () => {
   const FULL = `${GOAL}. Audience profile: adults who subscribed in the last year.\nLearning objectives:\n- Understand why subscribers stay.\n- Identify what they value most.\n1. Why did you subscribe?`
   it('is not named while the first message is read: Auto names it once the method is chosen (see chooseResearchType)', async () => {
     const ai = noAi()

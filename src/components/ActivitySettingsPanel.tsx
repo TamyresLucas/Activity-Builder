@@ -90,16 +90,16 @@ export function ActivitySettings(props: Props) {
   const translating = options.translateTo !== 'none'
 
   return (
-    <div className="flex flex-col gap-8" aria-label="Activity settings" role="group">
+    <div className="flex flex-col gap-8" aria-label="Study settings" role="group">
         <section className="flex flex-col gap-4">
           {heading('General')}
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). */}
           <Field
-            label={<span className="flex items-center gap-2">Research type{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
+            label={<span className="flex items-center gap-2">Research method{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
           >
             {(control) => (
               <Select value={activity.researchType} onValueChange={(v) => (v === NEW_TYPE ? setDefining(true) : props.onResearchTypeChange?.(v as ResearchTypeId))} disabled={!props.onResearchTypeChange}>
-                <SelectTrigger {...control} aria-label="Research type">
+                <SelectTrigger {...control} aria-label="Research method">
                   {/* The closed field shows the name only. Every type is available for every method. */}
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
@@ -118,7 +118,7 @@ export function ActivitySettings(props: Props) {
           {defining && (
             // A research type of the researcher's own: its name and what it is. The AI reads both as context, and it joins the list for the next studies.
             <div className="flex flex-col gap-3 rounded-md border border-border p-3">
-              <Field label="New research type">{(control) => <Input {...control} value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />}</Field>
+              <Field label="New research method">{(control) => <Input {...control} value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />}</Field>
               <Field label="What it is (optional)">
                 {(control) => <Textarea {...control} value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn: the AI reads this" />}
               </Field>
@@ -143,7 +143,7 @@ export function ActivitySettings(props: Props) {
           )}
           {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
-            <Field label="Research type" description="Choose the research type that best describes this activity. It appears next to the activity's name.">
+            <Field label="Research method" description="Choose the research method that best describes this study. It appears next to the study's name.">
               {(control) => (
                 <Select value={options.label} onValueChange={(label) => set({ label })}>
                   <SelectTrigger {...control}>
@@ -202,7 +202,7 @@ export function ActivitySettings(props: Props) {
         </section>
 
         <section className="flex flex-col gap-4">
-          {heading(aiInterview ? 'Interview end' : 'Activity end')}
+          {heading(aiInterview ? 'Interview end' : 'Study end')}
           <div className="flex flex-col gap-2">
             {/* Key remounts the picker so it follows the saved value (it keeps its own draft until Apply). */}
             <DatePicker
@@ -213,7 +213,7 @@ export function ActivitySettings(props: Props) {
               value={options.endDate ? new Date(options.endDate) : undefined}
               onValueChange={(date) => set({ endDate: date ? date.toISOString() : '' })}
             />
-            <p className="text-ui-caption text-secondary-muted-foreground">Respondents will be unable to access the activity once the end date is done.</p>
+            <p className="text-ui-caption text-secondary-muted-foreground">Respondents will be unable to access the study once the end date is done.</p>
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -221,7 +221,7 @@ export function ActivitySettings(props: Props) {
               <Switch aria-labelledby="limit-title" checked={options.limitRespondents} onCheckedChange={(limitRespondents) => set({ limitRespondents })} />
             </div>
             <p className="text-ui-caption text-secondary-muted-foreground">
-              Set a sample size to automatically close your activity once you’ve heard from enough unique respondents.
+              Set a sample size to automatically close your study once you’ve heard from enough unique respondents.
             </p>
             {options.limitRespondents && (
               <NumberInput
@@ -276,7 +276,7 @@ export function ActivitySettings(props: Props) {
             {config.devices && (
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
-                <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this activity using:</p>
+                <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this study using:</p>
                 {/* A research type that restricts devices switches the other one off; hovering or focusing it says why. */}
                 <DeviceCheckbox label="Computer" checked={options.computer} disabledBecause={restriction === 'mobile' ? reason : null} onChange={(computer) => set({ computer })} />
                 <DeviceCheckbox label="Mobile" checked={options.mobile} disabledBecause={restriction === 'desktop' ? reason : null} onChange={(mobile) => set({ mobile })} />

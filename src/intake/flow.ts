@@ -213,7 +213,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         audience: draft.audience || aiRead.audience,
         ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives ? { objectives: statedObjectives } : {}),
         // The AI's name suits the study better than the one the rules take from a heading or the file name.
-        name: aiRead.name && aiRead.name !== 'New research activity' ? aiRead.name : draft.name,
+        name: aiRead.name && aiRead.name !== 'New research study' ? aiRead.name : draft.name,
         settings: { ...aiRead.settings, ...draft.settings },
       }
       if (unverified.length) {

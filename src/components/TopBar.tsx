@@ -77,10 +77,10 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
           <span className="shrink-0 text-muted-foreground">/</span>
-          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{creating ? 'New activity' : activity.name || 'Untitled activity'}</span>
+          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{creating ? 'New study' : activity.name || 'Untitled study'}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch activity">
+              <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch study">
                 <CaretDown size={16} aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -89,12 +89,12 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
                 {activities.map((a) => (
                   <DropdownMenuRadioItem key={a.id} value={a.id}>
                     <span className="flex flex-col">
-                      <span>{a.name || 'Untitled activity'}</span>
+                      <span>{a.name || 'Untitled study'}</span>
                       <span className="text-ui-caption text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
                     </span>
                   </DropdownMenuRadioItem>
                 ))}
-                <DropdownMenuRadioItem value={NEW_ACTIVITY}>New activity</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value={NEW_ACTIVITY}>New study</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -104,7 +104,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
       {!creating && (
         // Design is where the activity is built, and where every blocker is shown; Launch is out of scope here, so its page is blank.
         <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch">
-          <TabNavigation variant="underline" aria-label="Activity stages" className="h-16">
+          <TabNavigation variant="underline" aria-label="Study stages" className="h-16">
             <TabItem value="design">Design</TabItem>
             <TabItem value="launch">Launch</TabItem>
           </TabNavigation>

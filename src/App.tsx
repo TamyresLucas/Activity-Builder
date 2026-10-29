@@ -207,7 +207,7 @@ export default function App() {
       setViewLanguage(language)
     } catch (err) {
       console.error(err)
-      setTranslateError(`${translateErrorMessage(err)} The activity is still shown in its written language.`)
+      setTranslateError(`${translateErrorMessage(err)} The study is still shown in its written language.`)
     } finally {
       setTranslatingTo(null)
     }
@@ -368,12 +368,12 @@ export default function App() {
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
   }
   const confirmResearchType = () => {
-    recordFeedback({ subject: 'research type', value: activity.researchType ?? 'none', rating: 'up' })
+    recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'up' })
     dispatch({ type: 'UPDATE_META', updates: { inferredResearchType: undefined } })
   }
   /** The researcher picks a research type: it is theirs now (no Inferred tag) and the devices follow it. */
   const changeResearchType = (type: ResearchTypeId) => {
-    if (activity.inferredResearchType) recordFeedback({ subject: 'research type', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
+    if (activity.inferredResearchType) recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
     dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: METHODS[activity.method].options.devices ? applyDevices(activity.options, activity.researchType, type) : activity.options } })
   }
   /** The goal or learning objectives the AI wrote (the audience profile is chosen, never written): a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */

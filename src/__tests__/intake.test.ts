@@ -18,7 +18,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
   ...over,
 })
 
-describe('building an activity from the AI intake', () => {
+describe('building a study from the AI intake', () => {
   it('always fills the context for the AI moderator, and tags it Inferred unless the researcher wrote it', () => {
     const a = buildActivity(proposal(), 'ai-interview', 'Project')
     expect(a.questions.every((q) => q.aiContext.trim().length > 0)).toBe(true)
@@ -136,7 +136,7 @@ describe('Inferred tags are cleared by the researcher’s own edits', () => {
   })
 })
 
-describe('the messages of a new activity', () => {
+describe('the messages of a new study', () => {
   it('follow the template, in the words of the study', () => {
     const made = buildActivity(proposal({ goal: 'Understand why subscribers cancel a meal kit so that we can improve retention.', audience: 'US adults who cancelled in the last 3 months.' }), 'ai-interview', 'P')
     expect(made.welcomeTitle).toBe('Welcome')

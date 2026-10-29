@@ -5,15 +5,15 @@ import type { Activity } from '../types'
 
 const all = [...seedActivities(), issuesSeedActivity()]
 
-describe('the conversation that led to an activity', () => {
-  it('is written for every activity that was not made in the New activity chat, from what it says', () => {
+describe('the conversation that led to a study', () => {
+  it('is written for every study that was not made in the New study chat, from what it says', () => {
     for (const a of all) {
       const chat = reconstructCreationChat(a)
       expect(chat.map((m) => m.role), a.name).toEqual(['user', 'ai', 'user', 'ai', 'user', 'ai'])
       // What the researcher described, the goal and audience the AI understood, the method they picked, the settings they confirmed.
       expect(chat[0].text).toContain(a.goal.trim())
       expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
-      expect(chat[2].text).toBe({ 'ai-interview': 'AI Interview', 'live-interview': 'Live Interview', 'self-paced': 'Self-Paced' }[a.method])
+      expect(chat[2].text).toBe({ 'ai-interview': 'AI-led interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced activity' }[a.method])
       expect(chat[3].text).toContain('please confirm the settings')
       expect(chat[4].text).toContain('Default language')
       expect(new Set(chat.map((m) => m.id)).size, 'unique ids').toBe(chat.length)
@@ -27,7 +27,7 @@ describe('the conversation that led to an activity', () => {
     expect(self[4].text).not.toMatch(/Record audio/)
   })
 
-  it('has times in order, ending before the activity was last saved', () => {
+  it('has times in order, ending before the study was last saved', () => {
     for (const a of all) {
       const times = reconstructCreationChat(a).map((m) => Date.parse(m.at))
       expect([...times].sort((x, y) => x - y)).toEqual(times)
@@ -35,9 +35,9 @@ describe('the conversation that led to an activity', () => {
     }
   })
 
-  it('is given to every activity, and the real one of an activity made in the chat is kept', () => {
+  it('is given to every study, and the real one of a study made in the chat is kept', () => {
     for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBeGreaterThanOrEqual(5)
-    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I have created your activity.', at: '2026-10-16T10:01:00.000Z' }]
+    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I have created your study.', at: '2026-10-16T10:01:00.000Z' }]
     const made: Activity = { ...all[0], creationChat: real }
     expect(withCreationChat(made).creationChat).toBe(real)
   })
@@ -73,10 +73,10 @@ describe('the conversation that led to an activity', () => {
     expect(chat[1].proposal).toBeUndefined()
     expect(chat.map((m) => m.text)).not.toContain('Continue to method selection')
     expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Default language|please confirm the settings/)
-    expect(chat[2].text).toBe('AI Interview')
+    expect(chat[2].text).toBe('AI-led interview')
     expect(chat[3].text).toContain('project’s settings')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
-    expect(chat[4].text).toContain('I have created your Decision Drivers activity from your message, with 8 questions.')
+    expect(chat[4].text).toContain('I have created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
     expect(chat[4].text).toContain('Default language: English, from your project’s settings.')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
@@ -90,7 +90,7 @@ describe('the conversation that led to an activity', () => {
 describe('the name of that conversation', () => {
   const title = (goal: string) => creationChatTitle({ goal, name: 'Decision Drivers', method: 'ai-interview' })
 
-  it('is a short sentence-case phrase about the research, not the activity’s name', () => {
+  it('is a short sentence-case phrase about the research, not the study’s name', () => {
     for (const a of all) {
       const t = creationChatTitle(a)
       expect(t, a.name).not.toBe(a.name)
@@ -106,7 +106,7 @@ describe('the name of that conversation', () => {
   })
 
   it('falls back to what the conversation is for when there is no goal', () => {
-    expect(title('')).toBe('AI Interview setup')
+    expect(title('')).toBe('AI-led interview setup')
   })
 })
 

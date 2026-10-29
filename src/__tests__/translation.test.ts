@@ -46,7 +46,7 @@ describe('edits made while viewing a translation', () => {
     expect((set as { patch: { questions: Record<string, { text: string }> } }).patch.questions[choice.id].text).toBe('¿Cuál prefieres?')
   })
 
-  it('send welcome edits to the translation and other settings to the activity', () => {
+  it('send welcome edits to the translation and other settings to the study', () => {
     const actions = routeAction(activity, 'es-ES', { type: 'UPDATE_META', updates: { welcome: 'Hola', welcomeMinutes: 3 } })
     expect(actions.map((a) => a.type)).toEqual(['PATCH_TRANSLATION', 'UPDATE_META'])
     expect(actions[1]).toEqual({ type: 'UPDATE_META', updates: { welcomeMinutes: 3 } })

@@ -26,8 +26,8 @@ const rules = (a: Activity) => allFindings(a).map((f) => f.rule)
 const has = (a: Activity, rule: string) => rules(a).includes(rule)
 const none = (a: Activity, rule: string) => !rules(a).includes(rule)
 
-describe('the sample activities', () => {
-  it('have no errors and no findings: Auto already improved the AI interview sample’s yes/no question', () => {
+describe('the sample studies', () => {
+  it('have no errors and no findings: Auto already improved the AI-led interview sample’s yes/no question', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
     expect(rules(seedActivityFor('live-interview'))).toEqual([]) // 26 minutes, under the recommended 30
@@ -35,7 +35,7 @@ describe('the sample activities', () => {
   })
 })
 
-describe('an activity built by the AI intake', () => {
+describe('a study built by the AI intake', () => {
   const proposal: Proposal = {
     name: 'Retention',
     goal: 'Understand why subscribers stay or cancel and what would bring them back.',
@@ -112,7 +112,7 @@ describe('errors', () => {
   })
   it('ERR-15 refers to a question that does not exist', () => {
     const f = allFindings(withQuestions({ text: 'Why did you answer question 9 that way?' })).find((x) => x.rule === 'ERR-15')
-    expect(f?.headline).toBe('‘question 9’ doesn’t point to another question in this activity.')
+    expect(f?.headline).toBe('‘question 9’ doesn’t point to another question in this study.')
     expect(none(withQuestions({}, { text: 'Why did you answer question 1 that way?' }), 'ERR-15')).toBe(true)
     expect(has(withQuestions({ text: 'Tell me about question 1.' }), 'ERR-15')).toBe(true)
   })
@@ -232,7 +232,7 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'How happy are you with the delivery?' }), 'QLT-L7')).toBe(true)
   })
 
-  it('evaluates a bare activity with no settings (the quality context’s default is one) without throwing', () => {
+  it('evaluates a bare study with no settings (the quality context’s default is one) without throwing', () => {
     expect(() => evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never)).not.toThrow()
     expect(() => evaluate({ questions: [{ id: 'q', kind: 'open-end', text: 'A plain question about meal kits and how you use them every week?', options: [] }], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never)).not.toThrow()
   })
@@ -282,7 +282,7 @@ describe('quality issues', () => {
     expect(f?.headline).toBe('They read almost the same, so respondents may answer them differently and the data will conflict.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
   })
-  it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI interview)', () => {
+  it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI-led interview)', () => {
     const long = 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, tell me what you remember.'
     expect(long.length).toBeGreaterThan(200)
     const self = { ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: long }] }
@@ -400,7 +400,7 @@ describe('the welcome message basics', () => {
   const withWelcome = (welcome: string, over: Partial<Activity> = {}): Activity => ({ ...base, welcomeTitle: 'Welcome', welcome, ...over })
   const missing = (a: Activity) => missingWelcomeItems(a).map((m) => m.id)
 
-  it('asks an AI interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
+  it('asks an AI-led interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
     expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'structure', 'ai'])
     expect(missing(base)).toEqual([])
   })
@@ -412,7 +412,7 @@ describe('the welcome message basics', () => {
     const a = withWelcome('Thanks for joining the study!')
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
     expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', summary: 'Add the basics respondents expect before they start.' })
-    expect(f?.headline).toBe('Tell them what the activity is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded, how the interview is structured and that an AI moderator runs it.')
+    expect(f?.headline).toBe('Tell them what the study is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded, how the interview is structured and that an AI moderator runs it.')
     expect(f?.detail).toBeUndefined()
     expect(f?.suggestion).toBeUndefined()
     const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }
@@ -477,7 +477,7 @@ describe('severity: Blocking, Warning, Advisory', () => {
   })
 })
 
-describe('findings about the size of the activity', () => {
+describe('findings about the size of the study', () => {
   const rulesOf = (a: Activity) => activityFindings(evaluate(a).findings).map((f) => f.rule)
   it('lists the completion time finding, which sits on the interview and on no card', () => {
     const long = withQuestions(...Array.from({ length: 16 }, () => ({ followUps: 3 })))

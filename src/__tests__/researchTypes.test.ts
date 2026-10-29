@@ -22,7 +22,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
   ...over,
 })
 
-describe('the research type table (docs/research-types.md)', () => {
+describe('the research method table (docs/research-types.md)', () => {
   it('has the 14 rows of the Use Cases table, ending with the unknown case', () => {
     expect(RESEARCH_TYPES).toHaveLength(14)
     expect(RESEARCH_TYPES.at(-1)?.id).toBe('unknown')
@@ -40,11 +40,11 @@ describe('the research type table (docs/research-types.md)', () => {
   it('says what a type sets, in one line', () => {
     expect(researchTypeSummary('packaging')).toBe('Devices: mobile only. Suited to open-ended, closed-ended questions. no screen recording. Useful: stimuli, camera flip.')
     expect(deviceReason('concept')).toBeNull()
-    expect(deviceReason('usability')).toBe('Set by the research type: Usability / Prototype Testing is desktop only.')
+    expect(deviceReason('usability')).toBe('Set by the research method: Usability / Prototype Testing is desktop only.')
   })
 })
 
-describe('devices follow the research type', () => {
+describe('devices follow the research method', () => {
   it('a mobile-only type switches Computer off; a desktop-only one switches Mobile off', () => {
     expect(applyDevices(DEFAULT_OPTIONS, undefined, 'packaging')).toMatchObject({ computer: false, mobile: true })
     expect(applyDevices(DEFAULT_OPTIONS, undefined, 'usability')).toMatchObject({ computer: true, mobile: false })
@@ -57,7 +57,7 @@ describe('devices follow the research type', () => {
   })
 })
 
-describe('detecting the research type by rules', () => {
+describe('detecting the research method by rules', () => {
   it('names a type only when exactly one type’s wording is present', () => {
     expect(detectResearchType('We want a packaging test of the new snack bag')).toBe('packaging')
     expect(detectResearchType('Usability testing of our checkout prototype')).toBe('usability')
@@ -69,7 +69,7 @@ describe('detecting the research type by rules', () => {
   })
 })
 
-describe('building an activity sets its research type', () => {
+describe('building a study sets its research method', () => {
   it('uses the AI’s type, tags it Inferred and applies the device restriction', () => {
     const a = buildActivity(proposal({ researchType: 'packaging' }), 'ai-interview', 'P')
     expect(a.researchType).toBe('packaging')
@@ -82,7 +82,7 @@ describe('building an activity sets its research type', () => {
     expect(none.researchType).toBe('unknown')
     expect(none.inferredResearchType).toBe(true)
   })
-  it('the type is mandatory for an AI interview: the researcher’s pick wins and is no longer Inferred, even Not sure', () => {
+  it('the type is mandatory for an AI-led interview: the researcher’s pick wins and is no longer Inferred, even Not sure', () => {
     const picked = buildActivity(proposal({ researchType: 'concept' }), 'ai-interview', 'P', { language: 'en-US', researchType: 'packaging' }, 'as-written')
     expect(picked.researchType).toBe('packaging')
     expect(picked.inferredResearchType).toBeUndefined()
@@ -91,15 +91,15 @@ describe('building an activity sets its research type', () => {
     expect(notSure.researchType).toBe('unknown')
     expect(notSure.inferredResearchType).toBeUndefined()
   })
-  it('the confirmed settings read back the research type as the researcher’s message', () => {
-    expect(confirmedSettingsText({ language: 'en-US', researchType: 'packaging', recordVideo: true })).toBe('* Research type: Packaging Testing\n* Default language: English\n* Record audio and video')
+  it('the confirmed settings read back the research method as the researcher’s message', () => {
+    expect(confirmedSettingsText({ language: 'en-US', researchType: 'packaging', recordVideo: true })).toBe('* Research method: Packaging Testing\n* Default language: English\n* Record audio and video')
   })
   it('keeps the AI’s "unknown" and applies no device restriction', () => {
     const a = buildActivity(proposal({ researchType: 'unknown' }), 'ai-interview', 'P')
     expect(a.researchType).toBe('unknown')
     expect(a.options).toMatchObject({ computer: true, mobile: true })
   })
-  it('every method has a research type, and the devices follow it only where the method has devices', () => {
+  it('every method has a research method, and the devices follow it only where the method has devices', () => {
     const selfPaced = buildActivity(proposal({ researchType: 'packaging' }), 'self-paced', 'P')
     expect(selfPaced.researchType).toBe('packaging')
     expect(selfPaced.inferredResearchType).toBe(true)
@@ -119,7 +119,7 @@ describe('building an activity sets its research type', () => {
   })
 })
 
-describe('choosing a research type', () => {
+describe('choosing a research method', () => {
   const state = (a: Activity): ActivityState => ({ activity: a, past: [] })
   it('choosing one makes it the researcher’s own; a thumbs up keeps the AI’s and drops the tag', () => {
     const a = { ...seedActivity(), researchType: 'concept' as const, inferredResearchType: true }
@@ -130,7 +130,7 @@ describe('choosing a research type', () => {
   })
 })
 
-describe('quality rules from the research type', () => {
+describe('quality rules from the research method', () => {
   const withKind = (researchType: Activity['researchType'], options?: Partial<Activity['options']>): Activity => {
     const base = seedActivity()
     return { ...base, researchType, options: { ...base.options, ...options }, questions: [{ ...blankQuestion('screen-recording'), id: 's', text: 'Show me how you would find the pricing page.', aiContext: 'Watch for where they look first.' }] }
@@ -140,7 +140,7 @@ describe('quality rules from the research type', () => {
     const f = allFindings(withKind('packaging')).find((x) => x.rule === 'QLT-RT')
     expect(f?.severity).toBe('warning')
     expect(f?.target).toBe('s')
-    expect(f?.headline).toBe('A Screen recorded activity question doesn’t suit Packaging Testing.')
+    expect(f?.headline).toBe('A Screen recorded study question doesn’t suit Packaging Testing.')
     expect(rules(withKind('unknown'))).toContain('QLT-RT')
   })
   it('QLT-RT is quiet for a desktop type, with no type, and for questions the type allows', () => {
@@ -156,7 +156,7 @@ describe('quality rules from the research type', () => {
   })
 })
 
-describe('the chat sets the research type', () => {
+describe('the chat sets the research method', () => {
   const run = (a: Activity) => {
     let current = a
     const dispatch = (action: ActivityAction) => (current = activityReducer({ activity: current, past: [] }, action).activity)
@@ -187,25 +187,25 @@ describe('what the AI says on landing', () => {
   const a = { name: 'Pack study', method: 'ai-interview' as const, options: DEFAULT_OPTIONS, questions: [] }
   it('says which type it read when it chose it, and that it can be changed', () => {
     const inferred = { ...a, researchType: 'packaging' as const, inferredResearchType: true }
-    expect(creationSummary(inferred, 'your notes', null)).toContain('I read this as Packaging Testing. You can change the research type in Settings.')
+    expect(creationSummary(inferred, 'your notes', null)).toContain('I read this as Packaging Testing. You can change the research method in Settings.')
     expect(creationSummary(inferred, 'your notes', { wroteBrief: false, fromProject: [] })).toContain('I read this as Packaging Testing.')
   })
   it('says when no type fits, and says nothing when the researcher picked it or none was set', () => {
     expect(creationSummary({ ...a, researchType: 'unknown', inferredResearchType: true }, 'your notes', null)).toContain('open-ended')
-    expect(creationSummary({ ...a, researchType: 'packaging' }, 'your notes', null)).not.toContain('research type')
-    expect(creationSummary({ ...a }, 'your notes', null)).not.toContain('research type')
+    expect(creationSummary({ ...a, researchType: 'packaging' }, 'your notes', null)).not.toContain('research method')
+    expect(creationSummary({ ...a }, 'your notes', null)).not.toContain('research method')
   })
 })
 
 describe('translating is on by default when there is a second language', () => {
-  it('new activities translate into the other language, and the default language is the written one', () => {
+  it('new studies translate into the other language, and the default language is the written one', () => {
     expect(DEFAULT_OPTIONS.translateTo).toBe('es-ES')
     expect(otherLanguage('en-US')).toBe('es-ES')
     expect(otherLanguage('es-ES')).toBe('en-US')
     const a = buildActivity(proposal(), 'ai-interview', 'P')
     expect(a.options).toMatchObject({ language: 'en-US', defaultLanguage: 'en-US', translateTo: 'es-ES' })
   })
-  it('follows the language the activity is written in, and keeps what the researcher stated', () => {
+  it('follows the language the study is written in, and keeps what the researcher stated', () => {
     const spanish = buildActivity(proposal({ settings: { language: { value: 'es-ES', stated: false } } }), 'ai-interview', 'P')
     expect(spanish.options).toMatchObject({ language: 'es-ES', defaultLanguage: 'es-ES', translateTo: 'en-US' })
     const stated = buildActivity(proposal({ settings: { translateTo: { value: 'none', stated: true } } }), 'ai-interview', 'P')
@@ -213,8 +213,8 @@ describe('translating is on by default when there is a second language', () => {
   })
 })
 
-describe('the welcome and goodbye of a new activity', () => {
-  it('are written to suit the research type when the researcher gave none', () => {
+describe('the welcome and goodbye of a new study', () => {
+  it('are written to suit the research method when the researcher gave none', () => {
     const a = buildActivity(proposal({ researchType: 'packaging' }), 'ai-interview', 'P')
     expect(a.welcome).toContain('You will look at a package')
     expect(a.welcome).toContain('Please join on your phone.')
@@ -236,7 +236,7 @@ describe('the welcome and goodbye of a new activity', () => {
   })
 })
 
-describe('every research type is available for every method (user, 2026-10-27)', () => {
+describe('every research method is available for every method (user, 2026-10-27)', () => {
   it('lists all the types, the table’s then the ones defined, Not sure last', () => {
     const ids = allResearchTypes().map((t) => t.id)
     expect(ids.slice(0, RESEARCH_TYPES.length - 1)).toEqual(RESEARCH_TYPES.filter((t) => t.id !== 'unknown').map((t) => t.id))
@@ -262,7 +262,7 @@ describe('every research type is available for every method (user, 2026-10-27)',
   })
 })
 
-describe('the choices of the research type step', () => {
+describe('the choices of the research method step', () => {
   it('lists the most relevant first, the rest in the table’s order, the types defined, and Not sure last', () => {
     const choices = researchTypeChoices(['packaging', 'ad'])
     expect(choices.map((c) => c.id).slice(0, 2)).toEqual(['packaging', 'ad'])
@@ -289,7 +289,7 @@ describe('the choices of the research type step', () => {
   })
 })
 
-describe('Auto names the research type once the method is chosen', () => {
+describe('Auto names the research method once the method is chosen', () => {
   const brief = { name: 'Checkout study', goal: 'Understand how people use our new checkout.', questions: [{ text: 'How do you pay?', kind: 'open-end' as const }] }
   it('asks the AI, with the brief, and keeps what it says when the method can do it', async () => {
     const ask = vi.fn(async (_brief: string) => 'concept' as const)

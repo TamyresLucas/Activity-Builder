@@ -12,13 +12,13 @@ export const FIRST_CHECK = 'I’m running a first quality check against your res
  */
 export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null): string {
   const count = a.questions.length
-  const made = `I have created your ${a.name} activity from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
+  const made = `I have created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
   // The kind of study the AI read this as (AI interviews), said in both modes: the researcher can correct it in the Summary.
   // Only when the AI chose it: a type the researcher picked from the list needs no comment.
   const type = a.researchType && a.inferredResearchType
     ? a.researchType === 'unknown'
-      ? 'I left the research type on Not sure, so it starts with open-ended questions. You can pick one in Settings.'
-      : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the research type in Settings.`
+      ? 'I left the research method on Not sure, so it starts with open-ended questions. You can pick one in Settings.'
+      : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the research method in Settings.`
     : null
   if (!auto) return type ? `${made}\n\n${type}` : made
   const language = LANGUAGES.find((l) => l.value === a.options.language)?.label ?? a.options.language

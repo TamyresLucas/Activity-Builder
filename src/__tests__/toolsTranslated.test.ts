@@ -66,7 +66,7 @@ describe('chat edits while a translation is shown', () => {
 })
 
 describe('chat edits in the default language', () => {
-  it('say which version they were made in when the activity has more than one language, and say nothing otherwise', () => {
+  it('say which version they were made in when the study has more than one language, and say nothing otherwise', () => {
     const raw = vi.fn()
     expect(createToolRunner(() => activity, raw, null, 'English')('update_question', { number: choiceNumber, text: 'New' })).toMatchObject({ appliedTo: 'the English (default language) version' })
     expect(createToolRunner(() => activity, raw)('update_question', { number: choiceNumber, text: 'New' })).toEqual({ ok: true })

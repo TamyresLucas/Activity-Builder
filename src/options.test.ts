@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { availableLanguages, effectiveDefaultLanguage } from './options'
 
-describe('activity languages', () => {
+describe('study languages', () => {
   it('has one language when nothing is translated', () => {
     expect(availableLanguages({ language: 'en-US', translateTo: 'none' })).toEqual(['en-US'])
   })

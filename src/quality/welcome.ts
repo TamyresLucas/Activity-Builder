@@ -18,13 +18,13 @@ export interface WelcomeRequirement {
   met: (text: string, a: Activity) => boolean
 }
 
-const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us can will would should have has had study activity research understand learn'.split(' '))
+const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us can will would should have has had study study research understand learn'.split(' '))
 const topicWords = (text: string) => new Set(text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)))
 
 export const WELCOME_REQUIREMENTS: WelcomeRequirement[] = [
   {
     id: 'topic',
-    label: 'what the activity is about',
+    label: 'what the study is about',
     applies: (a) => a.goal.trim() !== '',
     // The message names something the research goal is about (a topic word they share).
     met: (text, a) => {

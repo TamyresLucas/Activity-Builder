@@ -90,10 +90,10 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
     }
     if (defining)
       return (
-        <ChatChoices title="Define a new research type">
+        <ChatChoices title="Define a new research method">
           <div className="flex flex-col gap-3 p-3">
-            <Input aria-label="Research type name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
-            <Textarea aria-label="What the research type is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
+            <Input aria-label="Research method name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
+            <Textarea aria-label="What the research method is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setDefining(false)}>
                 Back to the list
@@ -113,7 +113,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
     const listed = everything ? all : relevant
     const unknown = researchTypeChoices().find((t) => t.id === 'unknown')!
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research type, or choose Not sure if none fits">
+      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Not sure if none fits">
         {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
@@ -123,7 +123,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
             onClick={() => choose(t.id)}
           />
         ))}
-        {!everything && <ChatOption title="Show all types" description="The other research types, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
+        {!everything && <ChatOption title="Show all types" description="The other research methods, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
         <ChatOption title={unknown.label} description="No type fits, or you would rather not choose. You can change it later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
@@ -170,18 +170,18 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
 const METHOD_CHOICES: { value: ResearchMethod; label: string; description: string }[] = [
   {
     value: 'ai-interview',
-    label: 'AI Interview',
+    label: 'AI-led interview',
     description:
       'An AI moderator conducts one-on-one interviews with participants in real time — asking follow-up questions, probing deeper on responses, and adapting the conversation based on your research script.',
   },
   {
     value: 'live-interview',
-    label: 'Live Interview',
+    label: 'Live interview',
     description: 'Talk to respondents directly in a meeting room built especially for qualitative research. Invite Observers and save moments as they happen.',
   },
   {
     value: 'self-paced',
-    label: 'Self-Paced',
+    label: 'Self-paced activity',
     description: 'Respondents answer your questions on their own time, with text, choices, ratings and uploads. No moderator needed.',
   },
 ]
@@ -300,7 +300,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
-          {building && <AIMiniAvatar status="thinking" label="Building your activity..." />}
+          {building && <AIMiniAvatar status="thinking" label="Building your study..." />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed. Please try again in a moment.</p>
@@ -355,7 +355,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && !method && !adjusting ? (
-              <ChatChoices title="Please choose your research method.">
+              <ChatChoices title="Please choose your data collection mode.">
                 {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Or the researcher asks for changes. */}
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />

@@ -56,10 +56,10 @@ describe('reading learning objectives', () => {
   })
 })
 
-describe('building an activity with learning objectives', () => {
+describe('building a study with learning objectives', () => {
   const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Retention', goal: 'Understand why subscribers stay.', audience: 'US subscribers', objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], settings: {}, intro: '', outro: '', clarifications: [], questions: [{ text: 'What made you sign up for the service?', kind: 'open-end', objective: 1 }, { text: 'What keeps you subscribed today?', kind: 'open-end', objective: 2 }, { text: 'Anything else you would like to add?', kind: 'open-end' }], ...over })
 
-  it('gives the activity the objectives and links each question to its own, and nothing from the sample', () => {
+  it('gives the study the objectives and links each question to its own, and nothing from the sample', () => {
     const a = buildActivity(proposal(), 'ai-interview', 'Project')
     expect(a.learningObjectives?.map((o) => o.text)).toEqual(['Understand what led them to sign up.', 'Identify what keeps them subscribed.'])
     expect(a.questions.map((x) => x.objectiveId)).toEqual([a.learningObjectives![0].id, a.learningObjectives![1].id, undefined])

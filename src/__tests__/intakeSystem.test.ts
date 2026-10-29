@@ -154,7 +154,7 @@ describe('the reply looks like the AI\'s', () => {
     expect(done.clarifications).toEqual([])
     expect(done.intro).toBe('Based on your question, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.')
     expect(done.outro).toContain('adjustments')
-    expect(done.name).toBe('New research activity')
+    expect(done.name).toBe('New research study')
   })
 })
 

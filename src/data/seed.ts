@@ -131,9 +131,9 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
   const at = (i: number) => new Date(start + i * 50_000).toISOString()
   const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
     { role: 'user', text: `Here are the questions for our meal kit subscribers in the US and Canada:\n\n${asked.join('\n')}` },
-    { role: 'ai', text: 'Thanks. I wrote the research goal and the audience profile from your questions: you can review them in the activity’s Summary once it’s built.' },
+    { role: 'ai', text: 'Thanks. I wrote the research goal and the audience profile from your questions: you can review them in the study’s Summary once it’s built.' },
     { role: 'user', text: method },
-    { role: 'ai', text: `Thanks. I’m building your ${method} activity, with everything you didn’t specify taken from your project’s settings.` },
+    { role: 'ai', text: `Thanks. I’m building your ${method} study, with everything you didn’t specify taken from your project’s settings.` },
     { role: 'ai', text: `${creationSummary(a, 'your message', { wroteBrief: true, fromProject: ['language', 'recordVideo'] })}\n\n${FIRST_CHECK}` },
   ]
   return messages.map((m, i) => ({ ...m, id: `creation-${a.id}-${i}`, at: at(i) }))

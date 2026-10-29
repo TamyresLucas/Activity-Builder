@@ -272,7 +272,7 @@ const missingQuestion: Rule = ({ activity }) =>
   activity.questions.flatMap((q, i) => {
     const bad = [...q.text.matchAll(/\b(?:question|q)\s*#?\s*(\d{1,3})\b/gi)].find((m) => Number(m[1]) < 1 || Number(m[1]) > activity.questions.length || Number(m[1]) === i + 1)
     if (!bad) return []
-    return [finding({ rule: 'ERR-15', category: 'error', target: q.id, headline: `${quote(bad[0])} doesn’t point to another question in this activity.`, detail: 'Name what you mean instead, or remove the reference.', fix: 'text', about: bad[0] })]
+    return [finding({ rule: 'ERR-15', category: 'error', target: q.id, headline: `${quote(bad[0])} doesn’t point to another question in this study.`, detail: 'Name what you mean instead, or remove the reference.', fix: 'text', about: bad[0] })]
   })
 
 const STOP = new Set('a an the of to in on for and or is are was were be do does did you your yours we our it its this that these those with as at by from about when what which how why who tell me us'.split(' '))

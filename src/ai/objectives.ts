@@ -26,7 +26,7 @@ export async function writeObjectives(activity: Activity, messages?: string): Pr
   const parts = [
     `Research goal: ${activity.goal || '(not given)'}`,
     `Audience profile: ${activity.audienceDescription || '(not given)'}`,
-    `Research method: ${activity.method}`,
+    `Data collection mode: ${activity.method}`,
     `Current learning objectives: ${current.length ? current.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') : '(none)'}`,
     `Questions in order: ${activity.questions.map((q, i) => `${i + 1}. ${q.text || '(empty)'}${q.objectiveId ? ` [serves objective ${current.findIndex((o) => o.id === q.objectiveId) + 1}]` : ''}`).join(' | ') || '(none yet)'}`,
     ...(messages ? ['', 'Messages to resolve:', messages] : []),

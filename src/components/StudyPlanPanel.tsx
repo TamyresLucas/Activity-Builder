@@ -73,8 +73,8 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, ke
                   <StatCard label="Close-ends" value={proposal.questions.length - open} />
                 </span>
               )}
-              {method && <Field label="Method">{RESEARCH_METHOD_LABELS[method]}</Field>}
-              {type && <Field label="Research Type">{researchTypeInfo(type).label}</Field>}
+              {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
+              {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
               {confirmed.language && (
                 <Field label="Languages">
                   <span className="flex flex-col gap-1">

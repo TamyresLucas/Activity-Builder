@@ -167,7 +167,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         history.current.push({
           role: 'user',
           parts: [
-            { text: `Current activity:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}\n\n${MISSING_RULES[missing]}` },
+            { text: `Current study:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}\n\n${MISSING_RULES[missing]}` },
             ...(file?.text ? [{ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` }] : []),
             ...(file?.inline ? [{ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` }] : []),
             ...(file && !file.text && !file.inline ? [{ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` }] : []),

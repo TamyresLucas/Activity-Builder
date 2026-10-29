@@ -42,7 +42,7 @@ export type FixResult =
 /** The messages the AI is asked to resolve: each one's summary, what it says and what it suggests. */
 const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
 
-const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their activity (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
+const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their study (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
 Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number. What you write is read by respondents as it is: it must be grammatically correct, free of typos and stray spaces, and within the character limit of the part you are given (count the characters; shorten rather than go over).
 Reply with JSON only, in the shape asked for below.`
 
@@ -250,7 +250,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     const there = activity.questions.findIndex((x) => x.id === f0.related)
     if (here >= 0 && there > here && (f0.rule === 'ERR-16' || f0.rule === 'QLT-MERGE')) f0 = { ...f0, target: f0.related, related: f0.target }
   }
-  const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
+  const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Data collection mode: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true, 'writing', { slug: 'fix', vars: { shape } })
 

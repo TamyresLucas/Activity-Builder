@@ -40,7 +40,7 @@ describe('commands the assistant reads without AI', () => {
   it('changes the summary', () => {
     expect(run('change the audience to Canada subscribers')).toEqual([{ name: 'update_summary', args: { audience_profile: 'Canada subscribers' } }])
     expect(run('set the research goal to learn why people cancel')[0].args).toEqual({ goal: 'learn why people cancel' })
-    expect(run('rename the activity to Cancellation study')[0]).toBeUndefined()
+    expect(run('rename the study to Cancellation study')[0]).toBeUndefined()
     expect(run('change the name to Cancellation study')[0].args).toEqual({ name: 'Cancellation study' })
   })
 

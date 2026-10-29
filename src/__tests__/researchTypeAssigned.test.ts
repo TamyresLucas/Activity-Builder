@@ -7,7 +7,7 @@ import { isResearchTypeId } from '../researchTypes'
 import { restore } from '../state/useActivity'
 import type { Activity } from '../types'
 
-describe('every activity has a research type', () => {
+describe('every study has a research method', () => {
   it('the samples have one', () => {
     const interviews = [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview')
     expect(interviews.length).toBeGreaterThanOrEqual(2)
@@ -27,7 +27,7 @@ describe('every activity has a research type', () => {
     expect(loaded.inferredResearchType).toBe(true)
   })
 
-  it('an activity created in the New activity chat has one, whatever was said', () => {
+  it('a study created in the New study chat has one, whatever was said', () => {
     const proposal = { name: 'Subscriber study', goal: 'Understand why subscribers stay.', audience: 'Adults who subscribe.', intro: '', outro: '', clarifications: [], settings: {}, questions: [] } as Proposal
     expect(buildActivity(proposal, 'ai-interview', 'P').researchType).toBe('unknown')
     expect(buildActivity(proposal, 'ai-interview', 'P', { language: 'en-US', researchType: 'concept' }, 'as-written').researchType).toBe('concept')
@@ -42,8 +42,8 @@ describe('every activity has a research type', () => {
   })
 })
 
-describe('a self-paced activity has one Research type setting', () => {
-  it('is the kind of study; the old activity label setting is off, so the name is not used twice', () => {
+describe('a self-paced activity has one Research method setting', () => {
+  it('is the kind of study; the old study label setting is off, so the name is not used twice', () => {
     expect(METHODS['self-paced'].options.activityLabel).toBe(false)
     // What activities saved earlier hold stays as it is.
     expect(DEFAULT_OPTIONS.label).toBe('none')

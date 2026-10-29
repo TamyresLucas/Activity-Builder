@@ -37,7 +37,7 @@ const FIELDS: { words: string; field: 'name' | 'goal' | 'audience_profile' | 'we
   { words: 'goodbye (?:message|paragraph|text|body|copy)|goodbye|thank[- ]you message', field: 'goodbye', label: 'goodbye message' },
   { words: 'research goal|goal|objective', field: 'goal', label: 'research goal' },
   { words: 'target audience|audience profile|audience', field: 'audience_profile', label: 'audience profile' },
-  { words: 'activity name|name|title', field: 'name', label: 'name' },
+  { words: 'study name|name|title', field: 'name', label: 'name' },
 ]
 
 const clean = (s: string) => s.trim().replace(/^["“'‘]+|["”'’]+$/g, '').replace(/[.]+$/, '').trim()

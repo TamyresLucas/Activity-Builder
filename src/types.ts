@@ -29,9 +29,9 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
 export type ResearchMethod = 'ai-interview' | 'live-interview' | 'self-paced'
 
 export const RESEARCH_METHOD_LABELS: Record<ResearchMethod, string> = {
-  'ai-interview': 'AI Interview',
-  'live-interview': 'Live Interview',
-  'self-paced': 'Self-Paced',
+  'ai-interview': 'AI-led interview',
+  'live-interview': 'Live interview',
+  'self-paced': 'Self-paced activity',
 }
 
 export interface RatingConfig {

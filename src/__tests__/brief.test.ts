@@ -109,7 +109,7 @@ describe('the AI note on the cards', () => {
   })
 })
 
-describe('a question note from the activity check', () => {
+describe('a question note from the study check', () => {
   it('is kept apart from the wording check\'s note, shows on the card, and goes when the question is reworded', () => {
     const a = base()
     const id = a.questions[0].id

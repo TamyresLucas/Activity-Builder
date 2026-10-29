@@ -21,7 +21,7 @@ describe('the chat shows what a click asked for, says what changed, and restores
     expect(describeChange(before, before)).toBe('Nothing needed changing.')
   })
 
-  it('puts the saved version back, keeping the version it replaces for Undo, and ignores another activity’s version', () => {
+  it('puts the saved version back, keeping the version it replaces for Undo, and ignores another study’s version', () => {
     const before = study()
     const changed = activityReducer({ activity: before, past: [] }, { type: 'DELETE_QUESTION', id: 'c' })
     expect(changed.activity.questions).toHaveLength(2)

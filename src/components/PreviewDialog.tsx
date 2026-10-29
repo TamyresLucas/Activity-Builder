@@ -17,7 +17,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-200">
         <DialogHeader>
-          <DialogTitle>{activity.name || 'Untitled activity'}</DialogTitle>
+          <DialogTitle>{activity.name || 'Untitled study'}</DialogTitle>
           <DialogDescription>Preview as a respondent. Nothing you enter here is saved.</DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-8">

@@ -50,7 +50,7 @@ describe('activityReducer', () => {
 })
 
 describe('goodbye message', () => {
-  it('the sample activity has a goodbye message', () => {
+  it('the sample study has a goodbye message', () => {
     expect(seedActivity().goodbye.length).toBeGreaterThan(0)
   })
 
@@ -104,8 +104,8 @@ describe('Gemini tool runner', () => {
   })
 })
 
-describe('switching activities', () => {
-  it('loads another activity and clears undo history', () => {
+describe('switching studies', () => {
+  it('loads another study and clears undo history', () => {
     let state = fresh()
     state = activityReducer(state, { type: 'DELETE_QUESTION', id: state.activity.questions[0].id })
     expect(state.past.length).toBe(1)
@@ -115,14 +115,14 @@ describe('switching activities', () => {
     expect(state.past).toEqual([])
   })
 
-  it('has one sample activity per research method, each valid for its method', () => {
+  it('has one sample study per data collection mode, each valid for its method', () => {
     const all = seedActivities()
     expect(all.map((a) => a.method)).toEqual(['ai-interview', 'self-paced', 'live-interview'])
     for (const a of all) for (const q of a.questions) expect(isKindAvailable(a.method, q.kind)).toBe(true)
   })
 })
 
-describe('activity name length', () => {
+describe('study name length', () => {
   it('fits a name to 3–50 characters', () => {
     expect(fitName('  Checkout   flow  ')).toBe('Checkout flow')
     expect(fitName('ab')).toBe('')

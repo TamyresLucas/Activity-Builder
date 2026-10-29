@@ -115,7 +115,7 @@ const languageName = (code: string) => {
     return code
   }
 }
-export const TRANSLATE_TEMPLATE = `You translate short texts of a market-research activity from {{{from_name}}} into {{{to_name}}}. Keep the meaning, the tone and any placeholders; write it the way a native speaker would say it. Do not answer, shorten or improve anything. Reply with JSON only: an array of strings with exactly as many items as the input, in the same order, each one translated.`
+export const TRANSLATE_TEMPLATE = `You translate short texts of a market-research study from {{{from_name}}} into {{{to_name}}}. Keep the meaning, the tone and any placeholders; write it the way a native speaker would say it. Do not answer, shorten or improve anything. Reply with JSON only: an array of strings with exactly as many items as the input, in the same order, each one translated.`
 export const translateSystem = (from: string, to: string) => render(TRANSLATE_TEMPLATE, { from_name: languageName(from), to_name: languageName(to) })
 
 

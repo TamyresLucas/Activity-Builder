@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivityFor } from './data/seed'
 import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
 
-describe('research methods', () => {
+describe('data collection modes', () => {
   it('offers different question types per method', () => {
     expect(isKindAvailable('ai-interview', 'screen-recording')).toBe(true)
     expect(isKindAvailable('ai-interview', 'ranking')).toBe(false)
@@ -19,7 +19,7 @@ describe('research methods', () => {
     expect(METHODS['live-interview'].responseField).toBe(false)
   })
 
-  it('applies AI follow-ups only to open-ended types in an AI interview', () => {
+  it('applies AI follow-ups only to open-ended types in an AI-led interview', () => {
     expect(hasFollowUps('ai-interview', 'open-end')).toBe(true)
     expect(hasFollowUps('ai-interview', 'select-one')).toBe(false)
     expect(hasFollowUps('self-paced', 'open-end')).toBe(false)
@@ -55,12 +55,12 @@ describe('research methods', () => {
   })
 
   it('flags a question whose type the method does not offer, in as few words as possible', () => {
-    expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-Paced')
-    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI Interview')
+    expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-paced activity')
+    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI-led interview')
     expect(questionError('ai-interview', 'open-end')).toBeUndefined()
   })
 
-  it('offers each method its own activity options', () => {
+  it('offers each method its own study options', () => {
     expect(METHODS['ai-interview'].options).toMatchObject({ interviewer: true, recordVideo: true, devices: true, oneAtATime: false, activityLabel: false })
     expect(METHODS['self-paced'].options).toMatchObject({ interviewer: false, recordVideo: false, oneAtATime: true, randomizeOrder: true, activityLabel: false })
     expect(Object.values(METHODS['live-interview'].options).some(Boolean)).toBe(false)

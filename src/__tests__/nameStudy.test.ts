@@ -34,7 +34,7 @@ describe('nameStudy (model answers written by hand)', () => {
 describe('ruleNamed', () => {
   it('is true for no name and for the rules’ name from the goal', () => {
     expect(ruleNamed({ name: '', goal })).toBe(true)
-    expect(ruleNamed({ name: 'New research activity', goal })).toBe(true)
+    expect(ruleNamed({ name: 'New research study', goal })).toBe(true)
     expect(ruleNamed({ name: nameFromGoal(goal), goal })).toBe(true)
   })
   it('is false for a name someone gave', () => {

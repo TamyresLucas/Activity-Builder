@@ -142,7 +142,7 @@ export function researchTypeSummary(id: ResearchTypeId): string {
 /** One line for Settings: why a device is switched off. */
 export const deviceReason = (id: ResearchTypeId): string | null => {
   const t = researchTypeInfo(id)
-  return t.device === 'any' ? null : `Set by the research type: ${t.label} is ${DEVICE_LABELS[t.device]}.`
+  return t.device === 'any' ? null : `Set by the research method: ${t.label} is ${DEVICE_LABELS[t.device]}.`
 }
 
 /**
@@ -248,5 +248,5 @@ export function rankResearchTypes(brief: string): ResearchTypeId[] {
 export function researchTypeLine(id: ResearchTypeId | undefined): string {
   if (!id || id === 'unknown') return ''
   const t = researchTypeInfo(id)
-  return `Research type: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this type usually ask about: ${t.template.join('; ')}.` : ''}`
+  return `Research method: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this type usually ask about: ${t.template.join('; ')}.` : ''}`
 }
