@@ -142,6 +142,8 @@ export function fixByRules(activity: Activity, findings: Finding[]): FixResult |
   if (findings.length === 1 && f0.suggestion) return fromSuggestion(activity, f0)
   return null
 }
+export const SHORTEN_SYSTEM = 'You are a senior market research methodologist. An AI-moderated interview is too long. Choose the lower-priority questions (the ones least needed for the learning objectives) and lower how many follow-up probes each may ask, so the interview gets closer to 30 minutes. Never remove a question and never raise a number. Reply with JSON only: {"changes": [{"number": the question\'s number, "followUps": its new number of probes, lower than now}]}'
+
 
 /**
  * The probe depth to lower, when removing and combining questions is not enough (or there is nothing to remove or combine): the AI picks the lower-priority questions by the learning objectives,
@@ -154,9 +156,9 @@ export async function lowerProbesWithAI(activity: Activity): Promise<{ questionI
   if (probing.length) {
     try {
       const raw = await askJson<{ changes?: { number?: unknown; followUps?: unknown }[] }>(
-        'You are a senior market research methodologist. An AI-moderated interview is too long. Choose the lower-priority questions (the ones least needed for the learning objectives) and lower how many follow-up probes each may ask, so the interview gets closer to 30 minutes. Never remove a question and never raise a number. Reply with JSON only: {"changes": [{"number": the question\'s number, "followUps": its new number of probes, lower than now}]}',
+        SHORTEN_SYSTEM,
         [{ role: 'user', parts: [{ text: [`Research goal: ${activity.goal}`, `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Estimated time: ${estimateMinutes(activity)} minutes; the target is ${RECOMMENDED_MAX_MINUTES}.`, 'Questions with probes:', ...probing].join('\n') }] }] as Content[],
-        true,
+        true, 'light', { slug: 'shorten-interview' },
       )
       for (const c of raw.changes ?? []) {
         const q = typeof c.number === 'number' ? activity.questions[Math.round(c.number) - 1] : undefined
@@ -250,7 +252,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   }
   const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
-    askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true, 'writing')
+    askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true, 'writing', { slug: 'fix', vars: { shape } })
 
   // Several objectives on one line: it is split into separate objectives (no AI call: the parts are already known), and the questions that served it serve its first part.
   if (f0.rule === 'QLT-OBJSPLIT' && f0.related) {
@@ -348,3 +350,6 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
 export type { Question }
 
 export { shortenByRules }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as FIX_SYSTEM }

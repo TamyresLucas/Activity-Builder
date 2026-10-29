@@ -14,7 +14,7 @@ import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
 import { FIRST_CHECK } from '../creationSummary'
 import type { ChatSource } from '../state/useActivity'
-import { createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
+import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
 
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
@@ -60,7 +60,7 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method), tier: 'writing' }),
+      body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method), tier: 'writing', prompt: { slug: 'chat-assistant', vars: chatVars(method, languages) } }),
     })
     const reply = (await response.json().catch(() => ({}))) as ChatReply
     if (!response.ok) throw aiError(reply)

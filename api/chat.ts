@@ -4,6 +4,8 @@ import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/gen
 import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
 import { geminiDailyReset } from '../server/limits.js'
 import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
+import { fetchManagedPrompt } from '../server/prompts.js'
+import { render } from '../server/template.js'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
@@ -34,16 +36,27 @@ interface ChatRequest {
   json: boolean
   /** Which class of model answers when Braintrust's models are set up (see server/braintrust.ts). */
   tier: Tier
+  /** The prompt as managed in Braintrust: its slug and the values to fill in. `systemInstruction` is the text in the code, used when Braintrust has no such prompt. */
+  prompt?: { slug: string; vars: Record<string, unknown>; suffix: string }
+}
+
+const MAX_SLUG = 80
+
+function managedRequest(input: unknown): ChatRequest['prompt'] {
+  if (typeof input !== 'object' || input === null) return undefined
+  const { slug, vars, suffix } = input as Record<string, unknown>
+  if (typeof slug !== 'string' || !/^[a-z0-9-]+$/.test(slug) || slug.length > MAX_SLUG) return undefined
+  return { slug, vars: typeof vars === 'object' && vars !== null && !Array.isArray(vars) ? (vars as Record<string, unknown>) : {}, suffix: typeof suffix === 'string' ? suffix.slice(0, MAX_INSTRUCTION_CHARS) : '' }
 }
 
 function parse(input: unknown): ChatRequest | null {
   if (typeof input !== 'object' || input === null) return null
-  const { contents, systemInstruction, functionDeclarations, json, tier } = input as Record<string, unknown>
+  const { contents, systemInstruction, functionDeclarations, json, tier, prompt } = input as Record<string, unknown>
   if (!Array.isArray(contents) || contents.length === 0 || contents.length > MAX_CONTENTS) return null
   if (typeof systemInstruction !== 'string' || systemInstruction.length > MAX_INSTRUCTION_CHARS) return null
   if (!Array.isArray(functionDeclarations) || functionDeclarations.length > MAX_TOOLS) return null
   if (JSON.stringify(input).length > MAX_BODY_CHARS) return null
-  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light' }
+  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light', prompt: managedRequest(prompt) }
 }
 
 /**
@@ -55,8 +68,14 @@ export async function handleChat(input: unknown, apiKey: string | undefined, pro
   const fallback = providers ? [providers].flat() : []
   // Braintrust's models first, when they are set up; when they can't answer, everything below runs as it did.
   if (request && braintrust) {
-    const first = await askFallbacks(request, [braintrustFor(braintrust, request.tier)])
-    if (first.answer) return first.answer
+    // The prompt is managed in Braintrust: its saved text replaces the one in the code, for every model that answers below too, and its saved model answers first.
+    const managed = request.prompt ? await fetchManagedPrompt(braintrust, request.prompt.slug) : null
+    if (managed && request.prompt) request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
+    const provider = braintrustFor(braintrust, request.tier, managed)
+    if (provider) {
+      const first = await askFallbacks(request, [provider])
+      if (first.answer) return first.answer
+    }
   }
   if (!apiKey) {
     if (!fallback.length) return { status: 503, body: { error: 'not_configured' } }

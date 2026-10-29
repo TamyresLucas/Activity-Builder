@@ -1,49 +1,63 @@
 /// <reference types="node" />
 import type { FallbackConfig } from './openrouter.js'
+import type { ManagedPrompt } from './prompts.js'
 
 /**
- * The models Braintrust's guided-setup prompts specify, asked first (before Gemini and the free fallbacks) over the OpenAI-style chat API that Braintrust's AI
- * proxy speaks (https://www.braintrust.dev/docs/guides/proxy). Zolin, 2026-10-29: use Braintrust's models, mainly to control cost. The prompts stay in the code and
- * `api/chat.ts` stays the entry point; only the model that answers changes. Every call is logged in Braintrust by the proxy.
+ * Braintrust: where the prompts are managed (Zolin and the team, 2026-10-29: the prompts and their models are managed in Braintrust from now on). The server reads the
+ * saved prompt by slug (`server/prompts.ts`), renders it with the values the code gives, and asks the model saved with it over Braintrust's AI proxy, which speaks the
+ * OpenAI-style chat API and logs every call. `api/chat.ts` stays the entry point; when Braintrust has no such prompt or cannot be reached, the text in the code is used.
  *
- * Two classes of model, as in Braintrust's stages: understanding and routing (`light`: Stages 0 to 2) and writing or judging what respondents read (`writing`: Stages 3A to 4).
- * There is no default model id (they change): the provider is on only when BRAINTRUST_API_KEY and both models are set.
- * Variables: BRAINTRUST_API_KEY, BRAINTRUST_MODEL_LIGHT, BRAINTRUST_MODEL_WRITING; optional BRAINTRUST_BASE_URL (default the proxy), BRAINTRUST_REASONING_LIGHT and
- * BRAINTRUST_REASONING_WRITING (the OpenAI `reasoning_effort`: none, low, medium or high; left out when not set).
- * Unlike the OpenRouter fallback, these models are not free: they are called only because someone set them up.
+ * There is no default model id (they change): a prompt saved without a model, and any call with no saved prompt, uses the model of its class when one is set.
+ * Two classes, as in Braintrust's stages: understanding and routing (`light`) and writing or judging what respondents read (`writing`).
+ * Variables: BRAINTRUST_API_KEY (the provider is on only when it is set); optional BRAINTRUST_PROJECT_NAME (default the guided setup project), BRAINTRUST_API_URL,
+ * BRAINTRUST_BASE_URL (the proxy), BRAINTRUST_MODEL_LIGHT, BRAINTRUST_MODEL_WRITING, and BRAINTRUST_REASONING_LIGHT / _WRITING (the OpenAI `reasoning_effort`: none,
+ * low, medium or high). Unlike the OpenRouter fallback, these models are not free: they are called only because someone set them up.
  */
 
 export type Tier = 'light' | 'writing'
 
 export interface BraintrustConfig {
   apiKey: string
+  /** The REST API, to read the saved prompts. */
+  apiUrl: string
+  /** The AI proxy, to ask the models. */
   baseUrl: string
-  models: Record<Tier, string>
+  project: string
+  models: Partial<Record<Tier, string>>
   reasoning: Partial<Record<Tier, string>>
 }
 
+export const DEFAULT_PROJECT = 'AI Guided Setup - AI Interviews'
+const API_URL = 'https://api.braintrust.dev'
 const PROXY_URL = 'https://api.braintrust.dev/v1/proxy'
 const EFFORTS = ['none', 'low', 'medium', 'high']
 
 export function braintrustFromEnv(env: Record<string, string | undefined>): BraintrustConfig | undefined {
   const apiKey = env.BRAINTRUST_API_KEY?.trim()
-  const light = env.BRAINTRUST_MODEL_LIGHT?.trim()
-  const writing = env.BRAINTRUST_MODEL_WRITING?.trim()
-  if (!apiKey || !light || !writing) return undefined
+  if (!apiKey) return undefined
   const effort = (v: string | undefined) => (v && EFFORTS.includes(v.trim()) ? v.trim() : undefined)
+  const model = (v: string | undefined) => v?.trim() || undefined
   return {
     apiKey,
+    apiUrl: (env.BRAINTRUST_API_URL?.trim() || API_URL).replace(/\/+$/, ''),
     baseUrl: (env.BRAINTRUST_BASE_URL?.trim() || PROXY_URL).replace(/\/+$/, ''),
-    models: { light, writing },
+    project: env.BRAINTRUST_PROJECT_NAME?.trim() || DEFAULT_PROJECT,
+    models: { light: model(env.BRAINTRUST_MODEL_LIGHT), writing: model(env.BRAINTRUST_MODEL_WRITING) },
     reasoning: { light: effort(env.BRAINTRUST_REASONING_LIGHT), writing: effort(env.BRAINTRUST_REASONING_WRITING) },
   }
 }
 
-/** The provider for one request, with the model of its class. */
-export const braintrustFor = (config: BraintrustConfig, tier: Tier): FallbackConfig => ({
-  apiKey: config.apiKey,
-  baseUrl: config.baseUrl,
-  models: [config.models[tier]],
-  name: 'braintrust',
-  ...(config.reasoning[tier] ? { reasoningEffort: config.reasoning[tier] } : {}),
-})
+/** The provider for one request: the model saved with the prompt, else the model of its class; none when there is neither. */
+export function braintrustFor(config: BraintrustConfig, tier: Tier, managed?: ManagedPrompt | null): FallbackConfig | undefined {
+  const model = managed?.model || config.models[tier]
+  if (!model) return undefined
+  const reasoningEffort = managed?.reasoningEffort || config.reasoning[tier]
+  return {
+    apiKey: config.apiKey,
+    baseUrl: config.baseUrl,
+    models: [model],
+    name: 'braintrust',
+    ...(reasoningEffort ? { reasoningEffort } : {}),
+    ...(managed?.temperature !== undefined ? { temperature: managed.temperature } : {}),
+  }
+}

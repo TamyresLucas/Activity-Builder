@@ -55,7 +55,7 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
           ],
         },
       ] as Content[],
-      true, 'writing',
+      true, 'writing', { slug: 'questions-from-type', vars: { kinds: kinds.join(', ') } },
     )
     const made = (raw.questions ?? []).flatMap((q, i): Question[] => {
       const text = typeof q.text === 'string' ? tidy(q.text) : ''
@@ -95,6 +95,8 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
 /** The findings about the wording of a question that the built-in checks make: what the quality check would offer to reword. */
 export const wordingFindings = (activity: Activity, questions: Question[]) =>
   evaluate({ ...activity, questions }).findings.filter((f) => questions.some((q) => q.id === f.target) && (f.fix === 'text' || f.rule === 'ERR-17'))
+export const POPULATE_REPAIR = `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, ${MIN_QUESTION_LENGTH} to 200 characters, keeping what the question is about. When a note says the question asks two things, keep the more important one. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question}]}.`
+
 
 /**
  * What the AI wrote is meant to need no rewording. The built-in checks read it once; a question they would still mark gets one more request, told what each note says, and its new text is used only
@@ -113,8 +115,8 @@ async function polished(written: Question[], activity: Activity): Promise<Questi
   })
   try {
     const raw = await askJson<{ fixes?: { n?: unknown; text?: unknown }[] }>(
-      `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, ${MIN_QUESTION_LENGTH} to 200 characters, keeping what the question is about. When a note says the question asks two things, keep the more important one. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question}]}.`,
-      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing',
+      POPULATE_REPAIR,
+      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing', { slug: 'populate-repair' },
     )
     const fixed = questions.map((q, i) => {
       const fix = (raw.fixes ?? []).find((x) => x.n === i + 1)
@@ -138,3 +140,6 @@ function ratingOf(scale: { max?: unknown; lowLabel?: unknown; highLabel?: unknow
   const label = (v: unknown, other: string) => (typeof v === 'string' && tidy(v).length >= 3 && tidy(v).length <= 40 ? tidy(v) : other)
   return { max, lowLabel: label(scale?.lowLabel, fallback.lowLabel ?? ''), highLabel: label(scale?.highLabel, fallback.highLabel ?? '') }
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as POPULATE_SYSTEM }

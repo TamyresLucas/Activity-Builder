@@ -36,6 +36,8 @@ const reasonOf = (v: unknown) => str(v).slice(0, REASON_MAX) || 'Clearer wording
 
 /** The question's text and options as the checks would see them, so a candidate is kept only when it raises no more notes than the original. */
 const notes = (activity: Activity, q: Question) => wordingFindings(activity, [q]).length
+export const IMPROVE_REPAIR = `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, keeping what the question is about; a question that opens with a yes/no verb opens with What, How, Which, Tell me or Describe instead. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question, "reason": at most 14 words, plain, saying what got better}]}.`
+
 
 /**
  * Improves the content named in `who` with one request. Every answer is checked before it is used (limits, the goal checklist, the question checks, the welcome basics); what does not pass is left as it was.
@@ -59,7 +61,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     raw = await askJson<Record<string, unknown>>(
       SYSTEM,
       [{ role: 'user', parts: [{ text: [researchTypeLine(activity.researchType), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Items to improve: ${JSON.stringify(items)}`].filter(Boolean).join('\n') }] }] as Content[],
-      true, 'writing',
+      true, 'writing', { slug: 'improve-content' },
     )
   } catch (err) {
     // No model answers: the content stays as it is.
@@ -146,8 +148,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     try {
       const list = flagged.map((q) => ({ n: next.questions.indexOf(q) + 1, text: q.text, notes: wordingFindings(next, [q]).map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`) }))
       const fixed = await askJson<{ fixes?: { n?: unknown; text?: unknown; reason?: unknown }[] }>(
-        `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, keeping what the question is about; a question that opens with a yes/no verb opens with What, How, Which, Tell me or Describe instead. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question, "reason": at most 14 words, plain, saying what got better}]}.`,
-        [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing',
+        IMPROVE_REPAIR,
+        [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing', { slug: 'improve-repair' },
       )
       for (const q of flagged) {
         const f = (fixed.fixes ?? []).find((x) => x.n === next.questions.indexOf(q) + 1)
@@ -176,3 +178,6 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   }
   return Object.keys(improvements).length ? { ...next, improvements } : next
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as IMPROVE_SYSTEM }

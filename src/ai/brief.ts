@@ -47,11 +47,11 @@ function clean(raw: unknown, ids: Set<string>, length: { min: number; max: numbe
 export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | 'audienceDescription' | 'audienceSelection'>): Promise<BriefReview | null> {
   if (!activity.goal.trim() && !activity.audienceDescription.trim()) return null
   const prompt = [reviewMethodLine(activity), `Project market: ${PROJECT_MARKET} (it applies when the audience names no country).`, `Research goal: ${activity.goal.trim() || '(empty)'}`, `Audience profile: ${activity.audienceDescription.trim() || '(empty)'}`].join('\n')
-  let raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[])
+  let raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[], false, 'light', { slug: 'brief-review' })
   // A goal rewrite that would not hold up (out of range, or flagged again by the checklist's own patterns) is asked for once more, told why.
   const proposed = (raw.goal as { suggestion?: unknown } | null)?.suggestion
   const why = typeof proposed === 'string' && activity.goal.trim() ? rejectGoalRewrite(tidy(proposed)) : null
-  if (why) raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: `${prompt}\nYour rewrite of the goal was not accepted because ${why}. Rewrite it so it is accepted and meets every item, and answer again in full.` }] }] as Content[])
+  if (why) raw = await askJson<{ goal?: unknown; audience?: unknown }>(SYSTEM, [{ role: 'user', parts: [{ text: `${prompt}\nYour rewrite of the goal was not accepted because ${why}. Rewrite it so it is accepted and meets every item, and answer again in full.` }] }] as Content[], false, 'light', { slug: 'brief-review' })
   return {
     key: briefKey(activity),
     goal: activity.goal.trim() ? clean(raw.goal, practiceIds(GOAL_PRACTICES), GOAL_LENGTH, rejectGoalRewrite) : undefined,
@@ -59,3 +59,6 @@ export async function reviewBrief(activity: Pick<Activity, 'method' | 'goal' | '
     audience: activity.audienceDescription.trim() && !activity.audienceSelection ? clean(raw.audience, practiceIds(AUDIENCE_PRACTICES), AUDIENCE_LENGTH) : undefined,
   }
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as BRIEF_SYSTEM }

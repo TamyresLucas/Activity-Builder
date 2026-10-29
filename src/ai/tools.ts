@@ -1,4 +1,5 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
+import { render } from '../../server/template'
 import { blankQuestion, newId } from '../data/seed'
 import { readObjectives } from './intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
@@ -343,26 +344,56 @@ export interface LanguageInfo {
   shown: string | null
 }
 
-export const systemInstructionFor = (method: ResearchMethod, languages?: LanguageInfo | null): string => {
+/**
+ * The chat assistant's system instruction as a template that the Braintrust prompt shares: what depends on the method and on the languages is a value or a section, shown
+ * only when it applies. `systemInstructionFor` fills it in.
+ */
+export const CHAT_TEMPLATE = `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is {{{method_label}}}.
+Help the user create and improve the activity. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
+Question types available for this method: {{{kinds}}}. Do not use other types.
+{{#screen_recording}}
+screen-recording is answered like an open end and may carry an optional link (url).
+{{/screen_recording}}
+{{#follow_up_kinds}}
+The AI moderator can ask follow-ups (0-{{{max_follow_ups}}}) on: {{{follow_up_kinds}}}. Other types get none.
+{{/follow_up_kinds}}
+{{#no_moderator}}
+No AI moderator follows up in this method; do not set follow-ups or AI context.
+{{/no_moderator}}
+{{#per_question_time}}
+Each question has its own time in minutes; the activity time is their sum.
+{{/per_question_time}}
+Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.
+The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.
+{{#languages}}
+This activity is available in more than one language: {{{default_name}}} (the default language) and {{{others}}}. Always tell the user which language version each change was made in. Changes to structure and settings (adding, deleting, moving or retyping questions, adding, removing or reordering choices, follow-ups, AI context, label, link, minutes) are ALWAYS made in the {{{default_name}}} version only, so write any new question or choice text in {{{default_name}}}; say so in your reply, and that the other language{{{others_get}}} the new text when the user switches to {{{others_them}}}.
+{{#shown}}
+The user is looking at the {{{shown}}} translation right now. Rewording text they can see (question text, the wording of an existing choice, the welcome and goodbye messages) is made in {{{shown}}}: say so. The tool results tell you where each change was applied (appliedTo): repeat that in your reply.
+{{/shown}}
+{{^shown}}
+The user is looking at the {{{default_name}}} version, so wording changes are made there: say so. The tool results tell you where each change was applied (appliedTo).
+{{/shown}}
+{{/languages}}`
+
+/** The values the template takes for a method and for the languages the activity is in. */
+export const chatVars = (method: ResearchMethod, languages?: LanguageInfo | null) => {
   const { kinds, aiModerator, perQuestionTime, followUpKinds } = METHODS[method]
-  const lines = [
-    `You are the AI assistant inside Activity Builder, a tool where researchers design research activities (a welcome message, a sequence of questions and a goodbye message). This activity's research method is ${RESEARCH_METHOD_LABELS[method]}.`,
-    'Help the user create and improve the activity. Use the provided tools to make changes — don\'t just describe them. Refer to questions by their number.',
-    `Question types available for this method: ${kinds.join(', ')}. Do not use other types.`,
-  ]
-  if (kinds.includes('screen-recording')) lines.push('screen-recording is answered like an open end and may carry an optional link (url).')
-  if (followUpKinds.length) lines.push(`The AI moderator can ask follow-ups (0-${MAX_FOLLOW_UPS}) on: ${followUpKinds.join(', ')}. Other types get none.`)
-  else if (!aiModerator) lines.push('No AI moderator follows up in this method; do not set follow-ups or AI context.')
-  if (perQuestionTime) lines.push('Each question has its own time in minutes; the activity time is their sum.')
-  lines.push('Keep replies short and plain, and say what you changed. Ask a clarifying question only when you cannot proceed sensibly.')
-  lines.push('The activity has no logic, blocks, sections or pages — decline requests for those and suggest a simpler alternative.')
-  if (languages?.others.length) {
-    const { defaultName, others, shown } = languages
-    lines.push(
-      `This activity is available in more than one language: ${defaultName} (the default language) and ${others.join(', ')}. Always tell the user which language version each change was made in. Changes to structure and settings (adding, deleting, moving or retyping questions, adding, removing or reordering choices, follow-ups, AI context, label, link, minutes) are ALWAYS made in the ${defaultName} version only, so write any new question or choice text in ${defaultName}; say so in your reply, and that the other language${others.length > 1 ? 's get' : ' gets'} the new text when the user switches to ${others.length > 1 ? 'them' : 'it'}.`,
-    )
-    if (shown) lines.push(`The user is looking at the ${shown} translation right now. Rewording text they can see (question text, the wording of an existing choice, the welcome and goodbye messages) is made in ${shown}: say so. The tool results tell you where each change was applied (appliedTo): repeat that in your reply.`)
-    else lines.push(`The user is looking at the ${defaultName} version, so wording changes are made there: say so. The tool results tell you where each change was applied (appliedTo).`)
+  const many = !!languages?.others.length
+  return {
+    method_label: RESEARCH_METHOD_LABELS[method],
+    kinds: kinds.join(', '),
+    screen_recording: kinds.includes('screen-recording'),
+    follow_up_kinds: followUpKinds.join(', '),
+    max_follow_ups: MAX_FOLLOW_UPS,
+    no_moderator: !followUpKinds.length && !aiModerator,
+    per_question_time: !!perQuestionTime,
+    languages: many,
+    default_name: languages?.defaultName ?? '',
+    others: languages?.others.join(', ') ?? '',
+    others_get: languages && languages.others.length > 1 ? 's get' : ' gets',
+    others_them: languages && languages.others.length > 1 ? 'them' : 'it',
+    shown: languages?.shown ?? '',
   }
-  return lines.join('\n')
 }
+
+export const systemInstructionFor = (method: ResearchMethod, languages?: LanguageInfo | null): string => render(CHAT_TEMPLATE, chatVars(method, languages)).trimEnd()

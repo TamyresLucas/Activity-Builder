@@ -4,6 +4,8 @@
  * sent twice. The free tier has a daily quota; when it runs out (or the service can't be reached) what is left goes to the AI chain on the server
  * (Gemini, then Qwen) as a fallback, and only when that can't answer either does `TranslateError` say so. Nothing is half-saved.
  */
+import { render } from '../../server/template'
+
 const ENDPOINT = 'https://api.mymemory.translated.net/get'
 const MAX_PIECE = 450
 const IN_FLIGHT = 3
@@ -113,13 +115,16 @@ const languageName = (code: string) => {
     return code
   }
 }
+export const TRANSLATE_TEMPLATE = `You translate short texts of a market-research activity from {{{from_name}}} into {{{to_name}}}. Keep the meaning, the tone and any placeholders; write it the way a native speaker would say it. Do not answer, shorten or improve anything. Reply with JSON only: an array of strings with exactly as many items as the input, in the same order, each one translated.`
+export const translateSystem = (from: string, to: string) => render(TRANSLATE_TEMPLATE, { from_name: languageName(from), to_name: languageName(to) })
+
 
 /**
  * The fallback: the AI chain on the server translates pieces the free service could not. Returns the translations in order, or null when it cannot answer
  * (not configured, rate limited as well, a reply that is not the list that was asked for).
  */
 async function translateWithAI(pieces: string[], from: string, to: string): Promise<string[] | null> {
-  const instruction = `You translate short texts of a market-research activity from ${languageName(from)} into ${languageName(to)}. Keep the meaning, the tone and any placeholders; write it the way a native speaker would say it. Do not answer, shorten or improve anything. Reply with JSON only: an array of strings with exactly as many items as the input, in the same order, each one translated.`
+  const instruction = translateSystem(from, to)
   const out: string[] = []
   for (let i = 0; i < pieces.length; i += BATCH_PIECES) {
     const batch = pieces.slice(i, i + BATCH_PIECES)
@@ -127,7 +132,7 @@ async function translateWithAI(pieces: string[], from: string, to: string): Prom
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: JSON.stringify(batch) }] }], systemInstruction: instruction, functionDeclarations: [], json: true }),
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: JSON.stringify(batch) }] }], systemInstruction: instruction, functionDeclarations: [], json: true, prompt: { slug: 'translation-fallback', vars: { from_name: languageName(from), to_name: languageName(to) } } }),
       })
       if (!response.ok) return null
       const reply = (await response.json()) as { text?: string }

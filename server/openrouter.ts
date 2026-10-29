@@ -18,6 +18,8 @@ export interface FallbackConfig {
   name?: 'openrouter' | 'groq' | 'braintrust'
   /** The OpenAI `reasoning_effort` to ask for (none, low, medium, high); not sent when not given. */
   reasoningEffort?: string
+  /** The temperature saved with a managed prompt; not sent when not given. */
+  temperature?: number
 }
 
 export interface FallbackResult {
@@ -168,6 +170,7 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
             // Groq and OpenAI-style models check the reply is valid JSON before sending it (a note quoting words with a stray quote mark otherwise breaks the reader).
             ...(request.json && !request.functionDeclarations.length && (config.name === 'groq' || config.name === 'braintrust') ? { response_format: { type: 'json_object' } } : {}),
             ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
+            ...(config.temperature !== undefined ? { temperature: config.temperature } : {}),
             ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : reasoning && canSwitchReasoning ? { reasoning: { enabled: false } } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),

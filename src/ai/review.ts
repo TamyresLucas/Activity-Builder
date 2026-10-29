@@ -55,17 +55,17 @@ export const typeProblems = (activity: Activity) =>
     .map((q, i) => ({ number: i + 1, text: q.text, kind: q.kind, message: questionError(activity.method, q.kind) }))
     .filter((p) => p.message)
 
-const system = (activity: Activity) => {
-  const kinds = METHODS[activity.method].kinds
-  return `You are a senior market research methodologist reviewing a draft ${RESEARCH_METHOD_LABELS[activity.method]} research activity.
+export const reviewSystemFor = (method: string, maxRecommendations: number, kinds: string) => `You are a senior market research methodologist reviewing a draft ${method} research activity.
 Using the research goal and audience profile, return two things:
 1. "issues": questions that are valid but weak by market research best practice, such as assumptions about the respondent, vague or ambiguous terms, or answer options that overlap or leave out an obvious choice. Do not report leading or loaded wording, double-barrelled questions, vague time words, unexplained abbreviations, a missing "none of these" option, or rating scales whose ends are not named: other checks already find those. Give each the "number" of the question exactly as listed (the first question is 1) and "question": its first five words copied exactly as given, so the note can be matched to it. Give each a short, specific "note" (one sentence) worded as a market research best-practice recommendation to the researcher that leads with a verb (Avoid, Replace, Name, Use …), names the exact words and says why, and, when you can, a "suggestion": the question reworded with the same meaning (the researcher decides whether to use it). Skip questions whose type is not available in this method (they are handled separately). Return at most 4, only real problems. An empty list is fine.
-2. "recommendations": the questions that are missing. Every recommendation is rooted in a learning objective: you are given the learning objectives that no question addresses yet, and you recommend one question for each of them (at most ${activity.questions.length < 3 ? 6 : 3}), never a question about anything else, and none when that list is empty. Each has "objective" (the number of that objective in the list), "note" (one sentence that names the learning objective that is not addressed yet and says how the question connects to it, for example "The objective ‘Identify what keeps them subscribed’ is not addressed yet; this question connects to it directly."; do not describe or repeat the question), "text" (grammatically correct, no typos or stray spaces, plain words this audience uses, neutral, at most 200 characters, following market research best practice for respondent engagement), a "kind" (one of: ${kinds.join(', ')}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). None may duplicate an existing question.
+2. "recommendations": the questions that are missing. Every recommendation is rooted in a learning objective: you are given the learning objectives that no question addresses yet, and you recommend one question for each of them (at most ${maxRecommendations}), never a question about anything else, and none when that list is empty. Each has "objective" (the number of that objective in the list), "note" (one sentence that names the learning objective that is not addressed yet and says how the question connects to it, for example "The objective ‘Identify what keeps them subscribed’ is not addressed yet; this question connects to it directly."; do not describe or repeat the question), "text" (grammatically correct, no typos or stray spaces, plain words this audience uses, neutral, at most 200 characters, following market research best practice for respondent engagement), a "kind" (one of: ${kinds}), "options" for choice or ranking kinds, a short internal "label" (2 to 4 words), "context" (a briefing for the AI moderator that is generic enough for any follow-up yet names what to listen for in the answer, tied to the research goal, and says to probe when the answer lacks it; never a script) and "followUps" (0 to ${MAX_FOLLOW_UPS}). None may duplicate an existing question.
 ${MECHANICAL_RULE}
 For each issue, ${TITLE_RULE}
 For each issue, ${SPAN_RULE}
 Reply with JSON only: {"issues": [{"number": number, "question": string, "note": string, "title": string, "quote": string | null, "replacement": string | null, "suggestion": string}], "recommendations": [{"objective": number, "note": string, "text": string, "kind": string, "options": string[], "label": string, "context": string, "followUps": number}]}`
-}
+
+const system = (activity: Activity) => reviewSystemFor(RESEARCH_METHOD_LABELS[activity.method], activity.questions.length < 3 ? 6 : 3, METHODS[activity.method].kinds.join(', '))
+
 
 const serialize = (a: Activity) =>
   [
@@ -83,7 +83,7 @@ const serialize = (a: Activity) =>
 export async function reviewActivity(activity: Activity): Promise<Review> {
   const raw = await askJson<{ issues?: QualityIssue[]; recommendations?: Recommendation[] }>(system(activity), [
     { role: 'user', parts: [{ text: serialize(activity) }] },
-  ] as Content[], true, 'writing')
+  ] as Content[], true, 'writing', { slug: 'chat-quality-review', vars: { method: RESEARCH_METHOD_LABELS[activity.method], max_recommendations: activity.questions.length < 3 ? 6 : 3, kinds: METHODS[activity.method].kinds.join(', ') } })
   const kinds = METHODS[activity.method].kinds
   const words = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 5).join(' ')
   // The number is checked against the words the AI echoed for the question: a model that counts from 0, or skips a question with no text, would put a note on the wrong card. A note whose number points at another question moves to the one that matches; one that matches none is dropped.

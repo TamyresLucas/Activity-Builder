@@ -31,7 +31,7 @@ export async function writeObjectives(activity: Activity, messages?: string): Pr
     `Questions in order: ${activity.questions.map((q, i) => `${i + 1}. ${q.text || '(empty)'}${q.objectiveId ? ` [serves objective ${current.findIndex((o) => o.id === q.objectiveId) + 1}]` : ''}`).join(' | ') || '(none yet)'}`,
     ...(messages ? ['', 'Messages to resolve:', messages] : []),
   ]
-  const raw = await askJson<Record<string, unknown>>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const raw = await askJson<Record<string, unknown>>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'learning-objectives' })
   const { objectives, renumber } = readObjectives(raw.objectives)
   if (!objectives.length) return null
   return { objectives, links: activity.questions.map((_, i) => renumber(Array.isArray(raw.links) ? raw.links[i] : null)) }
@@ -124,3 +124,6 @@ export async function backfillObjectives({ list, write = writeObjectives, apply,
   }
   return done
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as OBJECTIVES_SYSTEM }

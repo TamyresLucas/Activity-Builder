@@ -172,7 +172,7 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
 export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean; researchType?: string }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
-  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true, 'writing')
+  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true, 'writing', { slug: 'wording-review' })
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
   // A reply with no list is as unusable as one that is not JSON (a cut-off or confused answer): the caller splits the batch.
@@ -198,7 +198,7 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
   const asked = new Set(indexes.filter((i) => i > 0))
   const out: RepeatFindings = { repeats: new Map(), topics: new Map() }
   const parts = [...(objectives.length ? ['Learning objectives (in the order the interview covers them):', ...objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`)] : []), 'Questions in the study, in order:', ...questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
-  const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'repeated-questions' })
   const body = raw as { repeats?: unknown; topics?: unknown } | null
   if (!Array.isArray(body?.repeats)) throw new SyntaxError('no repeats in the reply')
   type Entry = { number?: unknown; of?: unknown; note?: unknown; suggestion?: unknown } | null
@@ -247,7 +247,7 @@ export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learning
     'Questions in the study, in order:',
     ...activity.questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`),
   ]
-  const raw = await askJson<unknown>(COVERAGE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const raw = await askJson<unknown>(COVERAGE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'objective-coverage' })
   const list = (raw as { coverage?: unknown } | null)?.coverage
   if (!Array.isArray(list)) throw new SyntaxError('no coverage in the reply')
   const gaps: CoverageReview['gaps'] = []
@@ -339,13 +339,16 @@ export async function reviewMessages(activity: Activity): Promise<MessageReview>
     'Questions in the study, in order:',
     ...activity.questions.map((q, i) => describe(q, i)),
   ]
-  const raw = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], false, 'writing')
+  const raw = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], false, 'writing', { slug: 'welcome-goodbye-review' })
   // A suggestion over its field's limit is asked again once, told by how much.
   const over = FIELDS.flatMap((f) => {
     const v = (raw as Record<string, { suggestion?: unknown } | null> | null)?.[f]?.suggestion
     return typeof v === 'string' && tidy(v).length > FIELD_MAX[f] ? [`${f} (${tidy(v).length} characters, the limit is ${FIELD_MAX[f]})`] : []
   })
   if (!over.length) return normalizeMessages(raw, activity)
-  const again = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: [...parts, `Your last answer was too long for: ${over.join('; ')}. Shorten those suggestions to fit, keep what matters most, and answer again in full.`].join('\n') }] }] as Content[], false, 'writing')
+  const again = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: [...parts, `Your last answer was too long for: ${over.join('; ')}. Shorten those suggestions to fit, keep what matters most, and answer again in full.`].join('\n') }] }] as Content[], false, 'writing', { slug: 'welcome-goodbye-review' })
   return normalizeMessages(again, activity)
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+export { SYSTEM as WORDING_BATCH_SYSTEM, SINGLE_SYSTEM as WORDING_SINGLE_SYSTEM, REPEATS_SYSTEM, COVERAGE_SYSTEM, MESSAGES_SYSTEM }

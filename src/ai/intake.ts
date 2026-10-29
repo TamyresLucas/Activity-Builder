@@ -1,4 +1,5 @@
 import { contextFor, labelFrom } from '../intake/templates'
+import { render } from '../../server/template'
 import { settingsSteps } from '../intake/steps'
 import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
@@ -322,7 +323,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
-  const raw = await askJson<Partial<Proposal>>((mode === 'review' ? SYSTEM + REVIEW_RULES : SYSTEM).replace('{{TYPES}}', typeList()), [{ role: 'user', parts }] as Content[], true)
+  const raw = await askJson<Partial<Proposal>>(render(INTAKE_TEMPLATE, { types: typeList(), review: mode === 'review' }), [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'new-activity-intake', vars: { types: typeList(), review: mode === 'review' } })
   return normalize(raw, base, mode, source)
 }
 
@@ -338,8 +339,12 @@ export const researchTypeOf = (proposal: Pick<Proposal, 'name' | 'goal' | 'quest
 
 /** The research types the AI may name, with what each is (a type the researcher defined comes with their own description). Read when asked, so a new type is in it. */
 export const typeList = () => allResearchTypes().map((t) => `${t.id} (${t.label}${t.description ? `: ${t.description}` : ''})`).join(', ')
+export const typeSystemFor = (list: string) => `You say what kind of study a market researcher is setting up. Choose exactly one of: ${list}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
 
-const typeSystem = () => `You say what kind of study a market researcher is setting up. Choose exactly one of: ${typeList()}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
+
+const typeSystem = () => typeSystemFor(typeList())
+export const rankSystemFor = (list: string) => `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${list}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Reply with JSON only: {"order": string[], "suggestion": {"label": string, "description": string} | null} with the type ids.`
+
 
 /**
  * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
@@ -347,9 +352,9 @@ const typeSystem = () => `You say what kind of study a market researcher is sett
  */
 export async function rankResearchTypesWithAI(brief: string): Promise<{ order: ResearchTypeId[]; suggestion?: { label: string; description: string } }> {
   const raw = await askJson<{ order?: unknown; suggestion?: { label?: unknown; description?: unknown } | null }>(
-    `You order research types by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${typeList()}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Reply with JSON only: {"order": string[], "suggestion": {"label": string, "description": string} | null} with the type ids.`,
+    rankSystemFor(typeList()),
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
-    true,
+    true, 'light', { slug: 'research-type-ranking', vars: { types: typeList() } },
   )
   const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown')
   const label = typeof raw.suggestion?.label === 'string' ? raw.suggestion.label.trim().slice(0, 60) : ''
@@ -359,7 +364,7 @@ export async function rankResearchTypesWithAI(brief: string): Promise<{ order: R
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
 export async function inferResearchType(brief: string): Promise<ResearchTypeId> {
-  const raw = await askJson<{ researchType?: unknown }>(typeSystem(), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true)
+  const raw = await askJson<{ researchType?: unknown }>(typeSystem(), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true, 'light', { slug: 'research-type-choice', vars: { types: typeList() } })
   return isResearchTypeId(raw.researchType) ? raw.researchType : 'unknown'
 }
 
@@ -483,6 +488,30 @@ const DOC_FIELDS = {
   objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; when some are already known keep them and add the others so there are at least two; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
 } as const
 
+/** The prompt that reads an attached document, as a template the Braintrust prompt shares: each field it asks for is a section, shown only when it is wanted. */
+export const DOC_READ_TEMPLATE = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {{{shape_object}}}.
+{{#name}}
+- ${DOC_FIELDS.name}
+{{/name}}
+{{#goal}}
+- ${DOC_FIELDS.goal}
+{{/goal}}
+{{#audience}}
+- ${DOC_FIELDS.audience}
+{{/audience}}
+{{#objectives}}
+- ${DOC_FIELDS.objectives}
+- "links": for each numbered question under "Questions:" in order, the number of the learning objective it serves (its position in "objectives"), or null when it fits none.
+{{/objectives}}`
+
+/** The values the document-read template takes: the shape of the reply and which fields are wanted. */
+const documentReadVars = (wanted: (keyof typeof DOC_FIELDS)[]) => ({
+  shape_object: `{${wanted.map((k) => (k === 'objectives' ? '"objectives": string[], "links": (number | null)[]' : `"${k}": string`)).join(', ')}}`,
+  ...Object.fromEntries((Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).map((k) => [k, wanted.includes(k)])),
+})
+
+const documentReadSystem = (wanted: (keyof typeof DOC_FIELDS)[]) => render(DOC_READ_TEMPLATE, documentReadVars(wanted)).trimEnd()
+
 /** What is already known about the activity: the AI is told, and only writes what is missing. */
 export interface KnownDetails {
   name?: string
@@ -490,14 +519,16 @@ export interface KnownDetails {
   audience?: string
   objectives?: string[]
 }
+export const NAME_SYSTEM = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study", "survey" or "activity" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
+
 
 /**
  * Names a study the researcher did not name (and no document named): the AI reads the goal, the learning objectives and the questions. Throws when no model answers (the name the rules cut from the goal stays).
  */
 export async function nameStudy(details: { goal: string; audience?: string; objectives?: string[]; questions?: string[] }): Promise<string> {
-  const system = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study", "survey" or "activity" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
+  const system = NAME_SYSTEM
   const text = [`Research goal: ${details.goal}`, details.audience ? `Audience: ${details.audience}` : '', details.objectives?.length ? `Learning objectives: ${details.objectives.join(' | ')}` : '', details.questions?.length ? `Questions: ${details.questions.slice(0, 8).join(' | ')}` : ''].filter(Boolean).join('\n')
-  const raw = await askJson<{ name?: unknown }>(system, [{ role: 'user', parts: [{ text: text.slice(0, 6000) }] }] as Content[])
+  const raw = await askJson<{ name?: unknown }>(system, [{ role: 'user', parts: [{ text: text.slice(0, 6000) }] }] as Content[], false, 'light', { slug: 'study-naming' })
   return typeof raw.name === 'string' ? fitName(raw.name.trim().replace(/^["“]+|["”]+$/g, '').replace(/\.+$/, '')) : ''
 }
 
@@ -507,11 +538,10 @@ export async function nameStudy(details: { goal: string; audience?: string; obje
  */
 export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string; objectives: string[]; links: (number | null)[] }> {
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? (known.objectives?.length ?? 0) < MIN_OBJECTIVES : !(known[k] as string | undefined)?.trim()))
-  const shape = wanted.map((k) => (k === 'objectives' ? '"objectives": string[], "links": (number | null)[]' : `"${k}": string`)).join(', ')
-  const system = `You read a document a market researcher attached and say what the research is about. Reply with JSON only: {${shape}}.\n${wanted.map((k) => `- ${DOC_FIELDS[k]}`).join('\n')}${wanted.includes('objectives') ? '\n- "links": for each numbered question under "Questions:" in order, the number of the learning objective it serves (its position in "objectives"), or null when it fits none.' : ''}`
+  const system = documentReadSystem(wanted)
   const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
   const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
-  const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true)
+  const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'document-read', vars: documentReadVars(wanted) })
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)
   const links = (Array.isArray(raw.links) ? raw.links : []).map((n) => renumber(n))
@@ -523,10 +553,15 @@ const OPTIONS_SYSTEM = `You propose answer options for market-research questions
 /** Answer options for choice questions that came without any (Auto mode): one call for all of them. */
 export async function proposeOptions(items: { text: string; kind: QuestionKind }[], goal: string, audience: string): Promise<string[][]> {
   const prompt = [`Research goal: ${goal}`, `Audience profile: ${audience}`, 'Questions:', ...items.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}`)].join('\n')
-  const raw = await askJson<{ options?: unknown }>(OPTIONS_SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[], true)
+  const raw = await askJson<{ options?: unknown }>(OPTIONS_SYSTEM, [{ role: 'user', parts: [{ text: prompt }] }] as Content[], true, 'light', { slug: 'answer-options' })
   const lists = Array.isArray(raw.options) ? raw.options : []
   return items.map((_, i) => {
     const list = lists[i]
     return Array.isArray(list) ? [...new Set(list.filter((o): o is string => typeof o === 'string').map((o) => o.trim()).filter(Boolean))].slice(0, 6) : []
   })
 }
+
+/** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
+/** The New activity prompt as a template the Braintrust prompt shares: the research types are a value, the Review and improve add-on a section. */
+export const INTAKE_TEMPLATE = SYSTEM.replace('{{TYPES}}', '{{{types}}}') + `{{#review}}${REVIEW_RULES}{{/review}}`
+export { SYSTEM as INTAKE_SYSTEM, REVIEW_RULES, OPTIONS_SYSTEM }
