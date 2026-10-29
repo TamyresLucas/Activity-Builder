@@ -55,7 +55,7 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
           ],
         },
       ] as Content[],
-      true,
+      true, 'writing',
     )
     const made = (raw.questions ?? []).flatMap((q, i): Question[] => {
       const text = typeof q.text === 'string' ? tidy(q.text) : ''
@@ -114,7 +114,7 @@ async function polished(written: Question[], activity: Activity): Promise<Questi
   try {
     const raw = await askJson<{ fixes?: { n?: unknown; text?: unknown }[] }>(
       `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, ${MIN_QUESTION_LENGTH} to 200 characters, keeping what the question is about. When a note says the question asks two things, keep the more important one. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question}]}.`,
-      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[],
+      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing',
     )
     const fixed = questions.map((q, i) => {
       const fix = (raw.fixes ?? []).find((x) => x.n === i + 1)

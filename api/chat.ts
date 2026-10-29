@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
 import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
 import { geminiDailyReset } from '../server/limits.js'
+import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
 
 /**
  * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
@@ -31,25 +32,32 @@ interface ChatRequest {
   functionDeclarations: FunctionDeclaration[]
   /** Ask for a JSON reply (the caller parses it). */
   json: boolean
+  /** Which class of model answers when Braintrust's models are set up (see server/braintrust.ts). */
+  tier: Tier
 }
 
 function parse(input: unknown): ChatRequest | null {
   if (typeof input !== 'object' || input === null) return null
-  const { contents, systemInstruction, functionDeclarations, json } = input as Record<string, unknown>
+  const { contents, systemInstruction, functionDeclarations, json, tier } = input as Record<string, unknown>
   if (!Array.isArray(contents) || contents.length === 0 || contents.length > MAX_CONTENTS) return null
   if (typeof systemInstruction !== 'string' || systemInstruction.length > MAX_INSTRUCTION_CHARS) return null
   if (!Array.isArray(functionDeclarations) || functionDeclarations.length > MAX_TOOLS) return null
   if (JSON.stringify(input).length > MAX_BODY_CHARS) return null
-  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true }
+  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light' }
 }
 
 /**
  * Pure request handler, shared by the Vercel function and the dev server. When Gemini can't answer (no key, rate limit, busy, key rejected, anything else) and a
  * fallback is configured (GROQ_API_KEY and GROQ_MODELS, OPENROUTER_API_KEY and OPENROUTER_MODELS), the same request goes to those providers in turn; the caller can tell by `provider` in the reply.
  */
-export async function handleChat(input: unknown, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[]): Promise<ChatResult> {
+export async function handleChat(input: unknown, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[], braintrust?: BraintrustConfig): Promise<ChatResult> {
   const request = parse(input)
   const fallback = providers ? [providers].flat() : []
+  // Braintrust's models first, when they are set up; when they can't answer, everything below runs as it did.
+  if (request && braintrust) {
+    const first = await askFallbacks(request, [braintrustFor(braintrust, request.tier)])
+    if (first.answer) return first.answer
+  }
   if (!apiKey) {
     if (!fallback.length) return { status: 503, body: { error: 'not_configured' } }
     if (!request) return { status: 400, body: { error: 'bad_request' } }
@@ -127,5 +135,5 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   // Only the app itself may use the key: refuse requests that come from another site.
   const origin = req.headers.origin
   if (origin && new URL(origin).host !== req.headers.host) return send(res, { status: 403, body: { error: 'forbidden' } })
-  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbacksFromEnv(process.env)))
+  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbacksFromEnv(process.env), braintrustFromEnv(process.env)))
 }

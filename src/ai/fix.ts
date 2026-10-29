@@ -250,7 +250,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
   }
   const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
-    askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true)
+    askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true, 'writing')
 
   // Several objectives on one line: it is split into separate objectives (no AI call: the parts are already known), and the questions that served it serve its first part.
   if (f0.rule === 'QLT-OBJSPLIT' && f0.related) {

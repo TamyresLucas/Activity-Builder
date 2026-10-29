@@ -15,7 +15,9 @@ export interface FallbackConfig {
   /** Tried in order: the first that answers wins. */
   models: string[]
   /** Who this is, told to the browser in the reply (`provider`); OpenRouter when not given. */
-  name?: 'openrouter' | 'groq'
+  name?: 'openrouter' | 'groq' | 'braintrust'
+  /** The OpenAI `reasoning_effort` to ask for (none, low, medium, high); not sent when not given. */
+  reasoningEffort?: string
 }
 
 export interface FallbackResult {
@@ -148,7 +150,8 @@ export type FallbackOutcome = { answer: FallbackResult; dailyResetAt?: undefined
 export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
   if (!messages) return { answer: null, dailyResetAt: null }
-  const reset = config.name === 'groq' ? groqDailyReset : openRouterDailyReset
+  // Braintrust's models are paid and have no daily allowance to wait out.
+  const reset = config.name === 'groq' ? groqDailyReset : config.name === 'braintrust' ? () => null : openRouterDailyReset
   // Only OpenRouter takes the `reasoning` switch.
   const canSwitchReasoning = new URL(config.baseUrl).hostname.endsWith('openrouter.ai')
   for (const model of config.models) {
@@ -162,8 +165,9 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
           body: JSON.stringify({
             model,
             messages,
-            // Groq checks the reply is valid JSON before sending it (a note quoting words with a stray quote mark otherwise breaks the reader).
-            ...(request.json && !request.functionDeclarations.length && config.name === 'groq' ? { response_format: { type: 'json_object' } } : {}),
+            // Groq and OpenAI-style models check the reply is valid JSON before sending it (a note quoting words with a stray quote mark otherwise breaks the reader).
+            ...(request.json && !request.functionDeclarations.length && (config.name === 'groq' || config.name === 'braintrust') ? { response_format: { type: 'json_object' } } : {}),
+            ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
             ...(request.functionDeclarations.length ? { tools: toOpenAiTools(request.functionDeclarations), tool_choice: 'auto' } : reasoning && canSwitchReasoning ? { reasoning: { enabled: false } } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),

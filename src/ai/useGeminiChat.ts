@@ -60,7 +60,7 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method) }),
+      body: JSON.stringify({ contents, systemInstruction: systemInstructionFor(method, languages), functionDeclarations: toolDeclarationsFor(method), tier: 'writing' }),
     })
     const reply = (await response.json().catch(() => ({}))) as ChatReply
     if (!response.ok) throw aiError(reply)

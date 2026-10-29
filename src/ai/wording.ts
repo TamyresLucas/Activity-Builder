@@ -125,7 +125,7 @@ export async function reviewWording(context: { goal: string; audience: string; w
   parts.push('', 'Review this question:', `Question type: ${QUESTION_KIND_LABELS[question.kind]}`, `Question: ${question.text}`)
   if (choice) parts.push('Answer options:', ...question.options.map((o, i) => `${i + 1}. ${o}`))
   if (context.probing) parts.push(`Context for AI (the moderator may ask up to ${context.probing.followUps} follow-up questions): ${context.probing.aiContext || '(empty)'}`)
-  const raw = await askJson<unknown>(SINGLE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true)
+  const raw = await askJson<unknown>(SINGLE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'writing')
   return normalizeWording(raw, question, earlier)
 }
 
@@ -172,7 +172,7 @@ export function wordingPrompt(context: { goal: string; audience: string; welcome
  * Returns the reviews by question index; a question the reply has no well-formed item for is left out (the caller decides what to do with it). Throws when the service can't answer.
  */
 export async function reviewWordingBatch(context: { goal: string; audience: string; welcome?: string; objectives?: LearningObjective[]; spoken?: boolean; english?: boolean; researchType?: string }, questions: Question[], items: WordingItem[], others?: Map<number, NonNullable<WordingItem['probing']>>): Promise<Map<number, WordingReview>> {
-  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true)
+  const raw = await askJson<unknown>(SYSTEM, [{ role: 'user', parts: [{ text: wordingPrompt(context, questions, items, others) }] }] as Content[], true, 'writing')
   const list = (raw as { reviews?: unknown } | null)?.reviews
   const out = new Map<number, WordingReview>()
   // A reply with no list is as unusable as one that is not JSON (a cut-off or confused answer): the caller splits the batch.
@@ -339,13 +339,13 @@ export async function reviewMessages(activity: Activity): Promise<MessageReview>
     'Questions in the study, in order:',
     ...activity.questions.map((q, i) => describe(q, i)),
   ]
-  const raw = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[])
+  const raw = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], false, 'writing')
   // A suggestion over its field's limit is asked again once, told by how much.
   const over = FIELDS.flatMap((f) => {
     const v = (raw as Record<string, { suggestion?: unknown } | null> | null)?.[f]?.suggestion
     return typeof v === 'string' && tidy(v).length > FIELD_MAX[f] ? [`${f} (${tidy(v).length} characters, the limit is ${FIELD_MAX[f]})`] : []
   })
   if (!over.length) return normalizeMessages(raw, activity)
-  const again = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: [...parts, `Your last answer was too long for: ${over.join('; ')}. Shorten those suggestions to fit, keep what matters most, and answer again in full.`].join('\n') }] }] as Content[])
+  const again = await askJson<unknown>(MESSAGES_SYSTEM, [{ role: 'user', parts: [{ text: [...parts, `Your last answer was too long for: ${over.join('; ')}. Shorten those suggestions to fit, keep what matters most, and answer again in full.`].join('\n') }] }] as Content[], false, 'writing')
   return normalizeMessages(again, activity)
 }

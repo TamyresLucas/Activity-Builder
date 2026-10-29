@@ -83,7 +83,7 @@ const serialize = (a: Activity) =>
 export async function reviewActivity(activity: Activity): Promise<Review> {
   const raw = await askJson<{ issues?: QualityIssue[]; recommendations?: Recommendation[] }>(system(activity), [
     { role: 'user', parts: [{ text: serialize(activity) }] },
-  ] as Content[], true)
+  ] as Content[], true, 'writing')
   const kinds = METHODS[activity.method].kinds
   const words = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 5).join(' ')
   // The number is checked against the words the AI echoed for the question: a model that counts from 0, or skips a question with no text, would put a note on the wrong card. A note whose number points at another question moves to the one that matches; one that matches none is dropped.
