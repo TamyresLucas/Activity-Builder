@@ -62,3 +62,33 @@ export const promptBySlug = (slug: string) => PROMPTS.find((p) => p.slug === slu
 
 /** The values a template takes, so the push can say what each prompt needs. */
 export const promptVars = (entry: PromptEntry) => varsOf(entry.template)
+
+/**
+ * The model and reasoning effort saved with each prompt when it is pushed to Braintrust (2026-10-29, from `scripts/eval-models.test.ts`). While the app is tested with a small
+ * group the checks that judge wording run on the better model (Terra: no false alarms in the planted-problem test, where Luna raised some) and what writes the questions
+ * respondents read on Sol; the rest runs on Luna, which passed every extraction task. Cost is handled later, as the number of testers grows: change a prompt's model in
+ * Braintrust, or here and push again. The chat assistant is untested (it uses tools); Terra is a guess.
+ */
+export const MODEL_SETTINGS: Record<string, { model: string; effort: 'none' | 'low' | 'medium' | 'high' }> = {
+  'chat-assistant': { model: 'gpt-6.1-terra', effort: 'low' },
+  'new-activity-intake': { model: 'gpt-6-luna', effort: 'low' },
+  'research-type-ranking': { model: 'gpt-6-luna', effort: 'none' },
+  'research-type-choice': { model: 'gpt-6-luna', effort: 'none' },
+  'study-naming': { model: 'gpt-6-luna', effort: 'none' },
+  'document-read': { model: 'gpt-6-luna', effort: 'none' },
+  'answer-options': { model: 'gpt-6-luna', effort: 'none' },
+  'brief-review': { model: 'gpt-6.1-terra', effort: 'low' },
+  'wording-review': { model: 'gpt-6.1-terra', effort: 'low' },
+  'repeated-questions': { model: 'gpt-6.1-terra', effort: 'low' },
+  'objective-coverage': { model: 'gpt-6.1-terra', effort: 'low' },
+  'welcome-goodbye-review': { model: 'gpt-6.1-terra', effort: 'low' },
+  fix: { model: 'gpt-6-sol', effort: 'low' },
+  'shorten-interview': { model: 'gpt-6-luna', effort: 'none' },
+  'improve-content': { model: 'gpt-6-sol', effort: 'low' },
+  'improve-repair': { model: 'gpt-6-sol', effort: 'low' },
+  'learning-objectives': { model: 'gpt-6-luna', effort: 'none' },
+  'questions-from-type': { model: 'gpt-6-sol', effort: 'low' },
+  'populate-repair': { model: 'gpt-6-sol', effort: 'low' },
+  'chat-quality-review': { model: 'gpt-6.1-terra', effort: 'low' },
+  'translation-fallback': { model: 'gpt-6-luna', effort: 'none' },
+}

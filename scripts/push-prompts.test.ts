@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadEnv } from 'vite'
 import { DEFAULT_PROJECT } from '../server/braintrust'
 import { managedFromResponse } from '../server/prompts'
-import { PROMPTS, promptVars } from '../src/ai/promptRegistry'
+import { MODEL_SETTINGS, PROMPTS, promptVars } from '../src/ai/promptRegistry'
 
 /**
  * Pushes every prompt of the app to Braintrust, where they are managed from then on (see src/ai/promptRegistry.ts). It is a test file only because that is how this
@@ -12,8 +12,9 @@ import { PROMPTS, promptVars } from '../src/ai/promptRegistry'
  *   PUSH_PROMPTS=dry pnpm exec vitest run scripts/push-prompts.test.ts        shows what would be pushed, no network
  *
  * A prompt whose saved text already equals the code's is left alone (no new version); one that differs gets a new version, so what was edited in Braintrust since is not
- * overwritten unless you push again on purpose. Set BRAINTRUST_PROJECT_NAME to push to another project (default: the guided setup one), and BRAINTRUST_MODEL_LIGHT / _WRITING
- * (and the _REASONING_ ones) to save a model with each prompt; without them the prompts are saved with no model, and you choose it in Braintrust.
+ * overwritten unless you push again on purpose. Each prompt is saved with the model and reasoning effort of `MODEL_SETTINGS` (src/ai/promptRegistry.ts); one saved with a different
+ * model or effort counts as changed. Set BRAINTRUST_PROJECT_NAME to push to another project (default: the guided setup one). No temperature is saved: the reasoning models
+ * reject it.
  */
 const mode = process.env.PUSH_PROMPTS
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env } as Record<string, string | undefined>
@@ -23,8 +24,6 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
     const apiUrl = (env.BRAINTRUST_API_URL?.trim() || 'https://api.braintrust.dev').replace(/\/+$/, '')
     const project = env.BRAINTRUST_PROJECT_NAME?.trim() || DEFAULT_PROJECT
     const key = env.BRAINTRUST_API_KEY?.trim()
-    const models = { light: env.BRAINTRUST_MODEL_LIGHT?.trim(), writing: env.BRAINTRUST_MODEL_WRITING?.trim() }
-    const efforts = { light: env.BRAINTRUST_REASONING_LIGHT?.trim(), writing: env.BRAINTRUST_REASONING_WRITING?.trim() }
 
     if (mode === 'dry') {
       for (const p of PROMPTS) console.log(`${p.slug.padEnd(26)} ${p.tier.padEnd(8)} ${String(p.template.length).padStart(5)} chars  values: ${promptVars(p).join(', ') || '(none)'}`)
@@ -43,11 +42,12 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
     console.log(`Project "${project}"`)
     for (const p of PROMPTS) {
       const saved = managedFromResponse(await call('GET', `/v1/prompt?project_name=${encodeURIComponent(project)}&slug=${p.slug}&limit=1`))
-      if (saved && saved.template === p.template) {
+      const settings = MODEL_SETTINGS[p.slug]
+      if (saved && saved.template === p.template && saved.model === settings?.model && saved.reasoningEffort === settings?.effort) {
         console.log(`= ${p.slug}: already saved, unchanged`)
         continue
       }
-      const model = models[p.tier]
+      const model = settings?.model
       await call('POST', '/v1/prompt', {
         project_id: projectId,
         name: p.name,
@@ -57,10 +57,10 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
         tags: ['activity-builder'],
         prompt_data: {
           prompt: { type: 'chat', messages: [{ role: 'system', content: p.template }] },
-          options: { ...(model ? { model } : {}), params: { temperature: 0, ...(efforts[p.tier] ? { reasoning_effort: efforts[p.tier] } : {}) } },
+          options: { ...(model ? { model } : {}), params: { ...(settings ? { reasoning_effort: settings.effort } : {}) } },
         },
       })
-      console.log(`${saved ? '~' : '+'} ${p.slug}: ${saved ? 'new version' : 'created'}${model ? ` (${model})` : ' (no model saved: choose it in Braintrust)'}`)
+      console.log(`${saved ? '~' : '+'} ${p.slug}: ${saved ? 'new version' : 'created'}${model ? ` (${model}, ${settings.effort})` : ' (no model saved: choose it in Braintrust)'}`)
     }
 
     // The app reads prompts back the same way: check every one comes back as it was pushed.
