@@ -369,7 +369,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
-              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
+              <SettingsChoices key={method} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && !method ? (
               <ChatChoices title="Please choose your data collection mode.">
                 {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Changes are asked for with the thumbs down on the Inferred tag, or in the message box. */}
