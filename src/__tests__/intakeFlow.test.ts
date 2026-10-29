@@ -485,11 +485,25 @@ describe('a message that says too little: the AI asks before it drafts anything 
       expect(proposal).toMatchObject({ goal: 'Learn why subscribers stay.', audience: 'US subscribers' })
     })
   }
-  it('does not ask when the message already has a goal, or questions', async () => {
+  it('does not consult the AI when the message has questions or a file', async () => {
     const ai = withClarify(answers)
-    await talk([GOAL], 'as-written', ai)
     await talk(['1. Why did you subscribe?\n2. What would make you stay?'], 'review', ai)
     expect(ai.clarify).not.toHaveBeenCalled()
+  })
+  it('a goal that is complete keeps the researcher’s words: the AI is consulted once and says it is enough', async () => {
+    const ai = withClarify([{ enough: true }])
+    const { proposal, log } = await talk([GOAL], 'as-written', ai)
+    expect(ai.clarify).toHaveBeenCalledTimes(1)
+    expect(log[0].asked).not.toBe('clarify')
+    expect(proposal.goal).toContain(GOAL)
+  })
+  it('a one-line topic that the rules read as a goal still gets questions, and its goal is written again from everything said', async () => {
+    const ai = withClarify([{ enough: false, question: 'What decision will this inform?' }, { enough: true }])
+    const { proposal, log } = await talk(['Find out what people think about our pricing.', 'Whether to raise prices next quarter'], 'as-written', ai)
+    expect(log.map((l) => l.asked)).toEqual(['clarify', undefined])
+    expect(log[0].question).toBe('What decision will this inform?')
+    expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? '').toContain('raise prices')
+    expect(proposal.goal).toBe('Learn why subscribers stay.')
   })
   it('stops asking after five questions and drafts with what it has', async () => {
     const ai = withClarify([{ enough: false, question: 'More?' }])

@@ -173,7 +173,8 @@ export async function advanceIntake({ text, file, previous, pending, mode, conte
       return null
     }
     const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: next.question, choices: next.choices } }
-    return { proposal: replyFor(d, ask), pending: ask, usedAi }
+    // The goal the rules read from a too-short message is dropped: it is written again from everything said once the AI has enough.
+    return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
   }
 
   // The researcher answered a clarifying question: the AI asks the next one, or drafts the brief once it has enough.
@@ -307,8 +308,8 @@ export async function advanceIntake({ text, file, previous, pending, mode, conte
     // More than one language: Manual asks which is the default; Auto uses the project's.
     else if (found.length > 1 && mode !== 'review') languageConflict = true
   }
-  // A message that says too little (no goal, no questions): the AI asks what it needs before it drafts anything.
-  if (!file && !draft.questions.length && !draft.goal.trim()) {
+  // A message with no questions or file: the AI decides whether it says enough (a goal, why it matters, who it is for) or asks what it needs before it drafts anything. A one-line topic is not enough.
+  if (!file && !draft.questions.length) {
     const asked = await clarifyTurn(draft, (context ?? text).trim(), 0)
     if (asked) return marked(asked)
   }
