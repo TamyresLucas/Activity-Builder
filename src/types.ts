@@ -316,7 +316,7 @@ export const MAX_OPTION_LENGTH = 250
 export const MAX_CAPTION_LENGTH = 2000
 export const MAX_LABEL_LENGTH = 100
 export const MAX_CONTEXT_LENGTH = 2000
-export const MAX_FOLLOW_UPS = 3
+export const MAX_FOLLOW_UPS = 5
 /** Probes a new open-ended or screen-recording question starts with, in the blank card and in the creation chat. */
 export const DEFAULT_FOLLOW_UPS = 2
 /** The welcome message (the introduction the AI speaks) may be up to 500 characters and the exit (goodbye) message up to 800. */

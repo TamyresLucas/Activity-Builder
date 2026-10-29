@@ -83,7 +83,7 @@ describe('Gemini tool runner', () => {
   it('clamps follow-ups and rejects bad question numbers', () => {
     const { run, get } = setup()
     run('update_question', { number: 1, follow_ups: 99 })
-    expect(get().questions[0].followUps).toBe(3)
+    expect(get().questions[0].followUps).toBe(5)
     expect(run('delete_question', { number: 99 }).ok).toBe(false)
   })
 

@@ -153,7 +153,7 @@ export const MIN_CONTEXT_LENGTH = 20
 
 /** There is no check for a Context for AI that is too short: the editor refuses to save one under 20 characters (see `MIN_CONTEXT_LENGTH`), so it cannot be written. */
 
-/** ERR-8: probe depth outside 0 to 3, or probes on a closed question (only where an AI moderator probes). */
+/** ERR-8: probe depth outside 0 to 5, or probes on a closed question (only where an AI moderator probes). */
 const badProbes: Rule = ({ activity, config }) => {
   if (!config.aiModerator) return []
   return activity.questions.flatMap((q) => {

@@ -5,8 +5,8 @@ Source: the Claude project "UX research - AI-powered research design" (specs and
 Status words: **Decided** = build it. **Recommended** = from Zolin's repetition guardrails page or a proposal, confirm before shipping. **Check** = needs an answer from Zolin first.
 Paths are under `src/`. Line numbers are from the Oct 19 read and will drift. Update the matching tests in `src/quality/quality.test.ts` and `src/__tests__/` with each change.
 
-## 1. Probes 0 to 3 (Decided) — DONE (batch 1, ec09784)
-Built: `MAX_FOLLOW_UPS` 3, one `DEFAULT_FOLLOW_UPS` of 2 for blank cards and the creation chat, samples capped at 3.
+## 1. Probes 0 to 5 (Decided, changed 2026-10-29: Zolin confirmed Discuss supports up to 5; it was 0 to 3 in batch 1, ec09784)
+Built: `MAX_FOLLOW_UPS` 5, one `DEFAULT_FOLLOW_UPS` of 2 for blank cards and the creation chat, samples capped at 3.
 - `types.ts`: `MAX_FOLLOW_UPS` 5 to 3. This also drives the stepper in `components/EditQuestionPanel.tsx` and ERR-8 in `quality/rules/errors.ts` (update its comment "0 to 5").
 - `ai/review.ts` (the `Math.min(5, ...)` clamp) and `ai/tools.ts` (the `follow_ups` description "0-5" and `clampFollowUps`): use `MAX_FOLLOW_UPS`.
 - `data/seed.ts`: samples with 4 or 5 probes; sample default is 3 (line 16), the creation chat default is 2 (`ai/intake.ts`, `DEFAULT_FOLLOW_UPS`). Pick one default.
