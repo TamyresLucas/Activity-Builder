@@ -110,9 +110,9 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
       )
     // Every method of the chosen data collection mode is listed, the most relevant to what was said first (by the AI, or by rules when no model answers), then Define a new type and Custom.
     const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
-    const unknown = researchTypeChoices([], method).find((t) => t.id === 'unknown')!
+    // The list scrolls under its header: the question stays in view.
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Custom if none fits">
+      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please confirm the research method, or skip if none fits">
         {suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
@@ -123,7 +123,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title={unknown.label} description="None of these fits. The study starts with the default settings, and you can change the method later in Settings." onClick={() => choose('unknown')} />
+        <ChatOption title="Skip" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
     )
   }
