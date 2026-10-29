@@ -21,6 +21,9 @@ export interface IntakeMessage {
 export const methodNamedIn = (text: string): ResearchMethod | null =>
   /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
 
+/** The least time the drafting line is shown. */
+export const MIN_DRAFTING_MS = 3000
+
 /** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
 /** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
 export type TypeRanking = { order: ResearchTypeId[]; suggestion?: { label: string; description: string } } | 'failed'
@@ -75,16 +78,22 @@ export function useIntake() {
     setStatus('thinking')
     setError(null)
     let confirmed = ''
+    let draftingSince = 0
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
       const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current, {
-        phase: setStatus,
+        phase: (phase) => {
+          if (phase === 'drafting-goal') draftingSince = Date.now()
+          setStatus(phase)
+        },
         // Opens the reply instead of being a message of its own (an assistant message never follows another one).
         confirm: (confirmation) => {
           confirmed = confirmation
         },
       })
+      // "Drafting your research goal" stays up long enough to be read, even when the AI answers faster.
+      if (draftingSince) await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_DRAFTING_MS - (Date.now() - draftingSince))))
       pendingRef.current = pending
       if (confirmed) next.intro = `${confirmed} ${next.intro}`
       proposalRef.current = next

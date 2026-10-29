@@ -12,7 +12,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowClockwise, Copy, Gear, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
@@ -25,7 +25,7 @@ import { InferredTag } from './InferredTag'
 import { settingsSteps } from '../intake/steps'
 import { METHODS } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import type { ResearchMethod } from '../types'
+import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -214,19 +214,26 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const awaitingAnswers = !!pending && !working
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
-  const built = useRef(false)
+  /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
+  const [collected, setCollected] = useState<{ method: ResearchMethod; settings: ConfirmedSettings } | null>(null)
+  const settings = collected && collected.method === method ? collected.settings : null
   useEffect(() => {
-    if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
-    built.current = true
+    if (!nothingToConfirm || building || status !== 'idle' || settings || !proposal) return
     // Auto mode inherits the project's settings for what wasn't said (here, recording); what was said or inferred wins.
-    onConfirmSettings({
-      language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
-      ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+    setCollected({
+      method: method!,
+      settings: {
+        language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
+        ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+      },
     })
   })
+  /** The brief is shown as a document beside the chat once the AI has written it (and nothing about the questions is still being asked). */
+  const showBrief = !!proposal && proposal.clarifications.length === 0 && !(mode === 'review' && proposal.inferredBrief) && !pending
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col pb-4">
+    <main className="flex min-h-0 flex-1 pb-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
@@ -258,9 +265,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
                 {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
                   <>
-                    <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
-                    <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
-                    <ObjectivesTopicCard objectives={m.proposal.objectives} />
                     <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>
                   </>
                 )}
@@ -344,8 +348,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   <ChatOption title="Ask for adjustments" description="Tell me what to change." onClick={onAskAdjustments} />
                 </ChatChoices>
               )
-            ) : proposal && method && !building && status === 'idle' && !nothingToConfirm ? (
-              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onConfirm={onConfirmSettings} />
+            ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
+              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && !method ? (
               <ChatChoices title={briefConfirmed ? 'Choose your research method.' : 'If everything is correct, please choose your research method.'}>
                 {/* Choosing a method sends it as a message and brings up the settings to confirm; confirming them opens the builder. */}
@@ -357,6 +361,34 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           }
         />
       </div>
+      </div>
+      {showBrief && proposal && (
+        <aside aria-label="Study brief" className="flex min-h-0 w-[28rem] shrink-0 flex-col gap-4 overflow-y-auto py-4 pr-6">
+          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={proposal.goal} />
+          <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} />
+          <ObjectivesTopicCard objectives={proposal.objectives} />
+          {settings && method && (
+            <TopicCard
+              icon={<Gear size={24} aria-hidden />}
+              title="Setup"
+              description={
+                <span className="flex flex-col gap-1">
+                  <span>Method: {RESEARCH_METHOD_LABELS[method]}</span>
+                  {settings.researchType && <span>Research type: {researchTypeChoices().find((t) => t.id === settings.researchType)?.label ?? settings.researchType}</span>}
+                  <span>Language: {LANGUAGES.find((l) => l.value === settings.language)?.label ?? settings.language}</span>
+                  {settings.recordVideo !== undefined && <span>Video recording: {settings.recordVideo ? 'On' : 'Off'}</span>}
+                </span>
+              }
+            />
+          )}
+          {/* Shown only once everything is collected: the brief, the method and the settings. */}
+          {settings && !building && (
+            <Button className="self-end" onClick={() => onConfirmSettings(settings)}>
+              Build study
+            </Button>
+          )}
+        </aside>
+      )}
     </main>
   )
 }
