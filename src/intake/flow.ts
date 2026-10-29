@@ -130,7 +130,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     // still correct, and goes on to the method.
     if (mode === 'review' && !ask && d.questions.length) {
       const open = d.questions.filter((q) => q.kind === 'open-end').length
-      proposal.intro = `I found ${d.questions.length === 1 ? '1 question' : `${d.questions.length} questions`}: ${open} open-ended and ${d.questions.length - open} closed-ended. If I misread them, ask for adjustments.`
+      proposal.intro = `I found ${d.questions.length === 1 ? '1 question' : `${d.questions.length} questions`}: ${open} open-ended and ${d.questions.length - open} closed-ended.`
       // The closing invitation to correct is the intro's; a note (generic options were filled in) stays.
       proposal.outro = note ?? ''
     }

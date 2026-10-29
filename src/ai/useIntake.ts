@@ -179,8 +179,8 @@ export function useIntake() {
 
   /** The researcher wants changes: the AI asks what to change, and whatever they write next is sent as a request for changes. */
   const askAdjustments = useCallback(() => {
-    push({ role: 'user', text: 'Ask for adjustments' })
-    push({ role: 'ai', text: modeRef.current === 'review' ? 'Sure. What would you like to change? For example the number of questions, or which of them are open-ended or closed-ended.' : 'Sure. What would you like to change about the research goal, the learning objectives or the audience profile?' })
+    push({ role: 'user', text: 'Add context' })
+    push({ role: 'ai', text: modeRef.current === 'review' ? 'Go ahead. Tell me more about your study, or what I got wrong about your questions.' : 'Go ahead. Tell me what to add or change about the research goal, the audience profile or the learning objectives.' })
     setAdjusting(true)
   }, [])
 

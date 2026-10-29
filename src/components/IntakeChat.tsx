@@ -331,7 +331,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
-          placeholder={awaitingAnswers ? 'Answer the questions above...' : adjusting ? 'Describe what to change...' : 'Add context or ask for changes...'}
+          placeholder={awaitingAnswers ? 'Answer the questions above...' : adjusting ? 'Add context or describe what to change...' : 'Add context or ask for changes...'}
           aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
@@ -360,7 +360,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
-                <ChatOption title="Ask for adjustments" description="Tell me what to change." disabled={status !== 'idle' || building} onClick={onAskAdjustments} />
+                <ChatOption title="Add context" description="Tell me more about your study, or correct how I read your questions." disabled={status !== 'idle' || building} onClick={onAskAdjustments} />
               </ChatChoices>
             ) : undefined
           }
