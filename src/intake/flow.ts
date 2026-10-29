@@ -1,6 +1,7 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
 import type { Clarification, IntakeFile, IntakeMode, Proposal } from '../ai/intake'
-import { ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
+import { emptyDraft, ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it writes is offered as a profile of the project in the built study, with no tag; in the chat it carries the Inferred tag, `inferredAudience`.) */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives' }
@@ -62,7 +63,7 @@ const MAX_CLARIFY_ROUNDS = 5
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
 
-export async function advanceIntake({ text, file, previous, pending, mode, context }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
+async function advanceCore({ text, file, previous, pending, mode, context }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
   const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'languageConflict'> = {}): FlowResult => {
@@ -314,4 +315,69 @@ export async function advanceIntake({ text, file, previous, pending, mode, conte
     if (asked) return marked(asked)
   }
   return marked(await finish(draft, first.note && !draft.goal ? 'Thanks for the context.' : undefined), { inferredBrief, languageConflict })
+}
+
+
+/**
+ * One turn of the New activity chat, behind the guardrails: before anything is read or drafted the rules check the file format, the language and the country (in that order, one problem at a time)
+ * and, when the app cannot do what the researcher asked, say so and ask one question. The answer carries on from the turn that raised it; what was answered is remembered on the proposal
+ * (`guardrails`) so it is never asked twice. No AI call is made by a guardrail.
+ */
+export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
+  let { text, file, previous, pending, context } = input
+  let memory: GuardMemory = { ...(previous?.guardrails ?? {}) }
+  /** A guardrail question stands in for the turn it interrupted: the proposal shown is the last one, with the question on it (or a blank one at the start). */
+  const stopped = (ask: Ask, base: Proposal | null): FlowResult => {
+    const proposal = base ? { ...base, ...replyFor(draftOf(base), ask) } : replyFor(emptyDraft(), ask)
+    return { proposal: { ...proposal, ...(Object.keys(memory).length ? { guardrails: memory } : {}) }, pending: ask, usedAi: [] }
+  }
+  let resumeFrom: { previous: Proposal | null; pending: Input['pending'] } = { previous, pending }
+
+  // The answer to a guardrail question: it is applied, and the turn that raised the question carries on.
+  if (pending && isGuardAsk(pending)) {
+    const r = pending.resume
+    if (pending.kind === 'format') {
+      // A new message (or file) in place of the one that could not be read.
+      resumeFrom = { previous: r.previous, pending: r.pending }
+    } else {
+      const chosen = pending.kind === 'country' ? supportedCountryIn(text) : supportedLanguageIn(text)
+      if (!chosen) {
+        // Not one of the choices: the same question again, once more plainly.
+        const again = { ...pending, intro: pending.kind === 'country' ? `This project is set up for ${supportedEither()}.` : `I can only write studies in ${languageEither()} right now.` }
+        return stopped(again, r.previous)
+      }
+      if (pending.kind === 'country') {
+        const from = r.names ?? []
+        memory = { ...memory, country: { to: chosen, from: [...(memory.country?.from ?? []), ...from] } }
+        text = replaceCountries(r.text, from, chosen)
+        file = r.file && r.file.text ? { ...r.file, text: replaceCountries(r.file.text, from, chosen) } : r.file
+        context = r.context === undefined ? undefined : replaceCountries(r.context, from, chosen)
+      } else {
+        memory = { ...memory, language: chosen }
+        text = r.text
+        file = r.file
+        context = r.context
+      }
+      resumeFrom = { previous: r.previous, pending: r.pending }
+    }
+  } else if (memory.country) {
+    // A country the researcher already chose a replacement for is replaced again without asking.
+    text = replaceCountries(text, memory.country.from, memory.country.to)
+    if (file?.text) file = { ...file, text: replaceCountries(file.text, memory.country.from, memory.country.to) }
+    if (context) context = replaceCountries(context, memory.country.from, memory.country.to)
+  }
+
+  const resume = { text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
+  const ask = await guardAsk({ text, file, context }, memory, resume)
+  if (ask) return stopped(ask, resumeFrom.previous)
+
+  const result = await advanceCore({ ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }, ai, progress)
+  // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
+  const proposal = { ...result.proposal }
+  if (Object.keys(memory).length) proposal.guardrails = memory
+  if (memory.language) {
+    proposal.settings = { ...proposal.settings, language: { value: memory.language, stated: true } }
+    delete proposal.languageConflict
+  }
+  return { ...result, proposal }
 }

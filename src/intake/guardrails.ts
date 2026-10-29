@@ -1,0 +1,171 @@
+import type { Clarification, IntakeFile, Proposal } from '../ai/intake'
+import { LANGUAGES, PROJECT_MARKET } from '../options'
+import type { Ask } from './system'
+
+/**
+ * Guardrails for the New activity chat: what the app cannot do yet is caught before anything is read or drafted, by rules (no AI call is spent), by naming the problem plainly and asking ONE
+ * question with the supported options as choices. One problem at a time, in this order: the file format, the language, the country.
+ */
+
+/**
+ * The countries a study can be set up for: only the markets the project is set up for (user, 2026-10-30). Project settings are out of scope, so for now the project's markets are exactly
+ * `PROJECT_MARKET` (the United States); real project settings replace this list later.
+ */
+const PROJECT_MARKETS: string[] = [PROJECT_MARKET]
+const bare = (market: string) => market.replace(/^the\s+/i, '')
+export const SUPPORTED_COUNTRIES = PROJECT_MARKETS.map(bare)
+
+/** The file types the chat reads: the same as the file picker's `accept` in the chat box. */
+export const SUPPORTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'txt']
+
+/** Words that name a country the project is set up for, so "US" or "America" is understood as an answer. */
+const ALIASES: Record<string, string> = { us: 'United States', usa: 'United States', 'u s': 'United States', 'u s a': 'United States', america: 'United States', 'united states of america': 'United States', canada: 'Canada' }
+const SUPPORTED_ALIASES: Record<string, string> = Object.fromEntries(Object.entries(ALIASES).filter(([, country]) => SUPPORTED_COUNTRIES.includes(country)))
+
+/**
+ * Countries a researcher may name that are not supported, matched as whole capitalized words. Names that are also common words or other names (Georgia, Jordan, Chad, Turkey, Guinea, Niger, Mali,
+ * Oman, Cuba, Jersey…) are left out: a false alarm costs more than a missed country.
+ */
+const COUNTRIES = [
+  'Canada', 'United States',
+  'Afghanistan', 'Argentina', 'Australia', 'Austria', 'Bangladesh', 'Belgium', 'Bolivia', 'Brazil', 'Bulgaria', 'Chile', 'China', 'Colombia', 'Croatia', 'Czechia', 'Denmark', 'Ecuador', 'Egypt',
+  'England', 'Estonia', 'Ethiopia', 'Finland', 'France', 'Germany', 'Ghana', 'Greece', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Japan', 'Kenya',
+  'Latvia', 'Lebanon', 'Lithuania', 'Malaysia', 'Mexico', 'Morocco', 'Nepal', 'Netherlands', 'New Zealand', 'Nigeria', 'Norway', 'Pakistan', 'Peru', 'Philippines', 'Poland', 'Portugal',
+  'Romania', 'Russia', 'Saudi Arabia', 'Scotland', 'Serbia', 'Singapore', 'Slovakia', 'Slovenia', 'South Africa', 'South Korea', 'Spain', 'Sweden', 'Switzerland', 'Taiwan', 'Thailand', 'Ukraine',
+  'United Arab Emirates', 'United Kingdom', 'Uruguay', 'Venezuela', 'Vietnam', 'Wales',
+]
+const COUNTRY_RE = new RegExp(`(?<![\\p{L}\\p{N}])(${COUNTRIES.filter((c) => !SUPPORTED_COUNTRIES.includes(c)).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}])`, 'gu')
+/** The UK is usually written short. */
+const UK_RE = /(?<![\p{L}\p{N}.])(UK|U\.K\.|Britain|Great Britain)(?![\p{L}\p{N}])/gu
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** The unsupported countries a text names, each once, in the order they appear. */
+export function unsupportedCountries(text: string): string[] {
+  const found: { name: string; at: number }[] = []
+  for (const re of [COUNTRY_RE, UK_RE]) {
+    re.lastIndex = 0
+    for (const m of text.matchAll(re)) found.push({ name: m[1], at: m.index ?? 0 })
+  }
+  return [...new Set(found.sort((a, b) => a.at - b.at).map((f) => f.name))]
+}
+
+/** The supported country an answer names ("Canada", "US", "United States of America"), or undefined. */
+export function supportedCountryIn(answer: string): string | undefined {
+  const t = answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const named = SUPPORTED_COUNTRIES.find((c) => t.includes(c.toLowerCase()))
+  if (named) return named
+  // With one market to choose, a plain yes is that market.
+  if (SUPPORTED_COUNTRIES.length === 1 && /^(?:yes|yeah|yep|sure|ok|okay|please do|do it)\b/.test(t)) return SUPPORTED_COUNTRIES[0]
+  return t.split(' ').length <= 4 ? SUPPORTED_ALIASES[t] : undefined
+}
+
+/** The text with each of these countries replaced by the chosen one. */
+export const replaceCountries = (text: string, names: string[], to: string): string => names.reduce((t, name) => t.replace(new RegExp(`(?<![\\p{L}\\p{N}.])${escapeRe(name)}(?![\\p{L}\\p{N}])`, 'gu'), to), text)
+
+/** The extension of a file the chat cannot read (".xlsx"), or null when it can. A name with no extension counts as unreadable. */
+export function unsupportedFormat(fileName: string): string | null {
+  const ext = fileName.includes('.') ? (fileName.split('.').pop() ?? '').toLowerCase() : ''
+  return SUPPORTED_EXTENSIONS.includes(ext) ? null : ext ? `.${ext}` : ''
+}
+
+/** Languages the detector names (ISO 639-3) that are not supported, with their name in English. Only well-known ones: a rare code is more likely a short English sentence misread than a real language. */
+const OTHER_LANGUAGES: Record<string, string> = {
+  fra: 'French', deu: 'German', por: 'Portuguese', ita: 'Italian', nld: 'Dutch', rus: 'Russian', cmn: 'Chinese', jpn: 'Japanese', kor: 'Korean', arb: 'Arabic', hin: 'Hindi', pol: 'Polish', swe: 'Swedish',
+  tur: 'Turkish', vie: 'Vietnamese', ind: 'Indonesian', tha: 'Thai', ukr: 'Ukrainian', ell: 'Greek', heb: 'Hebrew', dan: 'Danish', fin: 'Finnish', ces: 'Czech', ron: 'Romanian', hun: 'Hungarian',
+}
+const NAMED_LANGUAGE_RE = new RegExp(`\\b(?:in|into|using)\\s+(${Object.values(OTHER_LANGUAGES).join('|')})\\b`, 'i')
+/** A language needs this many characters, and this share of the text, before it is reported. */
+const MIN_CHARS = 40
+const MIN_SHARE = 0.5
+
+/** The language the app cannot write studies in that the text asks for ("in French") or is mostly written in, and whether it was asked for; null otherwise. Rules only (a small detector in the browser). */
+export async function unsupportedLanguage(text: string): Promise<{ name: string; asked: boolean } | null> {
+  const asked = text.match(NAMED_LANGUAGE_RE)
+  if (asked) return { name: asked[1][0].toUpperCase() + asked[1].slice(1).toLowerCase(), asked: true }
+  const { franc } = await import('franc-min')
+  const chars = new Map<string, number>()
+  for (const piece of text.split(/[\n.?!¿¡]+/)) {
+    const clean = piece.replace(/\s+/g, ' ').trim()
+    if (clean.length < 20) continue
+    const code = franc(clean, { minLength: 20 })
+    if (code !== 'und') chars.set(code, (chars.get(code) ?? 0) + clean.length)
+  }
+  const total = [...chars.values()].reduce((a, b) => a + b, 0)
+  const top = [...chars].filter(([code, n]) => OTHER_LANGUAGES[code] && n >= MIN_CHARS && n / total >= MIN_SHARE).sort((a, b) => b[1] - a[1])[0]
+  return top ? { name: OTHER_LANGUAGES[top[0]], asked: false } : null
+}
+
+/** What the researcher chose that the guardrails remember, so nothing is asked twice: the country the unsupported ones became, and the language to write in. */
+export interface GuardMemory {
+  country?: { to: string; from: string[] }
+  language?: string
+}
+
+/** What a guardrail question holds to carry on from the answer: the turn that raised it. */
+export interface GuardResume {
+  text: string
+  file: IntakeFile | null
+  previous: Proposal | null
+  pending: Ask | null
+  context?: string
+  /** The countries the question is about (kind `country`). */
+  names?: string[]
+}
+
+export const GUARD_KINDS = ['format', 'language', 'country'] as const
+export const isGuardAsk = (ask: Ask | null): ask is Ask & { resume: GuardResume } => !!ask && (GUARD_KINDS as readonly string[]).includes(ask.kind) && !!ask.resume
+
+const list = (names: string[]) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+/** "the United States", as a sentence says it. */
+const spoken = (country: string) => PROJECT_MARKETS.find((m) => bare(m) === country) ?? country
+const either = (names: string[]) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`)
+export const supportedList = () => list(SUPPORTED_COUNTRIES.map(spoken))
+export const supportedEither = () => either(SUPPORTED_COUNTRIES.map(spoken))
+export const languageEither = () => either(LANGUAGES.map((l) => (l.value === 'es-ES' ? 'Spanish' : l.label)))
+
+/** The chosen language's code from an answer ("English", "Spanish", "español"), or undefined. */
+export function supportedLanguageIn(answer: string): string | undefined {
+  const t = answer.toLowerCase()
+  if (/\benglish\b|\bingl[eé]s\b/.test(t)) return 'en-US'
+  if (/\bspanish\b|\bespa[nñ]ol\b/.test(t)) return 'es-ES'
+  return undefined
+}
+
+/** What to ask first, if anything, about this material: the file format, then the language, then the country. `memory` holds what was already answered (never asked twice). */
+export async function guardAsk(material: { text: string; file: IntakeFile | null; context?: string }, memory: GuardMemory, resume: GuardResume): Promise<Ask | null> {
+  const { text, file } = material
+  if (file) {
+    const bad = unsupportedFormat(file.name)
+    if (bad !== null)
+      return {
+        kind: 'format',
+        resume,
+        intro: bad ? `I can’t read ${bad} files yet.` : 'I can’t read that file yet.',
+        clarification: { question: 'Could you paste the questions here, or attach a PDF, Word or text file?' },
+      }
+  }
+  if (!memory.language) {
+    const seen = `${text}\n${file?.text ?? ''}`
+    const language = await unsupportedLanguage(seen)
+    if (language)
+      return {
+        kind: 'language',
+        resume,
+        intro: `${language.asked ? `You asked for ${language.name}` : `Your message looks like it’s in ${language.name}`}, and I can write studies in ${languageEither()}.`,
+        clarification: { question: 'Which should I use?', choices: LANGUAGES.map((l) => ({ label: l.value === 'es-ES' ? 'Spanish' : l.label })) },
+      }
+  }
+  const names = unsupportedCountries(`${text}\n${file?.text ?? ''}`)
+  if (names.length)
+    return {
+      kind: 'country',
+      resume: { ...resume, names },
+      intro: `Your audience is in ${list(names)}, but this project is set up for ${supportedList()}.`,
+      clarification: {
+        question: SUPPORTED_COUNTRIES.length === 1 ? `Should I use ${supportedList()} instead?` : 'Which of these should I use?',
+        choices: SUPPORTED_COUNTRIES.map((label): NonNullable<Clarification['choices']>[number] => ({ label })),
+      },
+    }
+  return null
+}
