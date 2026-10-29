@@ -1,4 +1,4 @@
-import { Button, TopicCard } from '@discuss-ds/ui'
+import { Badge, Button, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
 import { AudienceText } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -58,7 +58,7 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
                 <Field label="Languages">
                   <span className="flex items-center gap-2">
                     {language}
-                    <span className="rounded-md bg-secondary px-2 py-1 text-body-small text-secondary-foreground">Default</span>
+                    <Badge type="secondary">Default</Badge>
                   </span>
                 </Field>
               )}
