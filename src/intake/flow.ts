@@ -1,5 +1,5 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
-import type { IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import type { Clarification, IntakeFile, IntakeMode, Proposal } from '../ai/intake'
 import { ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it writes is offered as a profile of the project in the built study, with no tag; in the chat it carries the Inferred tag, `inferredAudience`.) */
@@ -12,6 +12,11 @@ export interface IntakeAi {
   fromDocument: (file: IntakeFile, note: string, known: { name?: string; goal?: string; audience?: string; objectives?: string[] }) => Promise<{ name: string; goal: string; audience: string; objectives?: string[]; links?: (number | null)[] }>
   /** Auto mode, once everything else is known: answer options for the choice questions that came without any. */
   options: (items: { text: string; kind: Draft['questions'][number]['kind'] }[], goal: string, audience: string) => Promise<string[][]>
+  /**
+   * A message that says too little to draft the research goal, the audience profile and the learning objectives (no goal, no questions): whether what the researcher has said so far is enough, or the one
+   * question to ask next. Not given in tests that must manage alone; when no model answers the chat asks for the goal and the audience in its usual order.
+   */
+  clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; choices?: Clarification['choices'] }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -21,7 +26,7 @@ export interface FlowResult {
   /** What the system asked, if it asked something: the next answer is read as the answer to it. */
   pending: Ask | null
   /** Which AI calls were made (none when the rules were enough). */
-  usedAi: ('document' | 'options' | 'full')[]
+  usedAi: ('document' | 'options' | 'full' | 'clarify')[]
 }
 
 /** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
@@ -38,6 +43,8 @@ interface Input {
   previous: Proposal | null
   pending: Ask | null
   mode: IntakeMode
+  /** Everything the researcher has said so far (the messages and the text of a file), for deciding whether it is enough to draft the brief. */
+  context?: string
 }
 
 /**
@@ -48,11 +55,14 @@ interface Input {
 /** Words compared without case, punctuation or spacing. */
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** The most questions the AI asks about a message that says too little before it drafts from what it has. */
+const MAX_CLARIFY_ROUNDS = 5
+
 /** The confirmation of the questions the system read, said before the goal is drafted. */
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
 
-export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
+export async function advanceIntake({ text, file, previous, pending, mode, context }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
   const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'languageConflict'> = {}): FlowResult => {
@@ -72,6 +82,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   let wrote: BriefField[] = []
   /** A model could not answer this turn: the others are not tried (it is the same service), the rules carry on. */
   let aiFailed = false
+  /** Everything said while the AI asked clarifying questions: what the goal, the audience and the objectives are written from when there are no questions to write them from. */
+  let briefText: string | undefined
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
@@ -79,14 +91,14 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     const tried = !!previous?.aiBriefTried
     // A question that can't be used as written (a rating with no scale, a choice with no options in Manual) is asked about first: the goal is drafted once the questions are understood.
     const formatAsk = nextAsk(d, mode, pending?.kind)
-    const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim())
+    const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim() || briefText)
     if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options') && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
       if (d.questions.length) progress?.confirm(readConfirmation(d.questions.length, !!file))
       progress?.phase('drafting-goal')
       try {
         const missing = missingBrief(d)
-        const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
+        const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, briefText ?? text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
         const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
         if (!d.audience.trim() && !d.audienceSelection && read.audience.trim()) audienceWritten = true
         // Only what the AI really wrote is marked as written by it.
@@ -142,6 +154,38 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     return { proposal, pending: ask, usedAi }
   }
 
+  /**
+   * A first message with no goal and no questions, or the answer to the AI's last clarifying question: the AI decides whether it has enough to draft the brief. Returns the next question, or null
+   * once it has enough (or cannot ask: `finish` then drafts from what was said, or the chat asks in its usual order).
+   */
+  const clarifyTurn = async (d: Draft, said: string, rounds: number): Promise<FlowResult | null> => {
+    if (!ai.clarify || aiFailed) return null
+    usedAi.push('clarify')
+    let next: Awaited<ReturnType<NonNullable<IntakeAi['clarify']>>>
+    try {
+      next = await ai.clarify(said, rounds)
+    } catch {
+      aiFailed = true
+      return null
+    }
+    if (next.enough || !next.question || rounds >= MAX_CLARIFY_ROUNDS) {
+      briefText = said
+      return null
+    }
+    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: next.question, choices: next.choices } }
+    return { proposal: replyFor(d, ask), pending: ask, usedAi }
+  }
+
+  // The researcher answered a clarifying question: the AI asks the next one, or drafts the brief once it has enough.
+  if (previous && pending?.kind === 'clarify' && !file) {
+    const said = (context ?? text).trim()
+    const asked = await clarifyTurn(draftOf(previous), said, pending.rounds ?? 1)
+    if (asked) return marked(asked, previous)
+    // Enough: draft from everything said. If no model can, the rules read what they can and the chat asks for the rest.
+    const read = readMessage(said).draft
+    return marked(await finish(aiFailed ? { ...draftOf(previous), goal: read.goal, audience: read.audience, objectives: read.objectives } : draftOf(previous)), previous)
+  }
+
   // The researcher answered something the system asked.
   if (previous && pending && !file) {
     const next = applyAnswer(draftOf(previous), pending, text)
@@ -167,7 +211,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   let draft = first.draft
   let inferredBrief = false
   const messageQuestions = draft.questions
-  progress?.phase(file ? 'reading-document' : messageQuestions.length ? 'reading-questions' : 'drafting-goal')
+  if (file) progress?.phase('reading-document')
+  else if (messageQuestions.length) progress?.phase('reading-questions')
   if (file) {
     // Manual reads a document with the AI, which is one of the few things it uses it for: the questions in it, its welcome and goodbye messages (when it has them), and the
     // goal and audience it doesn't state itself. Auto reads a text document by rules first (the AI only for what is missing) and a PDF with the AI alone.
@@ -261,6 +306,11 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
     // More than one language: Manual asks which is the default; Auto uses the project's.
     else if (found.length > 1 && mode !== 'review') languageConflict = true
+  }
+  // A message that says too little (no goal, no questions): the AI asks what it needs before it drafts anything.
+  if (!file && !draft.questions.length && !draft.goal.trim()) {
+    const asked = await clarifyTurn(draft, (context ?? text).trim(), 0)
+    if (asked) return marked(asked)
   }
   return marked(await finish(draft, first.note && !draft.goal ? 'Thanks for the context.' : undefined), { inferredBrief, languageConflict })
 }

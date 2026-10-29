@@ -4,7 +4,7 @@ import type { Tier } from './askJson'
 import { BRIEF_SYSTEM } from './brief'
 import { FIX_SYSTEM, SHORTEN_SYSTEM } from './fix'
 import { IMPROVE_REPAIR, IMPROVE_SYSTEM } from './improve'
-import { DOC_READ_TEMPLATE, INTAKE_TEMPLATE, NAME_SYSTEM, OPTIONS_SYSTEM, rankSystemFor, typeSystemFor } from './intake'
+import { DOC_READ_TEMPLATE, INTAKE_TEMPLATE, NAME_SYSTEM, clarifySystemFor, OPTIONS_SYSTEM, rankSystemFor, typeSystemFor } from './intake'
 import { OBJECTIVES_SYSTEM } from './objectives'
 import { POPULATE_REPAIR, POPULATE_SYSTEM } from './populate'
 import { reviewSystemFor } from './review'
@@ -37,6 +37,7 @@ const tag = (name: string) => `{{{${name}}}}`
 export const PROMPTS: PromptEntry[] = [
   { slug: 'chat-assistant', name: 'Chat assistant', description: 'The sidebar chat: system instruction for editing the study with tools (src/ai/tools.ts).', tier: 'writing', json: false, template: CHAT_TEMPLATE },
   { slug: 'new-activity-intake', name: 'New study (intake)', description: 'Reads the researcher\'s first message or file in the New study chat into a proposal (src/ai/intake.ts).', tier: 'light', json: true, template: INTAKE_TEMPLATE },
+  { slug: 'intake-clarify', name: 'Clarifying questions (intake)', description: 'Decides whether a vague first message is enough to draft the research goal, audience profile and learning objectives, or asks the one question to ask next (src/ai/intake.ts).', tier: 'light', json: true, template: clarifySystemFor(tag('asked')) },
   { slug: 'research-type-ranking', name: 'Research method ranking', description: 'Orders the research methods by relevance and may propose a new one (src/ai/intake.ts).', tier: 'light', json: true, template: rankSystemFor(tag('types')) },
   { slug: 'research-type-choice', name: 'Research method choice', description: 'Chooses the one research method for a brief in Auto mode (src/ai/intake.ts).', tier: 'light', json: true, template: typeSystemFor(tag('types')) },
   { slug: 'study-naming', name: 'Study naming', description: 'Names a study nobody named (src/ai/intake.ts).', tier: 'light', json: true, template: NAME_SYSTEM },
@@ -72,6 +73,7 @@ export const promptVars = (entry: PromptEntry) => varsOf(entry.template)
 export const MODEL_SETTINGS: Record<string, { model: string; effort: 'none' | 'low' | 'medium' | 'high' }> = {
   'chat-assistant': { model: 'gpt-6.1-terra', effort: 'low' },
   'new-activity-intake': { model: 'gpt-6-luna', effort: 'low' },
+  'intake-clarify': { model: 'gpt-6-luna', effort: 'low' },
   'research-type-ranking': { model: 'gpt-6-luna', effort: 'none' },
   'research-type-choice': { model: 'gpt-6-luna', effort: 'none' },
   'study-naming': { model: 'gpt-6-luna', effort: 'none' },

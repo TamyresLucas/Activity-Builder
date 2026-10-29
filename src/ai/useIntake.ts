@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { clarifyIntake, inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { briefOf, chooseResearchType } from '../intake/researchType'
 import type { ResearchTypeId } from '../researchTypes'
@@ -71,6 +71,7 @@ export function useIntake() {
   const ai = useRef<IntakeAi>({
     fromDocument: inferFromDocument,
     options: proposeOptions,
+    clarify: clarifyIntake,
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -85,7 +86,7 @@ export function useIntake() {
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim() }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)

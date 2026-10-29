@@ -543,8 +543,18 @@ export interface KnownDetails {
   audience?: string
   objectives?: string[]
 }
-export const NAME_SYSTEM = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study", "survey" or "study" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
+export const NAME_SYSTEM = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study" or "survey" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
 
+
+export const clarifySystemFor = (asked: string) => `You help a market researcher set up a study. They have told you a little so far, and you decide whether it is enough to write three things: the research goal (what they want to learn and why it matters), the audience profile (who should take part) and at least two learning objectives. If it is enough, reply {"enough": true}. If it is not, ask ONE short clarifying question about the most important thing still missing (what they want to learn, why it matters or what decision it will inform, who the audience is), in plain, friendly words and answerable in a sentence. Give 2 to 4 "choices" only when likely answers help, each {"label": a short answer, "description": its detail}. Never ask about question types, answer options, languages, settings or the data collection mode, and never ask again what they already answered. You have asked ${asked} question(s) so far: after three, ask only when something essential is truly missing. Reply with JSON only: {"enough": boolean, "question": string, "choices": [{"label": string, "description": string}]}.`
+
+/** Whether what the researcher said is enough to draft the brief, or the one question to ask next. Throws when no model answers (the chat then asks for the goal and the audience in its usual order). */
+export async function clarifyIntake(context: string, asked: number): Promise<{ enough: boolean; question?: string; choices?: Clarification['choices'] }> {
+  const raw = await askJson<{ enough?: unknown; question?: unknown; choices?: unknown }>(clarifySystemFor(String(asked)), [{ role: 'user', parts: [{ text: `What the researcher has said so far:\n${context.slice(0, 8000)}` }] }] as Content[], true, 'light', { slug: 'intake-clarify', vars: { asked: String(asked) } })
+  const question = typeof raw.question === 'string' ? raw.question.trim() : ''
+  if (raw.enough === true || !question) return { enough: true }
+  return { enough: false, question, choices: asChoices(raw.choices) }
+}
 
 /**
  * Names a study the researcher did not name (and no document named): the AI reads the goal, the learning objectives and the questions. Throws when no model answers (the name the rules cut from the goal stays).

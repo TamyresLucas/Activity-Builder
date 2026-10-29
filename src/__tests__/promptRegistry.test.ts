@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render, varsOf } from '../../server/template'
 import { PROMPTS, promptBySlug, promptVars } from '../ai/promptRegistry'
 import { FIX_SYSTEM } from '../ai/fix'
-import { INTAKE_SYSTEM, REVIEW_RULES, rankSystemFor, typeSystemFor } from '../ai/intake'
+import { INTAKE_SYSTEM, REVIEW_RULES, clarifySystemFor, rankSystemFor, typeSystemFor } from '../ai/intake'
 import { POPULATE_SYSTEM } from '../ai/populate'
 import { reviewSystemFor } from '../ai/review'
 import { systemInstructionFor } from '../ai/tools'
@@ -49,6 +49,7 @@ describe('the prompt registry', () => {
     const known: Record<string, string[]> = {
       'chat-assistant': ['method_label', 'kinds', 'screen_recording', 'follow_up_kinds', 'max_follow_ups', 'no_moderator', 'per_question_time', 'languages', 'default_name', 'others', 'others_get', 'others_them', 'shown'],
       'new-activity-intake': ['types', 'review'],
+      'intake-clarify': ['asked'],
       'research-type-ranking': ['types'],
       'research-type-choice': ['types'],
       'document-read': ['shape_object', 'name', 'goal', 'audience', 'objectives'],
@@ -63,6 +64,7 @@ describe('the prompt registry', () => {
   it('renders the same text the code sends', () => {
     expect(render(t('new-activity-intake'), { types: 'T', review: false })).toBe(INTAKE_SYSTEM.replace('{{TYPES}}', 'T'))
     expect(render(t('new-activity-intake'), { types: 'T', review: true })).toBe(INTAKE_SYSTEM.replace('{{TYPES}}', 'T') + REVIEW_RULES)
+    expect(render(t('intake-clarify'), { asked: '2' })).toBe(clarifySystemFor('2'))
     expect(render(t('research-type-ranking'), { types: 'a (A), b (B)' })).toBe(rankSystemFor('a (A), b (B)'))
     expect(render(t('research-type-choice'), { types: 'a (A), b (B)' })).toBe(typeSystemFor('a (A), b (B)'))
     expect(render(t('fix'), { shape: 'Shape: {}' })).toBe(`${FIX_SYSTEM}\nShape: {}`)

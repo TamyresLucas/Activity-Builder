@@ -439,3 +439,70 @@ describe('messages in the researcher’s own text or document', () => {
     expect(proposal.audience).toBe('Adults in the US who subscribed in the last year')
   })
 })
+
+
+describe('a message that says too little: the AI asks before it drafts anything (Manual and Auto)', () => {
+  const answers = [
+    { enough: false, question: 'What decision will this research help you make?' },
+    { enough: false, question: 'Who should take part?', choices: [{ label: 'Current subscribers' }, { label: 'Former subscribers' }] },
+    { enough: true },
+  ]
+  const withClarify = (replies: Awaited<ReturnType<NonNullable<IntakeAi['clarify']>>>[]) => {
+    const ai = noAi()
+    let i = 0
+    ai.clarify = vi.fn(async () => replies[Math.min(i++, replies.length - 1)])
+    ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [] }))
+    return ai
+  }
+  /** Plays the turns with the running context the hook keeps. */
+  async function talk(turns: string[], mode: 'as-written' | 'review', ai: IntakeAi) {
+    let previous: Proposal | null = null
+    let pending: Ask | null = null
+    const log: { asked: string | undefined; question?: string }[] = []
+    let context = ''
+    for (const text of turns) {
+      context = `${context}\n${text}`.trim()
+      const r = await advanceIntake({ text, file: null, previous, pending, mode, context }, ai)
+      previous = r.proposal
+      pending = r.pending
+      log.push({ asked: r.pending?.kind, question: r.pending?.clarification.question })
+    }
+    return { proposal: previous!, log }
+  }
+  for (const mode of ['as-written', 'review'] as const) {
+    it(`keeps asking until it has enough, then drafts the goal, the audience and the objectives from everything said (${mode})`, async () => {
+      const ai = withClarify(answers)
+      const { proposal, log } = await talk(['meal kits', 'To decide what to improve next', 'Current subscribers'], mode, ai)
+      expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', undefined])
+      expect(log[0].question).toBe('What decision will this research help you make?')
+      expect(log[1].question).toBe('Who should take part?')
+      expect(ai.clarify).toHaveBeenCalledTimes(3)
+      expect(ai.fromDocument).toHaveBeenCalledTimes(1)
+      // The brief is written from all of it, not from the last answer only.
+      const source = vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? ''
+      expect(source).toContain('meal kits')
+      expect(source).toContain('Current subscribers')
+      expect(proposal).toMatchObject({ goal: 'Learn why subscribers stay.', audience: 'US subscribers' })
+    })
+  }
+  it('does not ask when the message already has a goal, or questions', async () => {
+    const ai = withClarify(answers)
+    await talk([GOAL], 'as-written', ai)
+    await talk(['1. Why did you subscribe?\n2. What would make you stay?'], 'review', ai)
+    expect(ai.clarify).not.toHaveBeenCalled()
+  })
+  it('stops asking after five questions and drafts with what it has', async () => {
+    const ai = withClarify([{ enough: false, question: 'More?' }])
+    const { log } = await talk(['vague', 'a', 'b', 'c', 'd', 'e'], 'as-written', ai)
+    expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'clarify', 'clarify', 'clarify', undefined])
+    expect(ai.fromDocument).toHaveBeenCalledTimes(1)
+  })
+  it('falls back to the usual order of asks when no model can answer', async () => {
+    const ai = noAi()
+    ai.clarify = vi.fn(async () => {
+      throw new Error('daily_limit')
+    })
+    const { log } = await talk(['meal kit subscribers'], 'as-written', ai)
+    expect(log[0].asked).toBe('goal')
+  })
+})

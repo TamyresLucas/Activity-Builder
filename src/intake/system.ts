@@ -354,12 +354,14 @@ export function readMessage(fullText: string): FirstMessage {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Gaps: what to ask next
 
-export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions'
+export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions' | 'clarify'
 
 export interface Ask {
   kind: AskKind
   clarification: Clarification
   intro: string
+  /** How many clarifying questions were asked so far (kind `clarify`). */
+  rounds?: number
   /** The questions (0-based positions) the ask is about: the ratings without a scale, or the choice question without options. */
   questions?: number[]
 }
