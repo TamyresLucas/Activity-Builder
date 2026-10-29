@@ -740,8 +740,8 @@ export default function App() {
     if (fromTemplate && created.questions.length) created = await perfectStudy(created, { refresh: (x) => withMessagesFor(x, intake.proposal!) }).catch(() => created)
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
-    /** The goal and audience cards were on screen: Auto mode doesn't show what it inferred. */
-    const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && !(intake.mode === 'review' && p.inferredBrief)
+    /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
+    const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && (intake.mode !== 'review' || !p.questions.length)
     const history: ChatMessage[] = intake.messages.map((m) =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
