@@ -371,7 +371,7 @@ const needsOptions = (q: ProposedQuestion) => CHOICE_KINDS.includes(q.kind) && (
 const list = (ns: number[]) => (ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`)
 
 /** What the AI would say about a gap in how questions are answered: asked in the system's own words. */
-const FORMAT_INTRO = 'I read your questions and need a detail about how one of them is answered before I can confirm the bigger picture.'
+const FORMAT_INTRO = 'I read your questions and need a detail about how one of them is answered before I draft the research goal.'
 
 /**
  * The next thing the system has to ask, or null when the draft is complete. In Manual mode the gaps in how questions are answered come first (a rating's scale, a
@@ -511,7 +511,7 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
   return {
     ...draft,
     name: draft.name || 'New research activity',
-    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, here’s the bigger picture I think you’re after:` : 'Here’s the bigger picture I think you’re after:',
+    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.` : 'I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.',
     outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],
   }

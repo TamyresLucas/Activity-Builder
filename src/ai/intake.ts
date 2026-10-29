@@ -284,11 +284,11 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
   if (mode === 'review') proposal.clarifications = proposal.clarifications.filter((c) => /can.?t be read|couldn.?t read|paste/i.test(c.question))
   else if (!asked.length) {
     proposal.clarifications = missingFormatClarifications(proposal.questions)
-    if (proposal.clarifications.length) proposal.intro = 'I read your questions and need a detail about how one of them is answered before I can confirm the bigger picture.'
+    if (proposal.clarifications.length) proposal.intro = 'I read your questions and need a detail about how one of them is answered before I draft the research goal.'
   }
   // Say how many questions were found, so the researcher can see they were all picked up.
   const found = proposal.questions.length
-  if (found && !proposal.clarifications.length) proposal.intro = `Based on your ${found === 1 ? 'question' : `${found} questions`}, here’s the bigger picture I think you’re after:`
+  if (found && !proposal.clarifications.length) proposal.intro = `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.`
   return proposal
 }
 

@@ -45,6 +45,9 @@ interface Input {
  * trying to learn or who it is for (one read, for goal, audience and name together), to propose answer options in Auto mode, to read a PDF, and for free-form requests for changes. Everything else — asking for the goal and the
  * audience, the scale of a rating, the options of a choice, naming the activity, the per-question defaults — is the system, in the AI's voice.
  */
+/** Words compared without case, punctuation or spacing. */
+const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
 /** The confirmation of the questions the system read, said before the goal is drafted. */
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
@@ -57,7 +60,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (flags.inferredBrief) {
       proposal.inferredBrief = true
       const fields = flags.inferredFields ?? (wrote.length ? wrote : undefined)
-      if (fields && !proposal.inferredFields) proposal.inferredFields = fields
+      if (fields) proposal.inferredFields = [...new Set([...(proposal.inferredFields ?? []), ...fields])]
     }
     if (flags.languageConflict) proposal.languageConflict = true
     return { ...r, proposal }
@@ -83,7 +86,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
         const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
         // Only what the AI really wrote is marked as written by it.
-        wrote = missing.filter((k) => k !== 'objectives' || wroteObjectives)
+        wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
         d = {
           ...d,
           goal: d.goal || read.goal,
@@ -189,18 +192,27 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (aiRead) {
       // What the AI found in the document: its questions, the welcome and goodbye the researcher wrote (a labelled one found by rules stays) and the goal, audience and objectives the document
       // itself states. What it doesn't state is drafted in the next step, so only that is marked as written by the AI.
+      // The goal and the objectives count as the researcher's own only when their words are really in the message or the document (copied word for word); otherwise they are inferred and
+      // tagged. A PDF can't be checked, so what the AI says it states is used but tagged.
+      const own = (value: string) => file.text !== undefined && norm(`${text}\n${file.text}`).includes(norm(value))
+      const statedGoal = aiRead.goal && (file.text === undefined || own(aiRead.goal)) ? aiRead.goal : ''
+      const statedObjectives = (aiRead.objectives?.length ?? 0) >= MIN_OBJECTIVES && (file.text === undefined || aiRead.objectives!.every(own)) ? aiRead.objectives : undefined
+      const unverified: BriefField[] = file.text === undefined ? [...(!draft.goal && statedGoal ? (['goal'] as const) : []), ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives ? (['objectives'] as const) : [])] : []
       draft = {
         ...draft,
         questions: aiRead.questions.length ? aiRead.questions : draft.questions,
         ...(aiRead.welcome && !draft.welcome ? { welcome: aiRead.welcome } : {}),
         ...(aiRead.goodbye && !draft.goodbye ? { goodbye: aiRead.goodbye } : {}),
-        goal: draft.goal || aiRead.goal,
+        goal: draft.goal || statedGoal,
         audience: draft.audience || aiRead.audience,
-        // The AI's objectives are used only when the researcher gave none; its question links go with its questions (a list the researcher wrote is not relinked).
-        ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (aiRead.objectives?.length ?? 0) >= MIN_OBJECTIVES ? { objectives: aiRead.objectives } : {}),
+        ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives ? { objectives: statedObjectives } : {}),
         // The AI's name suits the study better than the one the rules take from a heading or the file name.
         name: aiRead.name && aiRead.name !== 'New research activity' ? aiRead.name : draft.name,
         settings: { ...aiRead.settings, ...draft.settings },
+      }
+      if (unverified.length) {
+        inferredBrief = true
+        wrote = unverified
       }
     }
     // What the document doesn't state is drafted now, in its own step: the questions were read (and are confirmed first), then the goal, the audience and the learning objectives. A question
@@ -215,7 +227,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         const doc = await ai.fromDocument(file.text !== undefined ? file : { name: file.name, type: file.type, text: briefSource(draft, text) }, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
         const wroteObjectives = (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (doc.objectives?.length ?? 0) >= MIN_OBJECTIVES
         inferredBrief = true
-        wrote = missing.filter((k) => k !== 'objectives' || wroteObjectives)
+        wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
         const goal = draft.goal || doc.goal
         draft = {
           ...draft,

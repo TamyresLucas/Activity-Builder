@@ -41,6 +41,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  */
 export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, kept, onKeep, onAdjust, building, onBuild, onCancel }: Props) {
   const type = confirmed.researchType
+  const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   // Every language the activity can use, the chosen default first.
   const languages = confirmed.language ? [...LANGUAGES].sort((a, b) => Number(b.value === confirmed.language) - Number(a.value === confirmed.language)) : []
   /** The Inferred tag, with thumbs up (keep it) and thumbs down (say what to change, sent to the chat), on what the AI wrote itself. */
@@ -61,11 +62,16 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, ke
           <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} />
           <ObjectivesTopicCard objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
         </div>
-        {method && <TopicCard
+        <TopicCard
           icon={<Gear size={24} aria-hidden />}
           title="Setup"
           description={
             <span className="flex flex-col gap-4">
+              {proposal.questions.length > 0 && (
+                <Field label="Questions">
+                  {proposal.questions.length} total: {open} open-ended, {proposal.questions.length - open} closed-ended
+                </Field>
+              )}
               {method && <Field label="Method">{RESEARCH_METHOD_LABELS[method]}</Field>}
               {type && <Field label="Research Type">{researchTypeInfo(type).label}</Field>}
               {confirmed.language && (
@@ -83,7 +89,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, ke
               {confirmed.recordVideo !== undefined && <Field label="Video Recording">{confirmed.recordVideo ? 'On' : 'Off'}</Field>}
             </span>
           }
-        />}
+        />
       </div>
       <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
         <Button variant="ghost" disabled={building} onClick={onCancel}>

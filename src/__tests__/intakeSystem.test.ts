@@ -152,7 +152,7 @@ describe('the reply looks like the AI\'s', () => {
     expect(asking.intro).toContain('research goal')
     const done = replyFor({ ...emptyDraft(), goal: GOAL, audience: 'subscribers', questions: parseQuestions('1. Why did you subscribe?') }, null)
     expect(done.clarifications).toEqual([])
-    expect(done.intro).toBe('Based on your question, here’s the bigger picture I think you’re after:')
+    expect(done.intro).toBe('Based on your question, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.')
     expect(done.outro).toContain('adjustments')
     expect(done.name).toBe('New research activity')
   })
