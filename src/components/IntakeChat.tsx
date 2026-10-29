@@ -356,7 +356,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && !method && !adjusting ? (
-              <ChatChoices title="If everything is correct, please choose your research method.">
+              <ChatChoices title="Please choose your research method.">
                 {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Or the researcher asks for changes. */}
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
