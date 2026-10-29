@@ -1,4 +1,4 @@
-import { Badge, Button, TopicCard } from '@discuss-ds/ui'
+import { Badge, Button, StatCard, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -68,9 +68,10 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, ke
           description={
             <span className="flex flex-col gap-4">
               {proposal.questions.length > 0 && (
-                <Field label="Questions">
-                  {proposal.questions.length} total: {open} open-ended, {proposal.questions.length - open} closed-ended
-                </Field>
+                <span className="grid grid-cols-2 gap-2">
+                  <StatCard label="Open-ends" value={open} />
+                  <StatCard label="Close-ends" value={proposal.questions.length - open} />
+                </span>
               )}
               {method && <Field label="Method">{RESEARCH_METHOD_LABELS[method]}</Field>}
               {type && <Field label="Research Type">{researchTypeInfo(type).label}</Field>}
