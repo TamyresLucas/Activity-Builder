@@ -107,7 +107,7 @@ describe('nothing that states a goal', () => {
     const ai = noAi()
     const { proposal, log } = await chat([{ text: 'meal kit subscribers' }], 'as-written', ai)
     expect(log).toEqual([{ asked: 'goal', used: [] }])
-    expect(proposal.intro).toContain('meal kit subscribers')
+    expect(proposal.intro).toContain('Thanks for the context.')
     expect(proposal.goal).toBe('')
   })
 

@@ -28,7 +28,7 @@ export interface FlowResult {
 export type IntakePhase = 'reading-document' | 'reading-questions' | 'drafting-goal'
 export interface Progress {
   phase: (phase: IntakePhase) => void
-  /** The questions were read and nothing needs clarifying: said before the goal, audience and objectives are drafted, so the researcher can see they were understood. */
+  /** The questions were read and nothing needs clarifying: shown while the goal, audience and objectives are drafted (the status line), then opens the reply, so the researcher can see they were understood. */
   confirm: (text: string) => void
 }
 
@@ -47,7 +47,7 @@ interface Input {
  */
 /** The confirmation of the questions the system read, said before the goal is drafted. */
 const readConfirmation = (n: number, fromFile: boolean) =>
-  `I read ${fromFile ? 'your document' : n === 1 ? 'your question' : 'your questions'} and found ${n === 1 ? '1 question' : `${n} questions`}, and ${n === 1 ? 'it is' : 'they are'} clear.`
+  `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
 
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
@@ -238,5 +238,5 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     // More than one language: Manual asks which is the default; Auto uses the project's.
     else if (found.length > 1 && mode !== 'review') languageConflict = true
   }
-  return marked(await finish(draft, first.note && !draft.goal ? `Thanks for the context on “${first.note.length > 60 ? `${first.note.slice(0, 57)}…` : first.note}”.` : undefined), { inferredBrief, languageConflict })
+  return marked(await finish(draft, first.note && !draft.goal ? 'Thanks for the context.' : undefined), { inferredBrief, languageConflict })
 }

@@ -30,6 +30,8 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 export function useIntake() {
   const [messages, setMessages] = useState<IntakeMessage[]>([])
   const [status, setStatus] = useState<IntakeStatus>('idle')
+  /** What the system said about the questions it read, shown beside the status while the goal is drafted and then opening its reply (an assistant message never follows another one). */
+  const [readNote, setReadNote] = useState('')
   /** Set when the AI could not answer the last message; cleared by the next attempt. */
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
@@ -68,14 +70,19 @@ export function useIntake() {
   const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null) => {
     setStatus('thinking')
     setError(null)
+    let confirmed = ''
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
       const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current, {
         phase: setStatus,
-        confirm: (confirmation) => push({ role: 'ai', text: confirmation }),
+        confirm: (confirmation) => {
+          confirmed = confirmation
+          setReadNote(confirmation)
+        },
       })
       pendingRef.current = pending
+      if (confirmed) next.intro = `${confirmed} ${next.intro}`
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
@@ -83,6 +90,7 @@ export function useIntake() {
       console.error(err)
       setError(intakeErrorMessage(err))
     } finally {
+      setReadNote('')
       setStatus('idle')
     }
   }, [])
@@ -185,5 +193,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, readNote, error, proposal, briefConfirmed, adjusting, confirmBrief, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
 }
