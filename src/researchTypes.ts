@@ -45,7 +45,7 @@ export interface ResearchTypeInfo {
   features: ResearchTypeFeature[]
   /** What the method is for (the list's own words, or what the researcher said for one they defined): the AI reads it as context for the study. */
   description?: string
-  /** The data collection modes it is offered with; unset means every mode (Not sure and the ones the researcher defined). */
+  /** The data collection modes it is offered with; unset means every mode (Custom and the ones the researcher defined). */
   modes?: ResearchMethod[]
   /** What a study of this method usually asks about, in the order of an interview: the template the AI adapts to the study's goal, audience and learning objectives. */
   template?: string[]
@@ -81,7 +81,7 @@ export const RESEARCH_TYPES: ResearchTypeInfo[] = [
   { id: 'voc-tracking', label: 'Relationship / Voice of Customer (VoC) Tracking', modes: SELF_PACED, description: 'Periodic brand and satisfaction trackers (for example, NPS or broad product satisfaction) to identify statistical trends over quarters.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
   { id: 'preference-tradeoff', label: 'Preference & Trade-Off Testing', modes: SELF_PACED, description: 'Structured quantitative methodologies such as MaxDiff, Conjoint Analysis, and Van Westendorp pricing sensitivity tests.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
   { id: 'diary-checkins', label: 'Longitudinal Diary Check-ins', modes: SELF_PACED, description: 'Recurring, structured forms where participants log time-stamped events, moods, or media snippets over weeks.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
-  { id: 'unknown', label: 'Not sure', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
+  { id: 'unknown', label: 'Custom', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
 ]
 
 /**
@@ -117,11 +117,11 @@ export function addCustomResearchType(label: string, description = ''): Research
   return type
 }
 
-/** The methods of the list, then the ones the researcher defined, then Not sure; with a data collection mode, only the ones offered with it. */
+/** The methods of the list, then the ones the researcher defined, then Custom; with a data collection mode, only the ones offered with it. */
 export const allResearchTypes = (method?: ResearchMethod): ResearchTypeInfo[] =>
   [...RESEARCH_TYPES.filter((t) => t.id !== 'unknown'), ...CUSTOM_RESEARCH_TYPES, ...RESEARCH_TYPES.filter((t) => t.id === 'unknown')].filter((t) => !method || !t.modes || t.modes.includes(method))
 
-/** Whether a research method can be used with a data collection mode (Not sure and the ones the researcher defined can). */
+/** Whether a research method can be used with a data collection mode (Custom and the ones the researcher defined can). */
 export const fitsMode = (id: ResearchTypeId, method: ResearchMethod): boolean => {
   const t = researchTypeInfo(id)
   return !t.modes || t.modes.includes(method)
@@ -134,7 +134,7 @@ export interface TypeChoice extends ResearchTypeInfo {
 
 /**
  * The research types as the choice step lists them, most relevant first. `order` is the ranking (by the AI, or by rules when no model answers: `rankResearchTypes`); a type it does not
- * mention follows in the table's order, then the types the researcher defined, and Not sure is last. The first of a ranking that says something is marked as suggested.
+ * mention follows in the table's order, then the types the researcher defined, and Custom is last. The first of a ranking that says something is marked as suggested.
  */
 export function researchTypeChoices(order: ResearchTypeId[] = [], method?: ResearchMethod): TypeChoice[] {
   const all = allResearchTypes(method)
@@ -275,7 +275,7 @@ export function rankResearchTypes(brief: string, method?: ResearchMethod): Resea
 
 /**
  * What the AI is told about the kind of study, whatever the method: the type's name, what the researcher said it is (a type they defined) and what such a study usually asks about. Empty for
- * Not sure or no type. It is context for the AI assistant, never an instruction to change the researcher's questions.
+ * Custom or no type. It is context for the AI assistant, never an instruction to change the researcher's questions.
  */
 export function researchTypeLine(id: ResearchTypeId | undefined): string {
   if (!id || id === 'unknown') return ''
@@ -289,8 +289,8 @@ export function researchTypeLine(id: ResearchTypeId | undefined): string {
  * Each only applies where the data collection mode has the setting (video, devices and randomizing are for an AI-led interview; randomizing also for a self-paced activity).
  */
 export interface MethodSettings {
-  /** A respondent limit (completes), an end date a number of days from now, or no end at all. */
-  end: { limit: number } | { days: number } | 'none'
+  /** A respondent limit (completes; `perLanguage` means for each language the study is in), an end date a number of days from now, or no end at all. */
+  end: { limit: number; perLanguage?: boolean } | { days: number } | 'none'
   video: boolean
   randomize: boolean
   devices: 'both' | 'computer' | 'mobile'
@@ -303,22 +303,23 @@ const CHURN: MethodSettings = { end: 'none', video: false, randomize: false, dev
 const VOC: MethodSettings = { end: { days: 14 }, video: false, randomize: false, devices: 'both' }
 const DIARY: MethodSettings = { end: { days: 14 }, video: true, randomize: false, devices: 'mobile' }
 
-/** The matrix has six profiles; each method takes the one it is closest to (the rows of the matrix are marked). Information Architecture has no profile, so it keeps the defaults. */
+/** The matrix has six profiles; the other methods take the closest one, adjusted (user, 2026-10-30, after review): the rows of the matrix are marked. */
 export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettings>> = {
   'discovery-interviews': DISCOVERY, // matrix: Discovery / Generative
   'moderated-usability': USABILITY, // matrix: Usability Study
-  'win-loss': { ...DISCOVERY, end: { limit: 15 }, devices: 'computer' }, // Discovery, enterprise (B2B): computer only
+  'win-loss': { ...DISCOVERY, end: { limit: 15 }, devices: 'computer' }, // enterprise (B2B): computer only
   'contextual-inquiry': DISCOVERY,
-  'sensitive-studies': DISCOVERY,
+  'sensitive-studies': { ...DISCOVERY, end: { limit: 20 }, video: false }, // audio only: people share more candidly when they are not on camera
   'concept-validation': CONCEPT, // matrix: Concept Validation
   'churn-exit': CHURN, // matrix: Churn & Exit Study
   'feature-adoption': VOC, // a pulse after a rollout runs like a feedback window
-  'jtbd-discovery': DISCOVERY,
-  'multilingual-research': { ...DISCOVERY, end: { limit: 40 } },
-  'usability-benchmarking': { ...USABILITY, end: { limit: 40 } }, // 30 to 50 for unmoderated task metrics
-  'transactional-feedback': VOC,
+  'jtbd-discovery': { ...DISCOVERY, end: { limit: 25 } }, // chronological storytelling: questions in order
+  'multilingual-research': { ...DISCOVERY, end: { limit: 25, perLanguage: true } }, // the limit is for each language
+  'usability-benchmarking': { ...USABILITY, end: { limit: 40 } }, // 30 to 50 for task metrics
+  'transactional-feedback': { ...CHURN }, // event-triggered: it stays open, like churn
   'voc-tracking': VOC, // matrix: VoC / Relationship Feedback
-  'preference-tradeoff': { ...CONCEPT, end: { limit: 100 }, randomize: true }, // discrete options to trade off: randomizing removes order bias
+  'preference-tradeoff': { end: { limit: 75 }, video: false, randomize: true, devices: 'computer' }, // randomizing removes order bias; audio only at this volume
+  'information-architecture': { end: { limit: 40 }, video: false, randomize: true, devices: 'computer' }, // card sorts need randomized cards; drag and drop is poor on a phone
   'diary-checkins': DIARY, // matrix: Diary / Longitudinal Check-in
 }
 
@@ -339,7 +340,7 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
     next = { ...next, ...allowed }
   }
   if (preset.end === 'none') set({ endDate: '', limitRespondents: false })
-  else if ('limit' in preset.end) set({ endDate: '', limitRespondents: true, respondentLimit: preset.end.limit })
+  else if ('limit' in preset.end) set({ endDate: '', limitRespondents: true, respondentLimit: preset.end.limit * (preset.end.perLanguage && next.translateTo !== 'none' && next.translateTo !== next.language ? 2 : 1) })
   else {
     const end = new Date(Date.now() + preset.end.days * 86_400_000)
     end.setHours(23, 59, 0, 0)

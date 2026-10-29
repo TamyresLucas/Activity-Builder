@@ -28,13 +28,20 @@ describe('the settings a research method starts with (Master Configuration Matri
   })
   it('sets only what the data collection mode has: a self-paced activity gets the end and the randomizing, never video or devices', () => {
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'preference-tradeoff', 'self-paced')
-    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 100, randomizeOrder: true, recordVideo: false, computer: true, mobile: true })
+    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 75, randomizeOrder: true, recordVideo: false, computer: true, mobile: true })
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'diary-checkins', 'self-paced')).toMatchObject({ computer: true, mobile: true, recordVideo: false })
   })
   it('never changes what the researcher stated or confirmed, and leaves a method without a profile alone', () => {
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'churn-exit', 'ai-interview', ['recordVideo']).recordVideo).toBe(DEFAULT_OPTIONS.recordVideo)
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'information-architecture', 'self-paced')).toEqual(DEFAULT_OPTIONS)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'self-paced')).toEqual(DEFAULT_OPTIONS)
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'ai-interview')).toEqual(DEFAULT_OPTIONS)
+  })
+  it('the reviewed adjustments: sensitive studies are audio only, transactional feedback never ends, information architecture randomizes on a computer, multilingual limits count each language', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'sensitive-studies', 'ai-interview')).toMatchObject({ recordVideo: false, respondentLimit: 20 })
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'transactional-feedback', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'information-architecture', 'self-paced')).toMatchObject({ respondentLimit: 40, randomizeOrder: true })
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, language: 'en-US', translateTo: 'es-ES' }, undefined, 'multilingual-research', 'ai-interview').respondentLimit).toBe(50)
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, language: 'en-US', translateTo: 'none' }, undefined, 'multilingual-research', 'ai-interview').respondentLimit).toBe(25)
   })
   it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
     const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit' }, 'as-written')

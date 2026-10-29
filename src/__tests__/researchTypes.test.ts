@@ -164,13 +164,13 @@ describe('building a study sets its research method', () => {
     expect(notSure.researchType).toBe('unknown')
     expect(notSure.inferredResearchType).toBeUndefined()
   })
-  it('a study that starts from questions has no method: none is inferred, whatever the AI said', () => {
+  it('a study that starts from questions gets the method the AI assigned (tagged Inferred), or Custom when none was', () => {
     const a = buildActivity(proposal({ researchType: 'concept-validation' }), 'ai-interview', 'P')
-    expect(a.researchType).toBe('unknown')
-    expect(a.inferredResearchType).toBeUndefined()
-    const named = buildActivity(proposal({ name: 'Churn study of the meal kit' }), 'ai-interview', 'P')
-    expect(named.researchType).toBe('unknown')
-    expect(named.inferredResearchType).toBeUndefined()
+    expect(a.researchType).toBe('concept-validation')
+    expect(a.inferredResearchType).toBe(true)
+    const custom = buildActivity(proposal({ researchType: 'unknown' }), 'ai-interview', 'P')
+    expect(custom.researchType).toBe('unknown')
+    expect(custom.inferredResearchType).toBeUndefined()
   })
   it('the confirmed settings read back the research method as the researcher’s message', () => {
     expect(confirmedSettingsText({ language: 'en-US', researchType: 'churn-exit', recordVideo: true })).toBe('* Research method: Deep-Dive Churn & Exit Studies\n* Default language: English\n* Record audio and video')
@@ -192,7 +192,7 @@ describe('building a study sets its research method', () => {
   })
   it('is the same in Manual and Auto: questions are never changed by it', () => {
     const manual = buildActivity(proposal({ researchType: 'concept-validation' }), 'ai-interview', 'P', undefined, 'as-written')
-    expect(manual.researchType).toBe('unknown')
+    expect(manual.researchType).toBe('concept-validation')
     expect(manual.questions.map((q) => q.text)).toEqual(['What is your first impression of this pack?'])
   })
 })
@@ -390,11 +390,14 @@ describe('Auto names the research method once the data collection mode is chosen
     expect(await chooseResearchType({ ...noQuestions, researchType: 'churn-exit' }, 'self-paced', ask)).toEqual({ type: 'voc-tracking' })
     expect(ask).toHaveBeenCalledTimes(1)
   })
-  it('names nothing, and does not ask, when the researcher brought questions', async () => {
+  it('names one for a study that starts from questions too (the AI assigns it; nothing is asked of the researcher)', async () => {
     const ask = vi.fn(async () => 'concept-validation' as const)
-    const withQuestions = { ...noQuestions, researchType: 'churn-exit', questions: [{ text: 'How do you pay?', kind: 'open-end' as const }] }
-    expect(await chooseResearchType(withQuestions, 'ai-interview', ask)).toEqual({ type: 'unknown' })
-    expect(ask).not.toHaveBeenCalled()
+    const withQuestions = { ...noQuestions, questions: [{ text: 'How do you pay?', kind: 'open-end' as const }] }
+    expect(await chooseResearchType(withQuestions, 'ai-interview', ask)).toEqual({ type: 'concept-validation' })
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+  it('is Custom when no method fits the content', async () => {
+    expect(await chooseResearchType({ ...noQuestions, questions: [{ text: 'How do you pay?', kind: 'open-end' as const }] }, 'ai-interview', async () => 'unknown')).toEqual({ type: 'unknown' })
   })
   it('reads the brief by rules when no model answers (only methods of the mode), and is Not sure when they find nothing', async () => {
     const down = async () => {

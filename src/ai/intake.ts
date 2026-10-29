@@ -445,8 +445,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   options.defaultLanguage = options.language
   // The kind of study, for every method: the one the researcher picked, else what the AI named (Auto, after the method pick) or rules read from the brief, else Not sure. A type the
   // method cannot do is Not sure. It is Inferred until the researcher confirms or changes it, and the device restriction follows it where the method has devices.
-  // A study that starts from the researcher's own questions is not asked for a research method, and none is inferred; otherwise only one offered with this data collection mode counts.
-  const named = proposal.questions.length ? undefined : researchTypeOf(proposal)
+  // Only a research method offered with this data collection mode counts; Custom when none fits.
+  const named = researchTypeOf(proposal)
   const researchType = confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown'
   // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
   const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)

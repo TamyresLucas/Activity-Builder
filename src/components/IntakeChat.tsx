@@ -65,7 +65,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
   // A research method that sets the recording itself (see `METHOD_SETTINGS`) leaves the video question out.
   const stepsFor = (type: ResearchTypeId | undefined) => baseSteps.filter((s) => !(s === 'video' && type && setsVideo(type, method)))
-  const steps = stepsFor(researchType)
+  const steps = stepsFor(researchType ?? proposal?.researchType)
   const asksVideo = steps.includes('video')
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
@@ -83,7 +83,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'researchType') {
-    // The research type is mandatory: pick one, or Not sure. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
+    // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
     // define a new one. Picking one confirms it, like the method.
     const choose = (id: ResearchTypeId) => {
       setResearchType(id)
@@ -116,7 +116,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
     const listed = everything ? all : relevant
     const unknown = researchTypeChoices([], method).find((t) => t.id === 'unknown')!
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Not sure if none fits">
+      <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Custom if none fits">
         {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
@@ -128,7 +128,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
         ))}
         {!everything && <ChatOption title="Show all types" description="The other research methods, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title={unknown.label} description="No type fits, or you would rather not choose. You can change it later in Settings." onClick={() => choose('unknown')} />
+        <ChatOption title={unknown.label} description="None of these fits. The study starts with the default settings, and you can change the method later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
     )
   }

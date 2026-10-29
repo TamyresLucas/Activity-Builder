@@ -94,8 +94,6 @@ export function ActivitySettings(props: Props) {
         <section className="flex flex-col gap-4">
           {heading('General')}
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). */}
-          {/* A study with no research method (Not sure: it started from questions, or none was picked) does not show the field. */}
-          {activity.researchType && activity.researchType !== 'unknown' && (
           <Field
             label={<span className="flex items-center gap-2">Research method{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
           >
@@ -106,7 +104,7 @@ export function ActivitySettings(props: Props) {
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {/* The most relevant to this study first (by what it says), Not sure last, and a way to define a new type. */}
+                  {/* The most relevant to this study first (by what it says), Custom last, and a way to define a new type. */}
                   {researchTypeChoices(rankResearchTypes([activity.name, activity.goal, ...activity.questions.map((q) => q.text)].join('\n'), activity.method), activity.method).map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.label}
@@ -117,7 +115,6 @@ export function ActivitySettings(props: Props) {
               </Select>
             )}
           </Field>
-          )}
           {defining && (
             // A research type of the researcher's own: its name and what it is. The AI reads both as context, and it joins the list for the next studies.
             <div className="flex flex-col gap-3 rounded-md border border-border p-3">
