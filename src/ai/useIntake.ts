@@ -95,7 +95,7 @@ export function useIntake() {
       // "Drafting your research goal" stays up long enough to be read, even when the AI answers faster.
       if (draftingSince) await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_DRAFTING_MS - (Date.now() - draftingSince))))
       pendingRef.current = pending
-      if (confirmed) next.intro = `${confirmed} ${next.intro}`
+      if (confirmed && modeRef.current !== 'review') next.intro = `${confirmed} ${next.intro}`
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
@@ -180,7 +180,7 @@ export function useIntake() {
   /** The researcher wants changes: the AI asks what to change, and whatever they write next is sent as a request for changes. */
   const askAdjustments = useCallback(() => {
     push({ role: 'user', text: 'Ask for adjustments' })
-    push({ role: 'ai', text: 'Sure. What would you like to change about the research goal, the learning objectives or the audience profile?' })
+    push({ role: 'ai', text: modeRef.current === 'review' ? 'Sure. What would you like to change? For example the number of questions, or which of them are open-ended or closed-ended.' : 'Sure. What would you like to change about the research goal, the learning objectives or the audience profile?' })
     setAdjusting(true)
   }, [])
 

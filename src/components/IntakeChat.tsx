@@ -277,7 +277,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
                 {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
                   <>
-                    <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>
+                    {m.proposal.outro && <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>}
                   </>
                 )}
                 <Timestamp time={time(m.at)} timePosition="after">

@@ -278,7 +278,7 @@ describe('Auto mode', () => {
     expect(log).toEqual([{ asked: undefined, used: ['document'] }])
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text).toContain('Why did you subscribe?')
     expect(proposal).toMatchObject({ goal: 'Understand why subscribers stay with a meal kit.', audience: 'Adults who subscribe to a meal kit.', name: 'Meal kit retention', inferredBrief: true })
-    expect(proposal.intro).toContain('Summary')
+    expect(proposal.intro).toMatch(/I found 2 questions: 2 open-ended and 0 closed-ended/)
   })
 
   it('asks for the goal and audience only when no model can write them', async () => {

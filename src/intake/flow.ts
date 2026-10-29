@@ -125,8 +125,14 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (inferred) {
       proposal.inferredBrief = true
       if (wrote.length) proposal.inferredFields = wrote
-      // Auto mode doesn't stop to confirm what it inferred: it says so and goes on to the method.
-      if (mode === 'review' && !ask) proposal.intro = `Thanks. I wrote ${briefNames(wrote.length ? wrote : ['goal', 'objectives'])} from your questions: you can review ${wrote.length === 1 ? 'it' : 'them'} in the activity’s Summary once it’s built.`
+    }
+    // Auto mode doesn't stop to confirm the goal, the audience or the objectives (they are in the Summary once the study is built): it says how it read the questions, which the researcher can
+    // still correct, and goes on to the method.
+    if (mode === 'review' && !ask && d.questions.length) {
+      const open = d.questions.filter((q) => q.kind === 'open-end').length
+      proposal.intro = `I found ${d.questions.length === 1 ? '1 question' : `${d.questions.length} questions`}: ${open} open-ended and ${d.questions.length - open} closed-ended. If I misread them, ask for adjustments.`
+      // The closing invitation to correct is the intro's; a note (generic options were filled in) stays.
+      proposal.outro = note ?? ''
     }
     return { proposal, pending: ask, usedAi }
   }
