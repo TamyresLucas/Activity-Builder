@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
-import { advanceIntake, type IntakeAi } from '../intake/flow'
+import { advanceIntake, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
@@ -20,7 +20,8 @@ export interface IntakeMessage {
 export const methodNamedIn = (text: string): ResearchMethod | null =>
   /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
 
-export type IntakeStatus = 'idle' | 'thinking'
+/** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
+export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 
 /**
  * The conversation on the New activity screen, up to the moment the researcher picks a research method. The system answers by rules where it can and calls the AI
@@ -70,7 +71,10 @@ export function useIntake() {
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current)
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current }, ai.current, {
+        phase: setStatus,
+        confirm: (confirmation) => push({ role: 'ai', text: confirmation }),
+      })
       pendingRef.current = pending
       proposalRef.current = next
       setProposal(next)

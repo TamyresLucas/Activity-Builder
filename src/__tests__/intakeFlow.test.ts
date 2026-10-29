@@ -89,8 +89,8 @@ describe('questions pasted, no goal', () => {
       ai,
     )
     expect(log.map((l) => l.asked)).toEqual(['scale', 'goal', 'audience', 'objectives', undefined])
-    // The AI is tried for the goal and audience on the first message only; with no model the rules ask, and the later answers never call it again.
-    expect(log.map((l) => l.used)).toEqual([['document'], [], [], [], []])
+    // The scale is asked first; the AI is tried for the goal and audience once the questions are understood (after the scale answer), and only once.
+    expect(log.map((l) => l.used)).toEqual([[], ['document'], [], [], []])
     expect(ai.fromDocument).toHaveBeenCalledTimes(1)
     expect(proposal.questions[1].scale).toEqual({ max: 5, lowLabel: 'Poor', highLabel: 'Excellent' })
   })

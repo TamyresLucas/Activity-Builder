@@ -24,6 +24,14 @@ export interface FlowResult {
   usedAi: ('document' | 'options' | 'full')[]
 }
 
+/** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
+export type IntakePhase = 'reading-document' | 'reading-questions' | 'drafting-goal'
+export interface Progress {
+  phase: (phase: IntakePhase) => void
+  /** The questions were read and nothing needs clarifying: said before the goal, audience and objectives are drafted, so the researcher can see they were understood. */
+  confirm: (text: string) => void
+}
+
 interface Input {
   text: string
   file: IntakeFile | null
@@ -37,7 +45,7 @@ interface Input {
  * trying to learn or who it is for (one read, for goal, audience and name together), to propose answer options in Auto mode, to read a PDF, and for free-form requests for changes. Everything else — asking for the goal and the
  * audience, the scale of a rating, the options of a choice, naming the activity, the per-question defaults — is the system, in the AI's voice.
  */
-export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi): Promise<FlowResult> {
+export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
   const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'languageConflict'> = {}): FlowResult => {
@@ -59,8 +67,13 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
     // uses it for), to be confirmed. If no model can, the chat asks for what is still missing.
     const tried = !!previous?.aiBriefTried
-    if ((!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim()) && !usedAi.includes('document') && !aiFailed && !tried) {
+    // A question that can't be used as written (a rating with no scale, a choice with no options in Manual) is asked about first: the goal is drafted once the questions are understood.
+    const formatAsk = nextAsk(d, mode, pending?.kind)
+    const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim())
+    if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options') && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
+      if (d.questions.length) progress?.confirm(`I read ${d.questions.length === 1 ? 'your question' : `all ${d.questions.length} of your questions`} and ${d.questions.length === 1 ? 'it is' : 'they are'} clear.`)
+      progress?.phase('drafting-goal')
       try {
         const missing = missingBrief(d)
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
@@ -136,6 +149,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
   let draft = first.draft
   let inferredBrief = false
   const messageQuestions = draft.questions
+  progress?.phase(file ? 'reading-document' : messageQuestions.length ? 'reading-questions' : 'drafting-goal')
   if (file) {
     // Manual reads a document with the AI, which is one of the few things it uses it for: the questions in it, its welcome and goodbye messages (when it has them), and the
     // goal and audience it doesn't state itself. Auto reads a text document by rules first (the AI only for what is missing) and a PDF with the AI alone.

@@ -197,6 +197,12 @@ const METHOD_CHOICES: { value: ResearchMethod; label: string; description: strin
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
+const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
+  'reading-document': 'Reading your document...',
+  'reading-questions': 'Reading your questions...',
+  'drafting-goal': 'Drafting your research goal...',
+}
+
 export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onConfirmBrief, onAskAdjustments, onChooseMethod, onConfirmSettings, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
@@ -290,7 +296,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
               </div>
             ),
           )}
-          {status !== 'idle' && <AIMiniAvatar status="thinking" />}
+          {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
           {building && <AIMiniAvatar status="thinking" label="Building your activity..." />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
