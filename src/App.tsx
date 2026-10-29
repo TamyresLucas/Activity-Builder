@@ -894,8 +894,6 @@ export default function App() {
                 method={intake.method}
                 proposal={intake.proposal}
                 briefConfirmed={intake.briefConfirmed}
-                adjusting={intake.adjusting}
-                onAskAdjustments={intake.askAdjustments}
                 onChooseMethod={intake.chooseMethod}
                 onConfirmSettings={finishIntake}
                 onCancel={() => intake.reset()}

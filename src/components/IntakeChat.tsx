@@ -15,6 +15,7 @@ import {
 import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
+import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
@@ -42,8 +43,6 @@ interface Props {
   proposal: Proposal | null
   /** The goal and audience the AI wrote were confirmed, or the researcher is about to write what to change. */
   briefConfirmed: boolean
-  adjusting: boolean
-  onAskAdjustments: () => void
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
@@ -201,7 +200,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, adjusting, onAskAdjustments, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -286,9 +285,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {/* Auto shows what it drafted in the message; Manual shows it in the study plan beside the chat. */}
                     {mode === 'review' && (
                       <>
-                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
+                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} description={m.proposal.goal} />
                         <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
-                        <ObjectivesTopicCard objectives={m.proposal.objectives} />
+                        <ObjectivesTopicCard objectives={m.proposal.objectives} badge={briefTag(m.proposal, 'objectives', (m.proposal.objectives ?? []).join('\n'), 'learning objectives', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                       </>
                     )}
                     {m.proposal.outro && <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>}
@@ -345,7 +344,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
-          placeholder={awaitingAnswers ? 'Answer the questions above...' : adjusting ? 'Add context or describe what to change...' : 'Add context or ask for changes...'}
+          placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
           aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
@@ -368,20 +367,19 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
-            ) : proposal && !method && !adjusting ? (
+            ) : proposal && !method ? (
               <ChatChoices title="Please choose your data collection mode.">
-                {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Or the researcher asks for changes. */}
+                {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Changes are asked for with the thumbs down on the Inferred tag, or in the message box. */}
                 {METHOD_CHOICES.map((c) => (
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
-                <ChatOption title="Add context" description="Tell me more about your study, or correct how I read your questions." disabled={status !== 'idle' || building} onClick={onAskAdjustments} />
               </ChatChoices>
             ) : undefined
           }
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} complete={!!settings} building={building} mode={mode} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={() => settings && onConfirmSettings(settings)} onCancel={onCancel} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} complete={!!settings} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={() => settings && onConfirmSettings(settings)} onCancel={onCancel} />}
     </main>
   )
 }

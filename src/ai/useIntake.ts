@@ -48,7 +48,6 @@ export function useIntake() {
   const [typeRanking, setTypeRanking] = useState<TypeRanking | null>(null)
   /** The researcher confirmed the goal and audience the AI wrote (the chat then moves to the method), or asked to adjust them (the next thing they write is the adjustment). */
   const [briefConfirmed, setBriefConfirmed] = useState(false)
-  const [adjusting, setAdjusting] = useState(false)
   /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
   const [method, setMethodState] = useState<ResearchMethod | null>(null)
   const methodRef = useRef<ResearchMethod | null>(null)
@@ -125,7 +124,6 @@ export function useIntake() {
         modeRef.current = startMode
       }
       setBriefConfirmed(false)
-      setAdjusting(false)
       last.current = { text, file }
       sourceRef.current = {
         text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,
@@ -186,13 +184,6 @@ export function useIntake() {
     })
   }, [setMethod])
 
-  /** The researcher wants changes: the AI asks what to change, and whatever they write next is sent as a request for changes. */
-  const askAdjustments = useCallback(() => {
-    push({ role: 'user', text: 'Add context' })
-    push({ role: 'ai', text: modeRef.current === 'review' ? 'Go ahead. Tell me more about your study, or what I got wrong about your questions.' : 'Go ahead. Tell me what to add or change about the research goal, the audience profile or the learning objectives.' })
-    setAdjusting(true)
-  }, [])
-
   /** Asks again for the last message, starting from the same understanding as before it. */
   const regenerate = useCallback(async () => {
     if (status !== 'idle' || !last.current) return
@@ -205,7 +196,6 @@ export function useIntake() {
     setMessages([])
     setProposal(null)
     setBriefConfirmed(false)
-    setAdjusting(false)
     setMethod(null)
     setTypeRanking(null)
     setMode('as-written')
@@ -220,5 +210,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, adjusting, askAdjustments, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, mode, send, regenerate, reset }
 }

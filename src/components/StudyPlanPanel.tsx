@@ -2,8 +2,8 @@ import { Badge, Button, StatCard, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
-import { InferredTag } from './InferredTag'
-import type { ConfirmedSettings, IntakeMode, Proposal } from '../ai/intake'
+import { briefTag } from './BriefTag'
+import type { ConfirmedSettings, Proposal } from '../ai/intake'
 import { LANGUAGES } from '../options'
 import { researchTypeInfo } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
@@ -16,7 +16,6 @@ interface Props {
   confirmed: Partial<ConfirmedSettings>
   /** Everything is collected: Build Study shows. */
   complete: boolean
-  mode: IntakeMode
   /** The goal and the objectives the researcher kept (thumbs up), by text: their Inferred tag is gone. */
   kept: string[]
   onKeep: (key: string) => void
@@ -39,17 +38,12 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
  * language, recording) as each is known. Build Study appears only once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, complete, mode, kept, onKeep, onAdjust, building, onBuild, onCancel }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, onKeep, onAdjust, building, onBuild, onCancel }: Props) {
   const type = confirmed.researchType ?? proposal.researchType
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   // Every language the activity can use, the chosen default first.
   const languages = confirmed.language ? [...LANGUAGES].sort((a, b) => Number(b.value === confirmed.language) - Number(a.value === confirmed.language)) : []
-  /** The Inferred tag, with thumbs up (keep it) and thumbs down (say what to change, sent to the chat), on what the AI wrote itself. */
-  const tag = (field: 'goal' | 'objectives', text: string, name: string) => {
-    const key = `${field}:${text}`
-    const written = mode !== 'review' && proposal.inferredBrief && (proposal.inferredFields ?? ['goal', 'objectives']).includes(field)
-    return written && !kept.includes(key) ? <InferredTag onConfirm={() => onKeep(key)} onReject={(wanted) => onAdjust(`Change the ${name}: ${wanted}`)} /> : undefined
-  }
+  const tag = (field: 'goal' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
