@@ -1,6 +1,6 @@
 import { Badge, Button, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
-import { AudienceText } from './AudienceTopicCard'
+import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import type { ConfirmedSettings, Proposal } from '../ai/intake'
 import { LANGUAGES } from '../options'
@@ -27,8 +27,8 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 )
 
 /**
- * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal and the learning objectives, and the setup (method, research type, audience
- * profile, language, recording) as each is known. Build Study appears only once everything is collected; Cancel goes back to the first intake screen.
+ * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
+ * language, recording) as each is known. Build Study appears only once everything is collected; Cancel goes back to the first intake screen.
  */
 export function StudyPlanPanel({ proposal, method, settings, building, onBuild, onCancel }: Props) {
   const type = settings?.researchType ?? proposal.researchType
@@ -42,6 +42,7 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={proposal.goal} />
+          <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} />
           <ObjectivesTopicCard objectives={proposal.objectives} />
         </div>
         <TopicCard
@@ -51,9 +52,6 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
             <span className="flex flex-col gap-4">
               {method && <Field label="Method">{RESEARCH_METHOD_LABELS[method]}</Field>}
               {settings && type && <Field label="Research Type">{researchTypeInfo(type).label}</Field>}
-              <Field label="Audience Profile">
-                <AudienceText text={proposal.audience} selection={proposal.audienceSelection} />
-              </Field>
               {language && (
                 <Field label="Languages">
                   <span className="flex items-center gap-2">
