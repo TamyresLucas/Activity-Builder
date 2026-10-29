@@ -35,7 +35,7 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
   // Every language the activity can use, the chosen default first.
   const languages = settings ? [...LANGUAGES].sort((a, b) => Number(b.value === settings.language) - Number(a.value === settings.language)) : []
   return (
-    <aside aria-label="Study plan" className="ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+    <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives and settings at a glance.</p>
