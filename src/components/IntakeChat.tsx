@@ -19,7 +19,7 @@ import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
-import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeSummary, setsVideo, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
@@ -71,10 +71,8 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const asksVideo = steps.includes('video')
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
-  // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order, or the whole list, is all there is).
-  const aiRank = ranking === 'failed' ? 'failed' : 'done'
+  // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order is used).
   const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief, method)
-  const [showAll, setShowAll] = useState(false)
   // When no built-in type fits, the AI proposes a new one, offered first.
   const suggested = ranking && ranking !== 'failed' ? ranking.suggestion : undefined
   const [defining, setDefining] = useState(false)
@@ -110,25 +108,20 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
           </div>
         </ChatChoices>
       )
-    // Only the types that fit what was said are listed (at most five, most relevant first): the rest are one click away. When no model could rank them and the rules found nothing, the whole list is
-    // shown, because there is nothing to tell the relevant ones apart.
-    const all = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
-    const relevant = ranked.length ? all.slice(0, Math.min(5, all.length)).filter((t) => ranked.includes(t.id)) : []
-    const everything = showAll || (aiRank === 'failed' && !ranked.length)
-    const listed = everything ? all : relevant
+    // Every method of the chosen data collection mode is listed, the most relevant to what was said first (by the AI, or by rules when no model answers), then Define a new type and Custom.
+    const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
     const unknown = researchTypeChoices([], method).find((t) => t.id === 'unknown')!
     return (
       <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Custom if none fits">
-        {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
+        {suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
         {listed.map((t) => (
           <ChatOption
             key={t.id}
             title={t.label}
-            description={`${t.suggested && !everything ? 'Most relevant to what you wrote. ' : ''}${t.description ? `${t.description} ` : ''}${researchTypeSummary(t.id)}`}
+            description={`${t.suggested ? 'Most relevant to what you wrote. ' : ''}${t.description ?? ''}`.trim()}
             onClick={() => choose(t.id)}
           />
         ))}
-        {!everything && <ChatOption title="Show all types" description="The other research methods, in case one fits that I did not suggest." onClick={() => setShowAll(true)} />}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
         <ChatOption title={unknown.label} description="None of these fits. The study starts with the default settings, and you can change the method later in Settings." onClick={() => choose('unknown')} />
       </ChatChoices>
