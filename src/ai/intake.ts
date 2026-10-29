@@ -314,8 +314,14 @@ export function intakeErrorMessage(err: unknown): string {
   }
 }
 
+/**
+ * Sent with the researcher's message when only the questions are wanted (the first read of a document: quick, so the chat can confirm them before the goal is drafted). It is part of the
+ * message, not of the saved prompt, so it holds whatever the prompt in Braintrust says.
+ */
+const QUESTIONS_ONLY = `For this reply read only what the researcher gave: the questions with their kinds, options and scales, the welcome and goodbye messages they wrote, the settings, and any clarification. Give "goal", "audience" and "objectives" ONLY when the message or file states them in its own words (copy them); otherwise leave them "" and []. Do not infer or write them: they are drafted in a separate step. Leave "researchType" as "unknown" and every question's "objective" as null.`
+
 /** Asks the AI to turn the researcher's latest message (and file) into a proposal. Throws when the AI can't answer: nothing is made up in its place. */
-export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null, mode: IntakeMode = 'as-written', source?: IntakeSource): Promise<Proposal> {
+export async function proposeActivity(message: string, file: IntakeFile | null, previous: Proposal | null, mode: IntakeMode = 'as-written', source?: IntakeSource, questionsOnly = false): Promise<Proposal> {
   const base = previous ?? EMPTY
   const parts: Part[] = []
   if (previous) parts.push({ text: `Previous understanding:\n${JSON.stringify(previous)}\n\nThe researcher's latest message:` })
@@ -323,6 +329,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
+  if (questionsOnly) parts.unshift({ text: QUESTIONS_ONLY })
   const raw = await askJson<Partial<Proposal>>(render(INTAKE_TEMPLATE, { types: typeList(), review: mode === 'review' }), [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'new-activity-intake', vars: { types: typeList(), review: mode === 'review' } })
   return normalize(raw, base, mode, source)
 }

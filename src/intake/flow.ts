@@ -13,7 +13,7 @@ export interface IntakeAi {
   /** Auto mode, once everything else is known: answer options for the choice questions that came without any. */
   options: (items: { text: string; kind: Draft['questions'][number]['kind'] }[], goal: string, audience: string) => Promise<string[][]>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
-  full: (text: string, file: IntakeFile | null, previous: Proposal | null) => Promise<Proposal>
+  full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
 
 export interface FlowResult {
@@ -45,6 +45,10 @@ interface Input {
  * trying to learn or who it is for (one read, for goal, audience and name together), to propose answer options in Auto mode, to read a PDF, and for free-form requests for changes. Everything else — asking for the goal and the
  * audience, the scale of a rating, the options of a choice, naming the activity, the per-question defaults — is the system, in the AI's voice.
  */
+/** The confirmation of the questions the system read, said before the goal is drafted. */
+const readConfirmation = (n: number, fromFile: boolean) =>
+  `I read ${fromFile ? 'your document' : n === 1 ? 'your question' : 'your questions'} and found ${n === 1 ? '1 question' : `${n} questions`}, and ${n === 1 ? 'it is' : 'they are'} clear.`
+
 export async function advanceIntake({ text, file, previous, pending, mode }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
@@ -72,7 +76,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim())
     if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options') && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
-      if (d.questions.length) progress?.confirm(`I read ${d.questions.length === 1 ? 'your question' : `all ${d.questions.length} of your questions`} and ${d.questions.length === 1 ? 'it is' : 'they are'} clear.`)
+      if (d.questions.length) progress?.confirm(readConfirmation(d.questions.length, !!file))
       progress?.phase('drafting-goal')
       try {
         const missing = missingBrief(d)
@@ -157,7 +161,7 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (mode !== 'review' || file.text === undefined) {
       usedAi.push('full')
       try {
-        aiRead = await ai.full(text, file, null)
+        aiRead = await ai.full(text, file, null, true)
       } catch {
         aiFailed = true
       }
@@ -165,7 +169,6 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
     if (file.text === undefined) {
       // Only the AI can read it (a PDF, or a file the app couldn't open).
       if (!aiRead) return finish(draft, 'I couldn’t read this file: paste its questions here, or tell me what you want to learn.')
-      if (mode === 'review') return marked({ proposal: aiRead, pending: null, usedAi }, { inferredBrief: true })
     } else {
       // The questions in the file are read by rules (the AI's reading, when there is one, replaces them below); the AI is asked only for what the file says the research is about.
       // A welcome or goodbye the document carries is the researcher's own: it is kept as written and left out of what is read as questions and goal.
@@ -184,9 +187,8 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
       }
     }
     if (aiRead) {
-      // What the AI found in the document: its questions, and the welcome and goodbye the researcher wrote (a labelled one found by rules stays), and the goal, audience and name
-      // the document didn't state (those are written by the AI, so the researcher is asked to confirm them).
-      const missing = missingBrief(draft)
+      // What the AI found in the document: its questions, the welcome and goodbye the researcher wrote (a labelled one found by rules stays) and the goal, audience and objectives the document
+      // itself states. What it doesn't state is drafted in the next step, so only that is marked as written by the AI.
       draft = {
         ...draft,
         questions: aiRead.questions.length ? aiRead.questions : draft.questions,
@@ -200,20 +202,28 @@ export async function advanceIntake({ text, file, previous, pending, mode }: Inp
         name: aiRead.name && aiRead.name !== 'New research activity' ? aiRead.name : draft.name,
         settings: { ...aiRead.settings, ...draft.settings },
       }
-      const took = missing.filter((k) => (k === 'goal' ? aiRead.goal : (aiRead.objectives ?? []).join('')).trim())
-      if (took.length) {
-        inferredBrief = true
-        wrote = took
-      }
-    } else if ((!draft.goal || !draft.audience) && !aiFailed) {
+    }
+    // What the document doesn't state is drafted now, in its own step: the questions were read (and are confirmed first), then the goal, the audience and the learning objectives. A question
+    // that needs a detail (a scale, options) is asked about before this: `finish` drafts them once it is answered.
+    const formatAsk = nextAsk(draft, mode, pending?.kind)
+    if ((!draft.goal || !draft.audience || (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) && (file.text !== undefined || draft.questions.length || draft.goal) && !aiFailed && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options')) {
       usedAi.push('document')
+      if (draft.questions.length) progress?.confirm(readConfirmation(draft.questions.length, true))
+      progress?.phase('drafting-goal')
       try {
         const missing = missingBrief(draft)
-        const doc = await ai.fromDocument(file, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
+        const doc = await ai.fromDocument(file.text !== undefined ? file : { name: file.name, type: file.type, text: briefSource(draft, text) }, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
+        const wroteObjectives = (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (doc.objectives?.length ?? 0) >= MIN_OBJECTIVES
         inferredBrief = true
-        wrote = missing
+        wrote = missing.filter((k) => k !== 'objectives' || wroteObjectives)
         const goal = draft.goal || doc.goal
-        draft = { ...draft, goal, name: doc.name || draft.name || nameFromGoal(goal), audience: draft.audience || doc.audience }
+        draft = {
+          ...draft,
+          goal,
+          name: doc.name || draft.name || nameFromGoal(goal),
+          audience: draft.audience || doc.audience,
+          ...(wroteObjectives ? { objectives: doc.objectives, questions: draft.questions.map((q, i) => (q.objective || !doc.links?.[i] ? q : { ...q, objective: doc.links[i]! })) } : {}),
+        }
       } catch {
         // The chat asks for whatever the document did not say.
         aiFailed = true

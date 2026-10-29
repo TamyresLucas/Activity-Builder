@@ -59,7 +59,7 @@ export function useIntake() {
   const ai = useRef<IntakeAi>({
     fromDocument: inferFromDocument,
     options: proposeOptions,
-    full: (text, file, previous) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current),
+    full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
   const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
