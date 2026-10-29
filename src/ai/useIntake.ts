@@ -21,6 +21,10 @@ export interface IntakeMessage {
 export const methodNamedIn = (text: string): ResearchMethod | null =>
   /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
 
+/** What the assistant says around the goal, the audience and the objectives it drafted from the researcher's context (Auto, no questions given). */
+export const AUTO_BRIEF_INTRO = 'Thanks for the context. Here’s what I understand you’re looking into:'
+export const AUTO_BRIEF_OUTRO = 'Does that sound right? Choose a data collection mode to continue, or add more context if I missed something.'
+
 /** The least time the drafting line is shown. */
 export const MIN_DRAFTING_MS = 3000
 
@@ -96,6 +100,11 @@ export function useIntake() {
       if (draftingSince) await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_DRAFTING_MS - (Date.now() - draftingSince))))
       pendingRef.current = pending
       if (confirmed && modeRef.current !== 'review') next.intro = `${confirmed} ${next.intro}`
+      // Auto, with no questions given: the goal, the audience and the objectives are shown in the message for the researcher to confirm (the plan panel is for Manual).
+      if (modeRef.current === 'review' && !next.clarifications.length && !next.questions.length) {
+        next.intro = AUTO_BRIEF_INTRO
+        next.outro = AUTO_BRIEF_OUTRO
+      }
       proposalRef.current = next
       setProposal(next)
       push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })

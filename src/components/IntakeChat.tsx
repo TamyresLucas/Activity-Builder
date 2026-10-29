@@ -9,9 +9,12 @@ import {
   ChatOption,
   FileAttachment,
   Timestamp,
+  TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, Copy, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { AudienceTopicCard } from './AudienceTopicCard'
+import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
@@ -243,7 +246,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     })
   })
   /** The study plan is shown beside the chat once the AI has written the brief (and nothing about the questions is still being asked). */
-  const showBrief = !!proposal && proposal.clarifications.length === 0 && !(mode === 'review' && proposal.inferredBrief) && !pending
+  const showBrief = !!proposal && proposal.clarifications.length === 0 && mode !== 'review' && !pending
 
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
@@ -278,8 +281,16 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {c.question}
                   </p>
                 ))}
-                {m.proposal && m.proposal.clarifications.length === 0 && !(mode === 'review' && m.proposal.inferredBrief) && (
+                {m.proposal && m.proposal.clarifications.length === 0 && (mode !== 'review' || !m.proposal.questions.length) && (
                   <>
+                    {/* Auto shows what it drafted in the message; Manual shows it in the study plan beside the chat. */}
+                    {mode === 'review' && (
+                      <>
+                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
+                        <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
+                        <ObjectivesTopicCard objectives={m.proposal.objectives} />
+                      </>
+                    )}
                     {m.proposal.outro && <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>}
                   </>
                 )}
