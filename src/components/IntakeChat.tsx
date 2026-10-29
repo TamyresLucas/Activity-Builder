@@ -224,7 +224,9 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
-  const awaitingAnswers = !!pending
+  /** While the AI works on an answer the options are gone and the box looks as it does when none are offered. */
+  const working = status !== 'idle' || building
+  const awaitingAnswers = !!pending && !working
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   const built = useRef(false)
@@ -336,7 +338,7 @@ export function IntakeChat({ messages, status, error, mode, onSend, onRegenerate
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           trailing={<ModeSelect value={pickedMode} onChange={setPickedMode} />}
           choices={
-            pending ? (
+            working ? undefined : pending ? (
               !pending.choices?.length ? undefined : <ChatChoices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
