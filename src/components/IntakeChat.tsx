@@ -232,8 +232,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const showBrief = !!proposal && proposal.clarifications.length === 0 && !(mode === 'review' && proposal.inferredBrief) && !pending
 
   return (
-    <main className="flex min-h-0 flex-1 gap-6 px-6 pb-4">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
+      {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
+      <div className={`flex min-h-0 min-w-0 flex-col ${showBrief ? 'flex-none shrink basis-188' : 'flex-1'}`}>
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">

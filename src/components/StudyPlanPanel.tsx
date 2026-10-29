@@ -34,7 +34,7 @@ export function StudyPlanPanel({ proposal, method, settings, building, onBuild, 
   const type = settings?.researchType ?? proposal.researchType
   const language = settings && (LANGUAGES.find((l) => l.value === settings.language)?.label ?? settings.language)
   return (
-    <aside aria-label="Study plan" className="flex min-h-0 w-[46%] max-w-190 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+    <aside aria-label="Study plan" className="ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives and settings at a glance.</p>
