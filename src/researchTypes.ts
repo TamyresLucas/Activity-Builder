@@ -284,47 +284,50 @@ export function researchTypeLine(id: ResearchTypeId | undefined): string {
 }
 
 /**
- * The settings each research method starts with (user, 2026-10-30, from the "Master Configuration Matrix"): how the study ends, whether the respondent is recorded on video, whether the questions are
- * randomized and which devices may take part. They are set when the method is chosen (in the intake, in Settings or by the chat) and the researcher changes them freely afterwards.
- * Each only applies where the data collection mode has the setting (video, devices and randomizing are for an AI-led interview; randomizing also for a self-paced activity).
+ * The settings each research method starts with (user, 2026-10-30, from the "Master Configuration Matrix" and the "Master Respondent Limits by Method"): how the study ends, whether the respondent is
+ * recorded on video, whether the questions are randomized and which devices may take part. They are set when the method is chosen (in the intake, in Settings or by the chat) and the researcher
+ * changes them freely afterwards; a change that no longer suits the method makes it Custom (`matchesMethodSettings`). Each only applies where the data collection mode has the setting (video, devices
+ * and randomizing are for an AI-led interview; randomizing also for a self-paced activity).
  */
 export interface MethodSettings {
-  /** A respondent limit (completes; `perLanguage` means for each language the study is in), an end date a number of days from now, or no end at all. */
-  end: { limit: number; perLanguage?: boolean } | { days: number } | 'none'
+  /** The respondent limit: the default cap and the recommended range (`perLanguage`: for each language the study is in); null for no limit. */
+  limit: { cap: number; min: number; max: number; perLanguage?: boolean } | null
+  /** An end date this many days from now; null for none. */
+  days: number | null
   video: boolean
   randomize: boolean
   devices: 'both' | 'computer' | 'mobile'
 }
 
-const DISCOVERY: MethodSettings = { end: { limit: 30 }, video: true, randomize: false, devices: 'both' }
-const USABILITY: MethodSettings = { end: { limit: 20 }, video: true, randomize: false, devices: 'computer' }
-const CONCEPT: MethodSettings = { end: { limit: 60 }, video: true, randomize: false, devices: 'computer' }
-const CHURN: MethodSettings = { end: 'none', video: false, randomize: false, devices: 'both' }
-const VOC: MethodSettings = { end: { days: 14 }, video: false, randomize: false, devices: 'both' }
-const DIARY: MethodSettings = { end: { days: 14 }, video: true, randomize: false, devices: 'mobile' }
+const OPEN: Pick<MethodSettings, 'limit' | 'days'> = { limit: null, days: null }
+const lim = (cap: number, min: number, max: number, perLanguage = false) => ({ limit: { cap, min, max, ...(perLanguage ? { perLanguage } : {}) }, days: null })
 
-/** The matrix has six profiles; the other methods take the closest one, adjusted (user, 2026-10-30, after review): the rows of the matrix are marked. */
+/** Each method's profile, adjusted after review: the rows of the two matrices are marked. */
 export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettings>> = {
-  'discovery-interviews': DISCOVERY, // matrix: Discovery / Generative
-  'moderated-usability': USABILITY, // matrix: Usability Study
-  'win-loss': { ...DISCOVERY, end: { limit: 15 }, devices: 'computer' }, // enterprise (B2B): computer only
-  'contextual-inquiry': DISCOVERY,
-  'sensitive-studies': { ...DISCOVERY, end: { limit: 20 }, video: false }, // audio only: people share more candidly when they are not on camera
-  'concept-validation': CONCEPT, // matrix: Concept Validation
-  'churn-exit': CHURN, // matrix: Churn & Exit Study
-  'feature-adoption': VOC, // a pulse after a rollout runs like a feedback window
-  'jtbd-discovery': { ...DISCOVERY, end: { limit: 25 } }, // chronological storytelling: questions in order
-  'multilingual-research': { ...DISCOVERY, end: { limit: 25, perLanguage: true } }, // the limit is for each language
-  'usability-benchmarking': { ...USABILITY, end: { limit: 40 } }, // 30 to 50 for task metrics
-  'transactional-feedback': { ...CHURN }, // event-triggered: it stays open, like churn
-  'voc-tracking': VOC, // matrix: VoC / Relationship Feedback
-  'preference-tradeoff': { end: { limit: 75 }, video: false, randomize: true, devices: 'computer' }, // randomizing removes order bias; audio only at this volume
-  'information-architecture': { end: { limit: 40 }, video: false, randomize: true, devices: 'computer' }, // card sorts need randomized cards; drag and drop is poor on a phone
-  'diary-checkins': DIARY, // matrix: Diary / Longitudinal Check-in
+  'discovery-interviews': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // Semi-Structured Discovery
+  'moderated-usability': { ...lim(8, 5, 15), video: true, randomize: false, devices: 'computer' }, // Qualitative Usability Study
+  'win-loss': { ...lim(15, 10, 20), video: true, randomize: false, devices: 'computer' }, // Enterprise Win-Loss: B2B buyers use a computer
+  'contextual-inquiry': { ...lim(10, 8, 15), video: true, randomize: false, devices: 'both' },
+  'sensitive-studies': { ...lim(12, 10, 20), video: false, randomize: false, devices: 'both' }, // audio only: people share more candidly when they are not on camera
+  'concept-validation': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'computer' }, // a narrative runs in order
+  'churn-exit': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
+  'feature-adoption': { ...lim(50, 40, 80), days: 14, video: false, randomize: false, devices: 'both' },
+  'jtbd-discovery': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
+  'multilingual-research': { ...lim(20, 15, 25, true), video: true, randomize: false, devices: 'both' }, // the limit is for each language
+  'usability-benchmarking': { ...lim(40, 35, 60), video: true, randomize: false, devices: 'computer' },
+  'transactional-feedback': { ...OPEN, video: false, randomize: false, devices: 'both' }, // event-triggered: it stays open, like churn
+  'voc-tracking': { ...lim(150, 100, 300), days: 14, video: false, randomize: false, devices: 'both' }, // VoC / Relationship Feedback
+  'preference-tradeoff': { ...lim(100, 50, 150), video: false, randomize: true, devices: 'computer' }, // randomizing removes order bias; audio only at this volume
+  'information-architecture': { ...lim(40, 30, 50), video: false, randomize: true, devices: 'computer' }, // card sorts need randomized cards; drag and drop is poor on a phone
+  'diary-checkins': { ...lim(25, 20, 35), days: 14, video: true, randomize: false, devices: 'mobile' }, // a buffer for attrition; ends with the program
 }
 
 /** Whether the method sets the recording (so the intake need not ask for it). */
 export const setsVideo = (id: ResearchTypeId, method: ResearchMethod): boolean => !!METHOD_SETTINGS[id as BuiltInResearchTypeId] && METHODS[method].options.recordVideo
+
+/** How many times the limit counts: a live interview recruits 20% above the target to absorb cancellations, and a limit per language counts once for each language the study is in. */
+const limitScale = (limit: { perLanguage?: boolean }, options: ActivityOptions, method: ResearchMethod) =>
+  (method === 'live-interview' ? 1.2 : 1) * (limit.perLanguage && options.translateTo !== 'none' && options.translateTo !== options.language ? 2 : 1)
 
 /**
  * The options after the research method changes from `from` to `to`: a method with a restricted device switches off the other one (and gives it back when the next has none), then the method's own
@@ -339,13 +342,13 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
     const allowed = Object.fromEntries(Object.entries(updates).filter(([k]) => !keep.includes(k as keyof ActivityOptions)))
     next = { ...next, ...allowed }
   }
-  if (preset.end === 'none') set({ endDate: '', limitRespondents: false })
-  else if ('limit' in preset.end) set({ endDate: '', limitRespondents: true, respondentLimit: preset.end.limit * (preset.end.perLanguage && next.translateTo !== 'none' && next.translateTo !== next.language ? 2 : 1) })
-  else {
-    const end = new Date(Date.now() + preset.end.days * 86_400_000)
+  if (preset.limit) set({ limitRespondents: true, respondentLimit: Math.ceil(preset.limit.cap * limitScale(preset.limit, next, method)) })
+  else set({ limitRespondents: false })
+  if (preset.days) {
+    const end = new Date(Date.now() + preset.days * 86_400_000)
     end.setHours(23, 59, 0, 0)
-    set({ endDate: end.toISOString(), limitRespondents: false })
-  }
+    set({ endDate: end.toISOString() })
+  } else set({ endDate: '' })
   if (config.recordVideo) set({ recordVideo: preset.video })
   if (config.randomizeOrder) set({ randomizeOrder: preset.randomize })
   if (config.devices && researchTypeInfo(to).device === 'any') set({ computer: preset.devices !== 'mobile', mobile: preset.devices !== 'computer' })
@@ -353,14 +356,18 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
 }
 
 /**
- * Whether the options still suit the research method they were set for (user, 2026-10-30): the recording, the randomizing and the devices are as the method sets them, and the study ends the way it
- * does (a respondent limit, an end date, or neither); the number of respondents or the date can be changed freely. A method with no settings, or Custom, always fits.
+ * Whether the options still suit the research method they were set for: the recording, the randomizing and the devices are as the method sets them, the study ends the way it does (a limit within the
+ * recommended range, an end date, or neither) and the respondent limit is in the method's range. A method with no settings, or Custom, always fits.
  */
 export function matchesMethodSettings(options: ActivityOptions, id: ResearchTypeId, method: ResearchMethod): boolean {
   const preset = METHOD_SETTINGS[id as BuiltInResearchTypeId]
   if (!preset) return true
   const config = METHODS[method].options
-  if (preset.end === 'none' ? options.limitRespondents || !!options.endDate : 'limit' in preset.end ? !options.limitRespondents : !options.endDate) return false
+  if (preset.limit) {
+    const scale = limitScale(preset.limit, options, method)
+    if (!options.limitRespondents || options.respondentLimit < Math.floor(preset.limit.min * scale) || options.respondentLimit > Math.ceil(preset.limit.max * scale)) return false
+  } else if (options.limitRespondents) return false
+  if (preset.days ? !options.endDate : !preset.limit && !!options.endDate) return false
   if (config.recordVideo && options.recordVideo !== preset.video) return false
   if (config.randomizeOrder && options.randomizeOrder !== preset.randomize) return false
   if (config.devices && researchTypeInfo(id).device === 'any') {
