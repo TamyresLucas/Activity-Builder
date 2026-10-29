@@ -19,12 +19,12 @@ import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
-import { addCustomResearchType, rankResearchTypes, researchTypeChoices, setsVideo, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
-import { settingsSteps } from '../intake/steps'
+import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import type { ResearchMethod } from '../types'
@@ -46,6 +46,8 @@ interface Props {
   onChooseMethod: (method: ResearchMethod) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
+  /** A pick in the settings steps: it reads as the researcher's message, and the assistant replies. */
+  onAnswerSetting: (picked: string, reply: string) => void
   /** The researcher backed out of the study plan: back to the first intake screen. */
   onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
@@ -57,7 +59,7 @@ interface Props {
  * video recording) instead of applying defaults silently: one input at a time in the message box, like the method and the scale. What the AI inferred
  * is tagged.
  */
-function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
@@ -80,14 +82,19 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const [typeDescription, setTypeDescription] = useState('')
   const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}), ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
+  /** The assistant's reply to a pick: it leads to the next step, or says everything is collected. */
+  const replyFor = (nextStep: SettingsStep | undefined) =>
+    nextStep === 'language' ? 'Thanks. Which default language should the study use?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need. Review the study plan, then select Build Study when you’re ready.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'researchType') {
     // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
     // define a new one. Picking one confirms it, like the method.
-    const choose = (id: ResearchTypeId) => {
+    const choose = (id: ResearchTypeId, skipped = false) => {
       setResearchType(id)
       onPartial({ researchType: id })
+      // What they picked reads as a message they sent; skipping the step says nothing.
+      if (!skipped) onAnswer(researchTypeInfo(id).label, replyFor(stepsFor(id)[step + 1]))
       if (stepsFor(id).length === 1) onConfirm({ language, researchType: id })
       else setStep(step + 1)
     }
@@ -123,7 +130,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title="Skip to language selection" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown')} />
+        <ChatOption title="Skip to language selection" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown', true)} />
       </ChatChoices>
     )
   }
@@ -138,6 +145,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
             onClick={() => {
               setLanguage(l.value)
               onPartial({ language: l.value })
+              onAnswer(l.label, replyFor(steps[step + 1]))
               if (step + 1 >= steps.length) finish(undefined, l.value)
               else setStep(step + 1)
             }}
@@ -153,10 +161,12 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
       <ChatChoices title={<span className="flex items-center gap-2">Confirm whether the respondent is recorded on video{inferred(proposedVideo)}</span>}>
         <ChatOption title="Yes, record video" description="The respondent will be visible on video." onClick={() => {
             onPartial({ recordVideo: true })
+            onAnswer('Yes, record video', replyFor(steps[step + 1]))
             return last ? finish(true) : next(true)
           }} />
         <ChatOption title="No, record audio only" description="Only the respondent's voice is recorded." onClick={() => {
             onPartial({ recordVideo: false })
+            onAnswer('No, record audio only', replyFor(steps[step + 1]))
             return last ? finish(false) : next(false)
           }} />
       </ChatChoices>
@@ -193,7 +203,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -359,7 +369,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
-              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
+              <SettingsChoices key={`${method}-${messages.length}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && !method ? (
               <ChatChoices title="Please choose your data collection mode.">
                 {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Changes are asked for with the thumbs down on the Inferred tag, or in the message box. */}

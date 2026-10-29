@@ -896,6 +896,7 @@ export default function App() {
                 briefConfirmed={intake.briefConfirmed}
                 onChooseMethod={intake.chooseMethod}
                 onConfirmSettings={finishIntake}
+                onAnswerSetting={intake.answerSetting}
                 onCancel={() => intake.reset()}
               />
             )

@@ -185,6 +185,12 @@ export function useIntake() {
     })
   }, [setMethod])
 
+  /** A pick in the settings steps (research method, language, recording): it reads as a message the researcher sent, and the assistant answers (a chat alternates, one from each). */
+  const answerSetting = useCallback((picked: string, reply: string) => {
+    push({ role: 'user', text: picked })
+    push({ role: 'ai', text: reply })
+  }, [])
+
   /** Asks again for the last message, starting from the same understanding as before it. */
   const regenerate = useCallback(async () => {
     if (status !== 'idle' || !last.current) return
@@ -211,5 +217,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, mode, send, regenerate, reset }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, send, regenerate, reset }
 }
