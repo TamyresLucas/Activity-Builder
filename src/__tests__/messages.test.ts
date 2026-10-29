@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { goodbyeMessage, topicOf, welcomeMessage, welcomeSentence } from '../messages'
 import { missingWelcomeItems } from '../quality/welcome'
 import { seedActivityFor, seedActivity, blankQuestion } from '../data/seed'
-import { RESEARCH_TYPES } from '../researchTypes'
+import { RESEARCH_TYPES, type ResearchTypeInfo } from '../researchTypes'
 import { MAX_INTRODUCTION_LENGTH, type Activity } from '../types'
 
 const GOAL = 'Understand why subscribers choose to remain subscribed to your meal kit service rather than switching to a competitor — and which factors most influence that decision.'
@@ -91,49 +91,54 @@ describe('the sentences added to an existing welcome message', () => {
 })
 
 describe('the messages follow the research method', () => {
-  const base = seedActivity() // an AI interview, no research type
+  // The device and the camera come from the method's settings; the built-in list has no restriction, so two methods of the tests' own stand in (offered with every data collection mode).
+  const TEST_TYPES: ResearchTypeInfo[] = [
+    { id: 'test-mobile', label: 'Mobile Pack Testing', device: 'mobile', suited: ['open-ended', 'closed-ended'], excludes: ['screen-recording'], features: ['stimuli', 'camera-flip'] },
+    { id: 'test-desktop', label: 'Desktop Site Testing', device: 'desktop', suited: ['screen-recording', 'open-ended', 'closed-ended'], excludes: [], features: ['stimuli', 'url'] },
+  ]
+  beforeAll(() => {
+    RESEARCH_TYPES.splice(RESEARCH_TYPES.length - 1, 0, ...TEST_TYPES)
+  })
+  afterAll(() => {
+    for (const t of TEST_TYPES) RESEARCH_TYPES.splice(RESEARCH_TYPES.indexOf(t), 1)
+  })
+  const base = seedActivity() // an AI interview, no research method
   const typed = (researchType: Activity['researchType'], over: Partial<Activity> = {}): Activity => ({ ...base, researchType, ...over })
 
-  it('says what respondents will do in this kind of study, and keeps the untyped wording when there is no type', () => {
-    expect(welcomeMessage(typed('packaging')).body).toContain('You will look at a package and tell us what you notice')
-    expect(welcomeMessage(typed('concept')).body).toContain('You will see a few ideas')
-    expect(welcomeMessage(typed('churn')).body).toContain('what led to your decision')
+  it('says what respondents will do in this kind of study, and keeps the untyped wording when there is no method', () => {
+    expect(welcomeMessage(typed('concept-validation')).body).toContain('You will see a few ideas')
+    expect(welcomeMessage(typed('churn-exit')).body).toContain('what led to your decision')
+    expect(welcomeMessage(typed('jtbd-discovery')).body).toContain('how you get this done today')
     expect(welcomeMessage(typed(undefined))).toEqual(welcomeMessage(base))
     // Not sure adds nothing.
     expect(welcomeMessage(typed('unknown'))).toEqual(welcomeMessage(base))
   })
-  it('names the device when the type restricts it', () => {
-    expect(welcomeMessage(typed('packaging')).body).toContain('Please join on your phone.')
-    expect(welcomeMessage(typed('usability')).body).toContain('Please join on a computer.')
-    expect(welcomeMessage(typed('concept')).body).not.toMatch(/Please join on/)
+  it('names the device when the method restricts it', () => {
+    expect(welcomeMessage(typed('test-mobile')).body).toContain('Please join on your phone.')
+    expect(welcomeMessage(typed('test-desktop')).body).toContain('Please join on a computer.')
+    expect(welcomeMessage(typed('concept-validation')).body).not.toMatch(/Please join on/)
   })
-  it('mentions the screen being recorded only when there is a screen recording question', () => {
-    const screenQuestion = { ...blankQuestion('screen-recording'), id: 's', text: 'Show me how you find pricing.' }
-    expect(welcomeMessage(typed('usability')).body).not.toContain('record your screen')
-    expect(welcomeMessage(typed('usability', { questions: [screenQuestion] })).body).toContain('We will record your screen while you do.')
-  })
-  it('mentions the camera for types with camera flip only when the respondent is on video', () => {
-    const video = (recordVideo: boolean) => typed('packaging', { goal: 'Understand how shoppers react to the new pack.', audienceDescription: '', options: { ...base.options, recordVideo } })
+  it('mentions the camera for methods with camera flip only when the respondent is on video', () => {
+    const video = (recordVideo: boolean) => typed('test-mobile', { goal: 'Understand how shoppers react to the new pack.', audienceDescription: '', options: { ...base.options, recordVideo } })
     expect(welcomeMessage(video(true)).body).toContain('turn your camera around')
     expect(welcomeMessage(video(false)).body).not.toContain('turn your camera around')
   })
-  it('gives way when the welcome would pass 500 characters: what they will do, the device and the essentials stay', () => {
+  it('gives way when the welcome would pass 500 characters: what they will do and the essentials stay', () => {
     const long = { goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.` }
-    const body = welcomeMessage(typed('packaging', { ...long, options: { ...base.options, recordVideo: true } })).body
+    const body = welcomeMessage(typed('concept-validation', { ...long, options: { ...base.options, recordVideo: true } })).body
     expect(body.length).toBeLessThanOrEqual(MAX_INTRODUCTION_LENGTH)
-    expect(body).toContain('You will look at a package')
-    expect(body).toContain('Please join on your phone.')
+    expect(body).toContain('You will see a few ideas')
     expect(body).toContain('Taking part is voluntary')
   })
-  it('only AI interviews follow a type', () => {
-    const live = { ...seedActivityFor('live-interview'), researchType: 'packaging' as const }
-    expect(welcomeMessage(live).body).not.toContain('package')
+  it('only AI interviews follow a method', () => {
+    const live = { ...seedActivityFor('live-interview'), researchType: 'concept-validation' as const }
+    expect(welcomeMessage(live).body).not.toContain('few ideas')
   })
   it('thanks them for what the study asked of them', () => {
-    expect(goodbyeMessage(typed('ad')).body).toContain('We really appreciate your reactions to the ad and your time.')
+    expect(goodbyeMessage(typed('concept-validation')).body).toContain('We really appreciate your reactions to the ideas and your time.')
     expect(goodbyeMessage(typed(undefined)).body).toContain('We really appreciate your time.')
   })
-  it('stays within the 500 characters of a welcome message for every type, even with a long goal and audience', () => {
+  it('stays within the 500 characters of a welcome message for every method, even with a long goal and audience', () => {
     const long = {
       goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.`,
       audienceDescription: 'Adults who have subscribed to a meal kit service for more than three months and who cook at home several times every single week.',

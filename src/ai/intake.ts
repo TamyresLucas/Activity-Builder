@@ -10,7 +10,7 @@ import { addInferredProfile, audienceTextFor } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
-import { allResearchTypes, applyDevices, detectResearchType, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { allResearchTypes, applyDevices, detectResearchType, fitsMode, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
@@ -340,16 +340,16 @@ export const defaultContext = () => 'Listen for the main reason and a concrete e
 
 const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFAULT_FOLLOW_UPS, 'screen-recording': DEFAULT_FOLLOW_UPS }
 
-/** The research type the AI named, else the one rules read from the brief's words; undefined when neither is sure. */
+/** The research method the AI named, else the one rules read from the brief's words; undefined when neither is sure. */
 export const researchTypeOf = (proposal: Pick<Proposal, 'name' | 'goal' | 'questions' | 'researchType'>): ResearchTypeId | undefined =>
   proposal.researchType ?? detectResearchType([proposal.name, proposal.goal, ...proposal.questions.map((q) => q.text)].join(' '))
 
 /** The research types the AI may name, with what each is (a type the researcher defined comes with their own description). Read when asked, so a new type is in it. */
-export const typeList = () => allResearchTypes().map((t) => `${t.id} (${t.label}${t.description ? `: ${t.description}` : ''})`).join(', ')
+export const typeList = (method?: ResearchMethod) => allResearchTypes(method).map((t) => `${t.id} (${t.label}${t.description ? `: ${t.description}` : ''})`).join(', ')
 export const typeSystemFor = (list: string) => `You say what kind of study a market researcher is setting up. Choose exactly one of: ${list}. Use "unknown" when none clearly fits; never force a type. Reply with JSON only: {"researchType": string}.`
 
 
-const typeSystem = () => typeSystemFor(typeList())
+const typeSystem = (method?: ResearchMethod) => typeSystemFor(typeList(method))
 export const rankSystemFor = (list: string) => `You order research methods by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${list}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Reply with JSON only: {"order": string[], "suggestion": {"label": string, "description": string} | null} with the type ids.`
 
 
@@ -357,22 +357,22 @@ export const rankSystemFor = (list: string) => `You order research methods by ho
  * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
  * answer, `rankResearchTypes` (rules) orders them. A type the reply leaves out is added by the list after, in the table's order.
  */
-export async function rankResearchTypesWithAI(brief: string): Promise<{ order: ResearchTypeId[]; suggestion?: { label: string; description: string } }> {
+export async function rankResearchTypesWithAI(brief: string, method?: ResearchMethod): Promise<{ order: ResearchTypeId[]; suggestion?: { label: string; description: string } }> {
   const raw = await askJson<{ order?: unknown; suggestion?: { label?: unknown; description?: unknown } | null }>(
-    rankSystemFor(typeList()),
+    rankSystemFor(typeList(method)),
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
-    true, 'light', { slug: 'research-type-ranking', vars: { types: typeList() } },
+    true, 'light', { slug: 'research-type-ranking', vars: { types: typeList(method) } },
   )
-  const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown')
+  const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown' && (!method || fitsMode(id, method)))
   const label = typeof raw.suggestion?.label === 'string' ? raw.suggestion.label.trim().slice(0, 60) : ''
   const description = typeof raw.suggestion?.description === 'string' ? raw.suggestion.description.trim().slice(0, 300) : ''
   return { order, ...(!order.length && label.length >= 3 ? { suggestion: { label, description } } : {}) }
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
-export async function inferResearchType(brief: string): Promise<ResearchTypeId> {
-  const raw = await askJson<{ researchType?: unknown }>(typeSystem(), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true, 'light', { slug: 'research-type-choice', vars: { types: typeList() } })
-  return isResearchTypeId(raw.researchType) ? raw.researchType : 'unknown'
+export async function inferResearchType(brief: string, method?: ResearchMethod): Promise<ResearchTypeId> {
+  const raw = await askJson<{ researchType?: unknown }>(typeSystem(method), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true, 'light', { slug: 'research-type-choice', vars: { types: typeList(method) } })
+  return isResearchTypeId(raw.researchType) && (!method || fitsMode(raw.researchType, method)) ? raw.researchType : 'unknown'
 }
 
 /** Builds the activity the researcher goes on to edit: their goal, audience and questions, with sensible defaults elsewhere. */
@@ -445,7 +445,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   options.defaultLanguage = options.language
   // The kind of study, for every method: the one the researcher picked, else what the AI named (Auto, after the method pick) or rules read from the brief, else Not sure. A type the
   // method cannot do is Not sure. It is Inferred until the researcher confirms or changes it, and the device restriction follows it where the method has devices.
-  const researchType = confirmed?.researchType ?? researchTypeOf(proposal) ?? 'unknown'
+  // A study that starts from the researcher's own questions is not asked for a research method, and none is inferred; otherwise only one offered with this data collection mode counts.
+  const named = proposal.questions.length ? undefined : researchTypeOf(proposal)
+  const researchType = confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown'
   const typedOptions = METHODS[method].options.devices ? applyDevices(options, undefined, researchType) : options
   const created: Activity = {
     ...base,
@@ -462,7 +464,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     consentForm: undefined,
     options: typedOptions,
     researchType,
-    inferredResearchType: confirmed?.researchType ? undefined : true,
+    inferredResearchType: confirmed?.researchType || researchType === 'unknown' ? undefined : true,
     handling: mode === 'as-written' ? 'as-written' : 'review',
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     inferredBrief: mode === 'review' && proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : (['goal', ...(learningObjectives.length ? ['objectives'] : [])] as BriefField[])) : undefined,

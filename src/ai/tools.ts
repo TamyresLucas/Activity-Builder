@@ -5,7 +5,7 @@ import { readObjectives } from './intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
-import { allResearchTypes, applyDevices, isResearchTypeId, researchTypeLine } from '../researchTypes'
+import { allResearchTypes, applyDevices, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
 import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
@@ -261,7 +261,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
         if (args.research_type !== undefined) {
-          if (!isResearchTypeId(args.research_type)) return { ok: false, error: `Unknown research method. Use one of: ${allResearchTypes().map((t) => t.id).join(', ')}.` }
+          if (!isResearchTypeId(args.research_type) || !fitsMode(args.research_type, working.method)) return { ok: false, error: `Unknown research method for this data collection mode. Use one of: ${allResearchTypes(working.method).map((t) => t.id).join(', ')}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: METHODS[working.method].options.devices ? applyDevices(working.options, working.researchType, args.research_type) : working.options } })
           done.push('default')
         }

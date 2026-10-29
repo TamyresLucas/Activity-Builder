@@ -85,19 +85,11 @@ export function structureSentence(a: Activity): string | undefined {
  * template follows the study type when the researcher wrote no message of their own. Only AI interviews have a research type.
  */
 const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string; thanks: string }>> = {
-  concept: { doing: 'You will see a few ideas and tell us what you think of each.', thanks: 'your reactions to the ideas' },
-  ad: { doing: 'You will see an ad and tell us how it makes you feel.', thanks: 'your reactions to the ad' },
-  packaging: { doing: 'You will look at a package and tell us what you notice and how it feels to you.', thanks: 'your reactions to the packaging' },
-  usability: { doing: 'You will try out a website or prototype and tell us what you think as you go.', screen: 'We will record your screen while you do.', thanks: 'your experience with it' },
-  'website-journey': { doing: 'You will browse a website and tell us what you think as you go.', screen: 'We will record your screen while you do.', thanks: 'your experience on the site' },
-  'digital-shop-along': { doing: 'You will shop online as you normally would and tell us what you are thinking as you go.', screen: 'We will record your screen while you do.', thanks: 'your shopping experience' },
-  'ethnography-shop-along': { doing: 'You will take us along on a shopping trip and show us what you see and choose.', thanks: 'your shopping trip' },
-  'in-home': { doing: 'You will use a product at home and show us how it goes.', thanks: 'your experience at home' },
-  empathy: { doing: 'We want to hear about your everyday life and experiences, in your own words.', thanks: 'your experiences' },
-  sensory: { doing: 'You will try a product and tell us what you notice: how it looks, smells and tastes.', thanks: 'your impressions' },
-  onboarding: { doing: 'You will tell us about your first experience using something new.', thanks: 'your first impressions' },
-  churn: { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
-  unboxing: { doing: 'You will open a package and tell us what you notice, step by step.', thanks: 'your first impressions' },
+  'concept-validation': { doing: 'You will see a few ideas and tell us what you think of each.', thanks: 'your reactions to the ideas' },
+  'churn-exit': { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
+  'feature-adoption': { doing: 'You will tell us how the new experience works for you and where it gets in the way.', thanks: 'your reactions to the change' },
+  'jtbd-discovery': { doing: 'You will tell us how you get this done today, step by step, in your own words.', thanks: 'your experience' },
+  'multilingual-research': { doing: 'We want to hear about your everyday experiences, in your own words and your own language.', thanks: 'your experiences' },
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 

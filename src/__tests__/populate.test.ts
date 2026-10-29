@@ -15,7 +15,7 @@ const blank = (over: Partial<Activity> = {}): Activity => ({
     { id: 'o1', text: 'Understand what triggers a cancellation.' },
     { id: 'o2', text: 'Identify what would bring them back.' },
   ],
-  researchType: 'churn',
+  researchType: 'churn-exit',
   questions: [],
   ...over,
 })
@@ -46,8 +46,8 @@ describe('a blank study is filled from its research method, used as a template',
     expect(made[1]).toMatchObject({ text: 'Which of these would bring you back?', kind: 'select-multiple', options: ['Lower price', 'More variety', 'None of these'], objectiveId: 'o2' })
     // The AI was told the type, what it usually asks, the goal, the audience and the objectives.
     const prompt = JSON.stringify(vi.mocked(askJson).mock.calls[0][1])
-    expect(prompt).toContain('Churn / Exit Interviews')
-    expect(prompt).toContain('Studies of this type usually ask about')
+    expect(prompt).toContain('Deep-Dive Churn & Exit Studies')
+    expect(prompt).toContain('Studies of this kind usually ask about')
     expect(prompt).toContain('cancelled a meal kit')
     expect(prompt).toContain('Identify what would bring them back.')
   })

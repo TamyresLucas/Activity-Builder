@@ -145,7 +145,7 @@ export function useIntake() {
     if (modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
-        const { type } = await chooseResearchType(proposalRef.current, inferResearchType)
+        const { type } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
         const next = { ...proposalRef.current, researchType: type }
         proposalRef.current = next
         setProposal(next)
@@ -157,7 +157,7 @@ export function useIntake() {
     if (modeRef.current !== 'review' && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
       setStatus('thinking')
       try {
-        setTypeRanking(await rankResearchTypesWithAI(briefOf(proposalRef.current)))
+        setTypeRanking(await rankResearchTypesWithAI(briefOf(proposalRef.current), picked))
       } catch {
         setTypeRanking('failed')
       } finally {
@@ -169,7 +169,7 @@ export function useIntake() {
       role: 'ai',
       text: settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
-          ? `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like a concept test or a usability test, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
+          ? `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
           ? `Thanks. I’m building your ${label} study, with everything you didn’t specify taken from your project’s settings.`

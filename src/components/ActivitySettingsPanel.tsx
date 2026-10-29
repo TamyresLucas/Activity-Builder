@@ -105,7 +105,7 @@ export function ActivitySettings(props: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   {/* The most relevant to this study first (by what it says), Not sure last, and a way to define a new type. */}
-                  {researchTypeChoices(rankResearchTypes([activity.name, activity.goal, ...activity.questions.map((q) => q.text)].join('\n'))).map((t) => (
+                  {researchTypeChoices(rankResearchTypes([activity.name, activity.goal, ...activity.questions.map((q) => q.text)].join('\n'), activity.method), activity.method).map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.label}
                     </SelectItem>

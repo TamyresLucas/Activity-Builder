@@ -19,9 +19,9 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
     expect(r.suggestion?.label).toBe('Customer satisfaction survey')
   })
   it('types that fit: kept in order, unknown ids and "unknown" dropped, no suggestion', async () => {
-    vi.mocked(askJson).mockResolvedValue({ order: ['usability', 'nonsense', 'unknown', 'concept'], suggestion: { label: 'Ignored', description: '' } })
+    vi.mocked(askJson).mockResolvedValue({ order: ['moderated-usability', 'nonsense', 'unknown', 'concept-validation'], suggestion: { label: 'Ignored', description: '' } })
     const r = await rankResearchTypesWithAI(brief)
-    expect(r.order).toEqual(['usability', 'concept'])
+    expect(r.order).toEqual(['moderated-usability', 'concept-validation'])
     expect(r.suggestion).toBeUndefined()
   })
   it('malformed answer gives an empty result, not a crash', async () => {
@@ -34,10 +34,22 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
   })
 })
 
+describe('the AI ranking follows the data collection mode', () => {
+  it('is told only the methods of the mode, and a method of another mode it names is dropped', async () => {
+    vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit', 'voc-tracking', 'discovery-interviews'] })
+    const r = await rankResearchTypesWithAI(brief, 'self-paced')
+    expect(r.order).toEqual(['voc-tracking'])
+    const system = vi.mocked(askJson).mock.calls[0][0] as string
+    expect(system).toContain('voc-tracking')
+    expect(system).not.toContain('churn-exit')
+    expect(system).not.toContain('discovery-interviews')
+  })
+})
+
 describe('the list the step builds from the ranking', () => {
   it('ranked types come first and Not sure is last', () => {
-    const list = researchTypeChoices(['concept', 'ad'])
-    expect(list.slice(0, 2).map((t) => t.id)).toEqual(['concept', 'ad'])
+    const list = researchTypeChoices(['concept-validation', 'churn-exit'])
+    expect(list.slice(0, 2).map((t) => t.id)).toEqual(['concept-validation', 'churn-exit'])
     expect(list[list.length - 1].id).toBe('unknown')
   })
   it('the rules rank nothing for the facilities brief', () => {

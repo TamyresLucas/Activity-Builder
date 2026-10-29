@@ -68,7 +68,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
   const brief = proposal ? briefOf(proposal) : ''
   // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order, or the whole list, is all there is).
   const aiRank = ranking === 'failed' ? 'failed' : 'done'
-  const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief)
+  const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief, method)
   const [showAll, setShowAll] = useState(false)
   // When no built-in type fits, the AI proposes a new one, offered first.
   const suggested = ranking && ranking !== 'failed' ? ranking.suggestion : undefined
@@ -107,11 +107,11 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onConfirm
       )
     // Only the types that fit what was said are listed (at most five, most relevant first): the rest are one click away. When no model could rank them and the rules found nothing, the whole list is
     // shown, because there is nothing to tell the relevant ones apart.
-    const all = researchTypeChoices(ranked).filter((t) => t.id !== 'unknown')
+    const all = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
     const relevant = ranked.length ? all.slice(0, Math.min(5, all.length)).filter((t) => ranked.includes(t.id)) : []
     const everything = showAll || (aiRank === 'failed' && !ranked.length)
     const listed = everything ? all : relevant
-    const unknown = researchTypeChoices().find((t) => t.id === 'unknown')!
+    const unknown = researchTypeChoices([], method).find((t) => t.id === 'unknown')!
     return (
       <ChatChoices className="max-h-[45vh] overflow-y-auto" title="Please confirm the research method, or choose Not sure if none fits">
         {!everything && suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
