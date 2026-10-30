@@ -52,7 +52,7 @@ describe.skipIf(!action)('prompts in Braintrust', () => {
         const state = !saved ? 'MISSING in Braintrust' : saved.template === p.template ? 'same as the code' : 'EDITED in Braintrust (differs from the code)'
         const extra = saved ? varsOf(saved.template).filter((v) => !varsOf(p.template).includes(v)) : []
         const problems = saved ? problemsWith(p.template, saved.template) : []
-        console.log(`${p.slug.padEnd(24)} ${(saved?.model ?? 'no model').padEnd(14)} ${(saved?.reasoningEffort ?? '-').padEnd(7)} ${state}${extra.length ? `  USES VALUES THE CODE DOES NOT GIVE: ${extra.join(', ')}` : ''}${noted ? `  [saved by ${noted}]` : saved && state.startsWith('EDITED') ? '  [saved in Braintrust, not through this script]' : ''}`)
+        console.log(`${p.slug.padEnd(24)} ${(saved?.model ?? 'no model').padEnd(14)} ${(saved?.reasoningEffort ?? '-').padEnd(7)} ${state}${extra.length ? `  USES VALUES THE CODE DOES NOT GIVE: ${extra.join(', ')}` : ''}${noted ? `  [saved by ${noted}]` : saved && state.startsWith('EDITED') ? '  [saved in Braintrust, not through this script: Zolin]' : ''}`)
         for (const problem of problems) console.log(`    WARNING: ${problem}`)
       }
       return
@@ -66,7 +66,7 @@ describe.skipIf(!action)('prompts in Braintrust', () => {
     if (action === 'show') {
       expect(saved, `${slug} is not in Braintrust`).toBeTruthy()
       console.log(`${slug}: model ${saved!.model ?? '(none)'}, reasoning ${saved!.reasoningEffort ?? '(none)'}, values: ${varsOf(saved!.template).join(', ') || '(none)'}`)
-      console.log(`version (PROMPT_BASE for set): ${version}, saved ${created ?? '?'}, ${noted ? `by ${noted}` : 'not through this script (saved in Braintrust)'}`)
+      console.log(`version (PROMPT_BASE for set): ${version}, saved ${created ?? '?'}, ${noted ? `by ${noted}` : 'saved in Braintrust, not through this script (Zolin, who edits there; Tamy saves only through this script)'}`)
       for (const problem of problemsWith(entry!.template, saved!.template)) console.log(`WARNING: ${problem}`)
       if (env.PROMPT_OUT) {
         fs.writeFileSync(env.PROMPT_OUT, saved!.template)

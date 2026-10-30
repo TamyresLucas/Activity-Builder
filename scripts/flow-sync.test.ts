@@ -41,7 +41,7 @@ describe.skipIf(!mode)('Claude doc and Braintrust', () => {
       // Who saved it, when it was saved through the prompts script: trusted only while the note still matches the text.
       const o = (json as { objects?: { created?: string; metadata?: Record<string, unknown> | null }[] }).objects?.[0]
       if (managed && o?.metadata && o.metadata.fingerprint === fingerprint(managed)) by.set(p.slug, `${String(o.metadata.edited_by ?? 'unknown')} on ${String(o.metadata.edited_at ?? '?')}${o.metadata.note ? `: ${String(o.metadata.note)}` : ''}`)
-      else if (managed) by.set(p.slug, `someone in Braintrust (not through the prompts script) at ${o?.created ?? '?'}`)
+      else if (managed) by.set(p.slug, `${env.FLOW_UI_EDITOR?.trim() || 'Zolin'} (saved in Braintrust, not through the prompts script; Tamy saves only through it) at ${o?.created ?? '?'}`)
     }
     const synced = (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : { prompts: {} }) as { syncedAt?: string; prompts: Record<string, string> }
 

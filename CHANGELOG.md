@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- The collaboration set-up now reflects that Zolin works only in Braintrust, through Claude (not Claude Code), and never commits (Claude doc updated): a Braintrust save the prompts script did not make is reported as Zolin's, the weekday sync reads his one-line reasons from a Notes from editors table, and the Working together tab was rewritten around what he does (a paste-ready check before saving, the rules he follows, the contract tables) with Tamy's skills and rules kept for reference
+
 - The check for a dropped reply field now ignores capitalised example words in a prompt (it had listed "Price" in the wording review as a field), and the Claude doc's table of reply fields was corrected to match (Claude doc updated)
 
 - Two people can now edit the prompts in Braintrust without overwriting each other (Claude doc updated): saving a prompt through the script needs the version that was read and refuses when someone saved since, records who saved and why, and the weekday sync reports who changed what and warns when a saved text would break the app (a value the code does not give, stray braces, a dropped reply field), checked by the new src/ai/promptChecks.ts; the Claude doc's Braintrust tab has a section on what must not break, with each prompt's values and reply fields
