@@ -1,0 +1,27 @@
+{
+  "syncedAt": "2026-10-30",
+  "prompts": {
+    "answer-options": "9641c8aa1fa5",
+    "brief-review": "81d5814753ae",
+    "chat-assistant": "f0c75fdd61bb",
+    "chat-quality-review": "4dc50472a83a",
+    "document-read": "37d61f1a9070",
+    "fix": "d20bb1d95aa8",
+    "improve-content": "3bd95b4053ae",
+    "improve-repair": "6097dddc61b9",
+    "intake-clarify": "2387e754cb49",
+    "learning-objectives": "95259c10583a",
+    "new-activity-intake": "62887ae67d47",
+    "objective-coverage": "18e71a1ef80b",
+    "populate-repair": "b8a66825184e",
+    "questions-from-type": "7c0967e5cba5",
+    "repeated-questions": "b767baaa2783",
+    "research-type-choice": "d403d8c6bf58",
+    "research-type-ranking": "59858f1f4f69",
+    "shorten-interview": "2175dffe0d26",
+    "study-naming": "32f2b22b2db7",
+    "translation-fallback": "e738579a4477",
+    "welcome-goodbye-review": "9cc28fd755b8",
+    "wording-review": "b7d78a57ef5b"
+  }
+}
