@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleChat } from '../../api/chat'
 import { braintrustFromEnv } from '../../server/braintrust'
-import { clearLogProjects, eventFor, withoutFiles } from '../../server/braintrustLog'
+import { clearLogProjects, eventFor, tokensFromGemini, tokensFromOpenAi, withoutFiles } from '../../server/braintrustLog'
 import { clearManagedPrompts } from '../../server/prompts'
 
 const env = { BRAINTRUST_API_KEY: 'k', BRAINTRUST_MODEL_LIGHT: 'light-model' }
@@ -105,5 +105,27 @@ describe('the log of every AI call in Braintrust', () => {
     await handleChat(request(), undefined, undefined, config)
     expect(w.f.mock.calls.filter((c) => String(c[0]).includes('/v1/project?'))).toHaveLength(1)
     expect(w.inserted).toHaveLength(2)
+  })
+
+  it('records the tokens the answering model reported, as Braintrust names them', async () => {
+    const usage = { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150, prompt_tokens_details: { cached_tokens: 100 }, completion_tokens_details: { reasoning_tokens: 12 } }
+    const w = world(() => ok({ choices: [{ message: { content: 'Hello' } }], usage }))
+    await handleChat(request(), undefined, undefined, braintrustFromEnv(env))
+    expect((w.inserted[0] as ReturnType<typeof eventFor>).metrics).toMatchObject({ prompt_tokens: 120, completion_tokens: 30, tokens: 150, prompt_cached_tokens: 100, completion_reasoning_tokens: 12 })
+  })
+
+  it('takes the tokens of the model that answered, not of one that failed, and none when none are reported', async () => {
+    const w = world(() => reply('Hello'))
+    await handleChat(request(), undefined, undefined, braintrustFromEnv(env))
+    const metrics = (w.inserted[0] as ReturnType<typeof eventFor>).metrics
+    expect(Object.keys(metrics).sort()).toEqual(['end', 'start'])
+  })
+
+  it('reads the tokens of an OpenAI-style answer and of a Gemini answer', () => {
+    expect(tokensFromOpenAi({ usage: { prompt_tokens: 5, completion_tokens: 7 } })).toEqual({ prompt_tokens: 5, completion_tokens: 7, tokens: 12 })
+    expect(tokensFromOpenAi({})).toBeUndefined()
+    expect(tokensFromOpenAi({ usage: { prompt_tokens: 'many' } })).toBeUndefined()
+    expect(tokensFromGemini({ promptTokenCount: 10, candidatesTokenCount: 4, thoughtsTokenCount: 6, totalTokenCount: 20, cachedContentTokenCount: 3 })).toEqual({ prompt_tokens: 10, completion_tokens: 10, tokens: 20, prompt_cached_tokens: 3, completion_reasoning_tokens: 6 })
+    expect(tokensFromGemini(undefined)).toBeUndefined()
   })
 })

@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { Attempt } from './braintrustLog.js'
+import { tokensFromOpenAi, type Attempt } from './braintrustLog.js'
 import { groqDailyReset, openRouterDailyReset } from './limits.js'
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai'
 
@@ -160,7 +160,7 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
   const provider = config.name ?? 'openrouter'
   for (const model of config.models) {
     const began = Date.now()
-    const note = (ok: boolean, error?: string) => request.trace?.push({ provider, model, ok, ...(error ? { error } : {}), ms: Date.now() - began })
+    const note = (ok: boolean, error?: string, tokens?: Record<string, number>) => request.trace?.push({ provider, model, ok, ...(error ? { error } : {}), ...(tokens ? { tokens } : {}), ms: Date.now() - began })
     try {
       // Structured (JSON) replies don't need the model to reason first, which is what makes free reasoning models take 20 to 80 seconds: ask for none, as Gemini is asked for no thinking budget.
       // A model that insists on reasoning refuses that with a 400 and is asked again without it.
@@ -191,9 +191,10 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
         }
         continue
       }
-      const answer = fromOpenAiResponse(await response.json(), model, config.name)
+      const json = await response.json()
+      const answer = fromOpenAiResponse(json, model, config.name)
       if (answer) {
-        note(true)
+        note(true, undefined, tokensFromOpenAi(json))
         return { answer }
       }
       console.error(`Fallback failed (${model}): empty answer`)

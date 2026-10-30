@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
 import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
 import { geminiDailyReset } from '../server/limits.js'
-import { logCall, type Attempt } from '../server/braintrustLog.js'
+import { logCall, tokensFromGemini, type Attempt } from '../server/braintrustLog.js'
 import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
 import { fetchManagedPrompt } from '../server/prompts.js'
 import { render } from '../server/template.js'
@@ -137,7 +137,7 @@ async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResu
   let onlyDaily = true
   for (const model of MODELS) {
     const began = Date.now()
-    const note = (ok: boolean, error?: string) => request.trace?.push({ provider: 'gemini', model, ok, ...(error ? { error } : {}), ms: Date.now() - began })
+    const note = (ok: boolean, error?: string, tokens?: Record<string, number>) => request.trace?.push({ provider: 'gemini', model, ok, ...(error ? { error } : {}), ...(tokens ? { tokens } : {}), ms: Date.now() - began })
     try {
       const response = await ai.models.generateContent({
         model,
@@ -150,7 +150,7 @@ async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResu
           ...(request.json ? { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } : {}),
         },
       })
-      note(true)
+      note(true, undefined, tokensFromGemini(response.usageMetadata))
       return {
         status: 200,
         body: { content: response.candidates?.[0]?.content ?? null, text: response.text ?? '', functionCalls: response.functionCalls ?? [] },

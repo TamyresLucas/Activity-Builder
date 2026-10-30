@@ -14,6 +14,46 @@ export interface Attempt {
   ok: boolean
   error?: string
   ms: number
+  /** What the answering model reported it used, as Braintrust names the metrics (prompt_tokens, completion_tokens, tokens, prompt_cached_tokens, completion_reasoning_tokens). */
+  tokens?: Record<string, number>
+}
+
+const count = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined)
+const only = (o: Record<string, number | undefined>): Record<string, number> | undefined => {
+  const kept = Object.fromEntries(Object.entries(o).filter((e): e is [string, number] => e[1] !== undefined))
+  return Object.keys(kept).length ? kept : undefined
+}
+
+/** The tokens an OpenAI-style answer reports (`usage`): Braintrust's proxy, Groq and OpenRouter. */
+export function tokensFromOpenAi(json: unknown): Record<string, number> | undefined {
+  const usage = (json as { usage?: Record<string, unknown> })?.usage
+  if (!usage) return undefined
+  const prompt = count(usage.prompt_tokens)
+  const completion = count(usage.completion_tokens)
+  return only({
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    tokens: count(usage.total_tokens) ?? (prompt !== undefined && completion !== undefined ? prompt + completion : undefined),
+    prompt_cached_tokens: count((usage.prompt_tokens_details as { cached_tokens?: unknown } | undefined)?.cached_tokens),
+    completion_reasoning_tokens: count((usage.completion_tokens_details as { reasoning_tokens?: unknown } | undefined)?.reasoning_tokens),
+  })
+}
+
+/** The tokens a Gemini answer reports (`usageMetadata`). Thinking tokens are counted in the completion, as the OpenAI-style answers count reasoning. */
+export function tokensFromGemini(meta: unknown): Record<string, number> | undefined {
+  const m = meta as Record<string, unknown> | undefined
+  if (!m) return undefined
+  const prompt = count(m.promptTokenCount)
+  const thoughts = count(m.thoughtsTokenCount)
+  const answer = count(m.candidatesTokenCount)
+  const completion = answer !== undefined ? answer + (thoughts ?? 0) : undefined
+  return only({
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    tokens: count(m.totalTokenCount) ?? (prompt !== undefined && completion !== undefined ? prompt + completion : undefined),
+    prompt_cached_tokens: count(m.cachedContentTokenCount),
+    completion_reasoning_tokens: thoughts,
+  })
 }
 
 export interface LogEntry {
@@ -99,7 +139,7 @@ export function eventFor(entry: LogEntry) {
       fell_back: entry.attempts.some((a) => !a.ok),
       attempts: entry.attempts,
     },
-    metrics: { start: entry.start, end: entry.end },
+    metrics: { start: entry.start, end: entry.end, ...(answered?.tokens ?? {}) },
   }
 }
 

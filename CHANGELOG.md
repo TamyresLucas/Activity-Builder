@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- The Braintrust log of each AI call now carries the tokens the answering model reported (prompt, completion, total, and the cached and reasoning counts when given), for the proxy, Groq, OpenRouter and Gemini alike. Touches api/chat.ts (risky path): deploy alone
+
 - **Deployed** deploy-2026-10-30-3: 47fef3a to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-10-30-2 (AI call logging, deployed alone because it touches api/); 6 live calls afterwards, all written to the Braintrust project logs
 
 - Every AI call is now logged in the Braintrust project that holds the prompts, whichever model answered (the proxy, Gemini, Groq or OpenRouter), with the full input, the answer, the prompt slug, the models tried and, for a failed call, the error; BRAINTRUST_LOGS=off stops it, and a log that cannot be written never changes the answer. Touches api/chat.ts (risky path): deploy alone
