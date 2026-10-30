@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- **Deployed** deploy-2026-10-30-5: 9362e82 to https://activity-builder-blush.vercel.app, 3 commits since deploy-2026-10-30-4 (the flow registry and its test, the weekday sync and its docs, the 10:00 time; nothing changes how the app runs)
+
 - The weekday sync of the Claude doc with Braintrust now runs at 10:00 (it was set for 8:00), and the docs and the Claude doc say so
 
 - A weekday sync now keeps the Claude doc equal to Braintrust (Claude doc updated): a local scheduled task runs the new sync-flow-from-braintrust skill every weekday at 10:00, a free check (scripts/flow-sync.test.ts against docs/ai-flow-sync.json) stops it when no prompt changed, and for a Braintrust-only edit the AI updates that prompt's tab, its Flow table, the diagram if a step changed and a Sync log row on the AI flows tab, marking code-dependent rows for review; documented in docs/workflows.md
