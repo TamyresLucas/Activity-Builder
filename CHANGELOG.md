@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- **Deployed** deploy-2026-10-30-4: ea4ea76 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-10-30-3 (token counts in the call log, deployed alone because it touches api/); 3 live calls afterwards, all logged with their tokens
+
 - The Braintrust log of each AI call now carries the tokens the answering model reported (prompt, completion, total, and the cached and reasoning counts when given), for the proxy, Groq, OpenRouter and Gemini alike. Touches api/chat.ts (risky path): deploy alone
 
 - **Deployed** deploy-2026-10-30-3: 47fef3a to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-10-30-2 (AI call logging, deployed alone because it touches api/); 6 live calls afterwards, all written to the Braintrust project logs
