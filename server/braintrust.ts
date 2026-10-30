@@ -10,7 +10,7 @@ import type { ManagedPrompt } from './prompts.js'
  * There is no default model id (they change): a prompt saved without a model, and any call with no saved prompt, uses the model of its class when one is set.
  * Two classes, as in Braintrust's stages: understanding and routing (`light`) and writing or judging what respondents read (`writing`).
  * Variables: BRAINTRUST_API_KEY (the provider is on only when it is set); optional BRAINTRUST_PROJECT_NAME (default the guided setup project), BRAINTRUST_API_URL,
- * BRAINTRUST_BASE_URL (the proxy), BRAINTRUST_MODEL_LIGHT, BRAINTRUST_MODEL_WRITING, and BRAINTRUST_REASONING_LIGHT / _WRITING (the OpenAI `reasoning_effort`: none,
+ * BRAINTRUST_BASE_URL (the proxy), BRAINTRUST_LOGS (off: no call is logged), BRAINTRUST_MODEL_LIGHT, BRAINTRUST_MODEL_WRITING, and BRAINTRUST_REASONING_LIGHT / _WRITING (the OpenAI `reasoning_effort`: none,
  * low, medium or high). Unlike the OpenRouter fallback, these models are not free: they are called only because someone set them up.
  */
 
@@ -25,6 +25,8 @@ export interface BraintrustConfig {
   project: string
   models: Partial<Record<Tier, string>>
   reasoning: Partial<Record<Tier, string>>
+  /** Whether every AI call is logged in the project (`server/braintrustLog.ts`). On unless BRAINTRUST_LOGS=off. */
+  log?: boolean
 }
 
 export const DEFAULT_PROJECT = 'AI Guided Setup - AI Interviews'
@@ -44,6 +46,7 @@ export function braintrustFromEnv(env: Record<string, string | undefined>): Brai
     project: env.BRAINTRUST_PROJECT_NAME?.trim() || DEFAULT_PROJECT,
     models: { light: model(env.BRAINTRUST_MODEL_LIGHT), writing: model(env.BRAINTRUST_MODEL_WRITING) },
     reasoning: { light: effort(env.BRAINTRUST_REASONING_LIGHT), writing: effort(env.BRAINTRUST_REASONING_WRITING) },
+    log: env.BRAINTRUST_LOGS?.trim().toLowerCase() !== 'off',
   }
 }
 

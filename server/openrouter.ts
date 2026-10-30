@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import type { Attempt } from './braintrustLog.js'
 import { groqDailyReset, openRouterDailyReset } from './limits.js'
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai'
 
@@ -149,14 +150,17 @@ export function fromOpenAiResponse(json: unknown, model?: string, provider: stri
 export type FallbackOutcome = { answer: FallbackResult; dailyResetAt?: undefined } | { answer: null; dailyResetAt: number | null }
 
 /** Asks the models in turn for the same thing Gemini was asked. */
-export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
+export async function askFallback(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean; trace?: Attempt[] }, config: FallbackConfig, fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const messages = toOpenAiMessages(request.systemInstruction, request.contents)
   if (!messages) return { answer: null, dailyResetAt: null }
   // Braintrust's models are paid and have no daily allowance to wait out.
   const reset = config.name === 'groq' ? groqDailyReset : config.name === 'braintrust' ? () => null : openRouterDailyReset
   // Only OpenRouter takes the `reasoning` switch.
   const canSwitchReasoning = new URL(config.baseUrl).hostname.endsWith('openrouter.ai')
+  const provider = config.name ?? 'openrouter'
   for (const model of config.models) {
+    const began = Date.now()
+    const note = (ok: boolean, error?: string) => request.trace?.push({ provider, model, ok, ...(error ? { error } : {}), ms: Date.now() - began })
     try {
       // Structured (JSON) replies don't need the model to reason first, which is what makes free reasoning models take 20 to 80 seconds: ask for none, as Gemini is asked for no thinking budget.
       // A model that insists on reasoning refuses that with a 400 and is asked again without it.
@@ -180,6 +184,7 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
       if (!response.ok) {
         // Only a coarse reason is logged: never the key or the provider's raw answer. Free models are often busy: the next one is tried.
         console.error(`Fallback failed (${config.name ?? 'openrouter'} ${model}): HTTP ${response.status}`)
+        note(false, `HTTP ${response.status}`)
         if (response.status === 429) {
           const dailyResetAt = reset(await response.text().catch(() => ''), response.headers)
           if (dailyResetAt) return { answer: null, dailyResetAt }
@@ -187,17 +192,22 @@ export async function askFallback(request: { contents: Content[]; systemInstruct
         continue
       }
       const answer = fromOpenAiResponse(await response.json(), model, config.name)
-      if (answer) return { answer }
+      if (answer) {
+        note(true)
+        return { answer }
+      }
       console.error(`Fallback failed (${model}): empty answer`)
+      note(false, 'empty answer')
     } catch (err) {
       console.error(`Fallback failed (${model}):`, err instanceof Error ? err.name : 'error')
+      note(false, err instanceof Error ? err.name : 'error')
     }
   }
   return { answer: null, dailyResetAt: null }
 }
 
 /** Asks each provider in turn; the daily limit is reported only when every one of them is out for the day (then: when the first comes back). */
-export async function askFallbacks(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean }, configs: FallbackConfig[], fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
+export async function askFallbacks(request: { contents: Content[]; systemInstruction: string; functionDeclarations: FunctionDeclaration[]; json?: boolean; trace?: Attempt[] }, configs: FallbackConfig[], fetchImpl: typeof fetch = fetch): Promise<FallbackOutcome> {
   const resets: (number | null)[] = []
   for (const config of configs) {
     const outcome = await askFallback(request, config, fetchImpl)

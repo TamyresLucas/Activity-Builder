@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
 import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
 import { geminiDailyReset } from '../server/limits.js'
+import { logCall, type Attempt } from '../server/braintrustLog.js'
 import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
 import { fetchManagedPrompt } from '../server/prompts.js'
 import { render } from '../server/template.js'
@@ -38,6 +39,10 @@ interface ChatRequest {
   tier: Tier
   /** The prompt as managed in Braintrust: its slug and the values to fill in. `systemInstruction` is the text in the code, used when Braintrust has no such prompt. */
   prompt?: { slug: string; vars: Record<string, unknown>; suffix: string }
+  /** The models tried for this request, in order (for the log in Braintrust). */
+  trace?: Attempt[]
+  /** Whether the instructions are the prompt saved in Braintrust (else the text in the code). */
+  fromBraintrust?: boolean
 }
 
 const MAX_SLUG = 80
@@ -65,12 +70,38 @@ function parse(input: unknown): ChatRequest | null {
  */
 export async function handleChat(input: unknown, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[], braintrust?: BraintrustConfig): Promise<ChatResult> {
   const request = parse(input)
+  if (!request || !braintrust?.log) return respond(request, apiKey, providers, braintrust)
+  request.trace = []
+  const start = Date.now() / 1000
+  const result = await respond(request, apiKey, providers, braintrust)
+  // The log is written before the function answers: the function may be stopped once it has.
+  await logCall(braintrust, {
+    slug: request.prompt?.slug,
+    tier: request.tier,
+    json: request.json,
+    promptSource: request.fromBraintrust ? 'braintrust' : 'code',
+    system: request.systemInstruction,
+    contents: request.contents,
+    tools: request.functionDeclarations.map((d) => d.name ?? ''),
+    status: result.status,
+    body: result.body,
+    attempts: request.trace,
+    start,
+    end: Date.now() / 1000,
+  })
+  return result
+}
+
+async function respond(request: ChatRequest | null, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[], braintrust?: BraintrustConfig): Promise<ChatResult> {
   const fallback = providers ? [providers].flat() : []
   // Braintrust's models first, when they are set up; when they can't answer, everything below runs as it did.
   if (request && braintrust) {
     // The prompt is managed in Braintrust: its saved text replaces the one in the code, for every model that answers below too, and its saved model answers first.
     const managed = request.prompt ? await fetchManagedPrompt(braintrust, request.prompt.slug) : null
-    if (managed && request.prompt) request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
+    if (managed && request.prompt) {
+      request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
+      request.fromBraintrust = true
+    }
     const provider = braintrustFor(braintrust, request.tier, managed)
     if (provider) {
       const first = await askFallbacks(request, [provider])
@@ -105,6 +136,8 @@ async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResu
   const dailyResets: number[] = []
   let onlyDaily = true
   for (const model of MODELS) {
+    const began = Date.now()
+    const note = (ok: boolean, error?: string) => request.trace?.push({ provider: 'gemini', model, ok, ...(error ? { error } : {}), ms: Date.now() - began })
     try {
       const response = await ai.models.generateContent({
         model,
@@ -117,12 +150,14 @@ async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResu
           ...(request.json ? { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } : {}),
         },
       })
+      note(true)
       return {
         status: 200,
         body: { content: response.candidates?.[0]?.content ?? null, text: response.text ?? '', functionCalls: response.functionCalls ?? [] },
       }
     } catch (err) {
       const upstream = typeof (err as { status?: unknown }).status === 'number' ? (err as { status: number }).status : 0
+      note(false, upstream ? `HTTP ${upstream}` : (err as { name?: string }).name ?? 'error')
       // Log the failure for the server logs, but only ever tell the browser a coarse reason (never the key or Google's raw error).
       console.error(`Gemini request failed (${model}):`, err instanceof Error ? err.message : err)
       if (upstream === 400 || upstream === 401 || upstream === 403) return { status: 502, body: { error: 'key_rejected' } }
