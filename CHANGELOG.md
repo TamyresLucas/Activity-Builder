@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- **Deployed** deploy-2026-10-30-3: 47fef3a to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-10-30-2 (AI call logging, deployed alone because it touches api/); 6 live calls afterwards, all written to the Braintrust project logs
+
 - Every AI call is now logged in the Braintrust project that holds the prompts, whichever model answered (the proxy, Gemini, Groq or OpenRouter), with the full input, the answer, the prompt slug, the models tried and, for a failed call, the error; BRAINTRUST_LOGS=off stops it, and a log that cannot be written never changes the answer. Touches api/chat.ts (risky path): deploy alone
 - **Deployed** deploy-2026-10-30-2: 686dedf to https://activity-builder-blush.vercel.app, 3 commits since deploy-2026-10-30 (the QLT-RTM label, the research-method docs, the second-objective backfill)
 - A study with questions and only one learning objective now gets a second one written by the AI (the backfill also runs for fewer than two, an answer with fewer than two objectives is never used, and the researcher's own single objective is kept word for word); the QLT-OBJ and CNT-6 code comments were corrected, and the Claude doc's Learning objectives tab was updated to match (not in git)
