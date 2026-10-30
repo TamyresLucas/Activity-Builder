@@ -7,8 +7,8 @@ import { varsOf } from '../../server/template'
  * tags, or (3) stops mentioning a field of the JSON reply the parser reads. Used by `scripts/braintrust-prompt.test.ts` (status) and `scripts/flow-sync.test.ts` (the weekday sync).
  */
 
-/** The fields a template names for its JSON reply: every `"field":` it spells out. */
-export const replyFieldsOf = (template: string): string[] => [...new Set([...template.matchAll(/"([A-Za-z_][\w]*)"\s*:/g)].map((m) => m[1]))]
+/** The fields a template names for its JSON reply: every `"field":` it spells out. A field starts with a lower-case letter, so a capitalised word in an example ("Price": ...) is not one. */
+export const replyFieldsOf = (template: string): string[] => [...new Set([...template.matchAll(/"([a-z_][\w]*)"\s*:/g)].map((m) => m[1]))]
 
 /** What is wrong with the saved text, given the code's template for the same prompt; empty when nothing is. */
 export function problemsWith(codeTemplate: string, saved: string): string[] {

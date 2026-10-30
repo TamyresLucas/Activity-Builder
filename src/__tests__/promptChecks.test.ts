@@ -19,6 +19,7 @@ describe('checks on a prompt edited in Braintrust', () => {
   it('reads the reply fields a template spells out, once each', () => {
     expect(replyFieldsOf(code)).toEqual(['name', 'reason'])
     expect(replyFieldsOf('Just text.')).toEqual([])
+    expect(replyFieldsOf('Example: {"Price": 5, "cost": 3}')).toEqual(['cost'])
   })
 
   it('fingerprints the text, model and effort, and nothing else', () => {

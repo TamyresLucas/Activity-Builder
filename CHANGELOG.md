@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- The check for a dropped reply field now ignores capitalised example words in a prompt (it had listed "Price" in the wording review as a field), and the Claude doc's table of reply fields was corrected to match (Claude doc updated)
+
 - Two people can now edit the prompts in Braintrust without overwriting each other (Claude doc updated): saving a prompt through the script needs the version that was read and refuses when someone saved since, records who saved and why, and the weekday sync reports who changed what and warns when a saved text would break the app (a value the code does not give, stray braces, a dropped reply field), checked by the new src/ai/promptChecks.ts; the Claude doc's Braintrust tab has a section on what must not break, with each prompt's values and reply fields
 
 - **Deployed** deploy-2026-10-30-5: 9362e82 to https://activity-builder-blush.vercel.app, 3 commits since deploy-2026-10-30-4 (the flow registry and its test, the weekday sync and its docs, the 10:00 time; nothing changes how the app runs)
