@@ -1,6 +1,6 @@
 ---
 name: sync-flow-from-braintrust
-description: Bring the Claude doc "Activity Builder: AI prompts, rules and skills" up to date with the prompts as they are saved in Braintrust: compare each saved prompt with the state the doc was last synced to, and for every prompt edited only in Braintrust update its tab, its Flow table and the AI flows tab. Runs every weekday morning as a local scheduled task, and whenever the user asks to sync the flow or the doc with Braintrust.
+description: Bring the Claude doc "Activity Builder: AI prompts, rules and skills" up to date with the prompts as they are saved in Braintrust: compare each saved prompt with the state the doc was last synced to, and for every prompt edited only in Braintrust update its tab, its Flow table and the AI flows tab. Runs every weekday at 10:00 as a local scheduled task, and whenever the user asks to sync the flow or the doc with Braintrust.
 ---
 
 # Sync the Claude doc with Braintrust

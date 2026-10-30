@@ -4,7 +4,9 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
-- A weekday sync now keeps the Claude doc equal to Braintrust (Claude doc updated): a local scheduled task runs the new sync-flow-from-braintrust skill every weekday at about 8:00, a free check (scripts/flow-sync.test.ts against docs/ai-flow-sync.json) stops it when no prompt changed, and for a Braintrust-only edit the AI updates that prompt's tab, its Flow table, the diagram if a step changed and a Sync log row on the AI flows tab, marking code-dependent rows for review; documented in docs/workflows.md
+- The weekday sync of the Claude doc with Braintrust now runs at 10:00 (it was set for 8:00), and the docs and the Claude doc say so
+
+- A weekday sync now keeps the Claude doc equal to Braintrust (Claude doc updated): a local scheduled task runs the new sync-flow-from-braintrust skill every weekday at 10:00, a free check (scripts/flow-sync.test.ts against docs/ai-flow-sync.json) stops it when no prompt changed, and for a Braintrust-only edit the AI updates that prompt's tab, its Flow table, the diagram if a step changed and a Sync log row on the AI flows tab, marking code-dependent rows for review; documented in docs/workflows.md
 
 - Every prompt now has a documented flow (Claude doc updated: a Flow table on each of the 20 prompt tabs and a new AI flows tab with the legend, an overview and eight journey diagrams, in eight named patterns); a change to a prompt, or to how it is called, now updates that flow in the same piece of work (CLAUDE.md, the prompts-in-braintrust and keep-docs-lean skills, a pre-commit check on the changelog bullet, and src/ai/promptFlows.ts with a test that fails until every prompt has a flow and its template fingerprint is current)
 
