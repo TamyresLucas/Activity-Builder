@@ -4,6 +4,9 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- CLAUDE.md is now 6.6k characters instead of 58.9k: the detail moved verbatim into docs/architecture/, docs/shipping.md and docs/workflows.md, with a size limit (10k for CLAUDE.md, 35k per docs file) checked by .claude/scripts/check-doc-size.sh and a pre-commit hook; new /keep-docs-lean skill.
+- The pre-commit hook (.githooks, enabled with `git config core.hooksPath .githooks`) also blocks a commit that doesn't stage a CHANGELOG.md entry.
+- Deploys are tagged (deploy-YYYY-MM-DD) and recorded here by deploy-app; prompt edits in Braintrust and design-system adoptions add their own changelog line; docs/decisions.md records why decisions were made.
 - Added this changelog; from now on every commit adds its own entry here.
 
 ## 2026-10-29

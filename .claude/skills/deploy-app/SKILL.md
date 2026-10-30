@@ -1,11 +1,11 @@
 ---
 name: deploy-app
-description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user asks to deploy / ship / push it live, and when a deploy trigger in the CLAUDE.md shipping policy fires (user says ship, deploy-backlog.sh says DEPLOY, or wrap-up); otherwise commit locally and hold. Not for a mere question about whether something is live (that is ds-status).
+description: Deploy Activity Builder to Vercel production — typecheck, test, build, commit and push any pending work, run the production deploy, and confirm the live URL responds. Use when the user asks to deploy / ship / push it live, and when a deploy trigger in the shipping policy (docs/shipping.md) fires (user says ship, deploy-backlog.sh says DEPLOY, or wrap-up); otherwise commit locally and hold. Not for a mere question about whether something is live (that is ds-status).
 ---
 
 # Deploy Activity Builder
 
-An explicit request to deploy (or `/deploy-app`), or the shipping policy in CLAUDE.md applying at the end of a verified request, authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app). If the request was ambiguous (a status remark, a question), confirm before pushing or deploying. If the user said to hold, don't deploy.
+An explicit request to deploy (or `/deploy-app`), or the shipping policy (docs/shipping.md) applying at the end of a verified request, authorizes a **production** deploy of this project (`tamyresdiscuss/activity-builder`, alias https://activity-builder-blush.vercel.app). If the request was ambiguous (a status remark, a question), confirm before pushing or deploying. If the user said to hold, don't deploy.
 
 1. Refuse if `package.json` has a `file:` dependency (a local design-system tarball): run `.claude/scripts/ds-local-restore.sh` first.
 2. `pnpm exec tsc -b`, `pnpm test`, `pnpm build` must pass. Report failures; don't deploy over them.
@@ -16,4 +16,5 @@ An explicit request to deploy (or `/deploy-app`), or the shipping policy in CLAU
    2. `vercel ls` to list the `UNKNOWN` ones; `vercel remove <their urls> --yes` (only the stuck ones you created).
    3. Deploy again. Don't pile up retries while one is still pending.
 5. Confirm: `curl -s -o /dev/null -w '%{http_code}' https://activity-builder-blush.vercel.app` → `200`. (The `-tamyresdiscuss` URL redirects to login — that is expected, not a failure.)
-6. Report the URL and commit. Remind the user that GitHub pushes do **not** auto-deploy (no GitHub connection on their Vercel account), and to hard-refresh; stale saved sample data can be reset from the activity-name menu → "Reset to sample activity".
+6. Record the deploy: tag the deployed commit `deploy-YYYY-MM-DD` (add `-2`, `-3` … if that tag exists) and push the tag. In `CHANGELOG.md`, add to today's section a line `- **Deployed** <tag>: <short hash> to <live URL>, <n> commits since the last deploy tag` (`git describe --tags --match 'deploy-*' --abbrev=0` gives the previous one; the first deploy tag has no previous). Commit that line and push it (docs only, so no second deploy).
+7. Report the URL and commit. Remind the user that GitHub pushes do **not** auto-deploy (no GitHub connection on their Vercel account), and to hard-refresh; stale saved sample data can be reset from the activity-name menu → "Reset to sample activity".

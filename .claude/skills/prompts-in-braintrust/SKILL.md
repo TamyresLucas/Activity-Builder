@@ -31,7 +31,8 @@ The tool is `scripts/braintrust-prompt.test.ts` (a vitest file that does nothing
 ## 4. Verify, then report
 
 - `CHECK_MANAGED=1 pnpm exec vitest run scripts/check-managed.test.ts --reporter=verbose` asks every managed prompt through the server's own path and shows the model that answered. For a behaviour change, also run the app function it affects (or the matching `EVAL_TASKS` task) and look at the result.
-- Report: the slug, what changed (before and after), the model and effort now saved, how it was checked, and that it is live within a minute with nothing to commit or deploy.
+- Record it, because a prompt edit changes behaviour and leaves nothing in git: add a `CHANGELOG.md` bullet under today's date (`Prompt <slug> edited in Braintrust: <what changed, in one sentence>; model <model>, effort <effort>`), commit only that file (`Prompt <slug>: <what changed>` + the attribution trailer) and do not deploy (nothing in the app changed; the shipping policy's triggers still count it as docs only).
+- Report: the slug, what changed (before and after), the model and effort now saved, how it was checked, and that it is live within a minute with nothing to deploy (the changelog line is the only commit).
 
 ## When the code does change
 

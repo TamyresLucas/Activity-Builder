@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Enabled with: git config core.hooksPath .githooks
+# 1. CLAUDE.md and docs/ stay within their size limits. 2. Every commit stages its CHANGELOG.md entry.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+.claude/scripts/check-doc-size.sh
+if [ -z "${SKIP_CHANGELOG:-}" ] && ! git diff --cached --name-only | grep -qx 'CHANGELOG.md'; then
+  echo "CHANGELOG.md is not staged. Add this commit's bullet under today's date (SKIP_CHANGELOG=1 to bypass)."
+  exit 1
+fi

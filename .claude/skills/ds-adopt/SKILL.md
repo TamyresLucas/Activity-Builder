@@ -1,6 +1,6 @@
 ---
 name: ds-adopt
-description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use when the user asks to adopt/update to a published release (e.g. "it's published, go ahead", "adopt 0.3.3"), and as the final step of a design-system change made in the same request, per the shipping policy in CLAUDE.md. If the user only reports a status ("the PR is merged") with no request, run the read-only checks and ask before installing, pushing or deploying.
+description: After a design-system release is published, update Activity Builder to it — wait until the version is actually downloadable, install it (handling the pnpm release-age whitelist and the Vite cache), fix breaking changes, drop workarounds the release replaces, verify against the released package, commit, push and deploy to Vercel. Use when the user asks to adopt/update to a published release (e.g. "it's published, go ahead", "adopt 0.3.3"), and as the final step of a design-system change made in the same request, per the shipping policy (docs/shipping.md). If the user only reports a status ("the PR is merged") with no request, run the read-only checks and ask before installing, pushing or deploying.
 argument-hint: [version] [--no-deploy]
 ---
 
@@ -21,7 +21,7 @@ An explicit request to adopt (or `/ds-adopt`) authorizes: updating the dependenc
 6. **Restart the dev server** (`preview_list` → `preview_stop` → `rm -rf node_modules/.vite` → `preview_start` `dev`) and `localStorage.clear(); location.reload()` in the page. If `preview_start` says `reused: true`, or step 7 still shows the OLD behaviour, the server is stale: stop it, clear the cache, check `lsof -ti tcp:5173` for a leftover Vite process, and start again. Never report a result you measured on a stale server.
 7. **Verify against the released package**, measured in the browser (see `ds-try-local` step 4): the behaviour the user asked for, in every relevant state. Say what you measured.
 8. `pnpm test` and `pnpm build` must pass.
-9. Commit (`Update @discuss-ds/ui to <v> (<what it brings>)` + the attribution trailer) and push.
+9. Add a `CHANGELOG.md` bullet under today's date: `Adopted @discuss-ds/ui <old> to <new>: <what it brings, in the researcher's terms>` (read the release notes or the design-system changeset). Commit with it (`Update @discuss-ds/ui to <v> (<what it brings>)` + the attribution trailer) and push.
 10. Unless `--no-deploy`: follow the `deploy-app` skill's deploy + verification steps.
 11. Report: installed version, what was verified (with numbers), the commit, the live URL, and the reminder to hard-refresh / "Reset to sample activity".
 
