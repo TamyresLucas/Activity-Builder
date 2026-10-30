@@ -46,4 +46,4 @@ The code's fallback text will drift from Braintrust: that is expected and not a 
 
 ## After
 
-The Claude doc "Activity Builder: AI prompts, rules and skills" (https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW) no longer copies prompt text (since 2026-10-30 each prompt tab gives its slug, model and purpose; the text lives in Braintrust). So a text edit needs nothing there. A changed **model or effort**, a new prompt or a removed one makes its Prompts index row and tab stale: add "Claude doc needs update" to the changelog line and offer to update the doc; do not update it unasked.
+The Claude doc "Activity Builder: AI prompts, rules and skills" (https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW) holds a copy of each prompt's saved Braintrust text, slug and model (the text in Braintrust is the source of truth; the copy is as of 2026-10-30). A changed text, **model or effort**, a new prompt or a removed one makes its tab and Prompts index row stale: add "Claude doc needs update" to the changelog line and offer to update the doc; do not update it unasked.

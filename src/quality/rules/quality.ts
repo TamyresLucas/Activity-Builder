@@ -128,8 +128,8 @@ const aiContextNote: Rule = ({ activity }) =>
   )
 
 /**
- * QLT-MERGE: the AI found the question asks the same thing as an earlier one even though the words and options differ. Case by case, the recommendation is to merge them into one
- * or to reword so each asks something different; Apply lets the AI choose and do it. It stands while neither question has been reworded (medium).
+ * QLT-MERGE: the AI found the question asks the same thing as an earlier one even though the words and options differ. The recommendation is to combine them ("Combine Questions N and M.",
+ * on both questions); Apply has the AI write the combined question in the earlier one's place and removes the later one. It stands while neither question has been reworded (low impact).
  */
 const overlappingQuestion: Rule = ({ activity }) =>
   activity.questions.flatMap((q, j) => {

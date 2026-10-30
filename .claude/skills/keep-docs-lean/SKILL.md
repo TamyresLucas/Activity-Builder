@@ -11,6 +11,6 @@ CLAUDE.md is loaded into every session; the `docs/` files are read only when nee
 2. **Keep the dating and the user's name** the way the entries already have them ("user, 2026-10-30").
 3. **Moves are verbatim.** Never shorten, merge or drop a rule to make room; move the whole paragraph. Trimming wording is a separate request.
 4. **A file over 35,000 characters is split by topic** (not by size), with a pointer line at the top of each part and the table row updated.
-5. If the change touches a skill, a rule in CLAUDE.md or `docs/`, a prompt (slug or model) or the chat tools, the changelog bullet ends with "Claude doc needs update" (the Claude doc "Activity Builder: AI prompts, rules and skills", https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW); offer to update it, never unasked.
+5. If the change touches a skill, a rule in CLAUDE.md or `docs/`, a prompt (text, slug or model) or the chat tools, the changelog bullet ends with "Claude doc needs update" (the Claude doc "Activity Builder: AI prompts, rules and skills", https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW); offer to update it, never unasked.
 6. Run `.claude/scripts/check-doc-size.sh`; it must print `Doc sizes OK`. Then add the changelog bullet and commit.
 7. If the commit builds (or partly builds) an item in `docs/build-list.md`, mark the item DONE (or PARTLY DONE) and add or extend its `Done in:` line with the commit hash (the item's own commit, so add the hash in a follow-up commit or by amending an unpushed one).
