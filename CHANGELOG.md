@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- **Deployed** deploy-2026-10-30-6: 0ef3aac to https://activity-builder-blush.vercel.app, 3 commits since deploy-2026-10-30-5 (the prompt save guard and attribution, the reply-field check fix, the Zolin set-up; nothing changes how the app runs)
+
 - The collaboration set-up now reflects that Zolin works only in Braintrust, through Claude (not Claude Code), and never commits (Claude doc updated): a Braintrust save the prompts script did not make is reported as Zolin's, the weekday sync reads his one-line reasons from a Notes from editors table, and the Working together tab was rewritten around what he does (a paste-ready check before saving, the rules he follows, the contract tables) with Tamy's skills and rules kept for reference
 
 - The check for a dropped reply field now ignores capitalised example words in a prompt (it had listed "Price" in the wording review as a field), and the Claude doc's table of reply fields was corrected to match (Claude doc updated)
