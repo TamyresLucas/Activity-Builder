@@ -8,3 +8,10 @@ if [ -z "${SKIP_CHANGELOG:-}" ] && ! git diff --cached --name-only | grep -qx 'C
   echo "CHANGELOG.md is not staged. Add this commit's bullet under today's date (SKIP_CHANGELOG=1 to bypass)."
   exit 1
 fi
+# 3. A change to how a prompt runs (the registry, its flows, the chat handler, the server) says what happened to the Claude doc's flow: the changelog bullet contains "Claude doc updated" or "Claude doc needs update".
+if [ -z "${SKIP_FLOW_CHECK:-}" ] && git diff --cached --name-only | grep -qE '^(src/ai/promptRegistry\.ts|src/ai/promptFlows\.ts|api/chat\.ts|server/)'; then
+  if ! git diff --cached -U0 CHANGELOG.md | grep -E '^\+' | grep -qE 'Claude doc (updated|needs update)'; then
+    echo "This commit changes how a prompt runs (registry, flows, api/chat.ts or server/). Its CHANGELOG.md bullet must say 'Claude doc updated' (the flow in the Claude doc was brought up to date) or 'Claude doc needs update'. SKIP_FLOW_CHECK=1 to bypass."
+    exit 1
+  fi
+fi

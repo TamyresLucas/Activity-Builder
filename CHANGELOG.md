@@ -4,6 +4,8 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-10-30
 
+- Every prompt now has a documented flow (Claude doc updated: a Flow table on each of the 20 prompt tabs and a new AI flows tab with the legend, an overview and eight journey diagrams, in eight named patterns); a change to a prompt, or to how it is called, now updates that flow in the same piece of work (CLAUDE.md, the prompts-in-braintrust and keep-docs-lean skills, a pre-commit check on the changelog bullet, and src/ai/promptFlows.ts with a test that fails until every prompt has a flow and its template fingerprint is current)
+
 - **Deployed** deploy-2026-10-30-4: ea4ea76 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-10-30-3 (token counts in the call log, deployed alone because it touches api/); 3 live calls afterwards, all logged with their tokens
 
 - The Braintrust log of each AI call now carries the tokens the answering model reported (prompt, completion, total, and the cached and reasoning counts when given), for the proxy, Groq, OpenRouter and Gemini alike. Touches api/chat.ts (risky path): deploy alone

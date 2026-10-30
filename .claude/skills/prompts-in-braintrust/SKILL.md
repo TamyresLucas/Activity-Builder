@@ -44,6 +44,11 @@ Only when something a prompt depends on changes, and then Braintrust and the cod
 
 The code's fallback text will drift from Braintrust: that is expected and not a bug. Mention it only if Braintrust is likely to be unreachable for long.
 
-## After
+## After: the flow in the Claude doc is updated in the same piece of work (standing rule, user 2026-10-30)
 
-The Claude doc "Activity Builder: AI prompts, rules and skills" (https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW) holds a copy of each prompt's saved Braintrust text, slug and model (the text in Braintrust is the source of truth; the copy is as of 2026-10-30). A changed text, **model or effort**, a new prompt or a removed one makes its tab and Prompts index row stale: add "Claude doc needs update" to the changelog line and offer to update the doc; do not update it unasked.
+The Claude doc "Activity Builder: AI prompts, rules and skills" (https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW) shows how each prompt works: its tab holds a copy of the saved Braintrust text, slug and model (Braintrust is the source of truth; the copy is as of its last update), and a **Flow** table (Pattern, Opens when, Input, Decision, Closes with, If no model answers, Researcher control), and the **AI flows** tab draws the journeys as diagrams. Any change to a prompt (text, rule inside it, model or effort, a new prompt, a removed one) or to how it is called (when it runs, a guard, validation, a retry, the fallback) **must update the doc before the work is reported done, without asking**:
+1. Replace the text copy and the slug/model table on the prompt's tab with what `show` now prints.
+2. Re-read the prompt's Flow table against the new text and the code that calls it (`src/ai/`, `server/`); fix every row that is no longer true (a new input variable, a different reply shape, a new guard, a different fallback). Pattern names: Routing, Prompt chaining, Parallelization, Evaluator-optimizer, Tool loop, Guardrail, Human in the loop, Fallback chain.
+3. If a step, decision or fallback changed, redraw the diagram in the AI flows tab that shows it (follow the doc `diagram` guide: change the label by id for a word, `draft-edit` for a small change, then publish).
+4. A new or removed prompt: add or remove its tab, its Prompts index row, its entry in `src/ai/promptFlows.ts` (the test `promptFlows.test.ts` fails until every prompt in `PROMPTS` has one) and the counts on the Overview.
+5. Changelog line: what changed and "Claude doc updated". Commit that line (and any `promptFlows.ts` change); still no deploy for a prompt text change.
