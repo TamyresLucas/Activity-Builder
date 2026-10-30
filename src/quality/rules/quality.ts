@@ -172,7 +172,7 @@ const sameTopic: Rule = ({ activity }) =>
     return [finding({ rule: 'QLT-TOPIC', category: 'quality', impact: 'low', target: q.id, headline: `Ask for new detail beyond Question ${at + 1}: ${t.note}`, related: t.id, suggestion: t.suggestion ? { field: 'text', value: t.suggestion, label: 'Invite new detail' } : undefined, inline: q.text.trim() ? { text: q.text, replacement: t.suggestion } : undefined, fix: 'text', about: `${at}:${t.note}` })]
   })
 
-/** QLT-OBJ: the study has questions but no learning objectives. A suggestion only: it never blocks (medium). */
+/** QLT-OBJ: the study has questions but fewer than two learning objectives (none, or one). A suggestion only: it never blocks (medium). */
 const noObjectives: Rule = ({ activity }) =>
   objectivesOf(activity).length >= MIN_OBJECTIVES || !activity.questions.length
     ? []

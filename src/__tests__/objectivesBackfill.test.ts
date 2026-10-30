@@ -69,7 +69,7 @@ describe('what is done to a study', () => {
 
 describe('giving every study its objectives', () => {
   it('writes them for each study without, in either mode, and leaves the rest alone', async () => {
-    const withObjectives = { ...old('done', 'review'), learningObjectives: [{ id: 'o', text: 'Understand why they stay.' }] }
+    const withObjectives = { ...old('done', 'review'), learningObjectives: [{ id: 'o', text: 'Understand why they stay.' }, { id: 'p', text: 'Learn what would make them switch.' }] }
     const empty = { ...old('empty', 'review'), questions: [] }
     const w = world([old('auto', 'review'), old('manual', 'as-written'), withObjectives, empty])
     const write = vi.fn(async () => WRITTEN)
@@ -81,6 +81,19 @@ describe('giving every study its objectives', () => {
     expect(w.kept.get('done')).toBe(withObjectives)
     expect(w.kept.get('empty')?.learningObjectives).toBeUndefined()
     expect([...w.kept.values()].filter(needsObjectives)).toEqual([])
+  })
+
+  it('gives a study with a single objective a second one, and never rewords the one the researcher wrote', async () => {
+    const own = { id: 'o', text: 'Understand why they stay.' }
+    const one = { ...old('one', 'as-written'), learningObjectives: [own] }
+    const reworded = { objectives: ['Find out why they remain.', 'Learn what would make them switch.'], links: [1, 2] }
+    const kept = { objectives: [own.text, 'Learn what would make them switch.'], links: [1, 2] }
+    const w = world([one])
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write: async () => reworded, tried: new Set() })).toBe(0)
+    expect(w.kept.get('one')?.learningObjectives).toEqual([own])
+    expect(await backfillObjectives({ list: w.list, apply: w.apply, write: async () => kept, tried: new Set() })).toBe(1)
+    expect(w.kept.get('one')?.learningObjectives?.map((o) => o.text)).toEqual(kept.objectives)
+    expect(w.kept.get('one')?.learningObjectives?.[0].id).toBe('o')
   })
 
   it('reads each study once: a second pass asks for nothing, and an unusable answer is not asked again', async () => {
@@ -181,10 +194,12 @@ describe('the rules the AI follows when it defines the learning objectives', () 
     expect(written?.links).toEqual([1, null])
   })
 
-  it('defines nothing rather than nothing usable: an answer with no objective is null, one objective is enough', async () => {
+  it('defines nothing rather than nothing usable: no objective or a single one is null, two are enough', async () => {
     askJson.mockResolvedValue({ objectives: [], links: [] })
     expect(await writeObjectives(old('s', 'review'))).toBeNull()
     askJson.mockResolvedValue({ objectives: ['Understand why they sign up.'], links: [1, 1] })
-    expect((await writeObjectives(old('s', 'review')))?.objectives).toHaveLength(1)
+    expect(await writeObjectives(old('s', 'review'))).toBeNull()
+    askJson.mockResolvedValue({ objectives: ['Understand why they sign up.', 'Learn what makes them stay.'], links: [1, 2] })
+    expect((await writeObjectives(old('s', 'review')))?.objectives).toHaveLength(2)
   })
 })

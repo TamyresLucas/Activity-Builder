@@ -4,7 +4,7 @@ import { askJson } from './askJson'
 import { readObjectives } from './intake'
 import { pauseAfter, waitForReviews } from './cooldown'
 import { wordingKey } from './wording'
-import { MAX_OBJECTIVE_LENGTH, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, objectivesOf, type Activity, type LearningObjective, type Question } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, objectivesOf, type Activity, type LearningObjective, type Question } from '../types'
 import { blankQuestion, newId } from '../data/seed'
 import { contextFor } from '../intake/templates'
 
@@ -33,7 +33,8 @@ export async function writeObjectives(activity: Activity, messages?: string): Pr
   ]
   const raw = await askJson<Record<string, unknown>>(SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'learning-objectives' })
   const { objectives, renumber } = readObjectives(raw.objectives)
-  if (!objectives.length) return null
+  // A study has at least two: a single objective is not usable.
+  if (objectives.length < MIN_OBJECTIVES) return null
   return { objectives, links: activity.questions.map((_, i) => renumber(Array.isArray(raw.links) ? raw.links[i] : null)) }
 }
 
@@ -79,8 +80,8 @@ export function recommendedQuestion(activity: Pick<Activity, 'goal'>, text: stri
   return { ...blankQuestion('open-end'), id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId, inferred: ['kind', 'followUps', 'aiContext'] }
 }
 
-/** Whether a study is missing its objectives: it has questions and no objectives. */
-export const needsObjectives = (a: Activity) => a.questions.length > 0 && objectivesOf(a).length === 0
+/** Whether a study is missing its objectives: it has questions and fewer than the two a study needs. */
+export const needsObjectives = (a: Activity) => a.questions.length > 0 && objectivesOf(a).length < MIN_OBJECTIVES
 
 /** What the questions said when the AI read them: if they changed while it was reading, its links are for other questions. */
 const questionsKey = (a: Activity) => a.questions.map(wordingKey).join('|')
@@ -96,7 +97,7 @@ interface Backfill {
 }
 
 /**
- * Gives every study that has no learning objectives the ones the AI writes, whatever mode it was made in: one study at a time, each read once per session. A busy or limited service stops
+ * Gives every study that has fewer than two learning objectives the ones the AI writes, whatever mode it was made in: one study at a time, each read once per session. A busy or limited service stops
  * the pass (and the study is tried again on the next one); a study the researcher edited while the AI was reading is left alone for now.
  */
 export async function backfillObjectives({ list, write = writeObjectives, apply, tried }: Backfill): Promise<number> {
@@ -112,6 +113,8 @@ export async function backfillObjectives({ list, write = writeObjectives, apply,
         if (written && now && questionsKey(now) !== questionsKey(study)) tried.delete(study.id)
         continue
       }
+      // One objective the researcher wrote is never reworded: the written list must keep it word for word.
+      if (!objectivesOf(now).every((o) => written.objectives.includes(o.text))) continue
       apply(study.id, objectivesActions(now, written))
       done += 1
     } catch (err) {

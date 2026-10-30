@@ -10,7 +10,6 @@ export const PLACEHOLDER = /\[[^\]\n]{1,40}\]|\{[^}\n]{1,40}\}|\bX{3,}\b|\bTBD\b
 
 const TRANSITION = /\b(?:now,? let[’']?s (?:move on|turn|talk|look)(?: on)?(?: to)?|next,? we[’']?ll (?:talk|move|turn|look)(?: about| on| to)?|let[’']?s move on(?: to)?|moving on to|let[’']?s now (?:talk|turn|look)(?: about| to)?)/i
 
-/** CNT-6: scripted transition text; the AI moderator moves between questions itself (low). The recommendation shows the question without the lead-in. */
 /** CNT-6: scripted transition text; the AI moderator moves between questions itself (low). Apply shows the question without the lead-in. */
 const transitions: Rule = ({ activity, config }) => {
   if (!config.aiModerator) return []
