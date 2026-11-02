@@ -44,7 +44,7 @@ describe('a prompt saved in Braintrust', () => {
   it('replaces the text in the code, and its saved model answers', async () => {
     const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? saved() : answer()))
     vi.stubGlobal('fetch', f)
-    const out = await handleChat(body({ prompt: { slug: 'x', vars: { kinds: 'open-end, rating', extra: true }, suffix: ' [hints]' } }), undefined, undefined, braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
+    const out = await handleChat(body({ prompt: { slug: 'x', vars: { kinds: 'open-end, rating', extra: true }, suffix: ' [hints]' } }), braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
     expect(out.status).toBe(200)
     expect(out.body.provider).toBe('braintrust')
     expect(urls(f)[0]).toBe('https://api.braintrust.dev/v1/prompt?project_name=AI%20Guided%20Setup%20-%20AI%20Interviews&slug=x&limit=1')
@@ -59,15 +59,15 @@ describe('a prompt saved in Braintrust', () => {
     const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? saved() : answer()))
     vi.stubGlobal('fetch', f)
     const config = braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' })
-    await handleChat(body({ prompt: { slug: 'y', vars: {} } }), undefined, undefined, config)
-    await handleChat(body({ prompt: { slug: 'y', vars: {} } }), undefined, undefined, config)
+    await handleChat(body({ prompt: { slug: 'y', vars: {} } }), config)
+    await handleChat(body({ prompt: { slug: 'y', vars: {} } }), config)
     expect(urls(f).filter((u) => u.includes('/v1/prompt'))).toHaveLength(1)
   })
 
   it('leaves the text in the code when Braintrust has no such prompt, and asks the model of its class', async () => {
     const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? empty() : answer()))
     vi.stubGlobal('fetch', f)
-    const out = await handleChat(body({ tier: 'writing', prompt: { slug: 'missing', vars: {} } }), undefined, undefined, braintrustFromEnv(env))
+    const out = await handleChat(body({ tier: 'writing', prompt: { slug: 'missing', vars: {} } }), braintrustFromEnv(env))
     expect(out.status).toBe(200)
     const sent = parsed(f, 1)
     expect(sent.model).toBe('writing-model')
@@ -77,18 +77,19 @@ describe('a prompt saved in Braintrust', () => {
   it('is skipped, as before, when Braintrust has no such prompt and no model is set', async () => {
     const f = vi.fn(async () => empty())
     vi.stubGlobal('fetch', f)
-    const out = await handleChat(body({ prompt: { slug: 'missing', vars: {} } }), undefined, undefined, braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
+    const out = await handleChat(body({ prompt: { slug: 'missing', vars: {} } }), braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
     expect(out.body.error).toBe('not_configured')
   })
 
-  it('leaves everything as it was when Braintrust cannot be reached', async () => {
+  it('says the AI is busy when Braintrust cannot be reached', async () => {
     const f = vi.fn(async () => {
       throw new Error('down')
     })
     vi.stubGlobal('fetch', f)
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const out = await handleChat(body({ prompt: { slug: 'z', vars: {} } }), undefined, undefined, braintrustFromEnv(env))
-    expect(out.body.error).toBe('not_configured')
+    const out = await handleChat(body({ prompt: { slug: 'z', vars: {} } }), braintrustFromEnv(env))
+    // Nothing else answers in its place: the researcher is told the AI is busy.
+    expect(out.body.error).toBe('busy')
   })
 
   it('is not used when Braintrust is not set up', async () => {

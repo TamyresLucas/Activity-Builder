@@ -19,8 +19,6 @@ describe.skipIf(!env.CHECK_CHAT_TOOLS)('the chat assistant answers with tool cal
     const method = 'ai-interview' as const
     const out = await handleChat(
       { contents: [{ role: 'user', parts: [{ text: 'Current study:\n(no questions yet)\n\nRequest: Add an open-ended question about delivery times.' }] }], systemInstruction: systemInstructionFor(method), functionDeclarations: toolDeclarationsFor(method), json: false, tier: 'writing', prompt: { slug: 'chat-assistant', vars: chatVars(method), suffix: '' } },
-      undefined,
-      undefined,
       config,
     )
     console.log('RESULT', out.status, out.body.provider, out.body.model, JSON.stringify(out.body.functionCalls), String(out.body.text ?? '').slice(0, 80))

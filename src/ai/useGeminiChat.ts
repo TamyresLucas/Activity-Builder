@@ -48,9 +48,9 @@ interface ChatReply {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  not_configured: 'The AI assistant isn’t configured yet. The server needs a GEMINI_API_KEY.',
-  key_rejected: 'The AI service rejected the API key. Check the GEMINI_API_KEY on the server.',
-  model_unavailable: 'The AI model is no longer available. The assistant needs updating to a newer Gemini model.',
+  not_configured: 'The AI assistant isn’t configured yet. The server needs a Braintrust key and a model saved for this prompt.',
+  key_rejected: 'The AI service rejected the API key. Check the BRAINTRUST_API_KEY on the server.',
+  model_unavailable: 'The AI model is no longer available. The model saved in Braintrust needs updating.',
   busy: 'The AI service is very busy right now. Please try again in a moment.',
   rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
 }

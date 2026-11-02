@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleChat } from '../../api/chat'
 import { braintrustFromEnv } from '../../server/braintrust'
-import { clearLogProjects, eventFor, tokensFromGemini, tokensFromOpenAi, withoutFiles } from '../../server/braintrustLog'
+import { clearLogProjects, eventFor, tokensFromOpenAi, withoutFiles } from '../../server/braintrustLog'
 import { clearManagedPrompts } from '../../server/prompts'
 
 const env = { BRAINTRUST_API_KEY: 'k', BRAINTRUST_MODEL_LIGHT: 'light-model' }
@@ -40,7 +40,7 @@ afterEach(() => {
 describe('the log of every AI call in Braintrust', () => {
   it('writes the full input, the answer, the model and the prompt slug in the project that holds the prompts', async () => {
     const w = world(() => reply('Hello'))
-    const out = await handleChat(request({ prompt: { slug: 'chat-assistant', vars: {}, suffix: '' } }), undefined, undefined, braintrustFromEnv(env))
+    const out = await handleChat(request({ prompt: { slug: 'chat-assistant', vars: {}, suffix: '' } }), braintrustFromEnv(env))
     expect(out.status).toBe(200)
     expect(String(w.f.mock.calls.find((c) => String(c[0]).includes('/v1/project?'))?.[0])).toContain('project_name=AI%20Guided%20Setup%20-%20AI%20Interviews')
     expect(w.inserted).toHaveLength(1)
@@ -54,43 +54,32 @@ describe('the log of every AI call in Braintrust', () => {
 
   it('writes a call that failed too, with the reason and every model that was tried', async () => {
     const w = world(() => fail(503))
-    const out = await handleChat(request(), undefined, undefined, braintrustFromEnv(env))
+    const out = await handleChat(request(), braintrustFromEnv(env))
     expect(out.status).toBe(503)
     const e = w.inserted[0] as ReturnType<typeof eventFor>
     expect(e.output).toBeNull()
-    expect(e.error).toBe('not_configured')
+    expect(e.error).toBe('busy')
     expect(e.tags).toEqual(['no-prompt', 'failed'])
-    expect(e.metadata).toMatchObject({ status: 503, fell_back: true, provider: null })
+    expect(e.metadata).toMatchObject({ status: 503, provider: null })
     expect(e.metadata.attempts).toEqual([expect.objectContaining({ provider: 'braintrust', model: 'light-model', ok: false, error: 'HTTP 503' })])
-  })
-
-  it('says when another model answered after the first failed', async () => {
-    let n = 0
-    const w = world(() => (n++ === 0 ? fail(500) : reply('Second')))
-    const providers = [{ apiKey: 'g', baseUrl: 'https://groq.example/v1', models: ['groq-model'], name: 'groq' as const }]
-    const out = await handleChat(request(), undefined, providers, braintrustFromEnv(env))
-    expect(out.status).toBe(200)
-    const e = w.inserted[0] as ReturnType<typeof eventFor>
-    expect(e.metadata).toMatchObject({ provider: 'groq', model: 'groq-model', fell_back: true })
-    expect(e.metadata.attempts.map((a) => [a.provider, a.ok])).toEqual([['braintrust', false], ['groq', true]])
   })
 
   it('is off with BRAINTRUST_LOGS=off, and when there is no Braintrust key', async () => {
     const w = world(() => reply('Hello'))
-    await handleChat(request(), undefined, undefined, braintrustFromEnv({ ...env, BRAINTRUST_LOGS: 'off' }))
+    await handleChat(request(), braintrustFromEnv({ ...env, BRAINTRUST_LOGS: 'off' }))
     expect(w.inserted).toHaveLength(0)
     expect(w.f.mock.calls.some((c) => String(c[0]).includes('/v1/project'))).toBe(false)
   })
 
   it('never changes the answer: a log that cannot be written is only noted', async () => {
     world(() => reply('Hello'), () => fail(500))
-    expect((await handleChat(request(), undefined, undefined, braintrustFromEnv(env))).body.text).toBe('Hello')
+    expect((await handleChat(request(), braintrustFromEnv(env))).body.text).toBe('Hello')
     clearLogProjects()
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (String(url).includes('/v1/project')) throw new Error('offline')
       return reply('Still here')
     }))
-    expect((await handleChat(request(), undefined, undefined, braintrustFromEnv(env))).body.text).toBe('Still here')
+    expect((await handleChat(request(), braintrustFromEnv(env))).body.text).toBe('Still here')
   })
 
   it('names a file sent with the conversation instead of copying its bytes', () => {
@@ -101,8 +90,8 @@ describe('the log of every AI call in Braintrust', () => {
   it('reads the project once, not on every call', async () => {
     const w = world(() => reply('Hello'))
     const config = braintrustFromEnv(env)
-    await handleChat(request(), undefined, undefined, config)
-    await handleChat(request(), undefined, undefined, config)
+    await handleChat(request(), config)
+    await handleChat(request(), config)
     expect(w.f.mock.calls.filter((c) => String(c[0]).includes('/v1/project?'))).toHaveLength(1)
     expect(w.inserted).toHaveLength(2)
   })
@@ -110,13 +99,13 @@ describe('the log of every AI call in Braintrust', () => {
   it('records the tokens the answering model reported, as Braintrust names them', async () => {
     const usage = { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150, prompt_tokens_details: { cached_tokens: 100 }, completion_tokens_details: { reasoning_tokens: 12 } }
     const w = world(() => ok({ choices: [{ message: { content: 'Hello' } }], usage }))
-    await handleChat(request(), undefined, undefined, braintrustFromEnv(env))
+    await handleChat(request(), braintrustFromEnv(env))
     expect((w.inserted[0] as ReturnType<typeof eventFor>).metrics).toMatchObject({ prompt_tokens: 120, completion_tokens: 30, tokens: 150, prompt_cached_tokens: 100, completion_reasoning_tokens: 12 })
   })
 
   it('takes the tokens of the model that answered, not of one that failed, and none when none are reported', async () => {
     const w = world(() => reply('Hello'))
-    await handleChat(request(), undefined, undefined, braintrustFromEnv(env))
+    await handleChat(request(), braintrustFromEnv(env))
     const metrics = (w.inserted[0] as ReturnType<typeof eventFor>).metrics
     expect(Object.keys(metrics).sort()).toEqual(['end', 'start'])
   })
@@ -125,7 +114,5 @@ describe('the log of every AI call in Braintrust', () => {
     expect(tokensFromOpenAi({ usage: { prompt_tokens: 5, completion_tokens: 7 } })).toEqual({ prompt_tokens: 5, completion_tokens: 7, tokens: 12 })
     expect(tokensFromOpenAi({})).toBeUndefined()
     expect(tokensFromOpenAi({ usage: { prompt_tokens: 'many' } })).toBeUndefined()
-    expect(tokensFromGemini({ promptTokenCount: 10, candidatesTokenCount: 4, thoughtsTokenCount: 6, totalTokenCount: 20, cachedContentTokenCount: 3 })).toEqual({ prompt_tokens: 10, completion_tokens: 10, tokens: 20, prompt_cached_tokens: 3, completion_reasoning_tokens: 6 })
-    expect(tokensFromGemini(undefined)).toBeUndefined()
   })
 })

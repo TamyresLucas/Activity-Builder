@@ -1,7 +1,7 @@
 import { describe, it, vi } from 'vitest'
 import { loadEnv } from 'vite'
 import { handleChat } from '../../api/chat'
-import { fallbacksFromEnv } from '../../server/openrouter'
+import { braintrustFromEnv } from '../../server/braintrust'
 import { reviewRepeats, reviewWording, reviewWordingBatch, type WordingReview } from '../ai/wording'
 import { blankQuestion, seedActivity } from '../data/seed'
 import type { Question } from '../types'
@@ -59,11 +59,11 @@ const notes = (r: WordingReview | string) =>
 describe.skipIf(!process.env.COMPARE_WORDING)('per-question vs batched wording review (live model)', () => {
   it('prints the notes of both paths side by side', { timeout: 1_800_000 }, async () => {
     const env = loadEnv('development', process.cwd(), '')
-    // Only the app's own /api/chat is answered here; the Gemini SDK behind it keeps using the real fetch.
+    // Only the app's own /api/chat is answered here; the model calls behind it keep using the real fetch.
     const realFetch = globalThis.fetch
     vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
       if (url !== '/api/chat') return realFetch(url, init as RequestInit)
-      const r = await handleChat(JSON.parse(init.body), process.env.FORCE_FALLBACK ? undefined : env.GEMINI_API_KEY, fallbacksFromEnv(env))
+      const r = await handleChat(JSON.parse(init.body), braintrustFromEnv(env))
       return { ok: r.status < 400, status: r.status, json: async () => r.body }
     })
     vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true })

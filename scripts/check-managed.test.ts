@@ -24,7 +24,7 @@ describe.skipIf(!env.CHECK_MANAGED)('managed prompts answer', () => {
     for (const p of PROMPTS) {
       // Values enough to fill every tag, so nothing is left blank.
       const vars = Object.fromEntries([...p.template.matchAll(/\{\{[#^]?\{?([\w.-]+)\}?\}\}/g)].map((m) => [m[1], 'x']))
-      const out = await handleChat({ contents: [{ role: 'user', parts: [{ text: 'Reply with the single word ok.' }] }], systemInstruction: fallback, functionDeclarations: [], json: false, tier: p.tier, prompt: { slug: p.slug, vars, suffix: '' } }, undefined, undefined, config)
+      const out = await handleChat({ contents: [{ role: 'user', parts: [{ text: 'Reply with the single word ok.' }] }], systemInstruction: fallback, functionDeclarations: [], json: false, tier: p.tier, prompt: { slug: p.slug, vars, suffix: '' } }, config)
       const text = String(out.body.text ?? '').replace(/\s+/g, ' ').slice(0, 40)
       console.log(`${out.status === 200 ? 'ok ' : 'ERR'} ${p.slug.padEnd(24)} ${String(out.body.provider ?? out.body.error).padEnd(10)} ${String(out.body.model ?? '').padEnd(14)} ${text}`)
     }

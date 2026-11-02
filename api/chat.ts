@@ -1,23 +1,18 @@
 /// <reference types="node" />
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai'
-import { askFallbacks, fallbacksFromEnv, type FallbackConfig } from '../server/openrouter.js'
-import { geminiDailyReset } from '../server/limits.js'
-import { logCall, tokensFromGemini, type Attempt } from '../server/braintrustLog.js'
+import type { Content, FunctionDeclaration } from '@google/genai'
+import { askFallbacks } from '../server/openrouter.js'
+import { logCall, type Attempt } from '../server/braintrustLog.js'
 import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
 import { fetchManagedPrompt } from '../server/prompts.js'
 import { render } from '../server/template.js'
 
 /**
- * Server-side Gemini call. The browser never sees the API key: it posts the conversation here and this function adds the
- * key (GEMINI_API_KEY, a plain server env var, never a VITE_ one) before talking to Google. Runs as a Vercel function in
+ * Server-side model call. The browser never sees the key: it posts the conversation here and this function asks the model saved with the prompt in Braintrust (BRAINTRUST_API_KEY, a plain
+ * server env var, never a VITE_ one). Gemini, Groq and OpenRouter are not used any more (decided 2026-11-02), so a prompt without a saved model is not answered. Runs as a Vercel function in
  * production and inside the Vite dev server locally (see vite.config.ts).
  */
 
-/** Best model first. Google's newest models are the first to be overloaded (503, or minutes-long answers), so a slow or busy model is given up on and the next one answers instead. */
-const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']
-/** How long one model gets to answer before the next is tried. */
-const MODEL_TIMEOUT_MS = 15_000
 /** Just under Vercel's 4.5 MB request limit: room for a PDF (base64) sent with the conversation. */
 const MAX_BODY_CHARS = 4_200_000
 const MAX_CONTENTS = 100
@@ -65,15 +60,15 @@ function parse(input: unknown): ChatRequest | null {
 }
 
 /**
- * Pure request handler, shared by the Vercel function and the dev server. When Gemini can't answer (no key, rate limit, busy, key rejected, anything else) and a
- * fallback is configured (GROQ_API_KEY and GROQ_MODELS, OPENROUTER_API_KEY and OPENROUTER_MODELS), the same request goes to those providers in turn; the caller can tell by `provider` in the reply.
+ * Pure request handler, shared by the Vercel function and the dev server. The model is the one saved with the prompt in Braintrust (or the model of its class, set by BRAINTRUST_MODEL_LIGHT or
+ * BRAINTRUST_MODEL_WRITING); when none answers the researcher is told the AI is busy or not set up, and the rules or the small local model stand in where the app has them.
  */
-export async function handleChat(input: unknown, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[], braintrust?: BraintrustConfig): Promise<ChatResult> {
+export async function handleChat(input: unknown, braintrust?: BraintrustConfig): Promise<ChatResult> {
   const request = parse(input)
-  if (!request || !braintrust?.log) return respond(request, apiKey, providers, braintrust)
+  if (!request || !braintrust?.log) return respond(request, braintrust)
   request.trace = []
   const start = Date.now() / 1000
-  const result = await respond(request, apiKey, providers, braintrust)
+  const result = await respond(request, braintrust)
   // The log is written before the function answers: the function may be stopped once it has.
   await logCall(braintrust, {
     slug: request.prompt?.slug,
@@ -92,88 +87,20 @@ export async function handleChat(input: unknown, apiKey: string | undefined, pro
   return result
 }
 
-async function respond(request: ChatRequest | null, apiKey: string | undefined, providers?: FallbackConfig | FallbackConfig[], braintrust?: BraintrustConfig): Promise<ChatResult> {
-  const fallback = providers ? [providers].flat() : []
-  // Braintrust's models first, when they are set up; when they can't answer, everything below runs as it did.
-  if (request && braintrust) {
-    // The prompt is managed in Braintrust: its saved text replaces the one in the code, for every model that answers below too, and its saved model answers first.
-    const managed = request.prompt ? await fetchManagedPrompt(braintrust, request.prompt.slug) : null
-    if (managed && request.prompt) {
-      request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
-      request.fromBraintrust = true
-    }
-    const provider = braintrustFor(braintrust, request.tier, managed)
-    if (provider) {
-      const first = await askFallbacks(request, [provider])
-      if (first.answer) return first.answer
-    }
-  }
-  if (!apiKey) {
-    if (!fallback.length) return { status: 503, body: { error: 'not_configured' } }
-    if (!request) return { status: 400, body: { error: 'bad_request' } }
-    const outcome = await askFallbacks(request, fallback)
-    if (outcome.answer) return outcome.answer
-    return outcome.dailyResetAt ? dailyLimit(outcome.dailyResetAt) : { status: 503, body: { error: 'not_configured' } }
-  }
+async function respond(request: ChatRequest | null, braintrust?: BraintrustConfig): Promise<ChatResult> {
   if (!request) return { status: 400, body: { error: 'bad_request' } }
-  const failure = await askGemini(request, apiKey)
-  if (failure.status === 200 || !fallback.length) return failure
-  const outcome = await askFallbacks(request, fallback)
-  if (outcome.answer) return outcome.answer
-  // Everything is out for the day only when Gemini and the free models both are: then the researcher is told when it resets.
-  if (failure.body.error === 'daily_limit') return outcome.dailyResetAt ? dailyLimit(Math.min(Number(failure.body.resetAt), outcome.dailyResetAt)) : { status: 429, body: { error: 'rate_limited' } }
-  return failure
-}
-
-/** Every model has used its allowance for the day: when AI is available again. */
-const dailyLimit = (resetAt: number): ChatResult => ({ status: 429, body: { error: 'daily_limit', resetAt } })
-
-/** The Gemini models in turn; the reply of the first that answers, or the reason the last failure gave. */
-async function askGemini(request: ChatRequest, apiKey: string): Promise<ChatResult> {
-  const ai = new GoogleGenAI({ apiKey })
-  let failure: ChatResult = { status: 502, body: { error: 'upstream_failed' } }
-  // When each model's daily allowance comes back, while every model that failed did so for that reason.
-  const dailyResets: number[] = []
-  let onlyDaily = true
-  for (const model of MODELS) {
-    const began = Date.now()
-    const note = (ok: boolean, error?: string, tokens?: Record<string, number>) => request.trace?.push({ provider: 'gemini', model, ok, ...(error ? { error } : {}), ...(tokens ? { tokens } : {}), ms: Date.now() - began })
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: request.contents,
-        config: {
-          systemInstruction: request.systemInstruction,
-          abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
-          ...(request.functionDeclarations.length ? { tools: [{ functionDeclarations: request.functionDeclarations }] } : {}),
-          // Structured replies don't need the model to think at length first: that only makes the researcher wait.
-          ...(request.json ? { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } : {}),
-        },
-      })
-      note(true, undefined, tokensFromGemini(response.usageMetadata))
-      return {
-        status: 200,
-        body: { content: response.candidates?.[0]?.content ?? null, text: response.text ?? '', functionCalls: response.functionCalls ?? [] },
-      }
-    } catch (err) {
-      const upstream = typeof (err as { status?: unknown }).status === 'number' ? (err as { status: number }).status : 0
-      note(false, upstream ? `HTTP ${upstream}` : (err as { name?: string }).name ?? 'error')
-      // Log the failure for the server logs, but only ever tell the browser a coarse reason (never the key or Google's raw error).
-      console.error(`Gemini request failed (${model}):`, err instanceof Error ? err.message : err)
-      if (upstream === 400 || upstream === 401 || upstream === 403) return { status: 502, body: { error: 'key_rejected' } }
-      // A timeout, an overloaded model (500/503), a rate limit or a model that is gone: try the next model.
-      if (upstream === 404) failure = { status: 502, body: { error: 'model_unavailable' } }
-      else if (upstream === 429) {
-        const reset = geminiDailyReset(err instanceof Error ? err.message : '')
-        if (reset) dailyResets.push(reset)
-        else onlyDaily = false
-        failure = { status: 429, body: { error: 'rate_limited' } }
-      }
-      else if (upstream === 500 || upstream === 503 || (err as { name?: string }).name === 'TimeoutError' || (err as { name?: string }).name === 'AbortError') failure = { status: 503, body: { error: 'busy' } }
-      else return { status: 502, body: { error: 'upstream_failed' } }
-    }
+  if (!braintrust) return { status: 503, body: { error: 'not_configured' } }
+  // The prompt is managed in Braintrust: its saved text replaces the one in the code, and its saved model answers.
+  const managed = request.prompt ? await fetchManagedPrompt(braintrust, request.prompt.slug) : null
+  if (managed && request.prompt) {
+    request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
+    request.fromBraintrust = true
   }
-  return onlyDaily && dailyResets.length === MODELS.length ? dailyLimit(Math.min(...dailyResets)) : failure
+  const provider = braintrustFor(braintrust, request.tier, managed)
+  // A prompt with no model saved in Braintrust (and no model for its class) cannot be answered.
+  if (!provider) return { status: 503, body: { error: 'not_configured' } }
+  const outcome = await askFallbacks(request, [provider])
+  return outcome.answer ?? { status: 503, body: { error: 'busy' } }
 }
 
 function send(res: ServerResponse, { status, body }: ChatResult) {
@@ -189,5 +116,5 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   // Only the app itself may use the key: refuse requests that come from another site.
   const origin = req.headers.origin
   if (origin && new URL(origin).host !== req.headers.host) return send(res, { status: 403, body: { error: 'forbidden' } })
-  return send(res, await handleChat(req.body, process.env.GEMINI_API_KEY, fallbacksFromEnv(process.env), braintrustFromEnv(process.env)))
+  return send(res, await handleChat(req.body, braintrustFromEnv(process.env)))
 }

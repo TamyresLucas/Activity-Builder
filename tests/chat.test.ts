@@ -1,23 +1,31 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const generateContent = vi.fn()
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: class {
-    models = { generateContent }
-  },
-}))
-
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleChat } from '../api/chat.ts'
+import { braintrustFromEnv } from '../server/braintrust.ts'
+import { clearManagedPrompts } from '../server/prompts.ts'
 
 const valid = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }], systemInstruction: 'be brief', functionDeclarations: [] }
+const config = braintrustFromEnv({ BRAINTRUST_API_KEY: 'k', BRAINTRUST_MODEL_LIGHT: 'light-model', BRAINTRUST_LOGS: 'off' })!
+const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json, text: async () => '', headers: new Headers() }) as unknown as Response
+const fail = (status: number) => ({ ok: false, status, json: async () => ({}), text: async () => '', headers: new Headers() }) as unknown as Response
+const reply = (text: string) => ok({ choices: [{ message: { content: text } }] })
+
+beforeEach(() => {
+  clearManagedPrompts()
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+})
+afterEach(() => vi.unstubAllGlobals())
 
 describe('handleChat', () => {
-  it('says it is not configured when the server has no key, without calling Google', async () => {
+  it('says it is not configured when the server has no Braintrust key, without calling anything', async () => {
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
     expect(await handleChat(valid, undefined)).toEqual({ status: 503, body: { error: 'not_configured' } })
-    expect(await handleChat(valid, '')).toEqual({ status: 503, body: { error: 'not_configured' } })
+    expect(f).not.toHaveBeenCalled()
   })
 
   it('rejects malformed or oversized requests before using the key', async () => {
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
     for (const bad of [
       null,
       'text',
@@ -30,45 +38,48 @@ describe('handleChat', () => {
       { ...valid, contents: new Array(101).fill({ role: 'user', parts: [] }) },
       { ...valid, contents: [{ role: 'user', parts: [{ text: 'x'.repeat(4_300_000) }] }] },
     ]) {
-      expect(await handleChat(bad, 'test-key')).toEqual({ status: 400, body: { error: 'bad_request' } })
+      expect(await handleChat(bad, config)).toEqual({ status: 400, body: { error: 'bad_request' } })
     }
+    expect(f).not.toHaveBeenCalled()
   })
 })
 
-describe('handleChat talking to Google', () => {
-  const upstream = (status: number) => Object.assign(new Error(`status ${status}`), { status })
-  beforeEach(() => {
-    generateContent.mockReset()
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+describe('handleChat talking to Braintrust', () => {
+  it('returns the reply of the model of its class', async () => {
+    const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? ok({ objects: [] }) : reply('ok')))
+    vi.stubGlobal('fetch', f)
+    const out = await handleChat(valid, config)
+    expect(out).toMatchObject({ status: 200, body: { text: 'ok', provider: 'braintrust', model: 'light-model' } })
   })
 
-  it('returns the reply', async () => {
-    generateContent.mockResolvedValue({ candidates: [{ content: { role: 'model', parts: [{ text: 'ok' }] } }], text: 'ok', functionCalls: undefined })
-    const result = await handleChat(valid, 'test-key')
-    expect(result).toEqual({ status: 200, body: { content: { role: 'model', parts: [{ text: 'ok' }] }, text: 'ok', functionCalls: [] } })
-    expect(generateContent.mock.calls[0][0].model).toBe('gemini-3.8-flash')
+  it('is busy when the model fails, and tries no other provider', async () => {
+    const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? ok({ objects: [] }) : fail(503)))
+    vi.stubGlobal('fetch', f)
+    expect(await handleChat(valid, config)).toEqual({ status: 503, body: { error: 'busy' } })
+    expect(f.mock.calls.filter(([u]) => String(u).includes('/chat/completions'))).toHaveLength(1)
   })
 
-  it('moves to the next model when one is overloaded or too slow, and then succeeds', async () => {
-    generateContent.mockRejectedValueOnce(upstream(503)).mockRejectedValueOnce(Object.assign(new Error('timed out'), { name: 'TimeoutError' })).mockResolvedValue({ candidates: [], text: 'ok' })
-    expect((await handleChat(valid, 'test-key')).status).toBe(200)
-    expect(generateContent.mock.calls.map((c) => c[0].model)).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'])
+  it('is not configured when no model is saved for the prompt or its class', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ objects: [] })))
+    const noModel = braintrustFromEnv({ BRAINTRUST_API_KEY: 'k', BRAINTRUST_LOGS: 'off' })!
+    expect(await handleChat(valid, noModel)).toEqual({ status: 503, body: { error: 'not_configured' } })
   })
 
-  it('gives up with a coarse reason when every model is busy, and stops at once for a rejected key or an unknown failure', async () => {
-    generateContent.mockRejectedValue(upstream(503))
-    expect(await handleChat(valid, 'test-key')).toEqual({ status: 503, body: { error: 'busy' } })
-    expect(generateContent).toHaveBeenCalledTimes(3)
+  it('sends an attached PDF to the model as a file, so a PDF no longer needs Gemini', async () => {
+    const f = vi.fn(async (url: string, _init?: RequestInit) => (String(url).includes('/v1/prompt') ? ok({ objects: [] }) : reply('{"ok":true}')))
+    vi.stubGlobal('fetch', f)
+    const withPdf = { ...valid, contents: [{ role: 'user', parts: [{ text: 'build my study' }, { inlineData: { mimeType: 'application/pdf', data: 'AAAA' } }] }] }
+    expect((await handleChat(withPdf, config)).status).toBe(200)
+    const call = f.mock.calls.find(([u]) => String(u).includes('/chat/completions'))!
+    const sent = JSON.parse(String(call[1]?.body))
+    expect(sent.messages[1].content).toEqual([{ type: 'text', text: 'build my study' }, { type: 'file', file: { filename: 'attachment.pdf', file_data: 'data:application/pdf;base64,AAAA' } }])
+  })
 
-    generateContent.mockReset().mockRejectedValue(upstream(429))
-    expect((await handleChat(valid, 'test-key')).body).toEqual({ error: 'rate_limited' })
-    expect(generateContent).toHaveBeenCalledTimes(3)
-
-    for (const [status, error] of [[403, 'key_rejected'], [418, 'upstream_failed']] as const) {
-      generateContent.mockReset().mockRejectedValue(upstream(status))
-      expect((await handleChat(valid, 'test-key')).body).toEqual({ error })
-      expect(generateContent).toHaveBeenCalledTimes(1)
-    }
+  it('does not send a file it cannot read, and says the AI is busy', async () => {
+    const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? ok({ objects: [] }) : reply('x')))
+    vi.stubGlobal('fetch', f)
+    const odd = { ...valid, contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'application/zip', data: 'AAAA' } }] }] }
+    expect(await handleChat(odd, config)).toEqual({ status: 503, body: { error: 'busy' } })
+    expect(f.mock.calls.some(([u]) => String(u).includes('/chat/completions'))).toBe(false)
   })
 })

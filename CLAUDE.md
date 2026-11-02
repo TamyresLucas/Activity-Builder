@@ -12,7 +12,7 @@ Core files (the rest is in `docs/architecture/`, read the file for the area you 
 
 | Area | Read first |
 |---|---|
-| `src/ai/`, `api/chat.ts`, `server/`: Gemini chat and tools, fallbacks (Groq, OpenRouter), Braintrust prompts and models, rules when no model answers | [docs/architecture/ai-pipeline.md](docs/architecture/ai-pipeline.md) |
+| `src/ai/`, `api/chat.ts`, `server/`: AI chat and tools, Braintrust prompts and models (the only provider), rules when no model answers | [docs/architecture/ai-pipeline.md](docs/architecture/ai-pipeline.md) |
 | `src/intake/`: the New activity chat, Auto and Manual, guardrails | [docs/architecture/intake.md](docs/architecture/intake.md) |
 | `src/translation.ts`, `src/translate/`: the summary's language selector | [docs/architecture/translation.md](docs/architecture/translation.md) |
 | `src/researchTypes.ts`: research methods, populate from a method, perfectStudy, improveContent, the Inferred tag | [docs/architecture/research-types.md](docs/architecture/research-types.md) |

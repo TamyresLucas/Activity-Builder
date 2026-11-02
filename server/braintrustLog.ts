@@ -39,23 +39,6 @@ export function tokensFromOpenAi(json: unknown): Record<string, number> | undefi
   })
 }
 
-/** The tokens a Gemini answer reports (`usageMetadata`). Thinking tokens are counted in the completion, as the OpenAI-style answers count reasoning. */
-export function tokensFromGemini(meta: unknown): Record<string, number> | undefined {
-  const m = meta as Record<string, unknown> | undefined
-  if (!m) return undefined
-  const prompt = count(m.promptTokenCount)
-  const thoughts = count(m.thoughtsTokenCount)
-  const answer = count(m.candidatesTokenCount)
-  const completion = answer !== undefined ? answer + (thoughts ?? 0) : undefined
-  return only({
-    prompt_tokens: prompt,
-    completion_tokens: completion,
-    tokens: count(m.totalTokenCount) ?? (prompt !== undefined && completion !== undefined ? prompt + completion : undefined),
-    prompt_cached_tokens: count(m.cachedContentTokenCount),
-    completion_reasoning_tokens: thoughts,
-  })
-}
-
 export interface LogEntry {
   /** The Braintrust prompt slug the call was made for (none for a call with no managed prompt). */
   slug?: string
