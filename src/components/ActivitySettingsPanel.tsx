@@ -350,6 +350,8 @@ function BackgroundContext({ activity, onChange }: { activity: Activity; onChang
   const input = useRef<HTMLInputElement>(null)
   const files = activity.backgroundFiles ?? []
   const text = activity.backgroundContext ?? ''
+  // The files attached while the study was created are listed too (they were read then: only the ones added here can be removed).
+  const attached = [...new Map((activity.creationChat ?? []).flatMap((m) => (m.role === 'user' && m.file ? [[m.file.name, m.file] as const] : []))).values()].filter((f) => !files.some((u) => u.name === f.name))
   const add = async (picked: FileList | null) => {
     const read = await Promise.all(Array.from(picked ?? []).map(readIntakeFile))
     if (read.length) onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, ...read.map(({ name, type, text }) => ({ name, type, ...(text ? { text } : {}) }))] })
@@ -363,8 +365,14 @@ function BackgroundContext({ activity, onChange }: { activity: Activity; onChang
           <Textarea {...control} value={text} maxLength={BACKGROUND_MAX_CHARS} rows={5} onChange={(e) => onChange({ backgroundContext: e.target.value, backgroundFiles: activity.backgroundFiles })} placeholder="Add background context for the study" />
         )}
       </Field>
-      {files.length > 0 && (
+      {(attached.length > 0 || files.length > 0) && (
         <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
+          {attached.map((f) => (
+            <li key={`attached-${f.name}`} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm text-card-foreground">
+              <FileText size={16} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+            </li>
+          ))}
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm text-card-foreground">
               <FileText size={16} aria-hidden />
