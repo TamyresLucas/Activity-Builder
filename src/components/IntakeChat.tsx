@@ -20,8 +20,7 @@ import { StudyPlanPanel } from './StudyPlanPanel'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
-import { settingsSummary } from '../intake/settingsSummary'
-import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
@@ -62,59 +61,30 @@ interface Props {
 }
 
 /**
- * After the method is chosen and before the builder opens, the AI asks about the settings with the biggest impact (language and, for an AI interview,
- * video recording) instead of applying defaults silently: one input at a time in the message box, like the method and the scale. What the AI inferred
- * is tagged.
+ * After the data collection mode is chosen and before the builder opens, the AI asks for the research method, picked from the templates, and for the language to translate from only when what the
+ * researcher wrote or attached is in more than one (see `settingsSteps`). The language otherwise is the one found in their messages or document, and the recording follows from the research method.
  */
 function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
-  const proposedVideo = proposal?.settings.recordVideo
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
   const baseSteps = settingsSteps(method, proposal, mode)
   const [step, setStep] = useState(0)
   const asksType = baseSteps.includes('researchType')
   const [researchType, setResearchType] = useState<ResearchTypeId | undefined>()
-  // A research method that sets the recording itself (see `METHOD_SETTINGS`) leaves the video question out.
-  const stepsFor = (type: ResearchTypeId | undefined) => baseSteps.filter((s) => !(s === 'video' && type && setsVideo(type, method)))
+  const stepsFor = (_type: ResearchTypeId | undefined) => baseSteps
   const steps = stepsFor(researchType)
-  const asksVideo = steps.includes('video')
   // The types are listed most relevant first: by rules at once, and by the AI as soon as it has answered (one small call, only when this step is shown).
   const brief = proposal ? briefOf(proposal) : ''
   // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order is used).
   const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief, method)
-  // When no built-in type fits, the AI proposes a new one, offered first.
-  const suggested = ranking && ranking !== 'failed' ? ranking.suggestion : undefined
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
-  const finish = (recordVideo?: boolean, chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}), ...(asksVideo ? { recordVideo: recordVideo ?? !!proposedVideo?.value } : {}), })
-  const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
+  const finish = (chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}) })
   /** The assistant's reply to a pick: it leads to the next step, or says everything is collected. */
   const replyFor = (nextStep: SettingsStep | undefined) =>
-    nextStep === 'language' ? 'Thanks. Which language should the study translate from?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need.'
+    nextStep === 'language' ? 'Thanks. I found more than one language in what you wrote: which should the study translate from?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
-
-  // One message first, when the setup can be offered whole: OK confirms it, Change goes through each setting as before.
-  const [summaryDone, setSummaryDone] = useState(false)
-  const summary = !summaryDone && step === 0 ? settingsSummary(method, proposal, mode, ranked) : null
-  if (summary) {
-    return (
-      <ChatChoices title={<span className="flex flex-col gap-1"><span>Here is how I will set up your study. Check it, then confirm or change it.</span>{summary.lines.map((l) => <span key={l} className="text-body-small text-secondary-muted-foreground">{l}</span>)}</span>}>
-        <ChatOption
-          title="OK, use these settings"
-          description="Confirms all of them and goes on to the study plan."
-          onClick={() => {
-            setResearchType(summary.researchType)
-            setLanguage(summary.language)
-            onPartial({ researchType: summary.researchType, language: summary.language, ...(summary.recordVideo === undefined ? {} : { recordVideo: summary.recordVideo }) })
-            onAnswer(`OK, use these settings: ${summary.said}`, replyFor(undefined))
-            onConfirm({ language: summary.language, researchType: summary.researchType, ...(summary.recordVideo === undefined ? {} : { recordVideo: summary.recordVideo }) })
-          }}
-        />
-        <ChatOption title="Change a setting" description="Go through the research method, the language and the recording one at a time." onClick={() => setSummaryDone(true)} />
-      </ChatChoices>
-    )
-  }
 
   if (steps[step] === 'researchType') {
     // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
@@ -148,8 +118,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
     const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
     // The list scrolls under its header: the question stays in view.
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please confirm the research method, or skip if none fits">
-        {suggested && <ChatOption title={suggested.label} description={`${suggested.description} New type, suggested for your study.`} onClick={() => choose(addCustomResearchType(suggested.label, suggested.description).id)} />}
+      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study. Each one comes with a template of questions.">
         {listed.map((t) => (
           <ChatOption
             key={t.id}
@@ -159,7 +128,6 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title="Skip to language selection" description="None of these fits. The study starts with the default settings, and you can pick a method later in Settings." onClick={() => choose('unknown', true)} />
       </ChatChoices>
     )
   }
@@ -175,29 +143,11 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
               setLanguage(l.value)
               onPartial({ language: l.value })
               onAnswer(l.label, replyFor(steps[step + 1]))
-              if (step + 1 >= steps.length) finish(undefined, l.value)
+              if (step + 1 >= steps.length) finish(l.value)
               else setStep(step + 1)
             }}
           />
         ))}
-      </ChatChoices>
-    )
-  }
-  if (steps[step] === 'video') {
-    const last = step + 1 === steps.length
-    // Picking an answer confirms it, like the method and the scale.
-    return (
-      <ChatChoices title={<span className="flex items-center gap-2">Confirm whether the respondent is recorded on video{inferred(proposedVideo)}</span>}>
-        <ChatOption title="Yes, record video" description="The respondent will be visible on video." onClick={() => {
-            onPartial({ recordVideo: true })
-            onAnswer('Yes, record video', replyFor(steps[step + 1]))
-            return last ? finish(true) : next(true)
-          }} />
-        <ChatOption title="No, record audio only" description="Only the respondent's voice is recorded." onClick={() => {
-            onPartial({ recordVideo: false })
-            onAnswer('No, record audio only', replyFor(steps[step + 1]))
-            return last ? finish(false) : next(false)
-          }} />
       </ChatChoices>
     )
   }

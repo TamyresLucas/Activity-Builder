@@ -167,9 +167,9 @@ describe('the research method step is always asked in Manual', () => {
   it('is asked first, in every mode of data collection', () => {
     for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(settingsSteps(mode, proposal({ questions: [] }), 'as-written')[0]).toBe('researchType')
   })
-  it('is asked even when the proposal has questions (typed or from a document), before the language and the recording', () => {
+  it('is asked even when the proposal has questions (typed or from a document), and is the only thing asked', () => {
     for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(settingsSteps(mode, proposal(), 'as-written')[0]).toBe('researchType')
-    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toEqual(['researchType', 'language', 'video'])
+    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toEqual(['researchType'])
   })
   it('always has Custom to pick, for every mode', () => {
     for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(researchTypeChoices([], mode).map((t) => t.label)).toContain('Custom')

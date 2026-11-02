@@ -60,11 +60,11 @@ describe('the settings a research method starts with (Master Configuration Matri
     const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true }, 'as-written')
     expect(own.options.recordVideo).toBe(true)
   })
-  it('the intake does not ask about video when the method sets it, and still does when it does not', () => {
+  it('the intake never asks about video: the method sets it, and Custom takes the project’s', () => {
     expect(setsVideo('churn-exit-interviews', 'ai-interview')).toBe(true)
     expect(setsVideo('unknown', 'ai-interview')).toBe(false)
     expect(setsVideo('churn-exit-interviews', 'self-paced')).toBe(false)
-    expect(settingsSteps('ai-interview', proposal(), 'as-written')).toContain('video')
+    expect(settingsSteps('ai-interview', proposal(), 'as-written')).not.toContain('video')
   })
 })
 
