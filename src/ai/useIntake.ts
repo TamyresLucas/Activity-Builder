@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { clarifyIntake, inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
-import { advanceIntake, type IntakeAi, type IntakePhase } from '../intake/flow'
+import { advanceIntake, briefWithTurn, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { briefOf, chooseResearchType } from '../intake/researchType'
 import type { ResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
@@ -60,6 +60,8 @@ export function useIntake() {
   const modeRef = useRef<IntakeMode>('as-written')
   /** All the researcher has written or attached so far: what the AI's answers are checked against. */
   const sourceRef = useRef<IntakeSource>({ text: '', verifiable: true })
+  /** What the brief is written from: the researcher's turns with the clarifying questions they answered (see `briefWithTurn`). Never used to check the AI's answers. */
+  const briefRef = useRef('')
   const last = useRef<{ text: string; file: IntakeFile | null } | null>(null)
   const proposalRef = useRef<Proposal | null>(null)
   /** The understanding before the latest AI reply, so "ask again" starts from the same place. */
@@ -86,7 +88,7 @@ export function useIntake() {
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim() }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)
@@ -130,7 +132,9 @@ export function useIntake() {
         pendingRef.current = null
         proposalRef.current = null
         sourceRef.current = { text: '', verifiable: true }
+        briefRef.current = ''
       }
+      briefRef.current = briefWithTurn(briefRef.current, pendingRef.current?.kind === 'clarify' ? pendingRef.current.clarification.question : undefined, text, file?.text)
       last.current = { text, file }
       sourceRef.current = {
         text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,
@@ -214,6 +218,7 @@ export function useIntake() {
     setMode('as-written')
     modeRef.current = 'as-written'
     sourceRef.current = { text: '', verifiable: true }
+    briefRef.current = ''
     proposalRef.current = null
     last.current = null
     priorRef.current = null

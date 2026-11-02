@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IntakeFile, Proposal } from '../ai/intake'
-import { advanceIntake, type IntakeAi } from '../intake/flow'
+import { advanceIntake, briefWithTurn, type IntakeAi } from '../intake/flow'
 import type { Ask } from '../intake/system'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
@@ -538,5 +538,27 @@ describe('a message that says too little: the AI asks before it drafts anything 
     })
     const { log } = await talk(['meal kit subscribers'], 'as-written', ai)
     expect(log[0].asked).toBe('goal')
+  })
+})
+
+describe('the brief is written from the researcher’s turns with the clarifying questions they answered', () => {
+  it('puts each question before its answer as an "Assistant asked:" line, and keeps the first message as it is', () => {
+    const first = briefWithTurn('', undefined, 'Find out what people think about our pricing.')
+    expect(first).toBe('Find out what people think about our pricing.')
+    const second = briefWithTurn(first, 'What decision will this inform?', 'Not sure')
+    expect(second).toBe('Find out what people think about our pricing.\n\nAssistant asked: What decision will this inform?\nNot sure')
+    expect(briefWithTurn(second, 'Who should take part?', 'Current subscribers')).toContain('Assistant asked: Who should take part?\nCurrent subscribers')
+  })
+  it('is what the goal is written from when the AI has enough, while its answers are still checked against the researcher’s own words', async () => {
+    const ai = noAi()
+    ai.clarify = vi.fn(async (_c, asked) => (asked === 0 ? { enough: false, question: 'What decision will this inform?' } : { enough: true }))
+    ai.fromDocument = vi.fn(async () => ({ name: 'Pricing', goal: 'Learn what people think of pricing.', audience: 'US adults', objectives: ['Understand views on price.', 'Identify what drives them.'], links: [] }))
+    const first = await advanceIntake({ text: 'Find out what people think about our pricing.', file: null, previous: null, pending: null, mode: 'as-written', context: 'Find out what people think about our pricing.', briefContext: 'Find out what people think about our pricing.' }, ai)
+    expect(first.pending?.kind).toBe('clarify')
+    const briefContext = briefWithTurn('Find out what people think about our pricing.', first.pending?.clarification.question, 'Not sure')
+    await advanceIntake({ text: 'Not sure', file: null, previous: first.proposal, pending: first.pending, mode: 'as-written', context: 'Find out what people think about our pricing.\nNot sure', briefContext }, ai)
+    const sent = vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? ''
+    expect(sent).toContain('Assistant asked: What decision will this inform?\nNot sure')
+    expect(vi.mocked(ai.clarify!).mock.calls[1][0]).toBe('Find out what people think about our pricing.\nNot sure')
   })
 })

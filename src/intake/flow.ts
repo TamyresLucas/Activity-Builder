@@ -46,6 +46,17 @@ interface Input {
   mode: IntakeMode
   /** Everything the researcher has said so far (the messages and the text of a file), for deciding whether it is enough to draft the brief. */
   context?: string
+  /** What the brief is written from: the researcher's turns, each answer to a clarifying question preceded by the question as an "Assistant asked:" line (see `briefWithTurn`). */
+  briefContext?: string
+}
+
+/**
+ * The text the goal, the audience and the learning objectives are written from: the researcher's messages in order, and before each answer to a clarifying question that question as an
+ * "Assistant asked:" line, so a short answer ("Not sure") keeps its meaning. Kept apart from what the AI's answers are checked against: the researcher's own words only.
+ */
+export function briefWithTurn(brief: string, asked: string | undefined, text: string, fileText?: string): string {
+  const turn = [asked ? `Assistant asked: ${asked.trim()}` : '', text.trim(), fileText?.trim() ?? ''].filter(Boolean).join('\n')
+  return [brief.trim(), turn].filter(Boolean).join('\n\n')
 }
 
 /**
@@ -83,6 +94,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   const previous = fresh ? null : input.previous
   const pending = fresh ? null : input.pending
   const context = fresh ? undefined : input.context
+  const briefContext = fresh ? undefined : input.briefContext
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
   const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'languageConflict'> = {}): FlowResult => {
@@ -195,7 +207,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
     }
     if (next.enough || !next.question || rounds >= MAX_CLARIFY_ROUNDS) {
-      briefText = said
+      briefText = briefContext?.trim() || said
       return null
     }
     const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: next.question, choices: next.choices } }
