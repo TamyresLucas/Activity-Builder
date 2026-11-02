@@ -3,6 +3,13 @@ import {
   Button,
   CheckboxField,
   DatePicker,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -387,12 +394,15 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
     if (read.length) onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, ...read.map(({ name, type, text }) => ({ name, type, ...(text ? { text } : {}) }))] })
     if (input.current) input.current.value = ''
   }
-  const addText = () => {
-    if (!body.trim()) return
-    onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, { name: title.trim() || 'Pasted text', type: 'TXT', text: body.trim() }] })
+  const closeWriting = () => {
     setWriting(false)
     setTitle('')
     setBody('')
+  }
+  const addText = () => {
+    if (!body.trim()) return
+    onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, { name: title.trim() || 'Pasted text', type: 'TXT', text: body.trim() }] })
+    closeWriting()
   }
   return (
     <section className="flex flex-col gap-3" aria-label="Background context">
@@ -433,7 +443,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
           </>
         }
         footer={
-          attached.length > 0 || files.length > 0 || writing ? (
+          attached.length > 0 || files.length > 0 ? (
             <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
               {attached.map((f) => (
@@ -443,24 +453,30 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
                 <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
               ))}
             </ul>
-            {writing && (
-              <div className="flex flex-col gap-2" aria-label="Write background text">
-                <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" />
-                <Textarea aria-label="Text" value={body} rows={4} maxLength={BACKGROUND_MAX_CHARS} onChange={(e) => setBody(e.target.value)} placeholder="Write or paste the text" />
-                <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setWriting(false)}>
-                    Cancel
-                  </Button>
-                  <Button size="sm" disabled={!body.trim()} onClick={addText}>
-                    Add
-                  </Button>
-                </div>
-              </div>
-            )}
             </div>
           ) : undefined
         }
       />
+      <Dialog open={writing} onOpenChange={(open) => (open ? setWriting(true) : closeWriting())}>
+        <DialogContent className="max-w-150">
+          <DialogHeader>
+            <DialogTitle>Add text content</DialogTitle>
+            <DialogDescription>Paste or write what the AI should know. It is kept as a document and read as background for every question.</DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-3">
+            <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" />
+            <Textarea aria-label="Text" value={body} rows={12} maxLength={BACKGROUND_MAX_CHARS} onChange={(e) => setBody(e.target.value)} placeholder="Paste or write the text here" autoFocus />
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={closeWriting}>
+              Cancel
+            </Button>
+            <Button disabled={!body.trim()} onClick={addText}>
+              Add text
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <p className="text-ui-caption text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
     </section>
   )
