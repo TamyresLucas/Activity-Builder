@@ -184,3 +184,36 @@ describe('the chat assistant applies the suggested improvements the researcher a
     expect(state().activity.questions[0].text).toBe('What do you like about the library?')
   })
 })
+
+describe('who wrote it decides the size, over the model’s', () => {
+  it('applies a change to what the AI wrote as a minor one, even when the model calls it major', async () => {
+    reply({
+      goal: { text: 'Understand how satisfied students are with the new campus facilities and which improvements matter most to them, so the university can prioritize its next investments in them.', reason: 'Says why.', size: 'major' },
+      questions: [{ n: 1, text: 'What do you like most about the library?', options: null, reason: 'Clearer.', size: 'major' }],
+    })
+    const a = study()
+    const ai: Activity = { ...a, inferred: ['goal'], questions: a.questions.map((q) => (q.id === 'a' ? { ...q, inferred: ['text'] } : q)) }
+    const out = await improveContent(ai, { record: ['goal', 'q:a'], silent: [] })
+    expect(out.goal).not.toBe(a.goal)
+    expect(out.questions[0].text).toBe('What do you like most about the library?')
+    expect(out.suggestedChanges).toBeUndefined()
+  })
+  it('holds a change to a welcome the researcher gave as a major one, even when the model calls it minor', async () => {
+    reply({ welcome: { text: 'Hello! A few questions about campus. Taking part is voluntary, answers are confidential and the call is recorded.', reason: 'Warmer.', size: 'minor' } })
+    const out = await improveContent(study(), { record: ['welcome'], silent: [] })
+    expect(out.welcome).toBe(study().welcome)
+    expect(out.suggestedChanges?.[0]).toMatchObject({ key: 'welcome', size: 'major' })
+  })
+  it('applies a welcome the AI wrote as a minor one', async () => {
+    reply({ welcome: { text: 'Hello! A few questions about campus. Taking part is voluntary, answers are confidential and the call is recorded.', reason: 'Warmer.', size: 'major' } })
+    const out = await improveContent({ ...study(), inferred: ['welcome'] }, { record: ['welcome'], silent: [] })
+    expect(out.welcome).toContain('Hello!')
+    expect(out.suggestedChanges).toBeUndefined()
+  })
+  it('follows the model once the researcher has confirmed or edited it (it left the list)', async () => {
+    reply({ questions: [{ n: 1, text: 'What do you like most about the library?', options: null, reason: 'Clearer.', size: 'major' }] })
+    const out = await improveContent(study(), { record: ['q:a'], silent: [] })
+    expect(out.questions[0].text).toBe('What do you like about the library?')
+    expect(out.suggestedChanges?.[0].size).toBe('major')
+  })
+})

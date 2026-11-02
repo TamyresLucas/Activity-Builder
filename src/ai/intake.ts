@@ -11,7 +11,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { allResearchTypes, applyMethodSettings, detectResearchType, fitsMode, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type InferredField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -427,6 +427,13 @@ export function inferredBriefOf(proposal: Pick<Proposal, 'inferredBrief' | 'infe
   return fields.length ? fields : undefined
 }
 
+/** The welcome and goodbye the AI wrote (the researcher gave none) join the list of what the AI wrote: a change to them is a minor one, and one to a message the researcher gave is a major one. */
+function withMessageFields(fields: InferredField[] | undefined, proposal: Pick<Proposal, 'welcome' | 'goodbye'>): InferredField[] | undefined {
+  const messages: InferredField[] = [...(proposal.welcome?.trim() ? [] : ['welcome' as const]), ...(proposal.goodbye?.trim() ? [] : ['goodbye' as const])]
+  const all = [...(fields ?? []), ...messages]
+  return all.length ? all : undefined
+}
+
 export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
   const base = seedActivityFor(method)
   const learningObjectives = (proposal.objectives ?? []).map((text) => ({ id: newId(), text }))
@@ -503,7 +510,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     // Auto with no questions showed the goal, audience and objectives in the chat, and moving on to the next step without asking for changes confirmed them: no Inferred tag. When they were not shown (the researcher brought
     // questions, so the AI wrote the brief silently), they stay tagged so the researcher confirms them in the builder.
     aiGoal: proposal.inferredBrief && (proposal.inferredFields ?? ['goal', 'objectives']).includes('goal') && proposal.goal.trim() ? proposal.goal : undefined,
-    inferred: inferredBriefOf(proposal, mode, learningObjectives.length > 0),
+    inferred: withMessageFields(inferredBriefOf(proposal, mode, learningObjectives.length > 0), proposal),
     redirectUrl: '',
     collectInterest: false,
     updatedAt: new Date().toISOString(),

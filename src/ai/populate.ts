@@ -62,7 +62,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
     text,
     aiContext: contextFor(text, over.kind ?? 'open-end', activity.goal),
     objectiveId: link(i),
-    inferred: ['label', 'kind', 'followUps', 'aiContext'],
+    inferred: ['label', 'kind', 'followUps', 'aiContext', 'text'],
     ...over,
   })
   const vars = { kinds: kinds.join(', '), ...(target ? { target_count: String(target) } : {}) }
@@ -112,7 +112,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
           aiContext: typeof q.context === 'string' && tidy(q.context).length >= 20 ? tidy(q.context) : contextFor(text, kind, activity.goal),
           followUps: typeof q.followUps === 'number' ? Math.max(0, Math.min(MAX_FOLLOW_UPS, Math.round(q.followUps))) : base.followUps,
           objectiveId: objectives[n]?.id ?? link(i),
-          inferred: ['label', 'kind', 'followUps', 'aiContext'],
+          inferred: ['label', 'kind', 'followUps', 'aiContext', 'text'],
         },
       ]
     })

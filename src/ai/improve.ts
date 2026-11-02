@@ -7,7 +7,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type Question, type SuggestedChange } from '../types'
+import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -85,6 +85,15 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   /** What is not applied now: waits for the researcher's answer in the chat. */
   const held: SuggestedChange[] = []
   const hold = (key: string, label: string, original: string, improved: string, reason: unknown, size: ChangeSize) => held.push({ id: newId(), key, label, original, improved, reason: reasonOf(reason), size })
+  /**
+   * The size the app decides itself, over the model's. What the AI wrote and the researcher has not edited or confirmed (`Activity.inferred`: the goal, the audience, the objectives, the messages, a question's
+   * text) is changed as a minor change; a welcome or goodbye the researcher gave is a major one. Nothing otherwise: the model's size stands.
+   */
+  const forced = (target: Target): ChangeSize | undefined => {
+    const wrote = target.startsWith('q:') ? !!activity.questions.find((q) => q.id === target.slice(2))?.inferred?.includes('text') : !!activity.inferred?.includes(target as InferredField)
+    if (wrote) return 'minor'
+    return target === 'welcome' || target === 'goodbye' ? 'major' : undefined
+  }
   /** The AI's own words are written as they are; the researcher's own are held when the change is major (or when every change is only suggested). */
   const holds = (target: Target, size: ChangeSize) => !!who.suggest?.includes(target) || (recorded(target) && size === 'major')
 
@@ -92,7 +101,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   if (targets.includes('goal') && goal) {
     const text = usable('goal', str(goal.text))
     if (text && text !== activity.goal && !rejectGoalRewrite(text)) {
-      const size = sizeOf(goal.size)
+      const size = forced('goal') ?? sizeOf(goal.size)
       if (holds('goal', size)) hold('goal', 'Research goal', activity.goal, text, goal.reason, size)
       else {
         next = { ...next, goal: text }
@@ -107,7 +116,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     const sameCount = objectives.length < MIN_OBJECTIVES ? lines.length >= MIN_OBJECTIVES : lines.length === objectives.length
     if (sameCount && lines.length <= MAX_OBJECTIVES && lines.join('\n') !== objectives.map((o) => o.text).join('\n')) {
       // Adding the objectives a study lacks to reach the minimum is minor; a change to what they say follows the size the model gave.
-      const size = objectives.length < MIN_OBJECTIVES ? 'minor' : sizeOf(objs.size)
+      const size = objectives.length < MIN_OBJECTIVES ? 'minor' : forced('objectives') ?? sizeOf(objs.size)
       if (holds('objectives', size)) hold('objectives', 'Learning objectives', objectives.map((o) => o.text).join('\n'), lines.join('\n'), objs.reason, size)
       else {
         next = { ...next, learningObjectives: lines.map((text, i) => ({ id: objectives[i]?.id ?? newId(), text })) }
@@ -123,7 +132,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     if (!text || text === activity[field]) continue
     // The welcome must still say everything the checks ask for.
     if (field === 'welcome' && missingWelcomeItems({ ...next, welcome: text }).length > missingWelcomeItems(next).length) continue
-    const size = sizeOf(it.size)
+    const size = forced(field) ?? sizeOf(it.size)
     if (holds(field, size)) hold(field, field === 'welcome' ? 'Welcome message' : 'Goodbye message', activity[field] ?? '', text, it.reason, size)
     else {
       next = { ...next, [field]: text }
@@ -147,7 +156,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     }
     // It must raise no more notes than what was written.
     if (candidate.text !== q.text && notes(next, candidate) > notes(next, q)) candidate = { ...candidate, text: q.text }
-    const size = sizeOf(a.size)
+    const size = forced(`q:${q.id}`) ?? sizeOf(a.size)
     const waits = holds(`q:${q.id}`, size)
     // A held change leaves the question as it is and waits for the researcher's answer; the rest is applied (and recorded for what the researcher wrote).
     if (candidate.text !== q.text) {

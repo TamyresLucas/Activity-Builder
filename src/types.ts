@@ -40,8 +40,8 @@ export interface RatingConfig {
   highLabel: string
 }
 
-/** Question settings the AI can fill in from its own understanding (and tag as Inferred). */
-export type QuestionField = 'label' | 'kind' | 'followUps' | 'aiContext'
+/** Question settings the AI can fill in from its own understanding (and tag as Inferred); `text` says the AI wrote the question itself, so a change to it is a minor one. */
+export type QuestionField = 'label' | 'kind' | 'followUps' | 'aiContext' | 'text'
 
 export interface Question {
   id: string

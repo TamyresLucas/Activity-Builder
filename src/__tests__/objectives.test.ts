@@ -56,6 +56,12 @@ describe('reading learning objectives', () => {
   })
 })
 
+/** The parts of the brief in the study's inferred list (the AI-written messages are in it too). */
+const briefOf = (a: { inferred?: string[] }) => {
+  const fields = a.inferred?.filter((f) => f !== 'welcome' && f !== 'goodbye')
+  return fields?.length ? fields : undefined
+}
+
 describe('building a study with learning objectives', () => {
   const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Retention', goal: 'Understand why subscribers stay.', audience: 'US subscribers', objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], settings: {}, intro: '', outro: '', clarifications: [], questions: [{ text: 'What made you sign up for the service?', kind: 'open-end', objective: 1 }, { text: 'What keeps you subscribed today?', kind: 'open-end', objective: 2 }, { text: 'Anything else you would like to add?', kind: 'open-end' }], ...over })
 
@@ -68,9 +74,9 @@ describe('building a study with learning objectives', () => {
   })
 
   it('tags the objectives Inferred in Auto mode when the AI wrote them, and in Manual tags nothing', () => {
-    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['goal', 'objectives'])
-    expect(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['objectives'])
-    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written').inferred).toBeUndefined()
+    expect(briefOf(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review'))).toEqual(['goal', 'objectives'])
+    expect(briefOf(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review'))).toEqual(['objectives'])
+    expect(briefOf(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written'))).toBeUndefined()
   })
 })
 

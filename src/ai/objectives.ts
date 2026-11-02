@@ -77,7 +77,7 @@ export function objectivesFromLines(lines: string[], existing: LearningObjective
 
 /** The question the AI recommended for a learning objective no question covers, ready to add: an open question linked to the objective, with the AI's wording and a Context for AI (Inferred). */
 export function recommendedQuestion(activity: Pick<Activity, 'goal'>, text: string, objectiveId: string): Question {
-  return { ...blankQuestion('open-end'), id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId, inferred: ['kind', 'followUps', 'aiContext'] }
+  return { ...blankQuestion('open-end'), id: newId(), text, label: '', aiContext: contextFor(text, 'open-end', activity.goal), objectiveId, inferred: ['kind', 'followUps', 'aiContext', 'text'] }
 }
 
 /** Whether a study is missing its objectives: it has questions and fewer than the two a study needs. */

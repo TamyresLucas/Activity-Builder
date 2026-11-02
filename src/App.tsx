@@ -357,8 +357,8 @@ export default function App() {
     else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
   }
   /** What the researcher did about something the AI inferred. A thumbs up confirms it; a thumbs down comes with what they want instead, which goes to the AI chat as their own message so the AI answers and updates it. Either way it is no longer Inferred, and the AI learns from it. */
-  const FIELD_NAMES: Record<QuestionField, string> = { label: 'label', kind: 'question type', followUps: 'number of follow-ups', aiContext: 'Context for AI' }
-  const inferredValue = (q: Question, field: QuestionField) => (field === 'followUps' ? String(q.followUps) : field === 'kind' ? q.kind : field === 'aiContext' ? q.aiContext : q.label)
+  const FIELD_NAMES: Record<QuestionField, string> = { label: 'label', kind: 'question type', followUps: 'number of follow-ups', aiContext: 'Context for AI', text: 'wording' }
+  const inferredValue = (q: Question, field: QuestionField) => (field === 'followUps' ? String(q.followUps) : field === 'kind' ? q.kind : field === 'aiContext' ? q.aiContext : field === 'text' ? q.text : q.label)
   const confirmInferred = (question: Question, field: QuestionField) => {
     recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'up' })
     dispatch({ type: 'RESOLVE_INFERRED', id: question.id, field })
@@ -802,7 +802,7 @@ export default function App() {
         followUps: item.followUps ?? question.followUps,
         // Rooted in the learning objective it was recommended for.
         objectiveId: item.objectiveId,
-        inferred: item.label ? ['label', 'kind', 'followUps', 'aiContext'] : ['kind', 'followUps', 'aiContext'],
+        inferred: item.label ? ['label', 'kind', 'followUps', 'aiContext', 'text'] : ['kind', 'followUps', 'aiContext', 'text'],
       },
     })
     chat.markAdded(messageId, item.id)
