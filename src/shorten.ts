@@ -1,4 +1,4 @@
-import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from './methods'
+import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps, minimumMinutes } from './methods'
 import type { Finding } from './quality/types'
 import { MAX_CHOICES, type Activity, type Question } from './types'
 
@@ -15,6 +15,24 @@ export function shortenByRules(activity: Activity, start: Map<string, number> = 
     depth.set(q.id, (depth.get(q.id) ?? 1) - 1)
   }
   return activity.questions.filter((q) => depth.get(q.id) !== q.followUps).map((q) => ({ questionId: q.id, followUps: depth.get(q.id)! }))
+}
+
+/**
+ * The questions to remove when the interview is too long even with no probes (the expected time counts 1.5 minutes per open-ended question whatever the probes): from the last question backwards,
+ * and a question that is the only one serving its learning objective stays for as long as another can go. Empty when the questions already fit.
+ */
+export function questionsOverTheLimit(activity: Activity, gone: Set<string> = new Set()): string[] {
+  const kept = activity.questions.filter((q) => !gone.has(q.id))
+  const removed = new Set<string>()
+  const left = () => kept.filter((q) => !removed.has(q.id))
+  const alone = (q: Question) => !!q.objectiveId && !left().some((x) => x !== q && x.objectiveId === q.objectiveId)
+  for (const spare of [true, false]) {
+    for (const q of [...kept].reverse()) {
+      if (minimumMinutes({ ...activity, questions: left() }) <= RECOMMENDED_MAX_MINUTES) return [...removed]
+      if (!removed.has(q.id) && !(spare && alone(q))) removed.add(q.id)
+    }
+  }
+  return [...removed]
 }
 
 export interface ShortenPlan {
@@ -69,6 +87,11 @@ export function planShorten(activity: Activity, findings: Finding[]): ShortenPla
     gone.add(p.drop)
     survivor.set(p.drop, keep)
     merges.push({ keepId: keep, removeId: p.drop, text: p.text, options: union, finding: p.finding })
+  }
+  // Nothing to remove or combine: when the questions alone are too many (lowering the probes cannot bring the time under the limit), the last ones go; otherwise the probe depth is lowered.
+  if (remove.size + merges.length === 0) {
+    const over = questionsOverTheLimit(activity)
+    if (over.length) return { remove: over, merges, lowerProbes: false }
   }
   return { remove: [...remove], merges, lowerProbes: remove.size + merges.length === 0 }
 }

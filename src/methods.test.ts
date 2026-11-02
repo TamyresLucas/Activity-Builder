@@ -47,6 +47,19 @@ describe('data collection modes', () => {
     expect(estimateMinutes({ ...seedActivityFor('ai-interview'), questions: [] })).toBe(2)
   })
 
+  it('shows the larger of the probes and 1.5 minutes per open-ended question, only where an AI moderator talks', () => {
+    const open = (followUps: number) => ({ ...blankQuestion('open-end'), followUps })
+    const interview = seedActivityFor('ai-interview')
+    // 13 open questions with no probes: 13 x 45 s = 9.75 min + 2 = 11.75; at 1.5 min each it is 19.5 + 2 = 21.5, the larger.
+    expect(estimateMinutes({ ...interview, questions: Array.from({ length: 13 }, () => open(0)) })).toBe(22)
+    // With 3 probes each the probes are the larger: 13 x 120 s = 26 min + 2 = 28.
+    expect(estimateMinutes({ ...interview, questions: Array.from({ length: 13 }, () => open(3)) })).toBe(28)
+    // A closed question counts 25 s next to the open ones.
+    expect(estimateMinutes({ ...interview, questions: [...Array.from({ length: 13 }, () => open(0)), blankQuestion('select-one')] })).toBe(22)
+    // A self-paced activity has no moderator: 13 x 45 s + 2 min.
+    expect(estimateMinutes({ ...seedActivityFor('self-paced'), questions: Array.from({ length: 13 }, () => blankQuestion('open-end')) })).toBe(12)
+  })
+
   it('counts an upload (video, photo, document) like a single choice question: it is a file already made, not an answer given live', () => {
     const base = seedActivityFor('self-paced')
     const minutes = (kind: Parameters<typeof blankQuestion>[0]) => estimateMinutes({ ...base, questions: Array.from({ length: 12 }, () => blankQuestion(kind)) })

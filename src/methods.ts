@@ -90,8 +90,17 @@ export const MAX_TARGET_QUESTIONS = RECOMMENDED_MAX_OPEN_ENDED
 export const targetCount = (minutes: number) => Math.max(1, Math.min(MAX_TARGET_QUESTIONS, Math.floor((minutes - INTRO_OUTRO_MINUTES) / MINUTES_PER_QUESTION)))
 
 /**
- * Worst-case completion estimate in minutes: every probe is asked and every answer takes the full allowance.
- * Live interviews instead add up the time allotted to the welcome, each question and the goodbye.
+ * The fewest minutes an AI Interview takes whatever the probes: 1.5 minutes per open-ended question (the probes of a typical answer included), a closed question at its own allowance, and the
+ * intro and outro. Unrounded.
+ */
+export function minimumMinutes(activity: Pick<Activity, 'questions' | 'method'>): number {
+  const open = activity.questions.filter((q) => q.kind === 'open-end' || q.kind === 'screen-recording').length
+  return open * MINUTES_PER_QUESTION + ((activity.questions.length - open) * SECONDS_PER_CLOSED) / 60 + INTRO_OUTRO_MINUTES
+}
+
+/**
+ * The expected completion time in minutes, the larger of two estimates so it errs on the long side: every probe asked at the full allowance for each answer, and 1.5 minutes per open-ended
+ * question (decided 2026-11-02). Live interviews instead add up the time allotted to the welcome, each question and the goodbye.
  */
 export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): number {
   const { questions, method } = activity
@@ -102,5 +111,7 @@ export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' 
     const open = q.kind === 'open-end' || q.kind === 'screen-recording'
     return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
   }, 0)
-  return Math.max(1, Math.round(seconds / 60 + INTRO_OUTRO_MINUTES))
+  const probed = seconds / 60 + INTRO_OUTRO_MINUTES
+  // The 1.5 minutes per open-ended question is an AI Interview figure: a self-paced activity has no moderator to talk with.
+  return Math.max(1, Math.round(config.aiModerator ? Math.max(probed, minimumMinutes(activity)) : probed))
 }

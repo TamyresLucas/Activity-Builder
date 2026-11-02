@@ -306,9 +306,9 @@ function StatWithCard({ stat, card, content, align = 'right' }: { stat: ReactNod
 }
 
 /** A stat that warns when it is too high: the yellow card explains why on hover or focus; with a `card` the explanation is the highlight's card with the button that fixes it. */
-function LimitStat({ label, value, tooLong, why, card }: { label: string; value: string | number; tooLong: boolean; why: string; card?: StatFix }) {
-  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong ? 0 : undefined} />
-  if (!tooLong) return stat
+function LimitStat({ label, value, tooLong, why, card, always }: { label: string; value: string | number; tooLong: boolean; why: string; card?: StatFix; /** The explanation is on hover or focus even when the number is within the limit. */ always?: boolean }) {
+  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong || always ? 0 : undefined} />
+  if (!tooLong && !always) return stat
   if (card) return <StatWithCard stat={stat} card={card} />
   return (
     <Tooltip>
@@ -420,12 +420,13 @@ export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, on
           {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
           <StatCard variant="default" label="Questions" value={activity.questions.length} />
           <LimitStat
-            label="Completion time"
+            label="Expected completion time"
+            always
             value={`${minutes} minutes`}
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
             // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
             card={timeNote ? { message: [timeNote.headline, timeNote.detail].filter(Boolean).join(' '), actionLabel: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
-            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `This is a worst-case estimate (every probe asked). Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `Expected completion time is an estimate, not a measurement: the larger of every probe asked and 1.5 minutes per open-ended question, plus 2 minutes for the introduction and goodbye. Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
