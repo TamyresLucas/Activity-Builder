@@ -5,7 +5,7 @@ import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } f
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
-import { audienceTextFor, cohortsOf } from './projectAudiences'
+import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
@@ -159,6 +159,8 @@ export default function App() {
   const [askAiIds, setAskAiIds] = useState<string[]>([])
   const scroller = useRef<HTMLDivElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  // First release: the Preview button stays but shows nothing yet. Flip to `setPreviewOpen(true)` to turn it on.
+  const showPreview = () => {}
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
   // Design is where the activity is built; Launch is out of scope for this project and shows a blank page.
@@ -932,7 +934,7 @@ export default function App() {
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
-            onPreview={() => setPreviewOpen(true)}
+            onPreview={showPreview}
             stage={stage}
             onStageChange={changeStage}
           />
@@ -999,7 +1001,7 @@ export default function App() {
                   askAiIds={askAiIds}
                   onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
                   onToggleAskAiMessage={toggleAskAi}
-                  onPreview={() => setPreviewOpen(true)}
+                  onPreview={showPreview}
                 />
               </div>
             </div>
@@ -1013,12 +1015,13 @@ export default function App() {
                 tabRequest={tabRequest}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
-                onAudienceSelect={(audienceSelection) => dispatch({ type: 'UPDATE_META', updates: { audienceSelection, audienceDescription: audienceTextFor(audienceSelection) } })}
+                onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
                 onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
+                onBackgroundChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onConfirmInferred={confirmInferredOption}
                 onRejectInferred={rejectInferredOption}

@@ -1,3 +1,4 @@
+import { backgroundLine } from '../background'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { rejectGoalRewrite, reviewBrief } from './brief'
@@ -65,7 +66,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   try {
     raw = await askJson<Record<string, unknown>>(
       SYSTEM,
-      [{ role: 'user', parts: [{ text: [researchTypeLine(activity.researchType), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Items to improve: ${JSON.stringify(items)}`].filter(Boolean).join('\n') }] }] as Content[],
+      [{ role: 'user', parts: [{ text: [researchTypeLine(activity.researchType), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, ...backgroundLine(activity), `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`, `Items to improve: ${JSON.stringify(items)}`].filter(Boolean).join('\n') }] }] as Content[],
       true, 'writing', { slug: 'improve-content' },
     )
   } catch (err) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AIMiniAvatar, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { CaretDown, CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
+import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
@@ -9,7 +9,6 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { FeedbackList } from './FeedbackList'
-import { ALL_PROFILES, ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, allowsMultiple, audienceNameFor, selectedProfiles, selectionOf } from '../projectAudiences'
 import { shownOnText, withInlineMarks } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
@@ -23,6 +22,8 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, typ
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
+  /** The audience profile is a text of the researcher's own for now (decided 2026-11-02): the project's audience profiles do not exist yet. */
+  onAudienceChange: (audience: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: BriefField) => void
@@ -157,86 +158,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
         </div>
       )}
     </QuestionCard>
-  )
-}
-
-/**
- * The audience profile: who the study addresses, chosen from the audience profiles of the project (configured at the project level, which is out of scope here): all of them, or one (several when the
- * project has more than two). A field of the Settings, below the research type; what is selected is described under it as plain text, there is no custom profile, and what the checks say sits below.
- */
-export function AudienceProfileField({ activity, onSelect, tag }: { activity: Activity; onSelect: (selection: string) => void; tag?: ReactNode }) {
-  const quality = useQuality()
-  const findings = quality.report.byTarget.audience ?? []
-  const selection = activity.audienceSelection
-  const shown = selectedProfiles(selection).map((p) => p.text)
-  const chosen = selectedProfiles(selection).map((p) => p.id)
-  const description =
-    shown.length > 0 ? (
-      <span className="flex flex-col gap-1">
-        {shown.map((t) => (
-          <span key={t} className="flex gap-2">
-            {shown.length > 1 && <span aria-hidden>•</span>}
-            <span className="min-w-0 flex-1">{t}</span>
-          </span>
-        ))}
-      </span>
-    ) : undefined
-  return (
-    <div className="flex flex-col gap-2" onMouseDown={keepEditing}>
-      <Field label={<span className="flex items-center gap-2">Audience profile{tag}</span>} description={description}>
-        {(control) =>
-          allowsMultiple() ? (
-            // More than two profiles: any number of them can be chosen. Choosing every profile is "All audience profiles"; clearing the last one is not allowed (a study always has an audience).
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild disabled={quality.readOnly}>
-                <Button {...control} variant="outline" aria-label="Audience profile" className="w-full justify-between">
-                  <span className="min-w-0 truncate text-left">{selection ? audienceNameFor(selection) : 'Select who this study is for'}</span>
-                  <CaretDown size={16} aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
-                <DropdownMenuCheckboxItem checked={selection === ALL_PROFILES} onSelect={(e) => e.preventDefault()} onCheckedChange={() => onSelect(ALL_PROFILES)}>
-                  {ALL_PROFILES_LABEL}
-                </DropdownMenuCheckboxItem>
-                {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                  <DropdownMenuCheckboxItem
-                    key={p.id}
-                    checked={chosen.includes(p.id)}
-                    onSelect={(e) => e.preventDefault()}
-                    onCheckedChange={(on) => {
-                      const next = selectionOf(on ? [...chosen, p.id] : chosen.filter((id) => id !== p.id))
-                      if (next) onSelect(next)
-                    }}
-                  >
-                    {p.name}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Select value={selection} onValueChange={onSelect} disabled={quality.readOnly}>
-              <SelectTrigger {...control} aria-label="Audience profile">
-                <SelectValue placeholder="Select who this study is for" />
-              </SelectTrigger>
-              <SelectContent>
-                {PROJECT_AUDIENCE_PROFILES.length > 1 && <SelectItem value={ALL_PROFILES}>{ALL_PROFILES_LABEL}</SelectItem>}
-                {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )
-        }
-      </Field>
-      {findings.length > 0 && (
-        <div className="-mx-2 text-body-small text-surface-foreground">
-          <QualityCheckBar findings={findings} />
-          <FeedbackList findings={findings} />
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -380,7 +301,7 @@ function QualityStat({ activity }: { activity: Activity }) {
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // The researcher's own goal or objectives, improved in Auto: the tag opens the original and why it changed; the AI's own words have the usual thumbs.
@@ -459,6 +380,7 @@ export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, on
         )}
       </div>
       <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <TextCard label="Audience Profile" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { backgroundLine } from '../background'
 import { Type, type FunctionDeclaration } from '@google/genai'
 import { render } from '../../server/template'
 import { blankQuestion, newId } from '../data/seed'
@@ -359,6 +360,7 @@ export function serializeActivity(a: Activity): string {
     ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     ...(objectivesOf(a).length ? ['Learning objectives:', ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`)] : []),
     `Audience profile: ${a.audienceDescription} [tags: ${a.audience.join(', ')}]`,
+    ...backgroundLine(a),
     `Welcome header: ${a.welcomeTitle}`,
     `Welcome message: ${a.welcome}`,
     `Goodbye header: ${a.goodbyeTitle}`,

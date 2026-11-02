@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   CheckboxField,
@@ -19,11 +19,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { Play, Stop } from '@phosphor-icons/react'
+import { FileText, Play, Stop, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { METHODS } from '../methods'
 import { addCustomResearchType, deviceReason, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
+import { readIntakeFile } from '../lib'
+import { BACKGROUND_MAX_CHARS } from '../background'
 import type { Activity, ActivityOptions } from '../types'
 
 interface Props {
@@ -36,8 +38,9 @@ interface Props {
   /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
+  /** The study-level background context changed: the text, the uploaded documents, or both. */
+  onBackgroundChange?: (updates: Pick<Activity, 'backgroundContext' | 'backgroundFiles'>) => void
   /** Who the study addresses (the audience profile), a field of General below the research type. */
-  audienceField?: ReactNode
 }
 
 /** Changing an option makes it the researcher's own, so its Inferred tag goes. */
@@ -158,7 +161,6 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
-          {props.audienceField}
           <Field label={<span className="flex items-center gap-2">Translate from{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
@@ -338,8 +340,47 @@ export function AiModeratorSettings(props: Props) {
             </Select>
           </section>
         )}
-
+        {props.onBackgroundChange && <BackgroundContext activity={props.activity} onChange={props.onBackgroundChange} />}
     </div>
+  )
+}
+
+/** A card for what the AI should know about the whole study (the way the questions' Context for AI works for one question), with the documents uploaded for it listed below. */
+function BackgroundContext({ activity, onChange }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']> }) {
+  const input = useRef<HTMLInputElement>(null)
+  const files = activity.backgroundFiles ?? []
+  const text = activity.backgroundContext ?? ''
+  const add = async (picked: FileList | null) => {
+    const read = await Promise.all(Array.from(picked ?? []).map(readIntakeFile))
+    if (read.length) onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, ...read.map(({ name, type, text }) => ({ name, type, ...(text ? { text } : {}) }))] })
+    if (input.current) input.current.value = ''
+  }
+  return (
+    <section className="flex flex-col gap-3" aria-label="Background context">
+      {heading('Background context')}
+      <Field label="Context for the AI moderator" description="What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.">
+        {(control) => (
+          <Textarea {...control} value={text} maxLength={BACKGROUND_MAX_CHARS} rows={5} onChange={(e) => onChange({ backgroundContext: e.target.value, backgroundFiles: activity.backgroundFiles })} placeholder="Add background context for the study" />
+        )}
+      </Field>
+      {files.length > 0 && (
+        <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm text-card-foreground">
+              <FileText size={16} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+              <Button size="sm" variant="ghost" aria-label={`Remove ${f.name}`} onClick={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })}>
+                <X size={14} aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
+      <Button size="sm" variant="outline" className="w-fit" onClick={() => input.current?.click()}>
+        <UploadSimple size={16} aria-hidden /> Upload documents
+      </Button>
+    </section>
   )
 }
 

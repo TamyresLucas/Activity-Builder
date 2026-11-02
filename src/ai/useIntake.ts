@@ -34,8 +34,11 @@ export interface IntakeMessage {
 }
 
 /** The research method a message names ("make it self-paced"), if any. */
-export const methodNamedIn = (text: string): ResearchMethod | null =>
-  /\bself[- ]?paced\b/i.test(text) ? 'self-paced' : /\blive interview\b/i.test(text) ? 'live-interview' : /\bai interview\b/i.test(text) ? 'ai-interview' : null
+export const methodNamedIn = (text: string): ResearchMethod | null => (/\bai interview\b/i.test(text) ? 'ai-interview' : null)
+
+/** What the assistant says when it sets up the study as an AI-led interview on its own: the other data collection modes are not available in the guided setup yet. */
+export const MODE_STATEMENT =
+  'I’ll set this up as an AI-led interview: an AI moderator talks with each participant one on one and asks follow-up questions. Surveys, diary studies, focus groups and live interviews run by a person are not available in the guided setup yet.'
 
 /** What the assistant says around the goal, the audience and the objectives it drafted from the researcher's context (Auto, no questions given). */
 export const AUTO_BRIEF_INTRO = 'Thanks for the context. Here’s what I understand you’re looking into:'
@@ -236,11 +239,12 @@ export function useIntake() {
   )
 
   /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
-  const chooseMethod = useCallback(async (picked: ResearchMethod) => {
+  const chooseMethod = useCallback(async (picked: ResearchMethod, automatic = false) => {
     // Choosing the method also says the goal, audience and objectives are right.
     setBriefConfirmed(true)
     setMethod(picked)
-    push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
+    // The researcher is not asked for the mode: the assistant says what it sets up and what is not possible, instead of a message from them.
+    push(automatic ? { role: 'ai', text: MODE_STATEMENT } : { role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
     const label = RESEARCH_METHOD_LABELS[picked]
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.

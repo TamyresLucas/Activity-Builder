@@ -43,7 +43,7 @@ interface Props {
   proposal: Proposal | null
   /** The goal and audience the AI wrote were confirmed, or the researcher is about to write what to change. */
   briefConfirmed: boolean
-  onChooseMethod: (method: ResearchMethod) => void
+  onChooseMethod: (method: ResearchMethod, automatic?: boolean) => void
   /** The researcher confirmed the high-impact settings: the activity can be built. */
   onConfirmSettings: (settings: ConfirmedSettings) => void
   /** A pick in the settings steps: it reads as the researcher's message, and the assistant replies. */
@@ -154,25 +154,6 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   return null
 }
 
-const METHOD_CHOICES: { value: ResearchMethod; label: string; description: string }[] = [
-  {
-    value: 'ai-interview',
-    label: 'AI-led interview',
-    description:
-      'An AI moderator conducts one-on-one interviews with participants in real time — asking follow-up questions, probing deeper on responses, and adapting the conversation based on your research script.',
-  },
-  {
-    value: 'live-interview',
-    label: 'Live interview',
-    description: 'Talk to respondents directly in a meeting room built especially for qualitative research. Invite Observers and save moments as they happen.',
-  },
-  {
-    value: 'self-paced',
-    label: 'Self-paced activity',
-    description: 'Respondents answer your questions on their own time, with text, choices, ratings and uploads. No moderator needed.',
-  },
-]
-
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
@@ -186,6 +167,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
+  // The data collection mode is not asked: the guided setup only builds AI-led interviews, and the assistant says so.
+  const chosenMode = useRef(false)
+  useEffect(() => {
+    if (!proposal) chosenMode.current = false
+    if (!proposal || method || building || status !== 'idle' || chosenMode.current) return
+    chosenMode.current = true
+    onChooseMethod('ai-interview', true)
+  }, [proposal, method, building, status, onChooseMethod])
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
   }, [messages, status, method, error, building])
@@ -358,13 +347,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={method} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
-            ) : proposal && !method ? (
-              <ChatChoices title="Please choose your data collection mode.">
-                {/* Choosing a method confirms the brief, sends the method as a message and brings up the settings to confirm; confirming them opens the builder. Changes are asked for with the thumbs down on the Inferred tag, or in the message box. */}
-                {METHOD_CHOICES.map((c) => (
-                  <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
-                ))}
-              </ChatChoices>
             ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">

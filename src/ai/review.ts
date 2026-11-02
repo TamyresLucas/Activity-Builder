@@ -1,3 +1,4 @@
+import { backgroundLine } from '../background'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, SPAN_RULE, TITLE_RULE, cleanTitle, isMechanical, spanOf } from './notes'
@@ -72,6 +73,7 @@ const serialize = (a: Activity) =>
     `Research goal: ${a.goal}`,
     ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     `Audience profile: ${a.audienceDescription}`,
+    ...backgroundLine(a),
     'Learning objectives:',
     ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`),
     `Learning objectives no question addresses yet: ${unaddressedObjectives(a).map((o) => objectivesOf(a).indexOf(o) + 1).join(', ') || 'none'}`,

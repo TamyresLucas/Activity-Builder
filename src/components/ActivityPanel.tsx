@@ -1,7 +1,6 @@
-import { InferredTag } from './InferredTag'
 import { useEffect, useState } from 'react'
 import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ActivitySummary, AudienceProfileField, type AiReviewControls } from './ActivitySummary'
+import { ActivitySummary, type AiReviewControls } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
 import type { ResearchTypeId } from '../researchTypes'
@@ -12,13 +11,14 @@ type Tab = 'summary' | 'settings' | 'moderator'
 interface Props {
   activity: Activity
   onGoalChange: (goal: string) => void
-  onAudienceSelect: (selection: string) => void
+  onAudienceChange: (audience: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
   onConfirmBrief?: (field: BriefField) => void
   /** The research type the researcher picked in the Summary, and a thumbs up on the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
   onRejectBrief?: (field: BriefField, wanted: string) => void
+  onBackgroundChange: (updates: Pick<Activity, 'backgroundContext' | 'backgroundFiles'>) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onConfirmInferred?: (key: keyof ActivityOptions) => void
   onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void
@@ -35,7 +35,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceSelect, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
@@ -65,6 +65,7 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceSe
         <ActivitySummary
           activity={activity}
           onGoalChange={onGoalChange}
+          onAudienceChange={onAudienceChange}
           onObjectivesChange={onObjectivesChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}
@@ -76,10 +77,9 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceSe
         />
       )}
       {shown === 'settings' && (
-        // The audience profile is a field of the General settings, below the research type.
-        <ActivitySettings audienceField={<AudienceProfileField activity={activity} onSelect={onAudienceSelect} tag={activity.inferred?.includes('audience') ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief('audience'))} onReject={onRejectBrief && ((wanted) => onRejectBrief('audience', wanted))} /> : undefined} />} activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
+        <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
       )}
-      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
+      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} />}
     </aside>
   )
 }

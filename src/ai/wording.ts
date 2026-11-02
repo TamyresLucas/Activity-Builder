@@ -1,3 +1,4 @@
+import { backgroundLine } from '../background'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { MECHANICAL_RULE, TITLE_RULE, cleanTitle, isMechanical } from './notes'
@@ -329,6 +330,7 @@ export async function reviewMessages(activity: Activity): Promise<MessageReview>
   const parts = [
     `Research goal: ${activity.goal || '(not given)'}`,
     `Audience profile: ${activity.audienceDescription || '(not given)'}`,
+    ...backgroundLine(activity),
     `Welcome header: ${activity.welcomeTitle ?? ''}`,
     `Welcome paragraph: ${activity.welcome ?? ''}`,
     `Goodbye header: ${activity.goodbyeTitle ?? ''}`,

@@ -303,6 +303,9 @@ export interface Activity {
   audienceSelection?: string
   /** The audience as text, for the AI to read: the selected profile or profiles' text, kept in step with `audienceSelection` (or the text a study was made with). */
   audienceDescription: string
+  /** Background context the researcher typed for the whole study (the AI reads it as context for every question), and the documents they uploaded with it. */
+  backgroundContext?: string
+  backgroundFiles?: { name: string; type: string; text?: string }[]
   /** The AI's recommendations for the welcome and goodbye messages. */
   messageReview?: MessageReview
   /** The AI's notes on the research goal and the audience profile. */

@@ -1,3 +1,4 @@
+import { backgroundLine } from '../background'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { contextFor } from '../intake/templates'
@@ -78,6 +79,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
                 researchTypeLine(activity.researchType),
                 `Research goal: ${activity.goal || '(not given)'}`,
                 `Audience profile: ${activity.audienceDescription || '(not given)'}`,
+                ...backgroundLine(activity),
                 `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`,
                 `Method: ${activity.method}`,
               ]
