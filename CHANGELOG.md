@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The file type badge on a background document card sits right under its text instead of at the bottom edge of the square
 - The documents in the Background context card are square cards in a two-column grid, like Claude's project files: the name, a glimpse of the text and the type, with the remove button on hover
 - Write text on the Background context card opens an Add text content pop-up (a title and a large text box to paste into) instead of a form inside the card
 - The plus button on the Background context card opens a menu with Upload from computer and Write text; a written text is kept as a document (a TXT thumbnail) the AI reads like the uploaded ones
