@@ -1,3 +1,4 @@
+import { withBackground } from '../background'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { IMPROVED_Q8, issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
@@ -45,9 +46,13 @@ export function restore(saved: Activity): Activity {
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
   // Older saves hold the list as `inferredBrief`.
   const { inferredBrief: older, ...current } = named as Activity & { inferredBrief?: Activity['inferred'] }
-  const brief = current.inferred ?? older
-  return withCreationChat({
+  const seeded = seedActivities().find((a) => a.id === saved.id)
+  const sampleBackground = !!seeded?.backgroundFiles && !saved.backgroundFiles && saved.backgroundContext === undefined
+  const brief = sampleBackground ? [...new Set([...(current.inferred ?? older ?? []), 'background' as const])] : (current.inferred ?? older)
+  return withCreationChat(withBackground({
     ...current,
+    // The sample's example documents come back to a saved copy of it.
+    ...(seeded?.backgroundFiles && !saved.backgroundFiles ? { backgroundFiles: seeded.backgroundFiles, backgroundContext: saved.backgroundContext ?? seeded.backgroundContext } : {}),
     inferred: brief?.length ? brief : undefined,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
     questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
@@ -64,7 +69,7 @@ export function restore(saved: Activity): Activity {
     ...(validSelection(saved.audienceSelection) || !saved.audienceDescription?.trim() ? {} : { audienceSelection: addInferredProfile(saved.audienceDescription).id }),
     welcomeTitle: saved.welcomeTitle ?? seed.welcomeTitle,
     goodbyeTitle: saved.goodbyeTitle ?? seed.goodbyeTitle,
-  })
+  }))
 }
 
 interface Store {
@@ -76,7 +81,8 @@ interface Store {
 
 /** The sample activities (one per research method) every store starts with, in display order. */
 /** The per-method samples, then the one with deliberate issues. */
-const allSeeds = () => [...seedActivities(), issuesSeedActivity()].map(withCreationChat)
+// Only AI interviews are offered for now (the other data collection modes are hidden in the first release).
+const allSeeds = () => [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview').map((a) => withCreationChat(withBackground(a)))
 const SEED_IDS = allSeeds().map((a) => a.id)
 
 function load(): Store {
@@ -88,6 +94,7 @@ function load(): Store {
     if (raw) {
       const saved = JSON.parse(raw) as { currentId?: string; activities?: Activity[] }
       for (const a of saved.activities ?? []) {
+        if (a.method && a.method !== 'ai-interview') continue
         activities[a.id] = restore(a)
         if (!order.includes(a.id)) order.push(a.id)
       }

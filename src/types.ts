@@ -204,7 +204,7 @@ export interface CreationMessage {
 export type BriefField = 'goal' | 'objectives' | 'audience'
 
 /** Everything of the study the AI can write and the researcher can confirm or edit: the parts of the brief and the two messages. */
-export type InferredField = BriefField | 'welcome' | 'goodbye'
+export type InferredField = BriefField | 'welcome' | 'goodbye' | 'background'
 
 /** What the AI found when it read the questions against the learning objectives: the objectives no question covers (by meaning, whatever the questions are linked to). `key` is what it read; it stands while that is unchanged. */
 export interface CoverageReview {

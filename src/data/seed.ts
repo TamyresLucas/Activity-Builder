@@ -145,7 +145,10 @@ const aiInterviewActivity = (): Activity => {
   const inferred = a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() }))
   // Auto mode improved question 8, which opened with a yes/no verb: its Inferred tag opens the researcher's original and why it changed, with a way back.
   const improvements = { 'q:q7:text': IMPROVED_Q8 }
-  return { ...a, creationChat: autoModeCreationChat(a), inferred: ['goal', 'objectives'], improvements, questions: inferred.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
+  return { ...a, creationChat: autoModeCreationChat(a), inferred: ['goal', 'objectives', 'background'], improvements,
+    // Background context the AI took from the document uploaded when the study was created, with that document listed (and shown as a thumbnail) below it.
+    backgroundContext: 'Meal Kit Co. sells weekly boxes in the US and Canada. Most subscribers join through a first-box discount and about one in four cancels within three months. The market brief points to price, recipe variety and delivery reliability as the reasons people stay or leave. Use these as context for follow-up questions and never quote the brief to participants.',
+    backgroundFiles: [{ name: 'Meal kit market brief.pdf', type: 'PDF', text: 'Meal kit market brief: subscriber retention drivers in the US and Canada.' }], questions: inferred.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
 }
 
 /** The Decision Drivers sample's question 8 as the researcher wrote it, and as Auto improved it. */

@@ -39,7 +39,7 @@ interface Props {
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
   /** The study-level background context changed: the text, the uploaded documents, or both. */
-  onBackgroundChange?: (updates: Pick<Activity, 'backgroundContext' | 'backgroundFiles'>) => void
+  onBackgroundChange?: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
   /** Who the study addresses (the audience profile), a field of General below the research type. */
 }
 
@@ -345,6 +345,24 @@ export function AiModeratorSettings(props: Props) {
   )
 }
 
+/** An uploaded document: a small page thumbnail with its type, then its name. */
+function FileTile({ name, type, onRemove }: { name: string; type: string; onRemove?: () => void }) {
+  return (
+    <li className="flex items-center gap-3 rounded-md border border-border p-2 text-sm text-card-foreground">
+      <span aria-hidden className="flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-sm border border-border bg-surface shadow-sm">
+        <FileText size={20} />
+        <span className="text-[10px] leading-none font-semibold text-muted-foreground">{type.slice(0, 4)}</span>
+      </span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {onRemove && (
+        <Button size="sm" variant="ghost" aria-label={`Remove ${name}`} onClick={onRemove}>
+          <X size={14} aria-hidden />
+        </Button>
+      )}
+    </li>
+  )
+}
+
 /** A card for what the AI should know about the whole study (the way the questions' Context for AI works for one question), with the documents uploaded for it listed below. */
 function BackgroundContext({ activity, onChange }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']> }) {
   const input = useRef<HTMLInputElement>(null)
@@ -359,7 +377,10 @@ function BackgroundContext({ activity, onChange }: { activity: Activity; onChang
   }
   return (
     <section className="flex flex-col gap-3" aria-label="Background context">
-      {heading('Background context')}
+      <div className="flex items-center gap-2">
+        {heading('Background context')}
+        {activity.inferred?.includes('background') && <InferredTag onConfirm={() => onChange({ inferred: activity.inferred?.filter((f) => f !== 'background') })} />}
+      </div>
       <Field label="Context for the AI moderator" description="What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.">
         {(control) => (
           <Textarea {...control} value={text} maxLength={BACKGROUND_MAX_CHARS} rows={5} onChange={(e) => onChange({ backgroundContext: e.target.value, backgroundFiles: activity.backgroundFiles })} placeholder="Add background context for the study" />
@@ -368,19 +389,10 @@ function BackgroundContext({ activity, onChange }: { activity: Activity; onChang
       {(attached.length > 0 || files.length > 0) && (
         <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
           {attached.map((f) => (
-            <li key={`attached-${f.name}`} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm text-card-foreground">
-              <FileText size={16} aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            </li>
+            <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
           ))}
           {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm text-card-foreground">
-              <FileText size={16} aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <Button size="sm" variant="ghost" aria-label={`Remove ${f.name}`} onClick={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })}>
-                <X size={14} aria-hidden />
-              </Button>
-            </li>
+            <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
           ))}
         </ul>
       )}

@@ -18,7 +18,7 @@ interface Props {
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
   onRejectBrief?: (field: BriefField, wanted: string) => void
-  onBackgroundChange: (updates: Pick<Activity, 'backgroundContext' | 'backgroundFiles'>) => void
+  onBackgroundChange: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onConfirmInferred?: (key: keyof ActivityOptions) => void
   onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void

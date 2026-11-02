@@ -114,7 +114,7 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
   const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
 
   it('is tagged Inferred: the goal, the learning objectives (never the audience profile, which is chosen) and each question’s label, type, follow-ups and Context for AI', () => {
-    expect(drivers.inferred).toEqual(['goal', 'objectives'])
+    expect(drivers.inferred).toEqual(['goal', 'objectives', 'background'])
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
     expect(issuesSeedActivity().inferred).toBeUndefined()
@@ -124,15 +124,15 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
     const { activityReducer } = await import('../state/activityReducer')
     const state = { activity: drivers, past: [] }
     const goal = activityReducer(state, { type: 'UPDATE_META', updates: { goal: 'A new goal' } })
-    expect(goal.activity.inferred).toEqual(['objectives'])
+    expect(goal.activity.inferred).toEqual(['objectives', 'background'])
     const same = activityReducer(state, { type: 'UPDATE_META', updates: { goal: drivers.goal } })
-    expect(same.activity.inferred).toEqual(['goal', 'objectives'])
+    expect(same.activity.inferred).toEqual(['goal', 'objectives', 'background'])
     // Choosing another audience profile never touches the tags: the audience is not inferred.
     const both = activityReducer(goal, { type: 'UPDATE_META', updates: { audienceDescription: 'New audience' } })
-    expect(both.activity.inferred).toEqual(['objectives'])
+    expect(both.activity.inferred).toEqual(['objectives', 'background'])
     // Rewriting the learning objectives makes them the researcher's own too, and a question points only at an objective that is still there.
     const all = activityReducer(both, { type: 'UPDATE_META', updates: { learningObjectives: [{ id: 'new', text: 'Understand something else entirely.' }] } })
-    expect(all.activity.inferred).toBeUndefined()
+    expect(all.activity.inferred).toEqual(['background'])
     expect(all.activity.questions.every((q) => q.objectiveId === undefined)).toBe(true)
   })
 })

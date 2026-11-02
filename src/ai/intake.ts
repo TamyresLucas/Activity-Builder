@@ -1,3 +1,4 @@
+import { withBackground } from '../background'
 import { contextFor, labelFrom } from '../intake/templates'
 import { render } from '../../server/template'
 import { readInferredList } from '../intake/written'
@@ -492,7 +493,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
   const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)
   const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))
-  const created: Activity = {
+  const created: Activity = withBackground({
     ...base,
     id: `activity-${Date.now().toString(36)}`,
     name: fitName(proposal.name) || 'New research study',
@@ -518,7 +519,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     collectInterest: false,
     updatedAt: new Date().toISOString(),
     status: 'draft',
-  }
+  })
   // The welcome and goodbye follow the best-practice template, in the words of this study (its goal, audience, method and length).
   // A message the researcher wrote is kept exactly; only the missing ones are written, to suit the research type.
   const welcome = welcomeMessage(created)
