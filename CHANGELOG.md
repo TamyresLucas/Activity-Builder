@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The AI no longer proposes a research method of its own in the new study chat: it only orders the templates that clearly fit and marks the first as most relevant, and when none fits the complete list of templates is shown unordered (a method the researcher defines themselves stays possible)
 - The new study chat now asks only for the research method, picked from the templates (ordered by relevance; the AI no longer proposes a method of its own and there is no skip), and the one message that listed the method, the language and the recording is gone: the language to translate from is read from the messages or the document and asked only when there is more than one, and the video recording follows from the research method; Claude doc needs update (the intake settings steps)
 - **Redeployed** without the Gemini, Groq and OpenRouter keys (deleted from Vercel production by Tamy, same code as deploy-2026-11-02-2): only BRAINTRUST_API_KEY is set, and a PDF is read through Braintrust in about 20 seconds
 - **Deployed** deploy-2026-11-02-2: 4662cca to https://activity-builder-blush.vercel.app, 29 commits since the last deploy tag

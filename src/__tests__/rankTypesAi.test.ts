@@ -12,17 +12,13 @@ beforeEach(() => {
 })
 
 describe('rankResearchTypesWithAI (model answers written by hand)', () => {
-  it('no built-in type fits: no order, the proposed new type comes through', async () => {
+  it('no built-in type fits: no order, and a method the model proposes of its own is never used', async () => {
     vi.mocked(askJson).mockResolvedValue({ order: [], suggestion: { label: 'Customer satisfaction survey', description: 'Respondents rate and explain their satisfaction.' } })
-    const r = await rankResearchTypesWithAI(brief)
-    expect(r.order).toEqual([])
-    expect(r.suggestion?.label).toBe('Customer satisfaction survey')
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })
   })
-  it('types that fit: kept in order, unknown ids and "unknown" dropped, no suggestion', async () => {
-    vi.mocked(askJson).mockResolvedValue({ order: ['usability-testing', 'nonsense', 'unknown', 'concept-testing'], suggestion: { label: 'Ignored', description: '' } })
-    const r = await rankResearchTypesWithAI(brief)
-    expect(r.order).toEqual(['usability-testing', 'concept-testing'])
-    expect(r.suggestion).toBeUndefined()
+  it('types that fit: kept in order, unknown ids and "unknown" dropped', async () => {
+    vi.mocked(askJson).mockResolvedValue({ order: ['usability-testing', 'nonsense', 'unknown', 'concept-testing'] })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['usability-testing', 'concept-testing'] })
   })
   it('malformed answer gives an empty result, not a crash', async () => {
     vi.mocked(askJson).mockResolvedValue({ order: 'x', suggestion: 5 })
@@ -56,5 +52,22 @@ describe('the list the step builds from the ranking', () => {
   })
   it('the rules rank nothing for the facilities brief', () => {
     expect(rankResearchTypes(brief)).toEqual([])
+  })
+})
+
+describe('the list the researcher picks the research method from', () => {
+  it('is the complete list of templates, none marked as relevant, when the AI found none that fits', async () => {
+    const { researchTypeChoices, allResearchTypes } = await import('../researchTypes')
+    const shown = researchTypeChoices([], 'ai-interview').filter((t) => t.id !== 'unknown')
+    expect(shown.map((t) => t.id).sort()).toEqual(allResearchTypes('ai-interview').filter((t) => t.id !== 'unknown').map((t) => t.id).sort())
+    expect(shown.length).toBeGreaterThanOrEqual(17)
+    expect(shown.some((t) => t.suggested)).toBe(false)
+  })
+  it('puts the ones the AI named first and marks only the first, the rest follow in the usual order', async () => {
+    const { researchTypeChoices } = await import('../researchTypes')
+    const shown = researchTypeChoices(['usability-testing', 'concept-testing'], 'ai-interview').filter((t) => t.id !== 'unknown')
+    expect(shown.slice(0, 2).map((t) => t.id)).toEqual(['usability-testing', 'concept-testing'])
+    expect(shown.filter((t) => t.suggested).map((t) => t.id)).toEqual(['usability-testing'])
+    expect(shown.length).toBeGreaterThanOrEqual(17)
   })
 })

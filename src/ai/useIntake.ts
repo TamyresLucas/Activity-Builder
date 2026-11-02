@@ -46,7 +46,7 @@ export const MIN_DRAFTING_MS = 3000
 
 /** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
 /** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
-export type TypeRanking = { order: ResearchTypeId[]; suggestion?: { label: string; description: string } } | 'failed'
+export type TypeRanking = { order: ResearchTypeId[] } | 'failed'
 
 export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 

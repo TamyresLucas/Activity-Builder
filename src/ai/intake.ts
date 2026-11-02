@@ -381,16 +381,15 @@ export const rankSystemFor = (list: string) => `You order research methods by ho
  * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
  * answer, `rankResearchTypes` (rules) orders them. A type the reply leaves out is added by the list after, in the table's order.
  */
-export async function rankResearchTypesWithAI(brief: string, method?: ResearchMethod): Promise<{ order: ResearchTypeId[]; suggestion?: { label: string; description: string } }> {
-  const raw = await askJson<{ order?: unknown; suggestion?: { label?: unknown; description?: unknown } | null }>(
+export async function rankResearchTypesWithAI(brief: string, method?: ResearchMethod): Promise<{ order: ResearchTypeId[] }> {
+  const raw = await askJson<{ order?: unknown }>(
     rankSystemFor(typeList(method)),
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
     true, 'light', { slug: 'research-type-ranking', vars: { types: typeList(method) } },
   )
+  // Only the templates the AI says clearly fit, in its order. A method it proposes of its own is never used (decided 2026-11-02): when none fits the chat shows the complete list, unordered.
   const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown' && (!method || fitsMode(id, method)))
-  const label = typeof raw.suggestion?.label === 'string' ? raw.suggestion.label.trim().slice(0, 60) : ''
-  const description = typeof raw.suggestion?.description === 'string' ? raw.suggestion.description.trim().slice(0, 300) : ''
-  return { order, ...(!order.length && label.length >= 3 ? { suggestion: { label, description } } : {}) }
+  return { order }
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
