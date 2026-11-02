@@ -110,7 +110,7 @@ From everything they give you, work out:
 - "objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them. They are the parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. When the researcher listed learning objectives (a section with that name), copy them; otherwise infer them from the goal and the questions. Empty only when there is nothing to infer them from,
 - the questions they brought: copy each one verbatim, in order. If they did not bring any questions, return an empty list; never invent questions here. For each question give:
   - "objective": the number of the learning objective the question serves (its position in "objectives"), or null when it fits none,
-  - "kind": the closest type from: ${KINDS.join(', ')},
+  - "kind": the closest type from: {{KINDS}},
   - "options": the answer options for choice and ranking kinds, exactly as the researcher listed them: never invent options (empty if none were listed, and for other kinds),
   - "label": a short internal label (2 to 4 words),
   - "context": ALWAYS provide this: a briefing for the AI moderator that states a narrow, specific goal for this question's own focus (what a good answer covers, tied to the research goal), so follow-ups stay on it and do not drift into topics that other questions cover, and so tells the moderator to probe with follow-up questions when the answer lacks it. For example "Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it." Never a fixed list of questions or a script,
@@ -345,7 +345,9 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
   if (questionsOnly) parts.unshift({ text: QUESTIONS_ONLY })
-  const raw = await askJson<Partial<Proposal>>(render(INTAKE_TEMPLATE, { types: typeList(), review: mode === 'review' }), [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'new-activity-intake', vars: { types: typeList(), review: mode === 'review' } })
+  // The question types an AI Interview can run (the prototype's mode: the method is chosen after this reply): ranking and upload questions are not supported, so they are not offered.
+  const vars = { types: typeList(), review: mode === 'review', kinds: METHODS['ai-interview'].kinds.join(', ') }
+  const raw = await askJson<Partial<Proposal>>(render(INTAKE_TEMPLATE, vars), [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'new-activity-intake', vars })
   return normalize(raw, base, mode, source)
 }
 
@@ -637,5 +639,5 @@ export async function proposeOptions(items: { text: string; kind: QuestionKind }
 
 /** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
 /** The New activity prompt as a template the Braintrust prompt shares: the research types are a value, the Review and improve add-on a section. */
-export const INTAKE_TEMPLATE = SYSTEM.replace('{{TYPES}}', '{{{types}}}') + `{{#review}}${REVIEW_RULES}{{/review}}`
+export const INTAKE_TEMPLATE = SYSTEM.replace('{{TYPES}}', '{{{types}}}').replace('{{KINDS}}', '{{{kinds}}}') + `{{#review}}${REVIEW_RULES}{{/review}}`
 export { SYSTEM as INTAKE_SYSTEM, REVIEW_RULES, OPTIONS_SYSTEM }
