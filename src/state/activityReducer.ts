@@ -44,7 +44,8 @@ export interface ActivityState {
 }
 
 const MAX_HISTORY = 10
-const DESTRUCTIVE: ActivityAction['type'][] = ['DELETE_QUESTION', 'MOVE_QUESTION', 'CHANGE_KIND']
+/** The actions that keep a snapshot to go back to (see `UNDO`). */
+export const DESTRUCTIVE: ActivityAction['type'][] = ['DELETE_QUESTION', 'MOVE_QUESTION', 'CHANGE_KIND']
 
 const touch = (a: Activity): Activity => ({ ...a, updatedAt: new Date().toISOString() })
 

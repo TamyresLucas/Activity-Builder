@@ -214,6 +214,8 @@ export function useActivity() {
     switchTo,
     addActivity,
     canUndo: state.past.length > 0,
+    /** The study as it was before the last change that can be undone (deleting, moving or retyping a question), for the chat assistant's undo. */
+    lastBeforeChange: state.past[state.past.length - 1] as Activity | undefined,
     dispatch: dispatch as (action: ActivityAction) => void,
     reset,
   }

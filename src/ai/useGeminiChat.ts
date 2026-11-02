@@ -112,7 +112,7 @@ export type ChatStatus = 'idle' | 'thinking' | 'executing'
  * default language version. `languages` is set when the activity exists in more than one language, so the assistant says which
  * version each change was made in.
  */
-export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null, sources: ChatSource[] = []) {
+export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) => void, translated: TranslatedView | null = null, languages: LanguageInfo | null = null, sources: ChatSource[] = [], undoTarget?: () => Activity | undefined) {
   // One chat for every activity. Its conversations start with the one that led to each activity being built (the current activity's first, and the one shown); the others are
   // the researcher's own, kept for the session. The model's history is kept per conversation.
   const [convos, setConvos] = useState<Conversation[]>(() => {
@@ -163,7 +163,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       const history = { current: (histories.current[activeRef.current] ??= []) }
       let aiAnswered = false
       try {
-        const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
+        const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null, undoTarget)
         history.current.push({
           role: 'user',
           parts: [
@@ -202,7 +202,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (!aiAnswered && !file) {
           history.current.pop()
           const calls = interpretRequest(prompt, activityRef.current)
-          const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null)
+          const run = createToolRunner(() => activityRef.current, dispatch, translatedRef.current, languagesRef.current?.others.length ? languagesRef.current.defaultName : null, undoTarget)
           // A command the tools refuse (randomizing questions for a method that has no such setting) says why instead of claiming it was done.
           const said = calls.map((c) => {
             if (c.skip) return c.done

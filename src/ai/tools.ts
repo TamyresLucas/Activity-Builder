@@ -3,10 +3,10 @@ import { render } from '../../server/template'
 import { blankQuestion, newId } from '../data/seed'
 import { readObjectives } from './intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, cohortsOf, selectionFrom } from '../projectAudiences'
-import { activityReducer, type ActivityAction } from '../state/activityReducer'
+import { activityReducer, DESTRUCTIVE, type ActivityAction } from '../state/activityReducer'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { allResearchTypes, applyMethodSettings, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
-import { MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { QUESTION_KIND_LABELS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -79,6 +79,11 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
     parameters: { type: Type.OBJECT, properties: { number: numberProp }, required: ['number'] },
   },
   {
+    name: 'undo_last_change',
+    description: 'Undo the last change that can be undone: deleting, moving or retyping a question. Any other change cannot be undone: say so.',
+    parameters: { type: Type.OBJECT, properties: {} },
+  },
+  {
     name: 'update_settings',
     description: 'Change a study setting: whether the questions are shown in random order.',
     parameters: { type: Type.OBJECT, properties: { randomize_questions: { type: Type.BOOLEAN, description: 'Show the questions in random order.' } } },
@@ -130,11 +135,14 @@ export interface TranslatedView {
  * choices added, removed or reordered, question settings) is made in the default language version only. `defaultLanguage` is
  * set when the activity exists in more than one language: every result then says which version it was made in.
  */
-export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void, translated?: TranslatedView | null, defaultLanguage?: string | null) {
+export function createToolRunner(getActivity: () => Activity, dispatch: (a: ActivityAction) => void, translated?: TranslatedView | null, defaultLanguage?: string | null, undoTarget?: () => Activity | undefined) {
   let working = getActivity()
+  /** The study before each change this run made that can be undone, newest last (the app's own history holds the ones from before). */
+  const made: Activity[] = []
   let shown = translated?.getView()
   const method = () => working.method
   const apply = (action: ActivityAction) => {
+    if (DESTRUCTIVE.includes(action.type)) made.push(working)
     working = activityReducer({ activity: working, past: [] }, action).activity
     dispatch(action)
   }
@@ -237,6 +245,14 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (!target) return { ok: false, error: `No question ${String(args.number)}` }
         apply({ type: 'DUPLICATE_QUESTION', id: target.id })
         return { ok: true, number: (args.number as number) + 1, total: working.questions.length, ...note(['default']) }
+      }
+      case 'undo_last_change': {
+        const previous = made.pop() ?? undoTarget?.()
+        if (!previous) return { ok: false, error: 'There is nothing to undo: only deleting, moving or retyping a question can be undone.' }
+        const undone = describeUndo(working, previous)
+        working = previous
+        dispatch({ type: 'UNDO' })
+        return { ok: true, undone }
       }
       case 'update_settings': {
         if (typeof args.randomize_questions !== 'boolean') return { ok: false, error: 'Nothing to change' }
@@ -397,3 +413,13 @@ export const chatVars = (method: ResearchMethod, languages?: LanguageInfo | null
 }
 
 export const systemInstructionFor = (method: ResearchMethod, languages?: LanguageInfo | null): string => render(CHAT_TEMPLATE, chatVars(method, languages)).trimEnd()
+
+/** What undoing took back, for the assistant to say: a question restored, the order put back, or a type changed back. */
+export function describeUndo(from: Activity, to: Activity): string {
+  const restored = to.questions.findIndex((q) => !from.questions.some((x) => x.id === q.id))
+  if (restored >= 0) return `Restored the deleted question ${restored + 1}: “${to.questions[restored].text.slice(0, 80)}”.`
+  const retyped = to.questions.findIndex((q) => from.questions.find((x) => x.id === q.id)?.kind !== q.kind)
+  if (retyped >= 0) return `Changed question ${retyped + 1} back to ${QUESTION_KIND_LABELS[to.questions[retyped].kind] ?? to.questions[retyped].kind}.`
+  if (to.questions.some((q, i) => from.questions[i]?.id !== q.id)) return 'Put the questions back in their earlier order.'
+  return 'Undid the last change.'
+}

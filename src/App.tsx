@@ -82,7 +82,9 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, dispatch: dispatchEdit } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
+  const lastBeforeRef = useRef(lastBeforeChange)
+  lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
   const [edited, setEdited] = useState<ReadonlySet<string>>(new Set())
   const dispatch = useCallback(
@@ -190,6 +192,7 @@ export default function App() {
     translatedInto ? { getView: () => viewRef.current, dispatch: viewDispatch, name: translatedInto } : null,
     otherNames.length ? { defaultName, others: otherNames, shown: translatedInto } : null,
     chatSources,
+    () => lastBeforeRef.current,
   )
   /**
    * Switching language: the first time into a language the whole activity is translated at once; after that the translation is just shown, as it was left. What changed in the
