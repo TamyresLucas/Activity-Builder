@@ -292,6 +292,8 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       const own = (value: string) => file.text !== undefined && norm(`${text}\n${file.text}`).includes(norm(value))
       const statedGoal = aiRead.goal && (file.text === undefined || own(aiRead.goal)) ? aiRead.goal : ''
       const statedObjectives = (aiRead.objectives?.length ?? 0) >= MIN_OBJECTIVES && (file.text === undefined || aiRead.objectives!.every(own)) ? aiRead.objectives : undefined
+      // The audience profile the AI took from the file is tagged the same way: it counts as the researcher's own only when their words are really in the message or the document; a PDF can't be checked.
+      if (!draft.audience.trim() && aiRead.audience.trim() && (file.text === undefined || !own(aiRead.audience))) audienceWritten = true
       const unverified: BriefField[] = file.text === undefined ? [...(!draft.goal && statedGoal ? (['goal'] as const) : []), ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives ? (['objectives'] as const) : [])] : []
       draft = {
         ...draft,

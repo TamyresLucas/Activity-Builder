@@ -86,3 +86,25 @@ describe('the tag in a saved or edited study', () => {
     expect(next.inferredBrief).toEqual(['goal'])
   })
 })
+
+describe('an audience the AI read from a file the system cannot check', () => {
+  const read = (audience: string) =>
+    ({
+      fromDocument: vi.fn(async () => ({ name: 'n', goal: 'g', audience: 'unused', objectives: [], links: [] })),
+      options: vi.fn(async () => []),
+      full: vi.fn(async () => ({ name: 'Campus facilities', goal: 'Understand how satisfied people are with the renovated classrooms.', audience, objectives: ['Understand satisfaction.', 'Identify improvements.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [] })),
+    }) as IntakeAi
+  const pdf = { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } }
+  it('is tagged Inferred when it comes from a PDF, which cannot be checked against the researcher’s words', async () => {
+    const r = await advanceIntake({ text: 'build my study', file: pdf, previous: null, pending: null, mode: 'as-written' }, read('Students and staff who use the renovated facilities.'))
+    expect(r.proposal.audience).toContain('Students and staff')
+    expect(r.proposal.inferredAudience).toBe(true)
+  })
+  it('is tagged when it is not in a text document word for word, and not when it is', async () => {
+    const doc = { name: 'brief.docx', type: 'DOCX', text: 'Research goal: understand satisfaction with the renovated classrooms.\nAudience: students who use them.' }
+    const said = await advanceIntake({ text: '', file: doc, previous: null, pending: null, mode: 'as-written' }, read('Students who use them.'))
+    expect(said.proposal.inferredAudience).toBeUndefined()
+    const made = await advanceIntake({ text: '', file: { ...doc, text: 'Research goal: understand satisfaction with the renovated classrooms.' }, previous: null, pending: null, mode: 'as-written' }, read('Everyone who uses the classrooms.'))
+    expect(made.proposal.inferredAudience).toBe(true)
+  })
+})
