@@ -28,7 +28,6 @@ import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
 import { iconType, type SuggestedChange } from '../types'
-import { AutoManualSelect } from './AutoManualSelect'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
@@ -177,7 +176,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestions, messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestions, messages, status, draft, onDraftChange, onSend, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
   const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -367,16 +366,6 @@ export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestion
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
-          trailing={
-            <AutoManualSelect
-              value={missing}
-              onChange={onMissingChange}
-              descriptions={{
-                manual: 'Asks you about anything missing',
-                auto: 'Fills in what is missing and tells you',
-              }}
-            />
-          }
         />
       </div>
       </div>

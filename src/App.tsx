@@ -784,7 +784,7 @@ export default function App() {
     if (!question?.qualitySuggestion) return
     dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: question.qualitySuggestion } })
     chat.markApplied(messageId, number)
-    if (otherNames.length) chat.say(`I applied the suggested rewording to question ${number} in ${defaultName} (the default language). The ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions are' : 'version is'} not changed yet: the new wording is translated when you switch to ${otherNames.length > 1 ? 'them' : 'it'}.`)
+    if (otherNames.length) chat.say(`I applied the suggested rewording to question ${number} in ${defaultName} (the language it is translated from). The ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions are' : 'version is'} not changed yet: the new wording is translated when you switch to ${otherNames.length > 1 ? 'them' : 'it'}.`)
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => {
@@ -806,7 +806,7 @@ export default function App() {
       },
     })
     chat.markAdded(messageId, item.id)
-    if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the default language). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
+    if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the language it is translated from). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
   }
 
   // What the AI offers to do in a new chat, from what is open on the canvas (one option for all issues, one for all recommendations).

@@ -1,4 +1,4 @@
-import { Badge, Button, StatCard, TopicCard } from '@discuss-ds/ui'
+import { Button, StatCard, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -38,8 +38,6 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel }: Props) {
   const type = confirmed.researchType
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
-  // Every language the activity can use, the chosen default first.
-  const languages = confirmed.language ? [...LANGUAGES].sort((a, b) => Number(b.value === confirmed.language) - Number(a.value === confirmed.language)) : []
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -67,16 +65,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
               {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
               {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
               {confirmed.language && (
-                <Field label="Languages">
-                  <span className="flex flex-col gap-1">
-                    {languages.map((l) => (
-                      <span key={l.value} className="flex items-center gap-2">
-                        {l.label}
-                        {l.value === confirmed.language && <Badge type="secondary">Default</Badge>}
-                      </span>
-                    ))}
-                  </span>
-                </Field>
+                <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
               )}
               {confirmed.recordVideo !== undefined && <Field label="Video Recording">{confirmed.recordVideo ? 'On' : 'Off'}</Field>}
             </span>

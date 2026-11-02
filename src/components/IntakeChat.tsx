@@ -21,7 +21,6 @@ import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal
 import { briefOf } from '../intake/researchType'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
-import { ModeSelect } from './NewActivityScreen'
 import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
@@ -84,7 +83,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   /** The assistant's reply to a pick: it leads to the next step, or says everything is collected. */
   const replyFor = (nextStep: SettingsStep | undefined) =>
-    nextStep === 'language' ? 'Thanks. Which default language should the study use?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need.'
+    nextStep === 'language' ? 'Thanks. Which language should the study translate from?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'researchType') {
@@ -137,7 +136,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (
-      <ChatChoices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the default language' : 'Please confirm the default language to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
+      <ChatChoices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the language to translate from' : 'Please confirm the language to translate from, to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
         {LANGUAGES.map((l) => (
           <ChatOption
             key={l.value}
@@ -213,7 +212,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const [file, setFile] = useState<IntakeFile | null>(null)
-  const [pickedMode, setPickedMode] = useState(mode)
+  // The Manual / Auto switch is hidden for now (2026-11-02): every message is sent in the mode the chat started with.
+  const pickedMode = mode
   const picker = useRef<HTMLInputElement>(null)
   const send = (text: string) => {
     if ((!text.trim() && !file) || status !== 'idle') return
@@ -353,7 +353,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           onAdd={() => picker.current?.click()}
           disabled={status !== 'idle' || building}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
-          trailing={<ModeSelect value={pickedMode} onChange={setPickedMode} />}
           choices={
             working ? undefined : pending ? (
               !pending.choices?.length ? undefined : <ChatChoices title={pending.question}>

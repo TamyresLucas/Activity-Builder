@@ -112,9 +112,9 @@ describe('Program as written takes back what the AI made up', () => {
 
 describe('confirmed settings in the chat history', () => {
   it('lists each confirmed setting on its own line', () => {
-    expect(confirmedSettingsText({ language: 'en-US', recordVideo: true })).toBe('* Default language: English\n* Record audio and video')
-    expect(confirmedSettingsText({ language: 'es-ES', recordVideo: false })).toBe('* Default language: Spanish\n* Record audio only')
-    expect(confirmedSettingsText({ language: 'es-ES' })).toBe('* Default language: Spanish')
+    expect(confirmedSettingsText({ language: 'en-US', recordVideo: true })).toBe('* Translate from: English\n* Record audio and video')
+    expect(confirmedSettingsText({ language: 'es-ES', recordVideo: false })).toBe('* Translate from: Spanish\n* Record audio only')
+    expect(confirmedSettingsText({ language: 'es-ES' })).toBe('* Translate from: Spanish')
   })
 })
 

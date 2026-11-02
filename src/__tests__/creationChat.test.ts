@@ -15,7 +15,7 @@ describe('the conversation that led to a study', () => {
       expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
       expect(chat[2].text).toBe({ 'ai-interview': 'AI-led interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced activity' }[a.method])
       expect(chat[3].text).toContain('please confirm the settings')
-      expect(chat[4].text).toContain('Default language')
+      expect(chat[4].text).toContain('Translate from')
       expect(new Set(chat.map((m) => m.id)).size, 'unique ids').toBe(chat.length)
     }
   })
@@ -72,13 +72,13 @@ describe('the conversation that led to a study', () => {
     // Auto mode doesn't show or ask to confirm the goal and audience it inferred: the chat goes straight to the method.
     expect(chat[1].proposal).toBeUndefined()
     expect(chat.map((m) => m.text)).not.toContain('Continue to method selection')
-    expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Default language|please confirm the settings/)
+    expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Translate from|please confirm the settings/)
     expect(chat[2].text).toBe('AI-led interview')
     expect(chat[3].text).toContain('project’s settings')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
     expect(chat[4].text).toContain('I have created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
-    expect(chat[4].text).toContain('Default language: English, from your project’s settings.')
+    expect(chat[4].text).toContain('Translate from: English, from your project’s settings.')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
     // The other samples (and the one with issues) keep the conversation reconstructed for them.

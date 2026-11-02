@@ -377,6 +377,9 @@ function QualityStat({ activity }: { activity: Activity }) {
 }
 
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
+/** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
+const SHOW_LANGUAGE_SWITCH = false
+
 export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
@@ -395,7 +398,7 @@ export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, on
   return (
     <div className="flex flex-col gap-6">
       {/* Only when there is a translation to switch to: with Autotranslate off the activity has one language, so there is nothing to choose. */}
-      {availableLanguages(activity.options).length > 1 && (
+      {SHOW_LANGUAGE_SWITCH && availableLanguages(activity.options).length > 1 && (
         <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>
           {(control) => (
             <Select value={viewLanguage} onValueChange={onViewLanguageChange} disabled={!!translatingTo}>

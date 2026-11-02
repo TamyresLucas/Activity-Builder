@@ -41,7 +41,7 @@ export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' 
   const filled = [
     ...(auto.wroteBrief && !assumption ? ['The research goal and the audience profile, written from what you gave me (they are in the Summary).'] : []),
     ...(count ? ['A short label, the moderator’s context and the follow-ups for each question.'] : []),
-    ...(auto.fromProject.includes('language') ? [`Default language: ${language}, from your project’s settings.`] : []),
+    ...(auto.fromProject.includes('language') ? [`Translate from: ${language}, from your project’s settings.`] : []),
     ...(auto.fromProject.includes('recordVideo') && METHODS[a.method].options.recordVideo ? [`Recording: ${a.options.recordVideo ? 'audio and video' : 'audio only'}, from your project’s settings.`] : []),
   ]
   return [made, ...(type ? [type] : []), ...(assumption ? [assumption] : []), ...(filled.length ? [`Here’s what I filled in, since you didn’t specify it:\n${filled.map((f) => `* ${f}`).join('\n')}`] : [])].join('\n\n')

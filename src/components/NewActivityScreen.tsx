@@ -25,7 +25,8 @@ export function NewActivityScreen({ onStart }: Props) {
   const [text, setText] = useState('')
   const [file, setFile] = useState<IntakeFile | null>(null)
   // Safe by default: wording only changes when the researcher picks review and improve, and then approves a suggestion.
-  const [mode, setMode] = useState<IntakeMode>('as-written')
+  // The Manual / Auto switch is hidden for now (2026-11-02), so the mode stays Manual.
+  const mode: IntakeMode = 'as-written'
   const picker = useRef<HTMLInputElement>(null)
 
   return (
@@ -57,7 +58,6 @@ export function NewActivityScreen({ onStart }: Props) {
           onAdd={() => picker.current?.click()}
           onSubmit={(value) => onStart(value, file, mode)}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
-          trailing={<ModeSelect value={mode} onChange={setMode} />}
         />
       </div>
     </main>

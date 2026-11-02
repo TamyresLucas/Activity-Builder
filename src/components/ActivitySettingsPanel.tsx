@@ -159,7 +159,7 @@ export function ActivitySettings(props: Props) {
             </Field>
           )}
           {props.audienceField}
-          <Field label={<span className="flex items-center gap-2">Default language{tag('language')}</span>}>
+          <Field label={<span className="flex items-center gap-2">Translate from{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
                 <SelectTrigger {...control}>
@@ -175,7 +175,7 @@ export function ActivitySettings(props: Props) {
           </Field>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <span id="translate-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Autotranslate{tag('translateTo')}</span>
+              <span id="translate-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Autotranslate to{tag('translateTo')}</span>
               <Switch
                 aria-labelledby="translate-title"
                 checked={translating}

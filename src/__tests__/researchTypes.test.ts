@@ -235,7 +235,7 @@ describe('building a study sets its research method', () => {
     expect(custom.inferredResearchType).toBeUndefined()
   })
   it('the confirmed settings read back the research method as the researcher’s message', () => {
-    expect(confirmedSettingsText({ language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true })).toBe('* Research method: Churn / Exit Interviews\n* Default language: English\n* Record audio and video')
+    expect(confirmedSettingsText({ language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true })).toBe('* Research method: Churn / Exit Interviews\n* Translate from: English\n* Record audio and video')
   })
   it('keeps the AI’s "unknown" and applies no device restriction', () => {
     const a = buildActivity(noQuestions({ researchType: 'unknown' }), 'ai-interview', 'P')

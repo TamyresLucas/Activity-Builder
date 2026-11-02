@@ -409,7 +409,7 @@ export interface ConfirmedSettings {
 export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
   const language = LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language
   const type = confirmed.researchType ? [`* Research method: ${researchTypeInfo(confirmed.researchType).label}`] : []
-  return [...type, `* Default language: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
+  return [...type, `* Translate from: ${language}`, ...(confirmed.recordVideo === undefined ? [] : [confirmed.recordVideo ? '* Record audio and video' : '* Record audio only'])].join('\n')
 }
 
 /**
