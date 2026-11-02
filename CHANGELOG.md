@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-02
+
+- Added a one-call check that the chat assistant answers with tool calls from Braintrust's model alone (scripts/check-chat-tools.test.ts), run before the Gemini, Groq and OpenRouter keys are removed so Braintrust is the only provider
+
 ## 2026-10-30
 
 - The daily rhythm of the prompt work is written down (Claude doc updated): Zolin edits in Braintrust before 10:00 with his notes, the weekday sync starts at 10:00 and brings the doc up to date, and Tamy starts at 10:30 to find the Sync log and any warnings waiting; documented in docs/workflows.md
