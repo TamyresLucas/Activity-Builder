@@ -1,0 +1,37 @@
+import type { Proposal } from '../ai/intake'
+import type { IntakeMode } from '../ai/intake'
+import type { Who } from '../ai/improve'
+import { statesAsWritten } from './asWritten'
+import { MIN_OBJECTIVES, objectivesOf, type Activity } from '../types'
+
+/**
+ * What improve-content is asked to look at when a study is created. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to
+ * go back to. What the researcher brought is reviewed too, unless they said to build it as written: in Auto a minor change is applied (the original is kept behind an Inferred tag) and a major one waits for their
+ * answer; in Manual every change waits (`suggest`), and only when they brought questions. A blank study filled from its type was written by the AI to the same checks already.
+ */
+export function improveWho(created: Activity, proposal: Proposal, said: string, mode: IntakeMode, fromTemplate: boolean): Who {
+  const asWritten = !!proposal.asWritten || statesAsWritten(said)
+  const aiWrote = new Set<string>(proposal.inferredBrief ? (proposal.inferredFields ?? ['goal', 'objectives']) : [])
+  const who: Who = { record: [], silent: [], suggest: [] }
+  const theirs: Who['record'] = []
+  for (const field of ['goal', 'objectives'] as const) {
+    if (aiWrote.has(field)) who.silent.push(field)
+    else if (!(field === 'objectives' && !objectivesOf(created).length)) theirs.push(field)
+  }
+  if (!fromTemplate) {
+    for (const q of created.questions) if (q.text.trim()) theirs.push(`q:${q.id}`)
+    if (proposal.welcome?.trim()) theirs.push('welcome')
+    if (proposal.goodbye?.trim()) theirs.push('goodbye')
+  }
+  if (!asWritten) {
+    if (mode === 'review') who.record.push(...theirs)
+    else if (created.questions.length && !fromTemplate) who.suggest!.push(...theirs)
+  }
+  // Fewer than two learning objectives is never left, whoever the objectives are: the AI writes the others, as a change that is applied (not one the researcher could decline).
+  if (objectivesOf(created).length < MIN_OBJECTIVES) {
+    who.record = who.record.filter((t) => t !== 'objectives')
+    who.suggest = who.suggest!.filter((t) => t !== 'objectives')
+    if (!who.silent.includes('objectives')) who.silent.push('objectives')
+  }
+  return who
+}

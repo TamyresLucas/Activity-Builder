@@ -5,7 +5,15 @@ import { briefOf, chooseResearchType } from '../intake/researchType'
 import type { ResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
-import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
+import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
+import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
+
+/** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
+export interface ImprovementAsk {
+  prepared: Activity
+  changes: SuggestedChange[]
+  choice?: ImprovementChoice
+}
 
 export interface IntakeMessage {
   id: string
@@ -40,6 +48,9 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
  */
 export function useIntake() {
   const [messages, setMessages] = useState<IntakeMessage[]>([])
+  /** Set while the study waits for the researcher's answer about the suggested improvements (Manual); the choice is set when they answer. */
+  const [improvement, setImprovement] = useState<ImprovementAsk | null>(null)
+  const improvementRef = useRef<ImprovementAsk | null>(null)
   const [status, setStatus] = useState<IntakeStatus>('idle')
   /** Set when the AI could not answer the last message; cleared by the next attempt. */
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +90,30 @@ export function useIntake() {
 
   const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }])
+
+  /** The AI lists the improvements it suggests and asks whether to build as written, with them, or with the ones the researcher names. */
+  const askImprovements = useCallback((prepared: Activity) => {
+    const next: ImprovementAsk = { prepared, changes: prepared.suggestedChanges ?? [] }
+    improvementRef.current = next
+    setImprovement(next)
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: suggestionsText(next.changes) }])
+  }, [])
+
+  /** The researcher's answer (an option, or their own words already read): it reads as their message, and the AI says what it will do. */
+  const answerImprovements = useCallback((choice: ImprovementChoice, said: string) => {
+    const current = improvementRef.current
+    if (!current || current.choice) return
+    const text =
+      choice.kind === 'asWritten'
+        ? 'Understood: I will build your study exactly as you wrote it.'
+        : choice.kind === 'all'
+          ? 'Done: I will build your study with all the improvements.'
+          : `Done: I will build your study with ${choice.numbers.length === 1 ? 'improvement' : 'improvements'} ${choice.numbers.join(', ')} and leave the rest as you wrote it.`
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text }])
+    const next = { ...current, choice }
+    improvementRef.current = next
+    setImprovement(next)
+  }, [])
 
   const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null) => {
     setStatus('thinking')
@@ -122,6 +157,14 @@ export function useIntake() {
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
+      // The study is waiting for the answer about the suggested improvements: what they write is read as that answer, by rules.
+      const waiting = improvementRef.current
+      if (waiting && !waiting.choice) {
+        const choice = parseImprovementReply(text, waiting.changes.length)
+        if (choice) return answerImprovements(choice, text.trim())
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “as written”, “all”, or the numbers, for example “only 1 and 3”.' }])
+        return
+      }
       if (startMode) {
         setMode(startMode)
         modeRef.current = startMode
@@ -148,7 +191,7 @@ export function useIntake() {
       push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current)
     },
-    [ask, setMethod, status],
+    [ask, answerImprovements, setMethod, status],
   )
 
   /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
@@ -211,6 +254,8 @@ export function useIntake() {
 
   const reset = useCallback(() => {
     setMessages([])
+    improvementRef.current = null
+    setImprovement(null)
     setProposal(null)
     setBriefConfirmed(false)
     setMethod(null)
@@ -228,5 +273,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, send, regenerate, reset }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, send, regenerate, reset, improvement, askImprovements, answerImprovements }
 }

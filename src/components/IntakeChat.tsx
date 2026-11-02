@@ -17,11 +17,12 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
-import type { IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
+import type { ImprovementAsk, IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
@@ -47,6 +48,9 @@ interface Props {
   onConfirmSettings: (settings: ConfirmedSettings) => void
   /** A pick in the settings steps: it reads as the researcher's message, and the assistant replies. */
   onAnswerSetting: (picked: string, reply: string) => void
+  /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built (Manual). */
+  improvement?: ImprovementAsk | null
+  onAnswerImprovement?: (choice: ImprovementChoice, said: string) => void
   /** The researcher backed out of the study plan: back to the first intake screen. */
   onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
@@ -202,7 +206,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -276,7 +280,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </div>
             ) : (
               <div key={m.id} className="flex flex-col gap-4">
-                {(m.proposal?.intro ?? m.text) && <p className="text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>}
+                {(m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>}
                 {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
                 {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">
@@ -354,7 +358,12 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           disabled={status !== 'idle' || building}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           choices={
-            working ? undefined : pending ? (
+            working ? undefined : improvement && !improvement.choice ? (
+              <ChatChoices title="Shall I build your study as written, or with these improvements?">
+                <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
+                <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
+              </ChatChoices>
+            ) : pending ? (
               !pending.choices?.length ? undefined : <ChatChoices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
@@ -376,7 +385,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
               </ChatChoices>
-            ) : proposal && method && settings && showBrief && !nothingToConfirm ? (
+            ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
                 <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />

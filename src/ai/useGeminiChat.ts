@@ -373,7 +373,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           // More open-ended questions than recommended is said, never trimmed: the researcher decides what to cut.
           (openEnded > RECOMMENDED_MAX_OPEN_ENDED ? `\n\nThis has ${openEnded} open-ended questions, and more than ${RECOMMENDED_MAX_OPEN_ENDED} tires respondents. I kept all of them; convert or merge some if you want a shorter interview.` : '') +
           // No quality check runs on arrival. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
-          (count ? `\n\n${FIRST_CHECK}${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
+          (count ? `\n\n${FIRST_CHECK}${mode === 'as-written' ? ' The notes are only suggestions: nothing changes unless you say so.' : ''}` : ''),
         blocks: problems.length
           ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
           : undefined,

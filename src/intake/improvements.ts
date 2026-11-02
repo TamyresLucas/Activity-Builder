@@ -1,0 +1,48 @@
+import { statesAsWritten } from './asWritten'
+import type { SuggestedChange } from '../types'
+
+/** What the researcher decided about the suggested improvements before the study is built. */
+export type ImprovementChoice = { kind: 'asWritten' } | { kind: 'all' } | { kind: 'some'; numbers: number[] }
+
+export const BUILD_AS_WRITTEN = 'Build as written'
+export const BUILD_WITH_IMPROVEMENTS = 'Build with these improvements'
+
+const WORD_NUMBERS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 }
+
+/**
+ * Reads the researcher's answer to "as written, or with these improvements": the two options, or their own words ("all", "only 1 and 3", "all except 2", "keep them as I wrote them"). Null when it is none of
+ * those, or names an improvement that is not in the list (`count` improvements).
+ */
+export function parseImprovementReply(text: string, count: number): ImprovementChoice | null {
+  const t = text.trim().toLowerCase()
+  if (!t) return null
+  if (t === BUILD_AS_WRITTEN.toLowerCase()) return { kind: 'asWritten' }
+  if (t === BUILD_WITH_IMPROVEMENTS.toLowerCase()) return { kind: 'all' }
+  const numbers = [...t.matchAll(/\b(\d+)\b/g)].map((m) => Number(m[1])).concat([...t.matchAll(/\b(first|second|third|fourth|fifth|sixth)\b/g)].map((m) => WORD_NUMBERS[m[1]]))
+  if (numbers.some((n) => n < 1 || n > count)) return null
+  const unique = [...new Set(numbers)].sort((a, b) => a - b)
+  if (unique.length) {
+    // "all except 2", "everything but 1 and 3", "skip 2": every improvement but the ones named.
+    if (/\b(except|but not|but|skip|without|not)\b/.test(t)) {
+      const rest = Array.from({ length: count }, (_, i) => i + 1).filter((n) => !unique.includes(n))
+      return rest.length ? { kind: 'some', numbers: rest } : { kind: 'asWritten' }
+    }
+    return { kind: 'some', numbers: unique }
+  }
+  if (statesAsWritten(t) || /\b(none|nothing|no thanks|no thank you|keep (them|it|mine|my)|leave (them|it|mine)|skip (them|it|all)|don'?t (apply|use|make))\b/.test(t)) return { kind: 'asWritten' }
+  if (/\b(all|everything|apply all|yes|yep|sure|improve|improvements|incorporate|go ahead|sounds good|ok|okay|do it)\b/.test(t)) return { kind: 'all' }
+  return null
+}
+
+/** The suggested improvements as the AI says them, numbered, with the question that follows: nothing is built until the researcher answers. */
+export function suggestionsText(changes: SuggestedChange[]): string {
+  const lines = changes.map((c, i) => `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}\n   Now: ${c.original.replace(/\n/g, ' / ')}\n   Suggested: ${c.improved.replace(/\n/g, ' / ')}\n   ${c.reason}`)
+  return `I reviewed what you wrote and have ${changes.length === 1 ? 'a suggestion' : `${changes.length} suggestions`}:\n\n${lines.join('\n\n')}\n\nShall I build your study as written, or with ${changes.length === 1 ? 'this improvement' : 'these improvements'}? You can also tell me which ones, for example “only 1 and 3”.`
+}
+
+/** The ids of the improvements a choice keeps (all when it is `all`; none when as written). */
+export function chosenIds(choice: ImprovementChoice, changes: SuggestedChange[]): string[] | undefined {
+  if (choice.kind === 'all') return undefined
+  if (choice.kind === 'asWritten') return []
+  return choice.numbers.map((n) => changes[n - 1]?.id).filter((id): id is string => !!id)
+}

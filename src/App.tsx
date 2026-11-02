@@ -7,13 +7,15 @@ import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { audienceTextFor, cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
-import { MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { statedMinutes } from './intake/length'
-import { statesAsWritten } from './intake/asWritten'
+import { improveWho } from './intake/improvePlan'
+import { chosenIds } from './intake/improvements'
+import { applySuggestions } from './suggestions'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -26,7 +28,7 @@ import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
-import { improveContent, type Who } from './ai/improve'
+import { improveContent } from './ai/improve'
 import { objectivesFromLines } from './ai/objectives'
 import { useWordingCheck } from './ai/useWordingCheck'
 import { useAiReviewMode } from './ai/reviewMode'
@@ -700,47 +702,61 @@ export default function App() {
 
   // Once the researcher confirms the high-impact settings for their chosen method, the conversation becomes an activity: the chat moves to the sidebar and the AI reports on it.
   const [building, setBuilding] = useState(false)
+  /** The settings the researcher confirmed, kept while the study waits for their answer about the suggested improvements. */
+  const confirmedRef = useRef<ConfirmedSettings | null>(null)
+  /**
+   * The study as it would be built, up to improve-content: a blank study is filled from its research type (a template adapted to the goal, the audience profile and the learning objectives), and the content
+   * is optimized before the researcher lands in the builder (what to look at: `improveWho`).
+   */
+  const prepareStudy = async (confirmed: ConfirmedSettings): Promise<{ created: Activity; fromTemplate: boolean } | null> => {
+    const method = intake.method
+    if (!intake.proposal || !method) return null
+    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    const fromTemplate = canPopulate(created)
+    const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
+    if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
+    created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
+    return { created, fromTemplate }
+  }
   const finishIntake = (confirmed: ConfirmedSettings) => {
     if (building || !intake.proposal || !intake.method) return
     // A short, visible pause (the AI "building") before the builder opens.
     setBuilding(true)
-    window.setTimeout(() => void buildFromIntake(confirmed), 2000)
+    window.setTimeout(
+      () =>
+        void (async () => {
+          const prepared = await prepareStudy(confirmed)
+          if (!prepared) return setBuilding(false)
+          // Manual: what the researcher brought is only suggested to be improved, and the study waits for their answer in the chat (as written, with the improvements, or the ones they name).
+          if (intake.mode !== 'review' && prepared.created.suggestedChanges?.length) {
+            confirmedRef.current = confirmed
+            intake.askImprovements(prepared.created)
+            return setBuilding(false)
+          }
+          await buildFromIntake(confirmed, prepared)
+        })(),
+      2000,
+    )
   }
-  const buildFromIntake = async (confirmed: ConfirmedSettings) => {
+  // The researcher answered: the study is built with what they chose.
+  useEffect(() => {
+    const ask = intake.improvement
+    if (!ask?.choice || building || !confirmedRef.current) return
+    const confirmed = confirmedRef.current
+    confirmedRef.current = null
+    const ids = chosenIds(ask.choice, ask.changes)
+    const created = ids && ids.length === 0 ? { ...ask.prepared, suggestedChanges: undefined } : applySuggestions(ask.prepared, ids).activity
+    setBuilding(true)
+    void buildFromIntake(confirmed, { created, fromTemplate: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intake.improvement?.choice])
+  const buildFromIntake = async (confirmed: ConfirmedSettings, prepared?: { created: Activity; fromTemplate: boolean }) => {
     const method = intake.method
     if (!intake.proposal || !method) return setBuilding(false)
-    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    // A blank study (no questions) is filled from its research type, used as a template and adapted to the goal, the audience profile and the learning objectives.
-    const fromTemplate = canPopulate(created)
-    if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')) }) }
-    // The content is optimized before the researcher lands in the builder. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to go
-    // back to. What the researcher brought is reviewed too, unless they said to build it as written: in Auto a minor change is applied (the original is kept behind an Inferred tag) and a major one waits for their
-    // answer in the chat; in Manual every change waits (`suggestedChanges`), and only when they brought questions.
-    {
-      const proposal = intake.proposal
-      const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-      const asWritten = !!proposal.asWritten || statesAsWritten(said)
-      const aiWrote = new Set<string>(proposal.inferredBrief ? (proposal.inferredFields ?? ['goal', 'objectives']) : [])
-      const who: Who = { record: [], silent: [], suggest: [] }
-      const theirs: Who['record'] = []
-      for (const field of ['goal', 'objectives'] as const) {
-        if (aiWrote.has(field)) who.silent.push(field)
-        else if (!(field === 'objectives' && !objectivesOf(created).length)) theirs.push(field)
-      }
-      // A blank study filled from its type was written by the AI to the same checks already: only what the researcher brought is left to improve.
-      if (!fromTemplate) {
-        for (const q of created.questions) if (q.text.trim()) theirs.push(`q:${q.id}`)
-        if (proposal.welcome?.trim()) theirs.push('welcome')
-        if (proposal.goodbye?.trim()) theirs.push('goodbye')
-      }
-      if (!asWritten) {
-        if (intake.mode === 'review') who.record.push(...theirs)
-        else if (created.questions.length && !fromTemplate) who.suggest!.push(...theirs)
-      }
-      // Fewer than two learning objectives is never left: the AI writes the others.
-      if (objectivesOf(created).length < MIN_OBJECTIVES && !who.silent.includes('objectives') && !who.record.includes('objectives') && !who.suggest!.includes('objectives')) who.silent.push('objectives')
-      created = await improveContent(created, who)
-    }
+    const prep = prepared ?? (await prepareStudy(confirmed))
+    if (!prep) return setBuilding(false)
+    let created = prep.created
+    const fromTemplate = prep.fromTemplate
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
     if (ruleNamed(created)) {
       const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean) }).catch(() => '')
@@ -920,6 +936,8 @@ export default function App() {
                 onChooseMethod={intake.chooseMethod}
                 onConfirmSettings={finishIntake}
                 onAnswerSetting={intake.answerSetting}
+                improvement={intake.improvement}
+                onAnswerImprovement={intake.answerImprovements}
                 onCancel={() => intake.reset()}
               />
             )
