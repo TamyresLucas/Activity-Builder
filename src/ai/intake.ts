@@ -1,5 +1,6 @@
 import { contextFor, labelFrom } from '../intake/templates'
 import { render } from '../../server/template'
+import { readInferredList } from '../intake/written'
 import { settingsSteps } from '../intake/steps'
 import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
@@ -85,6 +86,8 @@ export interface Proposal {
   inferredFields?: BriefField[]
   /** The audience profile was written by the AI (from the context, or the questions): it carries the Inferred tag in the chat. In the built study it is a profile of the project, never tagged. */
   inferredAudience?: boolean
+  /** The fields the model said it worked out itself (its `inferred` list), when it gave one: read from the reply of new-activity-intake, the way document-read's is. */
+  modelInferred?: BriefField[]
   /** The researcher said, with the questions they brought, to build them exactly as written: nothing is reviewed or suggested (`as_written` in the reply of new-activity-intake). */
   asWritten?: boolean
   /** What the researcher chose when a guardrail stopped the intake (an unsupported country or language), remembered so it is never asked twice. */
@@ -250,7 +253,7 @@ export const plainAudience = (text: string): string => {
   return out || text.replace(/^\s*assumptions?\s*[:\-–]\s*/i, '').trim()
 }
 
-function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[]; as_written?: unknown }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
+function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[]; as_written?: unknown; inferred?: unknown }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
   const read = readObjectives(raw.objectives)
   const objectives = read.objectives.length ? read.objectives : fallback.objectives ?? []
@@ -272,6 +275,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     objectives,
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
     ...(raw.as_written === true || fallback.asWritten ? { asWritten: true } : {}),
+    ...(readInferredList(raw.inferred) ? { modelInferred: readInferredList(raw.inferred) } : {}),
     // A message is the researcher's own only when their words really contain it: the AI never writes one here.
     welcome: own(raw.welcome) ?? fallback.welcome,
     goodbye: own(raw.goodbye) ?? fallback.goodbye,
@@ -630,7 +634,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const { objectives, renumber } = readObjectives(raw.objectives)
   const links = (Array.isArray(raw.links) ? raw.links : []).map((n) => renumber(n))
   // The fields the model says it worked out itself rather than took from the researcher (an empty list: none). Without the list the rules decide.
-  const inferred = Array.isArray(raw.inferred) ? raw.inferred.filter((f): f is BriefField => f === 'goal' || f === 'audience' || f === 'objectives') : undefined
+  const inferred = readInferredList(raw.inferred)
   return { inferred, name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: plainAudience(str(raw.audience)) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
 }
 

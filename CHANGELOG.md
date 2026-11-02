@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The model's own `inferred` list is now also read from the reply that reads an attached file (new-activity-intake): when it gives one, it decides whether the learning objectives read from a PDF are tagged Inferred, while the goal and the audience the AI wrote stay always tagged; without a list nothing changes; no prompt change
 - improve-content's size is now decided by who wrote the text: a change to anything the AI wrote and the researcher has not edited or confirmed (the goal, audience, objectives, the welcome and goodbye it wrote, a question it wrote) is applied as a minor one, and a change to a welcome or goodbye the researcher gave is held as a major one, whatever size the model returned; no prompt change
 - The list of what the AI wrote and the researcher has not edited or confirmed is now one field on the study (`Activity.inferred`, was `inferredBrief`) and can also name the welcome and goodbye messages; studies saved with the old name are read as before
 - A research goal the AI wrote because the researcher left it open is tagged Inferred again, whatever the model's own `inferred` list says (the list had left it out when the model counted the goal as put together from what the researcher said); the list now decides only the learning objectives

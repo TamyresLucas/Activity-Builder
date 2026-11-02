@@ -138,3 +138,33 @@ describe('a goal the AI wrote because the researcher left it open', () => {
     expect(p.inferredFields).not.toContain('objectives')
   })
 })
+
+describe('the model’s own list on the reply that reads a file the system cannot check', () => {
+  const pdf = { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } }
+  const reading = (modelInferred?: ('goal' | 'audience' | 'objectives')[]): IntakeAi =>
+    ({
+      fromDocument: vi.fn(async () => ({ name: 'n', goal: 'g', audience: 'a', objectives: [], links: [] })),
+      options: vi.fn(async () => []),
+      full: vi.fn(async () => ({ name: 'Campus', goal: 'Understand satisfaction with the renovated classrooms and why it matters.', audience: 'Students.', objectives: ['Understand satisfaction.', 'Identify improvements.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [], ...(modelInferred ? { modelInferred } : {}) })),
+    }) as unknown as IntakeAi
+  const ask = (ai: IntakeAi) => advanceIntake({ text: 'build my study', file: pdf, previous: null, pending: null, mode: 'as-written' }, ai).then((r) => r.proposal)
+  it('tags the objectives from a PDF when there is no list, as before', async () => {
+    expect((await ask(reading())).inferredFields).toEqual(['goal', 'objectives'])
+  })
+  it('leaves the objectives out when the model says it did not infer them, and keeps the goal', async () => {
+    expect((await ask(reading(['audience']))).inferredFields).toEqual(['goal'])
+  })
+  it('tags the objectives when the model lists them', async () => {
+    expect((await ask(reading(['goal', 'objectives']))).inferredFields).toEqual(['goal', 'objectives'])
+  })
+})
+
+describe('reading the list from the reply of new-activity-intake', () => {
+  it('keeps the brief fields, and tells a list from no list', async () => {
+    const { readInferredList } = await import('../intake/written')
+    expect(readInferredList(['goal', 'colour', 'objectives'])).toEqual(['goal', 'objectives'])
+    expect(readInferredList([])).toEqual([])
+    expect(readInferredList(undefined)).toBeUndefined()
+    expect(readInferredList('goal')).toBeUndefined()
+  })
+})

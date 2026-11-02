@@ -1,5 +1,6 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
 import { UNSUPPORTED_FORMAT_MESSAGE, type Clarification, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
+import { writtenBy } from './written'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { emptyDraft, ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
@@ -73,20 +74,6 @@ const MAX_CLARIFY_ROUNDS = 3
 /** The confirmation of the questions the system read, said before the goal is drafted. */
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
-
-/**
- * What the AI wrote itself. When the model says which fields it worked out (its `inferred` list: a goal put together from the focus and purpose the researcher gave is theirs, not inferred), that
- * list wins; without one, everything it was asked to write counts as written by it. `missing` is what the researcher left open, and an objective counts only when the AI really wrote them.
- */
-function writtenBy(listed: BriefField[] | undefined, missing: BriefField[], wroteObjectives: boolean, audienceOpen: boolean, audienceRead: boolean) {
-  const written = missing.filter((k) => k !== 'objectives' || wroteObjectives)
-  // The goal and the audience the AI wrote are always tagged, whatever the model's list says (decided 2026-11-02): the researcher left them open, and for the audience there are no project settings yet for it to come from.
-  // The list decides only the learning objectives.
-  const audienceWritten = audienceOpen && audienceRead
-  if (!listed) return { wrote: written, audienceWritten, any: true }
-  const wrote = written.filter((k) => k === 'goal' || listed.includes(k))
-  return { wrote, audienceWritten, any: wrote.length > 0 }
-}
 
 async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   // After a message that said another format, or not research, the next message is a new request: the earlier one is left behind and all the clarifying questions are available again.
@@ -295,7 +282,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       const statedObjectives = (aiRead.objectives?.length ?? 0) >= MIN_OBJECTIVES && (file.text === undefined || aiRead.objectives!.every(own)) ? aiRead.objectives : undefined
       // The audience profile the AI took from the file is tagged the same way: it counts as the researcher's own only when their words are really in the message or the document; a PDF can't be checked.
       if (!draft.audience.trim() && aiRead.audience.trim() && (file.text === undefined || !own(aiRead.audience))) audienceWritten = true
-      const unverified: BriefField[] = file.text === undefined ? [...(!draft.goal && statedGoal ? (['goal'] as const) : []), ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives ? (['objectives'] as const) : [])] : []
+      // The model's own list (when it gives one with this reply) decides the objectives: a set it put together from what the researcher said counts as theirs.
+      const listedObjectives = !aiRead.modelInferred || aiRead.modelInferred.includes('objectives')
+      const unverified: BriefField[] = file.text === undefined ? [...(!draft.goal && statedGoal ? (['goal'] as const) : []), ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && statedObjectives && listedObjectives ? (['objectives'] as const) : [])] : []
       draft = {
         ...draft,
         questions: aiRead.questions.length ? aiRead.questions : draft.questions,
