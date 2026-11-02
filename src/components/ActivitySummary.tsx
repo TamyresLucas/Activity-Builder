@@ -53,7 +53,7 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean }) {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode }) {
   const quality = useQuality()
   const findings = withNotes ? quality.report.byTarget[target ?? ''] ?? [] : []
   const proofread = useProofread()
@@ -92,6 +92,11 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           {...textProps}
         />
       </div>
+      {footer && (
+        <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+          {footer}
+        </div>
+      )}
       {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
       {(listed.length > 0 || units > 1) && (
         <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">

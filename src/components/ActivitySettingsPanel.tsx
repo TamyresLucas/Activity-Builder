@@ -393,22 +393,26 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         placeholder="Add background context for the study"
         onChange={(t) => onChange({ backgroundContext: t, backgroundFiles: activity.backgroundFiles })}
         tag={activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
+        footer={
+          <div className="flex flex-col gap-3">
+            {(attached.length > 0 || files.length > 0) && (
+              <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
+                {attached.map((f) => (
+                  <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
+                ))}
+                {files.map((f, i) => (
+                  <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+                ))}
+              </ul>
+            )}
+            <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
+            <Button size="sm" variant="outline" className="w-fit" onClick={() => input.current?.click()}>
+              <UploadSimple size={16} aria-hidden /> Upload documents
+            </Button>
+          </div>
+        }
       />
       <p className="text-ui-caption text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
-      {(attached.length > 0 || files.length > 0) && (
-        <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
-          {attached.map((f) => (
-            <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
-          ))}
-          {files.map((f, i) => (
-            <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
-          ))}
-        </ul>
-      )}
-      <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
-      <Button size="sm" variant="outline" className="w-fit" onClick={() => input.current?.click()}>
-        <UploadSimple size={16} aria-hidden /> Upload documents
-      </Button>
     </section>
   )
 }
