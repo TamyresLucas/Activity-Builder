@@ -4,6 +4,7 @@ import { blankQuestion, newId } from '../data/seed'
 import { readObjectives } from './intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, cohortsOf, selectionFrom } from '../projectAudiences'
 import { activityReducer, DESTRUCTIVE, type ActivityAction } from '../state/activityReducer'
+import { applySuggestions } from '../suggestions'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { allResearchTypes, applyMethodSettings, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
 import { QUESTION_KIND_LABELS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
@@ -79,8 +80,18 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
     parameters: { type: Type.OBJECT, properties: { number: numberProp }, required: ['number'] },
   },
   {
+    name: 'apply_improvements',
+    description: 'Apply the improvements the AI suggested for what the researcher wrote (listed in the study under "Suggested improvements") that the researcher accepted: give their numbers, or all when they accept everything. The ones not named are dropped. Never call it unless the researcher said to.',
+    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.NUMBER }, description: 'The numbers of the improvements to apply.' }, all: { type: Type.BOOLEAN, description: 'Apply every suggested improvement.' } } },
+  },
+  {
+    name: 'dismiss_improvements',
+    description: 'The researcher wants to keep what they wrote exactly as it is: drop the suggested improvements without applying any.',
+    parameters: { type: Type.OBJECT, properties: {} },
+  },
+  {
     name: 'undo_last_change',
-    description: 'Undo the last change that can be undone: deleting, moving or retyping a question. Any other change cannot be undone: say so.',
+    description: 'Undo the last change that can be undone: deleting, moving or retyping a question, or applying suggested improvements. Any other change cannot be undone: say so.',
     parameters: { type: Type.OBJECT, properties: {} },
   },
   {
@@ -246,6 +257,21 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         apply({ type: 'DUPLICATE_QUESTION', id: target.id })
         return { ok: true, number: (args.number as number) + 1, total: working.questions.length, ...note(['default']) }
       }
+      case 'apply_improvements': {
+        const list = working.suggestedChanges ?? []
+        if (!list.length) return { ok: false, error: 'There are no suggested improvements waiting for an answer.' }
+        const numbers = Array.isArray(args.numbers) ? args.numbers.filter((n): n is number => typeof n === 'number' && !!list[Math.round(n) - 1]).map((n) => Math.round(n)) : []
+        if (args.all !== true && !numbers.length) return { ok: false, error: `Say which improvements to apply (numbers 1 to ${list.length}), or all of them.` }
+        const ids = args.all === true ? undefined : [...new Set(numbers)].map((n) => list[n - 1].id)
+        const applied = applySuggestions(working, ids).applied
+        apply({ type: 'APPLY_SUGGESTIONS', ids })
+        return { ok: true, applied: applied.map((c) => `${c.label}: ${c.improved.replace(/\n/g, ' / ')}`), notApplied: (ids ?? list.map((c) => c.id)).length - applied.length }
+      }
+      case 'dismiss_improvements': {
+        if (!working.suggestedChanges?.length) return { ok: false, error: 'There are no suggested improvements waiting for an answer.' }
+        apply({ type: 'DISMISS_SUGGESTIONS' })
+        return { ok: true }
+      }
       case 'undo_last_change': {
         const previous = made.pop() ?? undoTarget?.()
         if (!previous) return { ok: false, error: 'There is nothing to undo: only deleting, moving or retyping a question can be undone.' }
@@ -347,8 +373,18 @@ export function serializeActivity(a: Activity): string {
  * translation is shown, its wording follows so the model can answer about what the researcher sees.
  */
 export function serializeForChat(source: Activity, shown?: Activity | null, translationName?: string | null): string {
-  if (!shown || shown === source || !translationName) return serializeActivity(source)
-  return `${serializeActivity(source)}\n\nThe ${translationName} translation the researcher is looking at right now (wording only; same questions in the same order):\n${serializeActivity(shown)}`
+  const base = `${serializeActivity(source)}${serializeSuggestions(source)}`
+  if (!shown || shown === source || !translationName) return base
+  return `${base}\n\nThe ${translationName} translation the researcher is looking at right now (wording only; same questions in the same order):\n${serializeActivity(shown)}`
+}
+
+/** The improvements waiting for the researcher's answer, numbered, so the assistant can apply the ones they accept (nothing is changed until they say so). */
+export function serializeSuggestions(activity: Activity): string {
+  const list = activity.suggestedChanges ?? []
+  if (!list.length) return ''
+  return `\n\nSuggested improvements waiting for the researcher's answer (nothing is changed until they say so: apply the ones they accept with apply_improvements, or drop them with dismiss_improvements):\n${list
+    .map((c, i) => `${i + 1}. ${c.label} (${c.size}): "${c.original.replace(/\n/g, ' / ')}" -> "${c.improved.replace(/\n/g, ' / ')}" (${c.reason})`)
+    .join('\n')}`
 }
 
 export interface LanguageInfo {

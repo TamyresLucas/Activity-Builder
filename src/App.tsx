@@ -11,8 +11,9 @@ import { MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type 
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
-import { creationSummary, FIRST_CHECK } from './creationSummary'
+import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { statedMinutes } from './intake/length'
+import { statesAsWritten } from './intake/asWritten'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -713,23 +714,31 @@ export default function App() {
     const fromTemplate = canPopulate(created)
     if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')) }) }
     // The content is optimized before the researcher lands in the builder. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to go
-    // back to; in Auto what the researcher wrote is improved too, with their original kept behind an Inferred tag. Manual keeps the researcher's own words as they are (the AI notes offer the rewording).
+    // back to. What the researcher brought is reviewed too, unless they said to build it as written: in Auto a minor change is applied (the original is kept behind an Inferred tag) and a major one waits for their
+    // answer in the chat; in Manual every change waits (`suggestedChanges`), and only when they brought questions.
     {
       const proposal = intake.proposal
+      const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
+      const asWritten = !!proposal.asWritten || statesAsWritten(said)
       const aiWrote = new Set<string>(proposal.inferredBrief ? (proposal.inferredFields ?? ['goal', 'objectives']) : [])
-      const who: Who = { record: [], silent: [] }
+      const who: Who = { record: [], silent: [], suggest: [] }
+      const theirs: Who['record'] = []
       for (const field of ['goal', 'objectives'] as const) {
         if (aiWrote.has(field)) who.silent.push(field)
-        else if (intake.mode === 'review' && !(field === 'objectives' && !objectivesOf(created).length)) who.record.push(field)
+        else if (!(field === 'objectives' && !objectivesOf(created).length)) theirs.push(field)
       }
       // A blank study filled from its type was written by the AI to the same checks already: only what the researcher brought is left to improve.
-      if (intake.mode === 'review' && !fromTemplate) {
-        for (const q of created.questions) if (q.text.trim()) who.record.push(`q:${q.id}`)
-        if (proposal.welcome?.trim()) who.record.push('welcome')
-        if (proposal.goodbye?.trim()) who.record.push('goodbye')
+      if (!fromTemplate) {
+        for (const q of created.questions) if (q.text.trim()) theirs.push(`q:${q.id}`)
+        if (proposal.welcome?.trim()) theirs.push('welcome')
+        if (proposal.goodbye?.trim()) theirs.push('goodbye')
+      }
+      if (!asWritten) {
+        if (intake.mode === 'review') who.record.push(...theirs)
+        else if (created.questions.length && !fromTemplate) who.suggest!.push(...theirs)
       }
       // Fewer than two learning objectives is never left: the AI writes the others.
-      if (objectivesOf(created).length < MIN_OBJECTIVES && !who.silent.includes('objectives') && !who.record.includes('objectives')) who.silent.push('objectives')
+      if (objectivesOf(created).length < MIN_OBJECTIVES && !who.silent.includes('objectives') && !who.record.includes('objectives') && !who.suggest!.includes('objectives')) who.silent.push('objectives')
       created = await improveContent(created, who)
     }
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
@@ -755,9 +764,10 @@ export default function App() {
     // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
     const source = attached ? 'the content of your attached file' : 'your message'
     const proposal = intake.proposal
-    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null)
+    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.inferredBrief)
     const templated = fromTemplate && created.questions.length ? ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.` : ''
-    const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}\n\n${FIRST_CHECK}` : summary, at: new Date() }
+    const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)
+    const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }
     addActivity({ ...created, creationChat: toStored([...history, landed]) })
     setCreating(false)
     setSelectedId(null)
@@ -765,7 +775,7 @@ export default function App() {
     openChat()
     chat.seed(history, created.id)
     intake.reset()
-    void chat.announce(created, `${summary}${templated}`, intake.mode)
+    void chat.announce(created, `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}`, intake.mode)
   }
 
   // The AI's rewording is only used when the researcher presses Apply.
@@ -820,6 +830,16 @@ export default function App() {
   const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
   const renderChat = () => (
         <ChatPanel
+          suggestions={activity.suggestedChanges}
+          onApplySuggestions={() => {
+            const n = activity.suggestedChanges?.length ?? 0
+            dispatch({ type: 'APPLY_SUGGESTIONS' })
+            chat.say(`Done: I applied the ${n === 1 ? 'suggestion' : `${n} suggestions`} that still fit what you have written. You can undo it.`)
+          }}
+          onDismissSuggestions={() => {
+            dispatch({ type: 'DISMISS_SUGGESTIONS' })
+            chat.say('Understood: I kept what you wrote, exactly as it is.')
+          }}
           messages={chat.messages}
           status={chat.status}
           activityId={activity.id}

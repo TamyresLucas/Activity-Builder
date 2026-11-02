@@ -1,6 +1,6 @@
 import { LANGUAGES } from './options'
 import { METHODS } from './methods'
-import type { Activity } from './types'
+import type { Activity, BriefField } from './types'
 import { researchTypeInfo } from './researchTypes'
 
 /** The last thing the AI says on landing in the builder, when the activity has questions: no AI read runs before the researcher asks for one. */
@@ -10,7 +10,22 @@ export const FIRST_CHECK = 'Click Run quality check whenever you want me to revi
  * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,
  * and the settings it took from the project because nothing said otherwise), since nothing was asked. Kept with the conversation that led to the activity.
  */
-export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null): string {
+const BRIEF_PARTS: Record<BriefField, string> = { goal: 'the research goal', audience: 'the audience profile', objectives: 'the learning objectives' }
+
+/** One sentence naming what the AI assumed (the parts of the brief tagged Inferred), so the researcher is told in the chat and not only by a tag in the Summary. */
+export function assumedSentence(assumed: BriefField[] | undefined): string | null {
+  if (!assumed?.length) return null
+  const names = assumed.map((f) => BRIEF_PARTS[f])
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
+  return `I assumed ${list} from what you gave me and marked ${assumed.length === 1 ? 'it' : 'them'} Inferred in the Summary. Tell me if ${assumed.length === 1 ? 'it is' : 'any is'} wrong and I will change ${assumed.length === 1 ? 'it' : 'them'}.`
+}
+
+/** Said on landing when the AI has suggestions for what the researcher wrote: they wait for the researcher's answer in the chat (the card above the message box lists them). */
+export function suggestionsSentence(count: number): string | null {
+  return count ? `I have ${count === 1 ? 'a suggestion' : `${count} suggestions`} for what you wrote, listed below. Tell me which to apply, or to keep it exactly as you wrote it: nothing changes until you say so.` : null
+}
+
+export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null, assumed?: BriefField[]): string {
   const count = a.questions.length
   const made = `I have created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
   // The kind of study the AI read this as (AI interviews), said in both modes: the researcher can correct it in the Summary.
@@ -20,13 +35,14 @@ export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' 
       ? 'No research method in the list fits, so I set it to Custom and started with open-ended questions. You can pick one in Settings.'
       : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the research method in Settings.`
     : null
-  if (!auto) return type ? `${made}\n\n${type}` : made
+  const assumption = assumedSentence(assumed)
+  if (!auto) return [made, ...(type ? [type] : []), ...(assumption ? [assumption] : [])].join('\n\n')
   const language = LANGUAGES.find((l) => l.value === a.options.language)?.label ?? a.options.language
   const filled = [
-    ...(auto.wroteBrief ? ['The research goal and the audience profile, written from what you gave me (they are in the Summary).'] : []),
+    ...(auto.wroteBrief && !assumption ? ['The research goal and the audience profile, written from what you gave me (they are in the Summary).'] : []),
     ...(count ? ['A short label, the moderator’s context and the follow-ups for each question.'] : []),
     ...(auto.fromProject.includes('language') ? [`Default language: ${language}, from your project’s settings.`] : []),
     ...(auto.fromProject.includes('recordVideo') && METHODS[a.method].options.recordVideo ? [`Recording: ${a.options.recordVideo ? 'audio and video' : 'audio only'}, from your project’s settings.`] : []),
   ]
-  return [made, ...(type ? [type] : []), ...(filled.length ? [`Here’s what I filled in, since you didn’t specify it:\n${filled.map((f) => `* ${f}`).join('\n')}`] : [])].join('\n\n')
+  return [made, ...(type ? [type] : []), ...(assumption ? [assumption] : []), ...(filled.length ? [`Here’s what I filled in, since you didn’t specify it:\n${filled.map((f) => `* ${f}`).join('\n')}`] : [])].join('\n\n')
 }

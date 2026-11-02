@@ -85,6 +85,8 @@ export interface Proposal {
   inferredFields?: BriefField[]
   /** The audience profile was written by the AI (from the context, or the questions): it carries the Inferred tag in the chat. In the built study it is a profile of the project, never tagged. */
   inferredAudience?: boolean
+  /** The researcher said, with the questions they brought, to build them exactly as written: nothing is reviewed or suggested (`as_written` in the reply of new-activity-intake). */
+  asWritten?: boolean
   /** What the researcher chose when a guardrail stopped the intake (an unsupported country or language), remembered so it is never asked twice. */
   guardrails?: import('../intake/guardrails').GuardMemory
   /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */
@@ -248,7 +250,7 @@ export const plainAudience = (text: string): string => {
   return out || text.replace(/^\s*assumptions?\s*[:\-–]\s*/i, '').trim()
 }
 
-function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[] }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
+function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuestion>[]; as_written?: unknown }, fallback: Proposal, mode: IntakeMode, source?: IntakeSource): Proposal {
   const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
   const read = readObjectives(raw.objectives)
   const objectives = read.objectives.length ? read.objectives : fallback.objectives ?? []
@@ -269,6 +271,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
     audienceSelection: fallback.audienceSelection,
     objectives,
     researchType: isResearchTypeId(raw.researchType) ? raw.researchType : fallback.researchType,
+    ...(raw.as_written === true || fallback.asWritten ? { asWritten: true } : {}),
     // A message is the researcher's own only when their words really contain it: the AI never writes one here.
     welcome: own(raw.welcome) ?? fallback.welcome,
     goodbye: own(raw.goodbye) ?? fallback.goodbye,

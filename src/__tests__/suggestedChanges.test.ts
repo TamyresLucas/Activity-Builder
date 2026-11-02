@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../ai/askJson', () => ({ askJson: vi.fn() }))
 import { askJson } from '../ai/askJson'
 import { improveContent } from '../ai/improve'
+import { createToolRunner, serializeForChat } from '../ai/tools'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
 import { applySuggestions } from '../suggestions'
@@ -129,5 +130,57 @@ describe('what the researcher answers', () => {
     const dismissed = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_SUGGESTIONS' })
     expect(dismissed.activity.suggestedChanges).toBeUndefined()
     expect(dismissed.activity.questions).toEqual(a.questions)
+  })
+})
+
+describe('the chat assistant applies the suggested improvements the researcher accepts', () => {
+  const withSuggestions = async () => {
+    reply({
+      questions: [{ n: 1, text: 'What do you like most about the library?', options: null, reason: 'Clearer.', size: 'major' }, { n: 2, text: null, options: ['Longer hours', 'More seating', 'Better kit'], reason: 'Capital.', size: 'major' }],
+    })
+    return improveContent(study(), { record: [], silent: [], suggest: ['q:a', 'q:b'] })
+  }
+  const setup = async () => {
+    let state = { activity: await withSuggestions(), past: [] as Activity[] }
+    const dispatch = vi.fn((action: Parameters<typeof activityReducer>[1]) => {
+      state = activityReducer(state, action)
+    })
+    return { run: createToolRunner(() => state.activity, dispatch, null, null, () => state.past[state.past.length - 1]), state: () => state, dispatch }
+  }
+
+  it('is told about them, numbered, so it can map "only the first" to a number', async () => {
+    const text = serializeForChat((await setup()).state().activity)
+    expect(text).toContain('Suggested improvements waiting for the researcher')
+    expect(text).toContain('1. Question 1 (major): "What do you like about the library?" -> "What do you like most about the library?"')
+    expect(text).toContain('2. Question 2: answer options (major)')
+  })
+  it('applies the ones named and drops the rest', async () => {
+    const { run, state } = await setup()
+    const out = run('apply_improvements', { numbers: [2] })
+    expect(out).toMatchObject({ ok: true })
+    expect(state().activity.questions[1].options).toEqual(['Longer hours', 'More seating', 'Better kit'])
+    expect(state().activity.questions[0].text).toBe('What do you like about the library?')
+    expect(state().activity.suggestedChanges).toBeUndefined()
+  })
+  it('applies all of them when the researcher accepts everything', async () => {
+    const { run, state } = await setup()
+    expect(run('apply_improvements', { all: true })).toMatchObject({ ok: true })
+    expect(state().activity.questions[0].text).toBe('What do you like most about the library?')
+  })
+  it('does nothing without numbers or all, and says so; and has nothing to apply once answered', async () => {
+    const { run, dispatch, state } = await setup()
+    expect(run('apply_improvements', {})).toMatchObject({ ok: false })
+    expect(run('apply_improvements', { numbers: [9] })).toMatchObject({ ok: false })
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(run('dismiss_improvements', {})).toMatchObject({ ok: true })
+    expect(state().activity.suggestedChanges).toBeUndefined()
+    expect(state().activity.questions[0].text).toBe('What do you like about the library?')
+    expect(run('apply_improvements', { all: true })).toMatchObject({ ok: false })
+  })
+  it('can be undone', async () => {
+    const { run, state } = await setup()
+    run('apply_improvements', { all: true })
+    expect(run('undo_last_change', {})).toMatchObject({ ok: true })
+    expect(state().activity.questions[0].text).toBe('What do you like about the library?')
   })
 })

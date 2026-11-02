@@ -27,7 +27,7 @@ import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/us
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
 import { readIntakeFile } from '../lib'
-import { iconType } from '../types'
+import { iconType, type SuggestedChange } from '../types'
 import { AutoManualSelect } from './AutoManualSelect'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -81,6 +81,45 @@ interface Props {
   activityId?: string
   onRestore?: (messageId: string) => void
   onCreateRecommendation?: (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => void
+  /** The improvements the AI suggested for what the researcher wrote, waiting for their answer: listed at the end of the conversation, with the two answers as buttons (they can also say it in the chat). */
+  suggestions?: SuggestedChange[]
+  onApplySuggestions?: () => void
+  onDismissSuggestions?: () => void
+}
+
+/** The suggested improvements waiting for an answer: what each changes, how it reads now, the suggestion and why. Nothing is changed until the researcher answers. */
+function SuggestionsCard({ changes, busy, onApply, onDismiss }: { changes: SuggestedChange[]; busy: boolean; onApply?: () => void; onDismiss?: () => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <TopicCard
+        icon={<Lightbulb size={24} aria-hidden />}
+        title={`Suggested improvements (${changes.length})`}
+        description={
+          <span className="flex flex-col gap-3">
+            {changes.map((c, i) => (
+              <span key={c.id} className="flex flex-col gap-1">
+                <span>
+                  {i + 1}. {c.label}
+                  {c.size === 'minor' ? ' (small fix)' : ''}
+                </span>
+                <span className="text-muted-foreground">Now: {c.original.replace(/\n/g, ' / ')}</span>
+                <span>Suggested: {c.improved.replace(/\n/g, ' / ')}</span>
+                <span className="text-muted-foreground">{c.reason}</span>
+              </span>
+            ))}
+          </span>
+        }
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={busy} onClick={onApply}>
+          Apply all
+        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={onDismiss}>
+          Keep as I wrote it
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 
@@ -138,7 +177,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestions, messages, status, draft, onDraftChange, onSend, missing, onMissingChange, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
   const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -297,6 +336,7 @@ export function ChatPanel({ messages, status, draft, onDraftChange, onSend, miss
             </AIResponseContainer>
           ),
         )}
+        {suggestions?.length ? <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onDismiss={onDismissSuggestions} /> : null}
         {status !== 'idle' && <AIMiniAvatar status={status} />}
       </div>
       <div className="p-6 pt-0">
