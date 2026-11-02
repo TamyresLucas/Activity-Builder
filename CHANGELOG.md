@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The plus button on the Background context card opens a menu with Upload from computer and Write text; a written text is kept as a document (a TXT thumbnail) the AI reads like the uploaded ones
 - The Background context card has a plus button at the right of its label line instead of the Upload documents button
 - The uploaded documents (thumbnails) and the Upload button now sit inside the Background context card, under its text
 - The Background context is now a card like the research goal (label and Inferred tag with thumbs up and down, click anywhere to edit, character counter, spelling marks); a thumbs down asks what they want and puts that text in the card; Claude doc needs update

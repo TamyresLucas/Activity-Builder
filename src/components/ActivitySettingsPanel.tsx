@@ -3,6 +3,10 @@ import {
   Button,
   CheckboxField,
   DatePicker,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Field,
   Input,
   NumberInput,
@@ -19,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { FileText, Play, Plus, Stop, X } from '@phosphor-icons/react'
+import { FileText, Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
@@ -370,6 +374,10 @@ function FileTile({ name, type, onRemove }: { name: string; type: string; onRemo
 /** A card for what the AI should know about the whole study (the way the questions' Context for AI works for one question), with the documents uploaded for it listed below. */
 function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']>; onConfirm?: () => void; onReject?: (wanted: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
+  // A text written here is kept as a document of its own (like Claude's “Add text content”).
+  const [writing, setWriting] = useState(false)
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
   const files = activity.backgroundFiles ?? []
   const text = activity.backgroundContext ?? ''
   // The files attached while the study was created are listed too (they were read then: only the ones added here can be removed).
@@ -378,6 +386,13 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
     const read = await Promise.all(Array.from(picked ?? []).map(readIntakeFile))
     if (read.length) onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, ...read.map(({ name, type, text }) => ({ name, type, ...(text ? { text } : {}) }))] })
     if (input.current) input.current.value = ''
+  }
+  const addText = () => {
+    if (!body.trim()) return
+    onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, { name: title.trim() || 'Pasted text', type: 'TXT', text: body.trim() }] })
+    setWriting(false)
+    setTitle('')
+    setBody('')
   }
   return (
     <section className="flex flex-col gap-3" aria-label="Background context">
@@ -396,13 +411,30 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         action={
           <>
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
-            <Button size="sm" variant="ghost" aria-label="Upload documents" onClick={() => input.current?.click()}>
-              <Plus size={16} aria-hidden />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost" aria-label="Add background">
+                  <Plus size={16} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={4}>
+                <DropdownMenuItem onSelect={() => input.current?.click()}>
+                  <span className="flex items-center gap-2">
+                    <UploadSimple size={16} aria-hidden /> Upload from computer
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setWriting(true)}>
+                  <span className="flex items-center gap-2">
+                    <TextAa size={16} aria-hidden /> Write text
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
         footer={
-          attached.length > 0 || files.length > 0 ? (
+          attached.length > 0 || files.length > 0 || writing ? (
+            <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
               {attached.map((f) => (
                 <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
@@ -411,6 +443,21 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
                 <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
               ))}
             </ul>
+            {writing && (
+              <div className="flex flex-col gap-2" aria-label="Write background text">
+                <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" />
+                <Textarea aria-label="Text" value={body} rows={4} maxLength={BACKGROUND_MAX_CHARS} onChange={(e) => setBody(e.target.value)} placeholder="Write or paste the text" />
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setWriting(false)}>
+                    Cancel
+                  </Button>
+                  <Button size="sm" disabled={!body.trim()} onClick={addText}>
+                    Add
+                  </Button>
+                </div>
+              </div>
+            )}
+            </div>
           ) : undefined
         }
       />
