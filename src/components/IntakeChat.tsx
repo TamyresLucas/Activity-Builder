@@ -20,6 +20,7 @@ import { StudyPlanPanel } from './StudyPlanPanel'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
+import { settingsSummary } from '../intake/settingsSummary'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import type { ImprovementAsk, IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
@@ -89,6 +90,28 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   const replyFor = (nextStep: SettingsStep | undefined) =>
     nextStep === 'language' ? 'Thanks. Which language should the study translate from?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
+
+  // One message first, when the setup can be offered whole: OK confirms it, Change goes through each setting as before.
+  const [summaryDone, setSummaryDone] = useState(false)
+  const summary = !summaryDone && step === 0 ? settingsSummary(method, proposal, mode, ranked) : null
+  if (summary) {
+    return (
+      <ChatChoices title={<span className="flex flex-col gap-1"><span>Here is how I will set up your study. Check it, then confirm or change it.</span>{summary.lines.map((l) => <span key={l} className="text-body-small text-secondary-muted-foreground">{l}</span>)}</span>}>
+        <ChatOption
+          title="OK, use these settings"
+          description="Confirms all of them and goes on to the study plan."
+          onClick={() => {
+            setResearchType(summary.researchType)
+            setLanguage(summary.language)
+            onPartial({ researchType: summary.researchType, language: summary.language, ...(summary.recordVideo === undefined ? {} : { recordVideo: summary.recordVideo }) })
+            onAnswer(`OK, use these settings: ${summary.said}`, replyFor(undefined))
+            onConfirm({ language: summary.language, researchType: summary.researchType, ...(summary.recordVideo === undefined ? {} : { recordVideo: summary.recordVideo }) })
+          }}
+        />
+        <ChatOption title="Change a setting" description="Go through the research method, the language and the recording one at a time." onClick={() => setSummaryDone(true)} />
+      </ChatChoices>
+    )
+  }
 
   if (steps[step] === 'researchType') {
     // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
