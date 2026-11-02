@@ -1,46 +1,88 @@
-import { describe, expect, it } from 'vitest'
-import { buildActivity, type Proposal } from '../ai/intake'
-import { PROJECT_AUDIENCE_PROFILES, addInferredProfile, allowsMultiple, audienceTextFor, profileNameFor, selectedProfiles } from '../projectAudiences'
-import { emptyDraft, nextAsk } from '../intake/system'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Study', goal: 'Understand why customers cancel their subscription to the service.', audience: '', questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over }) as Proposal
+const askJson = vi.fn()
+vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...args) }))
 
-describe('until the project has settings, the audience the AI infers is offered as a profile of the project', () => {
-  it('adds the inferred audience to the project’s profiles, once, with a short name', () => {
-    const before = PROJECT_AUDIENCE_PROFILES.length
-    const text = 'Adults in the United Kingdom who ordered a meal kit in the last six months and cancelled it.'
-    const a = addInferredProfile(text)
-    expect(PROJECT_AUDIENCE_PROFILES).toHaveLength(before + 1)
-    expect(a.text).toBe(text)
-    expect(a.name).toBe('United Kingdom')
-    expect(profileNameFor('Adults in the United States who subscribed.')).toBe('United States')
-    expect(profileNameFor('Adults in the United States who subscribed.', ['United States'])).toBe('Adults in the United States who subscribed')
-    expect(profileNameFor('Parents who cook for a family of four at least three times a week.').endsWith('…')).toBe(true)
-    // The same words are the same profile.
-    expect(addInferredProfile(`  ${text.toUpperCase()} `)).toBe(a)
-    expect(PROJECT_AUDIENCE_PROFILES).toHaveLength(before + 1)
-    // With more than two profiles the selection allows several.
-    expect(allowsMultiple()).toBe(true)
-    expect(audienceTextFor(a.id)).toBe(text)
-    expect(selectedProfiles(a.id).map((p) => p.id)).toEqual([a.id])
+import { inferFromDocument, inferredBriefOf, type Proposal } from '../ai/intake'
+import { seedActivityFor } from '../data/seed'
+import { advanceIntake, type IntakeAi } from '../intake/flow'
+import { activityReducer } from '../state/activityReducer'
+import { restore } from '../state/useActivity'
+
+const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
+const file = { name: 'brief.docx', type: 'DOCX', text: 'We run a meal kit service. We want to know why people stay.' }
+
+describe('the model says which fields it worked out itself (its `inferred` list)', () => {
+  beforeEach(() => askJson.mockReset())
+
+  it('reads the list from the document read and ignores names that are not fields', async () => {
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a', inferred: ['audience', 'goal', 'colour'] })
+    expect((await inferFromDocument(file, '')).inferred).toEqual(['audience', 'goal'])
   })
-
-  it('a study built from a proposal with an audience selects that profile', () => {
-    const built = buildActivity(proposal({ audience: 'Adults in Germany who subscribed to a meal kit in the last year.' }), 'ai-interview', 'Project')
-    expect(built.audienceSelection).toBeDefined()
-    expect(built.audienceSelection).toMatch(/^inferred-/)
-    expect(built.audienceDescription).toBe('Adults in Germany who subscribed to a meal kit in the last year.')
-    // A profile the researcher chose from the list is kept as it is.
-    const chosen = buildActivity(proposal({ audience: 'ignored', audienceSelection: 'ca-subscribers' }), 'ai-interview', 'Project')
-    expect(chosen.audienceSelection).toBe('ca-subscribers')
+  it('keeps an empty list (nothing inferred) apart from a reply with no list', async () => {
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a', inferred: [] })
+    expect((await inferFromDocument(file, '')).inferred).toEqual([])
+    askJson.mockResolvedValue({ name: 'n', goal: 'g', audience: 'a' })
+    expect((await inferFromDocument(file, '')).inferred).toBeUndefined()
   })
+})
 
-  it('asks for the audience, as a choice among the project’s profiles, only when there is none', () => {
-    const draft = { ...emptyDraft(), goal: 'Understand why customers cancel their subscription to the service.' }
-    const ask = nextAsk(draft, 'as-written')
-    expect(ask?.kind).toBe('audience')
-    expect(ask?.clarification.choices?.map((c) => c.label)).toContain('All audience profiles')
-    expect(nextAsk({ ...draft, audience: 'US adults who cancelled' }, 'as-written')?.kind).not.toBe('audience')
-    expect(nextAsk({ ...draft, audienceSelection: 'all' }, 'as-written')?.kind).not.toBe('audience')
+describe('what the chat tags Inferred follows the model’s list', () => {
+  const ai = (inferred: ('goal' | 'audience' | 'objectives')[] | undefined): IntakeAi => ({
+    fromDocument: vi.fn(async () => ({ name: 'Meal kit retention', goal: '', audience: 'US adults who subscribed in the last year.', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [], inferred })),
+    options: vi.fn(async () => []),
+    full: vi.fn(async () => {
+      throw new Error('not called')
+    }),
+  })
+  const first = (a: IntakeAi) => advanceIntake({ text: GOAL, file: null, previous: null, pending: null, mode: 'as-written' }, a).then((r) => r.proposal)
+
+  it('tags the audience when the model says it proposed it, and the objectives it wrote', async () => {
+    const p = await first(ai(['audience', 'objectives']))
+    expect(p.inferredAudience).toBe(true)
+    expect(p.inferredBrief).toBe(true)
+    expect(p.inferredFields).toEqual(['objectives'])
+  })
+  it('leaves out what the model says the researcher gave: an audience it did not mark is not tagged', async () => {
+    const p = await first(ai(['objectives']))
+    expect(p.inferredAudience).toBeUndefined()
+    expect(p.inferredFields).toEqual(['objectives'])
+  })
+  it('tags nothing when the list is empty, and everything it wrote when there is no list', async () => {
+    const none = await first(ai([]))
+    expect(none.inferredBrief).toBeUndefined()
+    expect(none.inferredAudience).toBeUndefined()
+    const rules = await first(ai(undefined))
+    expect(rules.inferredBrief).toBe(true)
+    expect(rules.inferredAudience).toBe(true)
+  })
+})
+
+describe('the built study tags the audience profile too', () => {
+  const proposal = (extra: Partial<Proposal>): Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'questions' | 'audience'> => ({
+    audience: 'US adults',
+    questions: [{ text: 'Why did you subscribe?', kind: 'open-end' }],
+    ...extra,
+  })
+  it('tags it in Auto when the questions came with the researcher and the AI wrote the audience', () => {
+    expect(inferredBriefOf(proposal({ inferredAudience: true, inferredBrief: true, inferredFields: ['objectives'] }), 'review', true)).toEqual(['objectives', 'audience'])
+    expect(inferredBriefOf(proposal({ inferredAudience: true }), 'review', true)).toEqual(['audience'])
+  })
+  it('does not tag it when the researcher gave it, or when nothing was shown silently', () => {
+    expect(inferredBriefOf(proposal({}), 'review', true)).toBeUndefined()
+    expect(inferredBriefOf(proposal({ inferredAudience: true, questions: [] }), 'review', true)).toBeUndefined()
+    expect(inferredBriefOf(proposal({ inferredAudience: true }), 'as-written', true)).toBeUndefined()
+  })
+})
+
+describe('the tag in a saved or edited study', () => {
+  it('survives a reload', () => {
+    const saved = { ...seedActivityFor('ai-interview'), inferredBrief: ['audience' as const] }
+    expect(restore(saved).inferredBrief).toEqual(['audience'])
+  })
+  it('goes when the researcher changes the audience profile, and stays for what they did not touch', () => {
+    const activity = { ...seedActivityFor('ai-interview'), inferredBrief: ['goal' as const, 'audience' as const] }
+    const next = activityReducer({ activity, past: [] }, { type: 'UPDATE_META', updates: { audienceDescription: 'Adults who cancelled in the last month' } }).activity
+    expect(next.inferredBrief).toEqual(['goal'])
   })
 })

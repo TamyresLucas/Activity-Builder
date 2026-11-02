@@ -3,14 +3,14 @@ import { UNSUPPORTED_FORMAT_MESSAGE, type Clarification, type IntakeFile, type I
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { emptyDraft, ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
-/** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. (The audience it writes is offered as a profile of the project in the built study, with no tag; in the chat it carries the Inferred tag, `inferredAudience`.) */
-const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives' }
+/** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
+const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
 export const briefNames = (fields: BriefField[]) => (fields.length > 1 ? `${fields.slice(0, -1).map((f) => BRIEF_NAMES[f]).join(', ')} and ${BRIEF_NAMES[fields[fields.length - 1]]}` : BRIEF_NAMES[fields[0]])
 
 /** The AI calls the flow may make, handed in so the rules can be tested without them. Each is made only in the case named. */
 export interface IntakeAi {
   /** A document the system can read as text, when the researcher's own words left the goal or the learning objectives open: one read for everything still missing of goal, objectives and name. */
-  fromDocument: (file: IntakeFile, note: string, known: { name?: string; goal?: string; audience?: string; objectives?: string[] }) => Promise<{ name: string; goal: string; audience: string; objectives?: string[]; links?: (number | null)[] }>
+  fromDocument: (file: IntakeFile, note: string, known: { name?: string; goal?: string; audience?: string; objectives?: string[] }) => Promise<{ name: string; goal: string; audience: string; objectives?: string[]; links?: (number | null)[]; inferred?: BriefField[] }>
   /** Auto mode, once everything else is known: answer options for the choice questions that came without any. */
   options: (items: { text: string; kind: Draft['questions'][number]['kind'] }[], goal: string, audience: string) => Promise<string[][]>
   /**
@@ -63,6 +63,19 @@ const MAX_CLARIFY_ROUNDS = 3
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
 
+/**
+ * What the AI wrote itself. When the model says which fields it worked out (its `inferred` list: a goal put together from the focus and purpose the researcher gave is theirs, not inferred), that
+ * list wins; without one, everything it was asked to write counts as written by it. `missing` is what the researcher left open, and an objective counts only when the AI really wrote them.
+ */
+function writtenBy(listed: BriefField[] | undefined, missing: BriefField[], wroteObjectives: boolean, audienceOpen: boolean, audienceRead: boolean) {
+  const written = missing.filter((k) => k !== 'objectives' || wroteObjectives)
+  const audience = audienceOpen && audienceRead
+  if (!listed) return { wrote: written, audienceWritten: audience, any: true }
+  const wrote = written.filter((k) => listed.includes(k))
+  const audienceWritten = audience && listed.includes('audience')
+  return { wrote, audienceWritten, any: wrote.length > 0 }
+}
+
 async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
   // After a message that said another format, or not research, the next message is a new request: the earlier one is left behind and all the clarifying questions are available again.
   const fresh = input.pending?.kind === 'unsupported'
@@ -107,9 +120,10 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         const missing = missingBrief(d)
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, briefText ?? text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
         const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
-        if (!d.audience.trim() && !d.audienceSelection && read.audience.trim()) audienceWritten = true
-        // Only what the AI really wrote is marked as written by it.
-        wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
+        // Only what the AI really wrote, and says it worked out itself, is marked as written by it.
+        const by = writtenBy(read.inferred, missing, wroteObjectives, !d.audience.trim() && !d.audienceSelection, !!read.audience.trim())
+        if (by.audienceWritten) audienceWritten = true
+        wrote = [...new Set([...wrote, ...by.wrote])]
         d = {
           ...d,
           goal: d.goal || read.goal,
@@ -119,7 +133,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
           // The objectives the AI wrote come with the objective each question serves; the researcher's own are left as they are.
           ...(wroteObjectives ? { objectives: read.objectives, questions: d.questions.map((q, i) => (q.objective || !read.links?.[i] ? q : { ...q, objective: read.links[i]! })) } : {}),
         }
-        inferred = true
+        inferred = by.any
       } catch {
         // The chat asks for what is still missing.
         aiFailed = true
@@ -295,9 +309,10 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         const missing = missingBrief(draft)
         const doc = await ai.fromDocument(file.text !== undefined ? file : { name: file.name, type: file.type, text: briefSource(draft, text) }, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
         const wroteObjectives = (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (doc.objectives?.length ?? 0) >= MIN_OBJECTIVES
-        if (!draft.audience.trim() && doc.audience.trim()) audienceWritten = true
-        inferredBrief = true
-        wrote = [...new Set([...wrote, ...missing.filter((k) => k !== 'objectives' || wroteObjectives)])]
+        const by = writtenBy(doc.inferred, missing, wroteObjectives, !draft.audience.trim(), !!doc.audience.trim())
+        if (by.audienceWritten) audienceWritten = true
+        if (by.any) inferredBrief = true
+        wrote = [...new Set([...wrote, ...by.wrote])]
         const goal = draft.goal || doc.goal
         draft = {
           ...draft,

@@ -375,9 +375,9 @@ export default function App() {
     if (activity.inferredResearchType) recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
     dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: applyMethodSettings(activity.options, activity.researchType, type, activity.method, [], cohortsOf(activity.audienceSelection)) } })
   }
-  /** The goal or learning objectives the AI wrote (the audience profile is chosen, never written): a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
-  const BRIEF_NAMES = { goal: 'research goal', objectives: 'learning objectives' } as const
-  const briefText = (field: BriefField) => (field === 'goal' ? activity.goal : objectivesOf(activity).map((o, i) => `${i + 1}. ${o.text}`).join(' '))
+  /** The goal, audience profile or learning objectives the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
+  const BRIEF_NAMES = { goal: 'research goal', objectives: 'learning objectives', audience: 'audience profile' } as const
+  const briefText = (field: BriefField) => (field === 'goal' ? activity.goal : field === 'audience' ? activity.audienceDescription : objectivesOf(activity).map((o, i) => `${i + 1}. ${o.text}`).join(' '))
   const resolveBrief = (field: BriefField) => {
     const left = activity.inferredBrief?.filter((f) => f !== field)
     dispatch({ type: 'UPDATE_META', updates: { inferredBrief: left?.length ? left : undefined } })

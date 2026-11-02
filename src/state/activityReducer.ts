@@ -55,9 +55,10 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       const { name: asked, ...others } = action.updates
       const fitted = asked === undefined ? undefined : fitName(asked)
       const updates = asked === undefined ? others : { ...others, ...(fitted ? { name: fitted } : {}) }
-      // Rewriting the goal or the objectives makes them the researcher's own: the Inferred tag goes.
-      const changed = (['goal', 'learningObjectives'] as const).filter((k) => updates[k] !== undefined && JSON.stringify(updates[k]) !== JSON.stringify(a[k]))
-      const left = a.inferredBrief?.filter((f) => !changed.includes(f === 'goal' ? 'goal' : 'learningObjectives'))
+      // Rewriting the goal, the audience profile or the objectives makes them the researcher's own: the Inferred tag goes.
+      const changed = (['goal', 'learningObjectives', 'audienceDescription', 'audienceSelection'] as const).filter((k) => updates[k] !== undefined && JSON.stringify(updates[k]) !== JSON.stringify(a[k]))
+      const briefOf = (k: (typeof changed)[number]) => (k === 'goal' ? 'goal' : k === 'learningObjectives' ? 'objectives' : 'audience')
+      const left = a.inferredBrief?.filter((f) => !changed.some((k) => briefOf(k) === f))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
       const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
       // Changing the settings so they no longer suit the research method makes the study Custom (the settings are the researcher's now; a change that arrives with a new method is that method's own).

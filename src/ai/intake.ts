@@ -411,6 +411,17 @@ export function confirmedSettingsText(confirmed: ConfirmedSettings): string {
  * Auto ('review') tags everything the AI inferred on its own as Inferred. Manual ('as-written') tags nothing: the researcher's
  * own wording is kept and the AI's defaults fill in the rest.
  */
+/**
+ * The parts of the brief the built study tags Inferred. Auto with no questions showed them in the chat and moving on confirmed them; when they were not shown (the researcher brought questions, so
+ * the AI wrote the brief silently) they stay tagged, so the researcher confirms them in the builder. The audience profile is one of them when the AI wrote it.
+ */
+export function inferredBriefOf(proposal: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'questions' | 'audience'>, mode: IntakeMode, hasObjectives: boolean): BriefField[] | undefined {
+  if (mode !== 'review' || !proposal.questions.length) return undefined
+  const written = proposal.inferredBrief ? (proposal.inferredFields?.length ? proposal.inferredFields : (['goal', ...(hasObjectives ? ['objectives'] : [])] as BriefField[])) : []
+  const fields = [...new Set([...written, ...(proposal.inferredAudience && proposal.audience.trim() ? ['audience' as const] : [])])]
+  return fields.length ? fields : undefined
+}
+
 export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
   const base = seedActivityFor(method)
   const learningObjectives = (proposal.objectives ?? []).map((text) => ({ id: newId(), text }))
@@ -486,7 +497,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     // Auto with no questions showed the goal, audience and objectives in the chat, and moving on to the next step without asking for changes confirmed them: no Inferred tag. When they were not shown (the researcher brought
     // questions, so the AI wrote the brief silently), they stay tagged so the researcher confirms them in the builder.
-    inferredBrief: mode === 'review' && proposal.inferredBrief && proposal.questions.length > 0 ? (proposal.inferredFields?.length ? proposal.inferredFields : (['goal', ...(learningObjectives.length ? ['objectives'] : [])] as BriefField[])) : undefined,
+    inferredBrief: inferredBriefOf(proposal, mode, learningObjectives.length > 0),
     redirectUrl: '',
     collectInterest: false,
     updatedAt: new Date().toISOString(),
@@ -596,7 +607,7 @@ export async function nameStudy(details: { goal: string; audience?: string; obje
  * Reads a document the system can read as text, once, for everything it still needs from it: the goal, the audience and a name, whichever are missing (what is
  * already known is handed over, so it isn't written again). The questions in the document are read by rules, not by the AI.
  */
-export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string; objectives: string[]; links: (number | null)[] }> {
+export async function inferFromDocument(file: IntakeFile, note: string, known: KnownDetails = {}): Promise<{ name: string; goal: string; audience: string; objectives: string[]; links: (number | null)[]; inferred?: BriefField[] }> {
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? (known.objectives?.length ?? 0) < MIN_OBJECTIVES : !(known[k] as string | undefined)?.trim()))
   const system = documentReadSystem(wanted)
   const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
@@ -605,7 +616,9 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)
   const links = (Array.isArray(raw.links) ? raw.links : []).map((n) => renumber(n))
-  return { name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: plainAudience(str(raw.audience)) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
+  // The fields the model says it worked out itself rather than took from the researcher (an empty list: none). Without the list the rules decide.
+  const inferred = Array.isArray(raw.inferred) ? raw.inferred.filter((f): f is BriefField => f === 'goal' || f === 'audience' || f === 'objectives') : undefined
+  return { inferred, name: fitName(str(raw.name)), goal: str(raw.goal) || known.goal?.trim() || '', audience: plainAudience(str(raw.audience)) || known.audience?.trim() || '', objectives: objectives.length ? objectives : known.objectives ?? [], links }
 }
 
 const OPTIONS_SYSTEM = `You propose answer options for market-research questions that list none. For each question give 3 to 6 sensible, distinct, mutually exclusive options that suit the research goal and audience profile, in plain wording (no "Other", no "Please specify"). Reply with JSON only: {"options": string[][]} with one list per question, in the same order as the questions.`

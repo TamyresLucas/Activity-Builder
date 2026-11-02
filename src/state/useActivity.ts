@@ -42,8 +42,7 @@ export function restore(saved: Activity): Activity {
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const sampled = withSampleImprovement(saved)
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
-  // The audience profile is chosen, never inferred: an older save may still tag it Inferred.
-  const brief = (named.inferredBrief as string[] | undefined)?.filter((f) => f !== 'audience') as Activity['inferredBrief']
+  const brief = named.inferredBrief
   return withCreationChat({
     ...named,
     inferredBrief: brief?.length ? brief : undefined,
