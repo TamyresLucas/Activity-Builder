@@ -6,6 +6,7 @@ import type { ResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
+import { readLinkReply } from '../intake/needs'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
 
 /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
@@ -13,6 +14,13 @@ export interface ImprovementAsk {
   prepared: Activity
   changes: SuggestedChange[]
   choice?: ImprovementChoice
+}
+
+/** The link to the site or prototype a research method asks for: waiting for the researcher's answer (a link, or skip) before the study is built. */
+export interface LinkAsk {
+  answered: boolean
+  /** Set when they gave one. */
+  url?: string
 }
 
 export interface IntakeMessage {
@@ -51,6 +59,9 @@ export function useIntake() {
   /** Set while the study waits for the researcher's answer about the suggested improvements (Manual); the choice is set when they answer. */
   const [improvement, setImprovement] = useState<ImprovementAsk | null>(null)
   const improvementRef = useRef<ImprovementAsk | null>(null)
+  /** Set while the study waits for the link a research method asks for (the site or prototype to test). */
+  const [link, setLink] = useState<LinkAsk | null>(null)
+  const linkRef = useRef<LinkAsk | null>(null)
   const [status, setStatus] = useState<IntakeStatus>('idle')
   /** Set when the AI could not answer the last message; cleared by the next attempt. */
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +101,28 @@ export function useIntake() {
 
   const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }])
+
+  /** The AI asks for the link to the site or prototype the research method tests: the researcher pastes it or skips. */
+  const askLink = useCallback((methodLabel: string) => {
+    const next: LinkAsk = { answered: false }
+    linkRef.current = next
+    setLink(next)
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: `For ${methodLabel} I need the link to the site or prototype people will use. Paste it here, or choose Skip and add it later.` }])
+  }, [])
+
+  /** The researcher's answer (a link, or skip): it reads as their message. */
+  const answerLink = useCallback((reply: { url: string } | { skip: true }, said: string) => {
+    const current = linkRef.current
+    if (!current || current.answered) return
+    const next: LinkAsk = 'url' in reply ? { answered: true, url: reply.url } : { answered: true }
+    linkRef.current = next
+    setLink(next)
+    setMessages((m) => [
+      ...m,
+      { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said },
+      { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'url' in reply ? 'Thanks, I will give people that link.' : 'Understood: you can add the link later.' },
+    ])
+  }, [])
 
   /** The AI lists the improvements it suggests and asks whether to build as written, with them, or with the ones the researcher names. */
   const askImprovements = useCallback((prepared: Activity) => {
@@ -157,6 +190,14 @@ export function useIntake() {
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
+      // The study is waiting for the link to the site or prototype: what they write is read as that answer.
+      const waitingLink = linkRef.current
+      if (waitingLink && !waitingLink.answered) {
+        const reply = readLinkReply(text)
+        if (reply) return answerLink(reply, text.trim())
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not find a link in that. Paste it (starting with https://), or choose Skip.' }])
+        return
+      }
       // The study is waiting for the answer about the suggested improvements: what they write is read as that answer, by rules.
       const waiting = improvementRef.current
       if (waiting && !waiting.choice) {
@@ -191,7 +232,7 @@ export function useIntake() {
       push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current)
     },
-    [ask, answerImprovements, setMethod, status],
+    [ask, answerImprovements, answerLink, setMethod, status],
   )
 
   /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
@@ -256,6 +297,8 @@ export function useIntake() {
     setMessages([])
     improvementRef.current = null
     setImprovement(null)
+    linkRef.current = null
+    setLink(null)
     setProposal(null)
     setBriefConfirmed(false)
     setMethod(null)
@@ -273,5 +316,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, send, regenerate, reset, improvement, askImprovements, answerImprovements }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
 }

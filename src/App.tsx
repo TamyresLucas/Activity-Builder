@@ -14,6 +14,7 @@ import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { statedMinutes } from './intake/length'
 import { improveWho } from './intake/improvePlan'
+import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applySuggestions } from './suggestions'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
@@ -715,11 +716,22 @@ export default function App() {
     const fromTemplate = canPopulate(created)
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
+    // The link to the site or prototype the research method tests goes with the screen-recording questions.
+    const url = intake.link?.url ?? findLink(said)
+    if (url) created = { ...created, questions: withLink(created.questions, url) }
     created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
     return { created, fromTemplate }
   }
+  /** The settings the researcher confirmed, kept while the study waits for the link a research method asks for. */
+  const linkConfirmedRef = useRef<ConfirmedSettings | null>(null)
   const finishIntake = (confirmed: ConfirmedSettings) => {
     if (building || !intake.proposal || !intake.method) return
+    // Manual: a research method that tests a site or prototype asks for its link first (once; the researcher can skip it).
+    if (intake.mode !== 'review' && confirmed.researchType && !intake.link && needsLink(confirmed.researchType, intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n'))) {
+      linkConfirmedRef.current = confirmed
+      intake.askLink(researchTypeInfo(confirmed.researchType).label)
+      return
+    }
     // A short, visible pause (the AI "building") before the builder opens.
     setBuilding(true)
     window.setTimeout(
@@ -738,6 +750,14 @@ export default function App() {
       2000,
     )
   }
+  // The researcher answered about the link: the study goes on.
+  useEffect(() => {
+    if (!intake.link?.answered || building || !linkConfirmedRef.current) return
+    const confirmed = linkConfirmedRef.current
+    linkConfirmedRef.current = null
+    finishIntake(confirmed)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intake.link?.answered])
   // The researcher answered: the study is built with what they chose.
   useEffect(() => {
     const ask = intake.improvement
@@ -937,6 +957,8 @@ export default function App() {
                 onConfirmSettings={finishIntake}
                 onAnswerSetting={intake.answerSetting}
                 improvement={intake.improvement}
+                link={intake.link}
+                onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
                 onCancel={() => intake.reset()}
               />

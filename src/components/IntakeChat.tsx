@@ -23,7 +23,7 @@ import { briefOf } from '../intake/researchType'
 import { settingsSummary } from '../intake/settingsSummary'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, setsVideo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
-import type { ImprovementAsk, IntakeMessage, IntakeStatus, TypeRanking } from '../ai/useIntake'
+import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
@@ -52,6 +52,9 @@ interface Props {
   /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built (Manual). */
   improvement?: ImprovementAsk | null
   onAnswerImprovement?: (choice: ImprovementChoice, said: string) => void
+  /** The link to the site or prototype a research method asks for, waiting for the researcher's answer before the study is built. */
+  link?: LinkAsk | null
+  onSkipLink?: () => void
   /** The researcher backed out of the study plan: back to the first intake screen. */
   onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
@@ -229,7 +232,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -381,7 +384,11 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           disabled={status !== 'idle' || building}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           choices={
-            working ? undefined : improvement && !improvement.choice ? (
+            working ? undefined : link && !link.answered ? (
+              <ChatChoices title="Paste the link to the site or prototype, or skip it for now.">
+                <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
+              </ChatChoices>
+            ) : improvement && !improvement.choice ? (
               <ChatChoices title="Shall I build your study as written, or with these improvements?">
                 <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
                 <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
@@ -408,7 +415,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
               </ChatChoices>
-            ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement ? (
+            ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
                 <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
