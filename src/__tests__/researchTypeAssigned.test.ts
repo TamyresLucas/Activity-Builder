@@ -21,16 +21,20 @@ describe('every study has a research method', () => {
   })
 
   it('a saved type is kept as it is, and the Inferred tag with it', () => {
-    const saved = { ...seedActivityFor('ai-interview'), researchType: 'packaging' as const, inferredResearchType: true }
+    const saved = { ...seedActivityFor('ai-interview'), researchType: 'packaging-testing' as const, inferredResearchType: true }
     const loaded = restore(saved)
-    expect(loaded.researchType).toBe('packaging')
+    expect(loaded.researchType).toBe('packaging-testing')
     expect(loaded.inferredResearchType).toBe(true)
+  })
+
+  it('one saved with a type that no longer exists is Not sure when it is loaded', () => {
+    expect(restore({ ...seedActivityFor('ai-interview'), researchType: 'discovery-interviews' }).researchType).toBe('unknown')
   })
 
   it('a study created in the New study chat has one, whatever was said', () => {
     const proposal = { name: 'Subscriber study', goal: 'Understand why subscribers stay.', audience: 'Adults who subscribe.', intro: '', outro: '', clarifications: [], settings: {}, questions: [] } as Proposal
     expect(buildActivity(proposal, 'ai-interview', 'P').researchType).toBe('unknown')
-    expect(buildActivity(proposal, 'ai-interview', 'P', { language: 'en-US', researchType: 'concept' }, 'as-written').researchType).toBe('concept')
+    expect(buildActivity(proposal, 'ai-interview', 'P', { language: 'en-US', researchType: 'concept-testing' }, 'as-written').researchType).toBe('concept-testing')
   })
 
   it('whatever the method: the self-paced and live samples have one, and an old saved one is Not sure', () => {

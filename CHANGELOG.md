@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- Replaced the research methods with the 17 study types (Concept Testing to Churn / Exit Interviews), all for AI Interview only, each with its device, what it needs from the researcher, settings, welcome and goodbye copy, and a structured template of 8 questions (text, question type, options, rating scale); earlier saved studies are dropped. Claude doc needs update (research types)
 - **Deployed** deploy-2026-11-02: c85cbbb to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Claude doc updated, synced from Braintrust: new-activity-intake (question types limited to five, scales 3 or 5, inferred field), intake-clarify (format field, at most 3 questions), document-read (reads the chat too, inferred field), improve-content (size and combine) and questions-from-type (question count scaled to the objectives); rows that depend on the code are marked Needs review, and the target_count WARNING is logged
 - Added a one-call check that the chat assistant answers with tool calls from Braintrust's model alone (scripts/check-chat-tools.test.ts), run before the Gemini, Groq and OpenRouter keys are removed so Braintrust is the only provider

@@ -115,7 +115,18 @@ export async function populateFromType(activity: Activity): Promise<Question[]> 
     // No model answers: the template as it is.
     console.error(err)
   }
-  return (type.template ?? []).slice(0, MOST).map((text, i) => build(text, i, { followUps: DEFAULT_FOLLOW_UPS }))
+  return (type.template ?? []).slice(0, MOST).map((tq, i) => {
+    const kind = kinds.includes(tq.kind) ? tq.kind : 'open-end'
+    const choice = kind === 'select-one' || kind === 'select-multiple'
+    const closed = choice || kind === 'rating'
+    return build(tq.text, i, {
+      kind,
+      followUps: closed ? 0 : DEFAULT_FOLLOW_UPS,
+      ...(choice ? { options: tq.options?.length ? [...tq.options] : ['', ''] } : {}),
+      ...(kind === 'rating' ? { rating: ratingOf(tq.scale ? { max: 5, ...tq.scale } : undefined, tq.text) } : {}),
+      aiContext: contextFor(tq.text, kind, activity.goal),
+    })
+  })
 }
 
 /** The findings about the wording of a question that the built-in checks make: what the quality check would offer to reword. */

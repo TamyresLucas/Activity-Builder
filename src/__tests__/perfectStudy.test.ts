@@ -40,7 +40,7 @@ const q = (id: string, text: string, objective: number, over: Partial<Question> 
 /** A blank study filled from its research method, as the builder gets it: two objectives covered, the third with no question, a repeat and a question a model would reword. */
 const filled = (): Activity => {
   let a = buildActivity(proposal, 'ai-interview', 'P', { language: 'English', recordVideo: false } as any, 'as-written')
-  a = { ...a, researchType: 'jtbd-discovery' as any }
+  a = { ...a, researchType: 'jobs-to-be-done' as any }
   const ids = objectivesOf(a).map((o) => o.id)
   const link = (n: number) => ids[n - 1]
   a = {

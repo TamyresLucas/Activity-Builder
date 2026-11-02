@@ -5,13 +5,14 @@ import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
+import { isResearchTypeId } from '../researchTypes'
 import { creationChatTitle, withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import type { Activity, Question, Stimulus } from '../types'
 
 /** v1 held a single activity; v2 holds one activity per research method. */
 const LEGACY_KEY = 'activity-builder:activity:v1'
-const STORAGE_KEY = 'activity-builder:activities:v2'
+const STORAGE_KEY = 'activity-builder:activities:v3'
 
 /** Stimuli saved before they carried a file get a kind from their name; a video's object URL doesn't outlive the session. */
 /** A chat review note that was not matched to its question is dropped: it may belong to the question before or after it. */
@@ -53,7 +54,7 @@ export function restore(saved: Activity): Activity {
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },
     // Every activity has a research type: one saved before the type existed is Not sure.
-    researchType: saved.researchType ?? 'unknown',
+    researchType: saved.researchType && isResearchTypeId(saved.researchType) ? saved.researchType : 'unknown',
     welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,
     goodbyeMinutes: saved.goodbyeMinutes ?? seed.goodbyeMinutes,
     redirectUrl: saved.redirectUrl ?? seed.redirectUrl,

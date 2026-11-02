@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { DEFAULT_OPTIONS } from '../options'
-import { applyMethodSettings, matchesMethodSettings, setsVideo } from '../researchTypes'
+import { METHOD_SETTINGS, RESEARCH_TYPES, applyMethodSettings, matchesMethodSettings, researchTypeInfo, setsVideo, type BuiltInResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import { activityReducer } from '../state/activityReducer'
 import { seedActivity } from '../data/seed'
@@ -9,62 +9,69 @@ import { seedActivity } from '../data/seed'
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Study', goal: 'Understand why people stay.', audience: 'US adults', objectives: ['Understand why.', 'Identify what.'], questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
 
 describe('the settings a research method starts with (Master Configuration Matrix)', () => {
-  it('Discovery: a respondent limit, video, questions in order, computer and mobile', () => {
-    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, randomizeOrder: true, computer: false }, undefined, 'discovery-interviews', 'ai-interview')
+  it('Jobs-to-Be-Done: a respondent limit, video, questions in order, computer and mobile', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, randomizeOrder: true, computer: false }, undefined, 'jobs-to-be-done', 'ai-interview')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 20, endDate: '', recordVideo: true, randomizeOrder: false, computer: true, mobile: true })
   })
-  it('Churn & Exit: no end date and no limit, audio only', () => {
-    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, limitRespondents: true, endDate: '2030-01-01T00:00:00.000Z', recordVideo: true }, undefined, 'churn-exit', 'ai-interview')
+  it('Churn / Exit: no end date and no limit, audio only', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, limitRespondents: true, endDate: '2030-01-01T00:00:00.000Z', recordVideo: true }, undefined, 'churn-exit-interviews', 'ai-interview')
     expect(o).toMatchObject({ limitRespondents: false, endDate: '', recordVideo: false, computer: true, mobile: true })
   })
-  it('Diary: an end date about two weeks away, video, mobile only', () => {
-    const o = applyMethodSettings(DEFAULT_OPTIONS, undefined, 'diary-checkins', 'ai-interview')
-    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 25, recordVideo: true, computer: false, mobile: true })
-    const days = (new Date(o.endDate).getTime() - Date.now()) / 86_400_000
-    expect(days).toBeGreaterThan(13)
-    expect(days).toBeLessThan(15)
+  it('the devices follow each type’s device column, in the type and in its settings', () => {
+    const mobile = ['packaging-testing', 'unboxing', 'ethnography-shop-along', 'in-home-usage-testing']
+    const desktop = ['usability-testing', 'prototype-testing', 'digital-shop-along']
+    for (const id of mobile) {
+      expect(METHOD_SETTINGS[id as BuiltInResearchTypeId]?.devices, id).toBe('mobile')
+      expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, id, 'ai-interview'), id).toMatchObject({ computer: false, mobile: true })
+    }
+    for (const id of desktop) {
+      expect(METHOD_SETTINGS[id as BuiltInResearchTypeId]?.devices, id).toBe('computer')
+      expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, id, 'ai-interview'), id).toMatchObject({ computer: true, mobile: false })
+    }
+    for (const t of RESEARCH_TYPES.filter((x) => x.id !== 'unknown')) {
+      const expected = { any: 'both', mobile: 'mobile', desktop: 'computer' }[t.device]
+      expect(METHOD_SETTINGS[t.id as BuiltInResearchTypeId]?.devices, t.id).toBe(expected)
+    }
   })
-  it('Concept validation: computer only; usability: a limit and computer only', () => {
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'concept-validation', 'ai-interview')).toMatchObject({ respondentLimit: 40, computer: true, mobile: false, randomizeOrder: false })
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'moderated-usability', 'ai-interview')).toMatchObject({ respondentLimit: 8 })
-    // A live interview recruits 20% above the cap to absorb cancellations.
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'moderated-usability', 'live-interview').respondentLimit).toBe(10)
+  it('a type that is desktop with a link and any device without one sets both devices, and keeps the device with a link', () => {
+    expect(researchTypeInfo('website-digital-journeys')).toMatchObject({ device: 'any', deviceWithUrl: 'desktop' })
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, computer: false }, undefined, 'website-digital-journeys', 'ai-interview')).toMatchObject({ computer: true, mobile: true })
   })
-  it('sets only what the data collection mode has: a self-paced activity gets the end and the randomizing, never video or devices', () => {
-    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'preference-tradeoff', 'self-paced')
-    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 100, randomizeOrder: true, recordVideo: false, computer: true, mobile: true })
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'diary-checkins', 'self-paced')).toMatchObject({ computer: true, mobile: true, recordVideo: false })
+  it('Concept Testing starts with a limit of 40, video and questions in order; usability with a smaller limit', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'concept-testing', 'ai-interview')).toMatchObject({ respondentLimit: 40, computer: true, mobile: true, randomizeOrder: false })
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'usability-testing', 'ai-interview')).toMatchObject({ respondentLimit: 15 })
   })
   it('never changes what the researcher stated or confirmed, and leaves a method without a profile alone', () => {
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'churn-exit', 'ai-interview', ['recordVideo']).recordVideo).toBe(DEFAULT_OPTIONS.recordVideo)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'churn-exit-interviews', 'ai-interview', ['recordVideo']).recordVideo).toBe(DEFAULT_OPTIONS.recordVideo)
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'self-paced')).toEqual(DEFAULT_OPTIONS)
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'ai-interview')).toEqual(DEFAULT_OPTIONS)
   })
-  it('the reviewed adjustments: sensitive studies are audio only, transactional feedback never ends, information architecture randomizes on a computer, multilingual limits count each language', () => {
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'sensitive-studies', 'ai-interview')).toMatchObject({ recordVideo: false, respondentLimit: 12 })
-    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'transactional-feedback', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'information-architecture', 'self-paced')).toMatchObject({ respondentLimit: 40, randomizeOrder: true })
-    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, language: 'en-US', translateTo: 'es-ES' }, undefined, 'multilingual-research', 'ai-interview').respondentLimit).toBe(40)
-    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, language: 'en-US', translateTo: 'none' }, undefined, 'multilingual-research', 'ai-interview').respondentLimit).toBe(20)
+  it('sets only what the data collection mode has: a self-paced activity gets the end and the limit, never video or devices', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'concept-testing', 'self-paced')
+    expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 40, recordVideo: false, computer: true, mobile: true })
+  })
+  it('Naming Testing is audio only and Churn / Exit never ends', () => {
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'naming-testing', 'ai-interview')).toMatchObject({ recordVideo: false, respondentLimit: 40 })
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'churn-exit-interviews', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
   })
   it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
-    const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit' }, 'as-written')
+    const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews' }, 'as-written')
     expect(built.options).toMatchObject({ recordVideo: false, limitRespondents: false })
-    const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit', recordVideo: true }, 'as-written')
+    const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true }, 'as-written')
     expect(own.options.recordVideo).toBe(true)
   })
   it('the intake does not ask about video when the method sets it, and still does when it does not', () => {
-    expect(setsVideo('churn-exit', 'ai-interview')).toBe(true)
+    expect(setsVideo('churn-exit-interviews', 'ai-interview')).toBe(true)
     expect(setsVideo('unknown', 'ai-interview')).toBe(false)
-    expect(setsVideo('churn-exit', 'self-paced')).toBe(false)
+    expect(setsVideo('churn-exit-interviews', 'self-paced')).toBe(false)
     expect(settingsSteps('ai-interview', proposal(), 'as-written')).toContain('video')
   })
 })
 
 describe('settings that no longer suit the assigned method', () => {
   const churn = () => {
-    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'churn-exit' as const, inferredResearchType: true }
-    return { ...a, options: applyMethodSettings(a.options, undefined, 'churn-exit', 'ai-interview') }
+    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'churn-exit-interviews' as const, inferredResearchType: true }
+    return { ...a, options: applyMethodSettings(a.options, undefined, 'churn-exit-interviews', 'ai-interview') }
   }
   const change = (a: ReturnType<typeof churn>, options: Partial<typeof DEFAULT_OPTIONS>) => activityReducer({ activity: a, past: [] }, { type: 'UPDATE_META', updates: { options: { ...a.options, ...options } } }).activity
   it('turns on video for a churn study and the method becomes Custom', () => {
@@ -79,26 +86,26 @@ describe('settings that no longer suit the assigned method', () => {
   })
   it('keeps the method when the change is to something the method does not set (the language)', () => {
     const a = churn()
-    expect(change({ ...a, options: { ...a.options, recordVideo: true } }, { translateTo: 'none' }).researchType).toBe('churn-exit')
+    expect(change({ ...a, options: { ...a.options, recordVideo: true } }, { translateTo: 'none' }).researchType).toBe('churn-exit-interviews')
   })
   it('keeps the method when the change still suits it (a limit inside the recommended range), and when it comes with a new method', () => {
-    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'discovery-interviews' as const }
-    const fit = { ...a, options: applyMethodSettings(a.options, undefined, 'discovery-interviews', 'ai-interview') }
-    expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 28 } } }).activity.researchType).toBe('discovery-interviews')
-    // Outside the recommended range (15 to 30) the settings no longer suit it.
+    const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'jobs-to-be-done' as const }
+    const fit = { ...a, options: applyMethodSettings(a.options, undefined, 'jobs-to-be-done', 'ai-interview') }
+    expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 24 } } }).activity.researchType).toBe('jobs-to-be-done')
+    // Outside the recommended range (15 to 25) the settings no longer suit it.
     expect(activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { options: { ...fit.options, respondentLimit: 200 } } }).activity.researchType).toBe('unknown')
-    const switched = activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { researchType: 'churn-exit', options: applyMethodSettings(fit.options, 'discovery-interviews', 'churn-exit', 'ai-interview') } }).activity
-    expect(switched.researchType).toBe('churn-exit')
+    const switched = activityReducer({ activity: fit, past: [] }, { type: 'UPDATE_META', updates: { researchType: 'churn-exit-interviews', options: applyMethodSettings(fit.options, 'jobs-to-be-done', 'churn-exit-interviews', 'ai-interview') } }).activity
+    expect(switched.researchType).toBe('churn-exit-interviews')
   })
 })
 
 describe('a study that targets several audience profiles', () => {
   it('multiplies the respondent limit by the number of profiles, and the range with it', () => {
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 1).respondentLimit).toBe(20)
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 3).respondentLimit).toBe(60)
-    const three = applyMethodSettings(DEFAULT_OPTIONS, undefined, 'discovery-interviews', 'ai-interview', [], 3)
-    expect(matchesMethodSettings(three, 'discovery-interviews', 'ai-interview', 3)).toBe(true)
-    expect(matchesMethodSettings(three, 'discovery-interviews', 'ai-interview', 1)).toBe(false)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'jobs-to-be-done', 'ai-interview', [], 1).respondentLimit).toBe(20)
+    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'jobs-to-be-done', 'ai-interview', [], 3).respondentLimit).toBe(60)
+    const three = applyMethodSettings(DEFAULT_OPTIONS, undefined, 'jobs-to-be-done', 'ai-interview', [], 3)
+    expect(matchesMethodSettings(three, 'jobs-to-be-done', 'ai-interview', 3)).toBe(true)
+    expect(matchesMethodSettings(three, 'jobs-to-be-done', 'ai-interview', 1)).toBe(false)
   })
 })
 

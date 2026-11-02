@@ -2,26 +2,27 @@ import { METHODS } from './methods'
 import type { ActivityOptions, QuestionKind, ResearchMethod } from './types'
 
 /**
- * The research methods of a study (what used to be the research types), each for one data collection mode: the list is in docs/research-methods.md and a method is offered only with the
- * data collection mode it belongs to. A study that starts from a list of questions is not asked for one.
+ * The study types of the app (what the step still calls the research method until the name is decided), all offered with the AI Interview data collection mode only. A study that starts from a list
+ * of questions is not asked for one. Ids are readable kebab-case and every user-facing name comes from `label`, so a rename is one edit.
  */
 export type BuiltInResearchTypeId =
-  | 'discovery-interviews'
-  | 'moderated-usability'
-  | 'win-loss'
-  | 'contextual-inquiry'
-  | 'sensitive-studies'
-  | 'concept-validation'
-  | 'churn-exit'
-  | 'feature-adoption'
-  | 'jtbd-discovery'
-  | 'multilingual-research'
-  | 'information-architecture'
-  | 'usability-benchmarking'
-  | 'transactional-feedback'
-  | 'voc-tracking'
-  | 'preference-tradeoff'
-  | 'diary-checkins'
+  | 'concept-testing'
+  | 'message-testing'
+  | 'naming-testing'
+  | 'ad-testing'
+  | 'packaging-testing'
+  | 'unboxing'
+  | 'usability-testing'
+  | 'prototype-testing'
+  | 'website-digital-journeys'
+  | 'digital-shop-along'
+  | 'ethnography-shop-along'
+  | 'in-home-usage-testing'
+  | 'taste-sensory-testing'
+  | 'onboarding-first-use'
+  | 'consumer-empathy'
+  | 'jobs-to-be-done'
+  | 'churn-exit-interviews'
   | 'unknown'
 
 /** A method of the list, or one the researcher defined (its id starts with `custom-`). */
@@ -31,6 +32,23 @@ export type ResearchTypeId = BuiltInResearchTypeId | (string & {})
 export type DeviceRestriction = 'any' | 'mobile' | 'desktop'
 
 export type ResearchTypeFeature = 'stimuli' | 'url' | 'camera-flip'
+/** What a type needs from the researcher: stimuli, a link, the length of a task, how many tasks happen in a store, how long a tasting or shop-along takes, the items to test, how many sessions. */
+export type ResearchTypeNeedKind = 'stimuli' | 'url' | 'task-length' | 'tasks-in-store' | 'session-length' | 'items' | 'session-count'
+/** `asked`: the chat asks for it when it is missing. A need marked not asked (optional, or one that only informs) is never asked for and never blocks. */
+export interface ResearchTypeNeed {
+  kind: ResearchTypeNeedKind
+  asked: boolean
+  note?: string
+}
+
+/** A question of a type's template: its text, kind, the options of a choice question and, for a rating, the ends of its 5-point scale. */
+export interface TemplateQuestion {
+  text: string
+  kind: QuestionKind
+  options?: string[]
+  scale?: { lowLabel: string; highLabel: string }
+}
+
 export type SuitedKind = 'open-ended' | 'closed-ended' | 'screen-recording'
 
 export interface ResearchTypeInfo {
@@ -43,12 +61,16 @@ export interface ResearchTypeInfo {
   excludes: QuestionKind[]
   /** What the study usually needs beside questions. */
   features: ResearchTypeFeature[]
+  /** What the researcher is asked for before the study is built (data only: the chat reads it; no step asks for it yet). */
+  needs?: ResearchTypeNeed[]
+  /** For a type that is desktop with a link and any device without one: the device when a link is given (`device` is the one without). */
+  deviceWithUrl?: DeviceRestriction
   /** What the method is for (the list's own words, or what the researcher said for one they defined): the AI reads it as context for the study. */
   description?: string
   /** The data collection modes it is offered with; unset means every mode (Custom and the ones the researcher defined). */
   modes?: ResearchMethod[]
   /** What a study of this method usually asks about, in the order of an interview: the template the AI adapts to the study's goal, audience and learning objectives. */
-  template?: string[]
+  template?: TemplateQuestion[]
   /** A method the researcher defined. */
   custom?: boolean
 }
@@ -57,30 +79,31 @@ const OPEN_CLOSED: SuitedKind[] = ['open-ended', 'closed-ended']
 const SCREEN: SuitedKind[] = ['screen-recording', 'open-ended', 'closed-ended']
 const NO_SCREEN: QuestionKind[] = ['screen-recording']
 
-const LIVE: ResearchMethod[] = ['live-interview']
 const AI_LED: ResearchMethod[] = ['ai-interview']
-const SELF_PACED: ResearchMethod[] = ['self-paced']
+
+const need = (kind: ResearchTypeNeedKind, asked = true, note?: string): ResearchTypeNeed => ({ kind, asked, ...(note ? { note } : {}) })
 
 export const RESEARCH_TYPES: ResearchTypeInfo[] = [
-  // Live interview (human-moderated): ambiguous problem spaces, high-stakes decisions and sensitive topics where an experienced researcher reads the room.
-  { id: 'discovery-interviews', label: 'Semi-Structured Discovery Interviews', modes: LIVE, description: 'Foundational exploratory research where the problem space is unknown and the conversation must pivot organically based on unexpected user revelations.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'moderated-usability', label: 'Moderated Usability Testing (Complex or Early-Stage)', modes: LIVE, description: 'Testing rough prototypes, multi-screen B2B workflows, or technical tools where users frequently get stuck and need subtle, non-leading facilitation to think aloud.', device: 'any', suited: SCREEN, excludes: [], features: ['stimuli', 'url'] },
-  { id: 'win-loss', label: 'Enterprise Win-Loss & Key Account Interviews', modes: LIVE, description: 'High-value conversations with enterprise buyers or lost prospects where building rapport and navigating complex organizational dynamics are critical.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'contextual-inquiry', label: 'Contextual Inquiries & Observational Studies', modes: LIVE, description: 'Shadowing users in their live workplace or home environment while interjecting relevant, situational questions.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'] },
-  { id: 'sensitive-studies', label: 'Sensitive / High-Emotion Studies', modes: LIVE, description: 'Research exploring personal finances, healthcare decisions, grief, or workplace conflict that requires human empathy, ethical boundaries, and careful active listening.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  // AI-led interview: the depth of an interview (probing "why?") with the scale and speed of a survey, from a structured guide.
-  { id: 'concept-validation', label: 'Concept Validation & Value Proposition Studies', modes: AI_LED, description: 'Presenting product sketches, messaging pillars, or low-fidelity concepts to dozens or hundreds of participants while using dynamic probing to uncover underlying objections.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
-  { id: 'churn-exit', label: 'Deep-Dive Churn & Exit Studies', modes: AI_LED, description: 'Going far beyond static cancellation dropdowns by asking follow-up questions about alternative tools chosen, breaking points, and pricing thresholds.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'feature-adoption', label: 'Feature Adoption & Pulse Feedback', modes: AI_LED, description: 'Gathering rich reactions right after a major redesign or product rollout, probing on specific friction points at a scale human moderators cannot manually handle.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
-  { id: 'jtbd-discovery', label: 'Scoped Jobs-to-be-Done (JTBD) Discovery', modes: AI_LED, description: 'Exploratory interviews on well-defined topics (for example, how people manage monthly expense reports) where the AI follows standardized probing logic across distinct user segments.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'multilingual-research', label: 'High-Volume Multilingual Research', modes: AI_LED, description: 'Running uniform qualitative discovery across global markets simultaneously without hiring local moderators in every time zone.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  // Self-paced activity / online survey (asynchronous and structured): measurement, standardized tasks, prevalence.
-  { id: 'information-architecture', label: 'Information Architecture Studies', modes: SELF_PACED, description: 'Card sorting (generative categorization) and tree testing (evaluating navigation hierarchies and menu labels).', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
-  { id: 'usability-benchmarking', label: 'Unmoderated Task-Based Usability Benchmarking', modes: SELF_PACED, description: 'Measuring quantitative performance metrics (task completion rate, time-on-task, error rate, first-click success) across a large sample.', device: 'any', suited: SCREEN, excludes: [], features: ['stimuli', 'url'] },
-  { id: 'transactional-feedback', label: 'Transactional Feedback Studies', modes: SELF_PACED, description: 'Instant, event-triggered surveys deployed directly after a key milestone (for example, post-checkout CSAT or a support ticket Customer Effort Score).', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'voc-tracking', label: 'Relationship / Voice of Customer (VoC) Tracking', modes: SELF_PACED, description: 'Periodic brand and satisfaction trackers (for example, NPS or broad product satisfaction) to identify statistical trends over quarters.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [] },
-  { id: 'preference-tradeoff', label: 'Preference & Trade-Off Testing', modes: SELF_PACED, description: 'Structured quantitative methodologies such as MaxDiff, Conjoint Analysis, and Van Westendorp pricing sensitivity tests.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
-  { id: 'diary-checkins', label: 'Longitudinal Diary Check-ins', modes: SELF_PACED, description: 'Recurring, structured forms where participants log time-stamped events, moods, or media snippets over weeks.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'] },
+  { id: 'concept-testing', label: 'Concept Testing', modes: AI_LED, description: 'Showing a product or service idea and learning how well people understand it, whether it appeals and what would stop them from trying it.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('stimuli', true, 'upload, or describe and say how many')] },
+  { id: 'message-testing', label: 'Message Testing', modes: AI_LED, description: 'Showing a message, claim or tagline (as an image or as text) and learning whether it is understood, believed and persuasive.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('stimuli', true, 'or the messages as text')] },
+  { id: 'naming-testing', label: 'Naming Testing', modes: AI_LED, description: 'Testing candidate names for a product, service or brand: what they bring to mind, how they sound and how well they fit.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('items', true, 'the names to test'), need('stimuli', false, 'optional')] },
+  { id: 'ad-testing', label: 'Ad Testing', modes: AI_LED, description: 'Showing an advertisement and learning what people recall, which message they take away and how it makes them feel.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('stimuli')] },
+  { id: 'packaging-testing', label: 'Packaging Testing', modes: AI_LED, description: 'Showing a package design and learning first impressions, what stands out, what is hard to find and how it looks next to other products.', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli', 'camera-flip'], needs: [need('stimuli')] }, // camera flip useful: a feature, never asked
+  { id: 'unboxing', label: 'Unboxing', modes: AI_LED, description: 'Watching people open a physical product for the first time, on camera, and learning what they expect, notice and feel.', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'], needs: [] },
+  { id: 'usability-testing', label: 'Usability Testing', modes: AI_LED, description: 'Asking people to complete a task on a live site or app while thinking aloud, and learning where they hesitate, get confused or fail.', device: 'desktop', suited: SCREEN, excludes: [], features: ['url'], needs: [need('url'), need('task-length')] },
+  { id: 'prototype-testing', label: 'Prototype Testing', modes: AI_LED, description: 'Asking people to explore an early design and try a main task while thinking aloud, and learning what works before it is built.', device: 'desktop', suited: SCREEN, excludes: [], features: ['url'], needs: [need('url'), need('task-length')] },
+  // Desktop when a link is given (the screen is recorded), any device without one (respondents recall a past journey). The device model has one value per type, so `device` is the one without a link (any)
+  // and `deviceWithUrl` the one with it; the device settings follow `device`, and whoever has a link may narrow them to a computer.
+  { id: 'website-digital-journeys', label: 'Website / Digital Journeys', modes: AI_LED, description: 'Walking through an online journey, live on a site or recalled from the last time, and learning where people start, compare, hesitate and decide.', device: 'any', deviceWithUrl: 'desktop', suited: SCREEN, excludes: [], features: ['url'], needs: [need('url', false, 'only for a live task; without one, respondents recall a past journey')] },
+  { id: 'digital-shop-along', label: 'Digital Shop-along', modes: AI_LED, description: 'Watching people shop online live, on a site, while they say what they look at and why, to learn how they choose and what makes them hesitate.', device: 'desktop', suited: SCREEN, excludes: [], features: ['url'], needs: [need('url'), need('session-length', true, 'how long the shop-along takes')] },
+  { id: 'ethnography-shop-along', label: 'Ethnography Shop-along', modes: AI_LED, description: 'Following people through a real store trip on their phone, with short prompts, to learn how they find, compare and choose products in place.', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'], needs: [need('tasks-in-store', true, 'how many tasks happen in the store')] },
+  { id: 'in-home-usage-testing', label: 'In-Home Usage Testing', modes: AI_LED, description: 'Learning how a product fits into daily life at home, with the respondent showing where and how they use it.', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'], needs: [need('session-count', false, 'one session per interview; the setup informs the researcher and never blocks')] },
+  // Any device; the camera flip applies on mobile only.
+  { id: 'taste-sensory-testing', label: 'Taste / Sensory Testing', modes: AI_LED, description: 'Having people taste or try a product and describe smell, flavor, texture and aftertaste, one sense at a time.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'], needs: [need('session-length', true, 'how long the tasting takes')] },
+  { id: 'onboarding-first-use', label: 'Onboarding / First-Use', modes: AI_LED, description: 'Walking through setup and first use in order, to learn what people expect, where they get confused and when the value becomes clear.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [need('session-count', false, 'one session per interview when it spans more than one')] },
+  { id: 'consumer-empathy', label: 'Consumer Empathy', modes: AI_LED, description: "Broad, exploratory conversations about a person's life and needs, not about a product.", device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'jobs-to-be-done', label: 'Jobs-to-Be-Done', modes: AI_LED, description: 'Rebuilding the timeline of a choice, from the first struggle to the solution chosen, to learn the job people hire a product for.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'churn-exit-interviews', label: 'Churn / Exit Interviews', modes: AI_LED, description: 'Asking, in a gentle tone, people who stopped using a product or service what worked, what stopped working and what might bring them back.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'unknown', label: 'Custom', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
 ]
 
@@ -184,22 +207,23 @@ export function applyDevices(options: ActivityOptions, from: ResearchTypeId | un
  * wording is present, and otherwise says nothing (the researcher picks one in the Summary). The phrases are a first proposal, not a list from the spec.
  */
 const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
-  'discovery-interviews': /\bdiscovery\s+(?:interview|research)\w*\b|\bsemi-?structured\b|\bexploratory\s+(?:interview|research)\b/i,
-  'moderated-usability': /\bmoderated\s+usability\b|\busability\s+(?:test|study)\w*\b|\bprototype\s+test(?:ing)?\b/i,
-  'win-loss': /\bwin[\s/-]*loss\b|\bkey\s+account\b|\blost\s+(?:deal|prospect)s?\b/i,
-  'contextual-inquiry': /\bcontextual\s+inquir\w+\b|\bobservational\s+stud\w+\b|\bethnograph\w*\b|\bshadowing\b/i,
-  'sensitive-studies': /\bsensitive\s+(?:topic|stud)\w*\b|\bhigh-?emotion\w*\b|\bgrief\b|\bpersonal\s+financ\w+\b/i,
-  'concept-validation': /\bconcept\s+(?:test|valid)\w*\b|\bvalue\s+proposition\b|\bmessage\s+test(?:ing)?\b|\bmessaging\s+test(?:ing)?\b/i,
-  'churn-exit': /\bchurn\b|\bexit\s+(?:interview|stud)\w*\b|\bcancell?ation\b/i,
-  'feature-adoption': /\bfeature\s+adoption\b|\bpulse\s+feedback\b|\bredesign\s+feedback\b/i,
-  'jtbd-discovery': /\bjobs?[\s-]to[\s-]be[\s-]done\b|\bjtbd\b/i,
-  'multilingual-research': /\bmulti-?lingual\b|\bglobal\s+markets?\b|\bmany\s+countries\b/i,
-  'information-architecture': /\bcard\s+sort\w*\b|\btree\s+test\w*\b|\binformation\s+architecture\b/i,
-  'usability-benchmarking': /\busability\s+benchmark\w*\b|\btask\s+completion\b|\btime[\s-]on[\s-]task\b|\bfirst[\s-]click\b/i,
-  'transactional-feedback': /\btransactional\s+(?:feedback|survey)\b|\bpost[\s-]checkout\b|\bcsat\b|\bcustomer\s+effort\s+score\b/i,
-  'voc-tracking': /\bvoice\s+of\s+(?:the\s+)?customer\b|\bvoc\b|\bnps\b|\bbrand\s+track\w*\b|\bsatisfaction\s+track\w*\b/i,
-  'preference-tradeoff': /\bmax-?diff\b|\bconjoint\b|\bvan\s+westendorp\b|\btrade-?off\s+test\w*\b|\bpricing\s+sensitivity\b/i,
-  'diary-checkins': /\bdiary\b|\blongitudinal\b|\bcheck-?ins?\b/i,
+  'concept-testing': /\bconcept\s+(?:test|valid|screen)\w*\b|\bvalue\s+proposition\b|\bproduct\s+ideas?\b/i,
+  'message-testing': /\bmessag(?:e|ing)\s+test\w*\b|\btagline\b|\bclaims?\s+test\w*\b/i,
+  'naming-testing': /\bnam(?:e|ing)\s+test\w*\b|\bnaming\b|\bbrand\s+nam(?:e|es|ing)\b/i,
+  'ad-testing': /\bads?\s+test\w*\b|\badvertis\w*\s+(?:test|research|effectiveness|copy)\w*\b|\bcreative\s+test\w*\b/i,
+  'packaging-testing': /\bpackag(?:e|ing)\b/i,
+  'unboxing': /\bunbox\w*\b/i,
+  'usability-testing': /\busability\s+(?:test|stud|session|research)\w*\b/i,
+  'prototype-testing': /\bprototype\s+(?:test|stud|feedback|research)\w*\b|\btest(?:ing)?\s+(?:a|an|the|our)\s+(?:early\s+)?prototype\b/i,
+  'website-digital-journeys': /\bwebsite\s+(?:journey|test)\w*\b|\bdigital\s+journey\w*\b|\bonline\s+journey\w*\b|\bcustomer\s+journey\b/i,
+  'digital-shop-along': /\b(?:digital|online|e-?commerce)\s+shop[\s-]?along\b|\bonline\s+shopping\s+(?:session|stud)\w*\b/i,
+  'ethnography-shop-along': /\bethnograph\w*\b|\bin-?store\s+shop[\s-]?along\b|\bstore\s+(?:trip|visit)s?\b|\bshop[\s-]?along\s+in\s+(?:a\s+|the\s+)?stores?\b/i,
+  'in-home-usage-testing': /\bin-?home\b|\bhome\s+use\b|\bhome\s+usage\b|\busage\s+test\w*\b/i,
+  'taste-sensory-testing': /\btaste\b|\btasting\b|\bsensory\b|\bflavou?r\s+test\w*\b/i,
+  'onboarding-first-use': /\bonboarding\b|\bfirst[\s-]use\b|\bfirst-time\s+use\b/i,
+  'consumer-empathy': /\bconsumer\s+empathy\b|\bempathy\s+(?:interview|stud|research)\w*\b/i,
+  'jobs-to-be-done': /\bjobs?[\s-]to[\s-]be[\s-]done\b|\bjtbd\b/i,
+  'churn-exit-interviews': /\bchurn\b|\bexit\s+(?:interview|stud)\w*\b|\bcancell?ation\b/i,
 }
 
 export function detectResearchType(text: string, method?: ResearchMethod): ResearchTypeId | undefined {
@@ -207,48 +231,209 @@ export function detectResearchType(text: string, method?: ResearchMethod): Resea
   return hits.length === 1 ? hits[0] : undefined
 }
 
+/** Question builders for the templates below. */
+const o = (text: string): TemplateQuestion => ({ text, kind: 'open-end' })
+const rate = (text: string, lowLabel: string, highLabel: string): TemplateQuestion => ({ text, kind: 'rating', scale: { lowLabel, highLabel } })
+const one = (text: string, options: string[]): TemplateQuestion => ({ text, kind: 'select-one', options })
+const screen = (text: string): TemplateQuestion => ({ text, kind: 'screen-recording' })
+
 /**
- * What a study of each type usually asks, in the order of an interview, as questions: the template of a blank study. The AI adapts them to the study's research goal, audience profile and
- * learning objectives; when no model answers they are used as they are (they read well on their own).
+ * What a study of each type usually asks, in the order of an interview, as questions (text, kind, options, a rating's scale ends): the template of a blank study. The AI adapts them to the study's research goal, audience profile and
+ * learning objectives; when no model answers they are used as they are (they read well on their own). Eight each, at most one closed question, no notes per type (decided 2026-11-02).
  */
-export const TYPE_TEMPLATES: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
-  'discovery-interviews': ['Tell me about your role and how this topic fits into your day.', 'Think of the last time it came up. What happened?', 'What were you trying to get done?', 'What got in your way?', 'What have you tried to deal with it?', 'What would make this easier for you?'],
-  'moderated-usability': ['What do you expect to be able to do here?', 'Please complete the task as you normally would, and tell us what you are thinking as you go.', 'Where did you hesitate or get stuck?', 'What did you expect to happen at that point?', 'What was confusing to you?', 'What is the first thing you would change?'],
-  'win-loss': ['How did your team first come to consider this kind of solution?', 'Who was involved in the decision?', 'What were the deciding factors in your final choice?', 'Where did the options we offered fall short or stand out?', 'What nearly changed the outcome?', 'What would we have needed to do differently?'],
-  'contextual-inquiry': ['Please walk us through what you are doing right now.', 'What are you trying to get done here?', 'What do you use to do it?', 'What do you do when something goes wrong?', 'Who else is involved in this?', 'What would you change about how this works today?'],
-  'sensitive-studies': ['Take your time. How would you describe your situation in your own words?', 'What was going through your mind when it began?', 'What has helped you most?', 'What has been hardest about it?', 'What do you wish others understood?', 'What would you like to add or leave out?'],
-  'concept-validation': ['What is your first reaction to this? Please say it in your own words.', 'In your own words, what is this offering?', 'What appeals to you most about it?', 'What, if anything, puts you off about it?', 'How relevant is it for someone like you?', 'What would make it better for you?'],
-  'churn-exit': ['What led you to start using it?', 'How did your use change over time?', 'Tell me about the moment you decided to leave. What triggered it?', 'What did you choose instead?', 'What would have kept you?', 'What would bring you back?'],
-  'feature-adoption': ['What have you used since the change?', 'What was your first reaction to it?', 'What works well for you?', 'Where did you hit friction or get confused?', 'What did you stop doing, or do differently?', 'What would make it more useful for you?'],
-  'jtbd-discovery': ['Tell me about the last time you did this.', 'What made you start?', 'What did you use or try along the way?', 'What was the most frustrating part?', 'How did you know it was done well?', 'What would the ideal way of doing it look like?'],
-  'multilingual-research': ['Tell me about your experience with this in your daily life.', 'What matters most to you about it?', 'Think of the last time it came up. What happened?', 'What works well for you?', 'What frustrates you about it?', 'What would you change?'],
-  'information-architecture': ['Where would you look first for this?', 'What would you expect to find under this label?', 'Where would you put this item?', 'What name would you give this group?', 'What was hard to place or find?', 'What would make it easier to find things?'],
-  'usability-benchmarking': ['Where would you click first to complete this task?', 'How easy or difficult was it to complete the task?', 'What, if anything, got in your way?', 'What did you expect to happen after your last step?', 'How confident are you that you completed the task?', 'What is the first thing you would change?'],
-  'transactional-feedback': ['How satisfied are you with what you just did?', 'How easy was it to get it done?', 'What went well?', 'What, if anything, went wrong?', 'What is the main reason for your rating?', 'What one thing should we improve?'],
-  'voc-tracking': ['How likely are you to recommend us to a friend or colleague?', 'How satisfied are you overall?', 'What is the main reason for your score?', 'What do you value most about us?', 'What is the one thing we should improve?', 'How has your view of us changed?'],
-  'preference-tradeoff': ['What matters most to you here?', 'Which option would you choose from this set?', 'Which would you not accept at all?', 'At what price does this become too expensive or too cheap to trust?', 'What would you give up to get the feature you want most?', 'What made you choose that way?'],
-  'diary-checkins': ['What did you do today related to this?', 'Where were you when it happened?', 'How did you feel at that moment?', 'What went well or badly?', 'What would you add, such as a photo or a few words?', 'What changed since your last check-in?'],
+export const TYPE_TEMPLATES: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, TemplateQuestion[]> = {
+  'concept-testing': [
+    o('In your own words, what is this idea offering?'),
+    o('What is your first reaction to this idea?'),
+    o('What, if anything, is unclear or confusing about it?'),
+    o('What, if anything, appeals to you about this idea?'),
+    o('How does this idea compare with what you use today, if anything?'),
+    o('What, if anything, would stop you from trying it?'),
+    rate('How likely would you be to buy this if it were available?', 'Very unlikely', 'Very likely'),
+    o('Of the ideas you saw today, which one would you most like to try?')
+  ],
+  'message-testing': [
+    o('In your own words, what is this message telling you?'),
+    o('What is your first reaction to this message?'),
+    o('What, if anything, makes this message hard to understand?'),
+    o('How believable is this message to you?'),
+    o('What kind of brand do you picture saying this?'),
+    o('How does this message make you feel about the product?'),
+    rate('How likely would this message make you to learn more about the product?', 'Very unlikely', 'Very likely'),
+    o('Of the messages you saw today, which one speaks to you most?')
+  ],
+  'naming-testing': [
+    o('What comes to mind when you hear this name?'),
+    o('How would you pronounce this name?'),
+    o('What kind of product do you picture with this name?'),
+    o('What, if anything, does this name remind you of?'),
+    o('Now that you know what the product is, how well does the name fit it?'),
+    o('What, if anything, would you change about this name?'),
+    rate('How memorable is this name?', 'Not at all memorable', 'Very memorable'),
+    o('Of the names you heard today, which one fits the product best?')
+  ],
+  'ad-testing': [
+    o('In your own words, what was this ad about?'),
+    o('Which brand was this ad for?'),
+    o('What is the main message you took away from this ad?'),
+    o('How did this ad make you feel?'),
+    o('How does this ad compare with other ads you have seen for this kind of product, if any?'),
+    o('What, if anything, would you do after seeing this ad?'),
+    o('What, if anything, would make you skip this ad?'),
+    rate('How much did you like this ad overall?', 'Did not like it at all', 'Liked it a lot')
+  ],
+  'packaging-testing': [
+    o('What is your first impression of this package?'),
+    o('What do you think is inside this package?'),
+    o('What information on this package would you look for first?'),
+    o('What, if anything, is hard to find on this package?'),
+    o('How would this package look on a shelf next to other brands?'),
+    o('What does this package tell you about the quality of the product?'),
+    o('How does this package compare with the one you see in stores today?'),
+    rate('How likely would you be to pick this package up in a store?', 'Very unlikely', 'Very likely')
+  ],
+  'unboxing': [
+    o('Before you open it, what do you expect to find inside?'),
+    o('Please open the package now and describe what you see as you go.'),
+    o('What is your first reaction to what you found inside?'),
+    o('How does what you found compare with what you expected?'),
+    o('What, if anything, was difficult about opening it?'),
+    o('What, if anything, stood out about how the contents are presented?'),
+    o('What, if anything, that you expected to find was missing?'),
+    rate('How satisfied are you with the unboxing experience?', 'Very dissatisfied', 'Very satisfied')
+  ],
+  'usability-testing': [
+    o('What do you expect to be able to do on a site like this?'),
+    screen('Using the link provided, try to complete the main task this site is for, saying out loud what you are thinking as you go.'),
+    o('How did the task go for you?'),
+    o('What, if anything, was confusing while you did the task?'),
+    o('At what point, if any, did the site not do what you expected?'),
+    rate('How easy or difficult was the task?', 'Very difficult', 'Very easy'),
+    o('What, if anything, would you change to make the task easier?'),
+    o('What, if anything, would stop you from using this site again?')
+  ],
+  'prototype-testing': [
+    screen('This is an early design, so some parts may not work. Using the link provided, look around and say out loud what you think each screen is for.'),
+    o('What do you think this product is for?'),
+    o('What is your first impression of how it looks?'),
+    screen('Using the link provided, try the main task this design is for, saying out loud what you are thinking as you go.'),
+    o('What, if anything, did not work the way you expected?'),
+    o('What, if anything, made it hard to find your way around?'),
+    rate('How clear is the layout of the screens?', 'Very unclear', 'Very clear'),
+    o('Of the designs you saw today, which one would you rather use?')
+  ],
+  'website-digital-journeys': [
+    o('Tell me about the last time you looked for this kind of product online.'),
+    o('Where did you start your search?'),
+    o('Which sites or apps did you visit along the way?'),
+    o('How did you compare the options you found?'),
+    o('What, if anything, made you leave a site without going further?'),
+    o('What, if anything, helped you make a decision?'),
+    o('How, if at all, did you switch between devices along the way?'),
+    screen('Using the link provided, show how you would look for this kind of product, saying out loud what you are thinking as you go.')
+  ],
+  'digital-shop-along': [
+    o('What matters most to you when you shop for this kind of product online?'),
+    screen('Using the link provided, shop for this kind of product as you normally would, saying out loud what you look at and why.'),
+    o('What caught your attention first on the site?'),
+    o('How did you choose between the options you looked at?'),
+    o('What role, if any, did reviews or ratings play in your choice?'),
+    o('What, if anything, made you hesitate along the way?'),
+    o('What, if anything, would have stopped you from buying?'),
+    rate('How satisfied are you with this shopping experience?', 'Very dissatisfied', 'Very satisfied')
+  ],
+  'ethnography-shop-along': [
+    o('What are you planning to buy on this trip?'),
+    o('Show us the aisle you go to first and tell us why you start there.'),
+    o('What catches your eye as you look at this shelf?'),
+    o('Pick up the products you are considering and tell us how you compare them.'),
+    o('What, if anything, on the signs or displays helps you choose?'),
+    o('What, if anything, makes it hard to find what you want in this store?'),
+    o('Show us the product you chose and tell us why you chose it.'),
+    o('What, if anything, would you change about shopping for this in a store?')
+  ],
+  'in-home-usage-testing': [
+    o('Show us where you keep this product at home.'),
+    o('Tell me about the first time you used it.'),
+    o('How does this product fit into your daily routine?'),
+    one('In the last 7 days, how many times did you use this product?', ['None', '1 to 2 times', '3 to 5 times', '6 or more times']),
+    o('How, if at all, has your opinion of it changed since you started using it?'),
+    o('What, if anything, did not work the way you expected?'),
+    o('What, if anything, would you change about this product?'),
+    o('How likely would you be to buy this product?')
+  ],
+  'taste-sensory-testing': [
+    o('Before tasting, what do you notice about how it smells?'),
+    o('What is your first impression of the flavor?'),
+    o('How would you describe the texture?'),
+    o('How would you describe the strength of the flavor?'),
+    o('What, if anything, do you notice about the aftertaste?'),
+    o('What, if anything, would you change about it?'),
+    rate('How likely would you be to buy this product?', 'Very unlikely', 'Very likely'),
+    o('Of the samples you tried today, which one did you prefer?')
+  ],
+  'onboarding-first-use': [
+    o('Before you started, what did you expect this product to do for you?'),
+    o('Tell me about signing up or setting it up.'),
+    o('What, if anything, was confusing during setup?'),
+    o('What was the first thing you did after setup?'),
+    o('At what point, if any, did the value of the product become clear to you?'),
+    o('At what moment, if any, did you think about giving up?'),
+    o('How well did the product match what you expected?'),
+    rate('How easy or difficult was it to get started?', 'Very difficult', 'Very easy')
+  ],
+  'consumer-empathy': [
+    o('Walk me through a typical week for you.'),
+    o('What matters most to you in your day-to-day life?'),
+    o('Where does this topic fit into your everyday life?'),
+    o('What, if anything, frustrates you about this part of your life?'),
+    o('Tell me about a recent moment in this area that stood out to you.'),
+    o('Who else, if anyone, is involved when it comes to this?'),
+    o('How, if at all, have your needs here changed over the last few years?'),
+    o('If you could change one thing about this part of your life, what would it be?')
+  ],
+  'jobs-to-be-done': [
+    o('What was happening in your life right before you started looking for a solution like this?'),
+    o('What, if anything, did you use or do before?'),
+    o('What, if anything, made your old way of handling this stop working for you?'),
+    o('What other options, if any, did you consider?'),
+    o('What made you choose the one you use now?'),
+    o('What does success look like for you when this works well?'),
+    o('How do you want to feel when this is taken care of?'),
+    o('What would make you switch to something else?')
+  ],
+  'churn-exit-interviews': [
+    o('How did you use this product or service when it was working well for you?'),
+    o('What, if anything, changed in how well it met your needs?'),
+    o('Tell me about how you decided to stop using it.'),
+    o('What other options, if any, did you look at?'),
+    one('Which of these played the biggest part in your decision?', ['Price', 'Features', 'Customer service', 'A change in my needs', 'An offer from another company', 'Something else']),
+    o('What, if anything, could have changed your mind at the time?'),
+    o('What, if anything, would make you consider coming back?'),
+    o('What would you tell the company to improve?')
+  ],
 }
 for (const t of RESEARCH_TYPES) if (t.id !== 'unknown') t.template = TYPE_TEMPLATES[t.id as Exclude<BuiltInResearchTypeId, 'unknown'>]
 
 /** Words that point at each type, for ranking the choices by rules when no model answers (a phrase counts more: `PHRASES`). */
 const KEYWORDS: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
-  'discovery-interviews': ['discovery', 'exploratory', 'foundational'],
-  'moderated-usability': ['usability', 'prototype', 'workflow', 'interface', 'think-aloud', 'screens'],
-  'win-loss': ['win', 'loss', 'buyers', 'enterprise', 'deal', 'procurement', 'accounts'],
-  'contextual-inquiry': ['workplace', 'shadowing', 'observation', 'observe', 'ethnography', 'environment'],
-  'sensitive-studies': ['sensitive', 'grief', 'healthcare', 'emotional', 'finances', 'conflict', 'personal'],
-  'concept-validation': ['concept', 'concepts', 'idea', 'ideas', 'message', 'messaging', 'proposition', 'positioning', 'sketch'],
-  'churn-exit': ['churn', 'cancel', 'cancelled', 'cancellation', 'leave', 'left', 'retention', 'subscription', 'subscribers'],
-  'feature-adoption': ['feature', 'adoption', 'redesign', 'rollout', 'release', 'launch', 'pulse'],
-  'jtbd-discovery': ['jobs', 'job', 'jtbd', 'workflow', 'routine', 'task'],
-  'multilingual-research': ['multilingual', 'languages', 'countries', 'global', 'markets', 'international'],
-  'information-architecture': ['navigation', 'menu', 'categories', 'labels', 'sorting', 'hierarchy', 'taxonomy'],
-  'usability-benchmarking': ['benchmark', 'completion', 'errors', 'tasks', 'metrics', 'usability'],
-  'transactional-feedback': ['checkout', 'ticket', 'support', 'transaction', 'milestone', 'csat'],
-  'voc-tracking': ['nps', 'tracker', 'tracking', 'satisfaction', 'brand', 'quarterly', 'loyalty'],
-  'preference-tradeoff': ['preference', 'pricing', 'price', 'conjoint', 'maxdiff', 'trade-off', 'tradeoff'],
-  'diary-checkins': ['diary', 'longitudinal', 'daily', 'weekly', 'journal', 'logging'],
+  'concept-testing': ['concept', 'concepts', 'idea', 'ideas', 'proposition', 'positioning', 'sketch', 'appeal'],
+  'message-testing': ['message', 'messages', 'messaging', 'tagline', 'slogan', 'claim', 'claims', 'copy'],
+  'naming-testing': ['name', 'names', 'naming', 'pronounce', 'memorable'],
+  'ad-testing': ['ad', 'ads', 'advertisement', 'advertising', 'campaign', 'commercial', 'creative', 'recall'],
+  'packaging-testing': ['packaging', 'package', 'packs', 'shelf', 'label', 'pack'],
+  'unboxing': ['unboxing', 'unbox', 'parcel'],
+  'usability-testing': ['usability', 'task', 'tasks', 'site', 'website', 'app', 'interface', 'think-aloud'],
+  'prototype-testing': ['prototype', 'prototypes', 'mockup', 'wireframe', 'figma', 'design', 'screens'],
+  'website-digital-journeys': ['journey', 'journeys', 'website', 'online', 'digital', 'funnel', 'visit'],
+  'digital-shop-along': ['shop-along', 'shopalong', 'shopping', 'ecommerce', 'e-commerce', 'retailer', 'checkout', 'cart'],
+  'ethnography-shop-along': ['ethnography', 'store', 'stores', 'in-store', 'aisle', 'shopper', 'retail', 'shelf'],
+  'in-home-usage-testing': ['home', 'in-home', 'usage', 'daily', 'routine', 'household', 'diary'],
+  'taste-sensory-testing': ['taste', 'tasting', 'sensory', 'flavor', 'flavour', 'texture', 'smell', 'aroma', 'food', 'beverage'],
+  'onboarding-first-use': ['onboarding', 'first-use', 'setup', 'signup', 'activation', 'getting-started', 'newcomers'],
+  'consumer-empathy': ['empathy', 'lifestyle', 'attitudes', 'everyday', 'exploratory'],
+  'jobs-to-be-done': ['jobs', 'job', 'jtbd', 'switching', 'struggle', 'hire', 'motivation'],
+  'churn-exit-interviews': ['churn', 'cancel', 'cancelled', 'cancellation', 'leave', 'left', 'retention', 'subscription', 'subscribers', 'lapsed'],
 }
 
 /**
@@ -280,7 +465,7 @@ export function rankResearchTypes(brief: string, method?: ResearchMethod): Resea
 export function researchTypeLine(id: ResearchTypeId | undefined): string {
   if (!id || id === 'unknown') return ''
   const t = researchTypeInfo(id)
-  return `Research method: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this kind usually ask about: ${t.template.join('; ')}.` : ''}`
+  return `Research method: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this kind usually ask about: ${t.template.map((q) => q.text).join('; ')}.` : ''}`
 }
 
 /**
@@ -304,22 +489,24 @@ const lim = (cap: number, min: number, max: number, perLanguage = false) => ({ l
 
 /** Each method's profile, adjusted after review: the rows of the two matrices are marked. */
 export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettings>> = {
-  'discovery-interviews': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // Semi-Structured Discovery
-  'moderated-usability': { ...lim(8, 5, 15), video: true, randomize: false, devices: 'computer' }, // Qualitative Usability Study
-  'win-loss': { ...lim(15, 10, 20), video: true, randomize: false, devices: 'computer' }, // Enterprise Win-Loss: B2B buyers use a computer
-  'contextual-inquiry': { ...lim(10, 8, 15), video: true, randomize: false, devices: 'both' },
-  'sensitive-studies': { ...lim(12, 10, 20), video: false, randomize: false, devices: 'both' }, // audio only: people share more candidly when they are not on camera
-  'concept-validation': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'computer' }, // a narrative runs in order
-  'churn-exit': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
-  'feature-adoption': { ...lim(50, 40, 80), days: 14, video: false, randomize: false, devices: 'both' },
-  'jtbd-discovery': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
-  'multilingual-research': { ...lim(20, 15, 25, true), video: true, randomize: false, devices: 'both' }, // the limit is for each language
-  'usability-benchmarking': { ...lim(40, 35, 60), video: true, randomize: false, devices: 'computer' },
-  'transactional-feedback': { ...OPEN, video: false, randomize: false, devices: 'both' }, // event-triggered: it stays open, like churn
-  'voc-tracking': { ...lim(150, 100, 300), days: 14, video: false, randomize: false, devices: 'both' }, // VoC / Relationship Feedback
-  'preference-tradeoff': { ...lim(100, 50, 150), video: false, randomize: true, devices: 'computer' }, // randomizing removes order bias; audio only at this volume
-  'information-architecture': { ...lim(40, 30, 50), video: false, randomize: true, devices: 'computer' }, // card sorts need randomized cards; drag and drop is poor on a phone
-  'diary-checkins': { ...lim(25, 20, 35), days: 14, video: true, randomize: false, devices: 'mobile' }, // a buffer for attrition; ends with the program
+  // `devices` follows the type's device column: any -> both, mobile only -> mobile, desktop only -> computer.
+  'concept-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // a narrative runs in order
+  'message-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' },
+  'naming-testing': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // the name is shown alone first, then the product: in order
+  'ad-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // unaided recall comes before specifics
+  'packaging-testing': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'mobile' },
+  'unboxing': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'mobile' }, // the respondent opens the product on camera
+  'usability-testing': { ...lim(15, 10, 30), video: true, randomize: false, devices: 'computer' },
+  'prototype-testing': { ...lim(12, 8, 20), video: true, randomize: false, devices: 'computer' },
+  'website-digital-journeys': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // any device, desktop only with a link (`deviceWithUrl`)
+  'digital-shop-along': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'computer' },
+  'ethnography-shop-along': { ...lim(15, 10, 20), video: true, randomize: false, devices: 'mobile' },
+  'in-home-usage-testing': { ...lim(15, 10, 20), video: true, randomize: false, devices: 'mobile' },
+  'taste-sensory-testing': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'both' }, // each sense is asked about on its own, in order
+  'onboarding-first-use': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // setup and first use in order
+  'consumer-empathy': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' },
+  'jobs-to-be-done': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
+  'churn-exit-interviews': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
 }
 
 /** Whether the method sets the recording (so the intake need not ask for it). */

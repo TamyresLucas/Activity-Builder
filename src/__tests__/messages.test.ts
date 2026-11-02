@@ -106,9 +106,12 @@ describe('the messages follow the research method', () => {
   const typed = (researchType: Activity['researchType'], over: Partial<Activity> = {}): Activity => ({ ...base, researchType, ...over })
 
   it('says what respondents will do in this kind of study, and keeps the untyped wording when there is no method', () => {
-    expect(welcomeMessage(typed('concept-validation')).body).toContain('You will see a few ideas')
-    expect(welcomeMessage(typed('churn-exit')).body).toContain('what led to your decision')
-    expect(welcomeMessage(typed('jtbd-discovery')).body).toContain('how you get this done today')
+    expect(welcomeMessage(typed('concept-testing')).body).toContain('You will see a few ideas')
+    expect(welcomeMessage(typed('churn-exit-interviews')).body).toContain('what led to your decision')
+    expect(welcomeMessage(typed('jobs-to-be-done')).body).toContain('how you get this done today')
+    expect(welcomeMessage(typed('packaging-testing')).body).toContain('You will see a package design')
+    // A type with no copy of its own uses the generic wording.
+    expect(welcomeMessage(typed('consumer-empathy')).body).not.toContain('You will')
     expect(welcomeMessage(typed(undefined))).toEqual(welcomeMessage(base))
     // Not sure adds nothing.
     expect(welcomeMessage(typed('unknown'))).toEqual(welcomeMessage(base))
@@ -116,7 +119,7 @@ describe('the messages follow the research method', () => {
   it('names the device when the method restricts it', () => {
     expect(welcomeMessage(typed('test-mobile')).body).toContain('Please join on your phone.')
     expect(welcomeMessage(typed('test-desktop')).body).toContain('Please join on a computer.')
-    expect(welcomeMessage(typed('concept-validation')).body).not.toMatch(/Please join on/)
+    expect(welcomeMessage(typed('concept-testing')).body).not.toMatch(/Please join on/)
   })
   it('mentions the camera for methods with camera flip only when the respondent is on video', () => {
     const video = (recordVideo: boolean) => typed('test-mobile', { goal: 'Understand how shoppers react to the new pack.', audienceDescription: '', options: { ...base.options, recordVideo } })
@@ -125,17 +128,17 @@ describe('the messages follow the research method', () => {
   })
   it('gives way when the welcome would pass 500 characters: what they will do and the essentials stay', () => {
     const long = { goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.` }
-    const body = welcomeMessage(typed('concept-validation', { ...long, options: { ...base.options, recordVideo: true } })).body
+    const body = welcomeMessage(typed('concept-testing', { ...long, options: { ...base.options, recordVideo: true } })).body
     expect(body.length).toBeLessThanOrEqual(MAX_INTRODUCTION_LENGTH)
     expect(body).toContain('You will see a few ideas')
     expect(body).toContain('Taking part is voluntary')
   })
   it('only AI interviews follow a method', () => {
-    const live = { ...seedActivityFor('live-interview'), researchType: 'concept-validation' as const }
+    const live = { ...seedActivityFor('live-interview'), researchType: 'concept-testing' as const }
     expect(welcomeMessage(live).body).not.toContain('few ideas')
   })
   it('thanks them for what the study asked of them', () => {
-    expect(goodbyeMessage(typed('concept-validation')).body).toContain('We really appreciate your reactions to the ideas and your time.')
+    expect(goodbyeMessage(typed('concept-testing')).body).toContain('We really appreciate your reactions to the ideas and your time.')
     expect(goodbyeMessage(typed(undefined)).body).toContain('We really appreciate your time.')
   })
   it('stays within the 500 characters of a welcome message for every method, even with a long goal and audience', () => {
