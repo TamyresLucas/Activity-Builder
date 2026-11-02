@@ -402,6 +402,10 @@ export default function App() {
     setAskAiIds([])
     void chat.send(`I don't want the ${BRIEF_NAMES[field]} you wrote (“${briefText(field)}”). I want this instead: ${wanted}`, missing, null)
   }
+  const resolveBackground = () => {
+    const left = activity.inferred?.filter((f) => f !== 'background')
+    dispatch({ type: 'UPDATE_META', updates: { inferred: left?.length ? left : undefined } })
+  }
   const confirmInferredOption = (key: keyof ActivityOptions) => {
     recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'up' })
     const left = activity.inferredOptions?.filter((k) => k !== key)
@@ -1022,6 +1026,15 @@ export default function App() {
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
                 onBackgroundChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
+                onConfirmBackground={() => {
+                  recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'up' })
+                  resolveBackground()
+                }}
+                onRejectBackground={(wanted) => {
+                  recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'down', wanted })
+                  // What they want instead is their own text now (the chat has no tool for this field).
+                  dispatch({ type: 'UPDATE_META', updates: { backgroundContext: wanted } })
+                }}
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onConfirmInferred={confirmInferredOption}
                 onRejectInferred={rejectInferredOption}

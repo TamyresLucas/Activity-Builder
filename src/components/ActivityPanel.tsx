@@ -18,6 +18,8 @@ interface Props {
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
   onRejectBrief?: (field: BriefField, wanted: string) => void
+  onConfirmBackground: () => void
+  onRejectBackground: (wanted: string) => void
   onBackgroundChange: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onConfirmInferred?: (key: keyof ActivityOptions) => void
@@ -35,7 +37,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
@@ -79,7 +81,7 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceCh
       {shown === 'settings' && (
         <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
       )}
-      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} />}
+      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
     </aside>
   )
 }

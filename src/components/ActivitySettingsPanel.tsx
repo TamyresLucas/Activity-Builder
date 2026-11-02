@@ -21,6 +21,7 @@ import {
 } from '@discuss-ds/ui'
 import { FileText, Play, Stop, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
+import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
 import { addCustomResearchType, deviceReason, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
@@ -38,6 +39,9 @@ interface Props {
   /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
+  /** The researcher answered the background context the AI inferred: a thumbs up, or a thumbs down with the text they want instead. */
+  onConfirmBackground?: () => void
+  onRejectBackground?: (wanted: string) => void
   /** The study-level background context changed: the text, the uploaded documents, or both. */
   onBackgroundChange?: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
   /** Who the study addresses (the audience profile), a field of General below the research type. */
@@ -340,7 +344,7 @@ export function AiModeratorSettings(props: Props) {
             </Select>
           </section>
         )}
-        {props.onBackgroundChange && <BackgroundContext activity={props.activity} onChange={props.onBackgroundChange} />}
+        {props.onBackgroundChange && <BackgroundContext activity={props.activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />}
     </div>
   )
 }
@@ -364,7 +368,7 @@ function FileTile({ name, type, onRemove }: { name: string; type: string; onRemo
 }
 
 /** A card for what the AI should know about the whole study (the way the questions' Context for AI works for one question), with the documents uploaded for it listed below. */
-function BackgroundContext({ activity, onChange }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']> }) {
+function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']>; onConfirm?: () => void; onReject?: (wanted: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const files = activity.backgroundFiles ?? []
   const text = activity.backgroundContext ?? ''
@@ -377,15 +381,20 @@ function BackgroundContext({ activity, onChange }: { activity: Activity; onChang
   }
   return (
     <section className="flex flex-col gap-3" aria-label="Background context">
-      <div className="flex items-center gap-2">
-        {heading('Background context')}
-        {activity.inferred?.includes('background') && <InferredTag onConfirm={() => onChange({ inferred: activity.inferred?.filter((f) => f !== 'background') })} />}
-      </div>
-      <Field label="Context for the AI moderator" description="What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.">
-        {(control) => (
-          <Textarea {...control} value={text} maxLength={BACKGROUND_MAX_CHARS} rows={5} onChange={(e) => onChange({ backgroundContext: e.target.value, backgroundFiles: activity.backgroundFiles })} placeholder="Add background context for the study" />
-        )}
-      </Field>
+      {/* The same card as the research goal in the Summary: label and Inferred tag on top, the inline editor with its counter, the spelling marks. */}
+      <TextCard
+        label="Background context"
+        target="background"
+        proofreadKey="background"
+        value={text}
+        max={BACKGROUND_MAX_CHARS}
+        min={0}
+        withNotes={false}
+        placeholder="Add background context for the study"
+        onChange={(t) => onChange({ backgroundContext: t, backgroundFiles: activity.backgroundFiles })}
+        tag={activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
+      />
+      <p className="text-ui-caption text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
       {(attached.length > 0 || files.length > 0) && (
         <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
           {attached.map((f) => (
