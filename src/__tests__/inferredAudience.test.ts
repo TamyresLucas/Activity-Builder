@@ -48,7 +48,7 @@ describe('what the chat tags Inferred follows the model’s list', () => {
     expect(p.inferredAudience).toBe(true)
     expect(p.inferredFields).toEqual(['objectives'])
   })
-  it('tags no goal or objectives when the list is empty, and everything it wrote when there is no list', async () => {
+  it('tags no goal or objectives when the list is empty (the researcher gave the goal), and everything it wrote when there is no list', async () => {
     const none = await first(ai([]))
     expect(none.inferredBrief).toBeUndefined()
     expect(none.inferredAudience).toBe(true)
@@ -106,5 +106,27 @@ describe('an audience the AI read from a file the system cannot check', () => {
     expect(said.proposal.inferredAudience).toBeUndefined()
     const made = await advanceIntake({ text: '', file: { ...doc, text: 'Research goal: understand satisfaction with the renovated classrooms.' }, previous: null, pending: null, mode: 'as-written' }, read('Everyone who uses the classrooms.'))
     expect(made.proposal.inferredAudience).toBe(true)
+  })
+})
+
+describe('a goal the AI wrote because the researcher left it open', () => {
+  const noGoalAi = (inferred: ('goal' | 'audience' | 'objectives')[]): IntakeAi => ({
+    fromDocument: vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Understand why subscribers cancel their meal kit so the team can decide what to change.', audience: 'US adults who cancelled.', objectives: ['Understand what triggers cancellation.', 'Identify what would bring them back.'], links: [], inferred })),
+    options: vi.fn(async () => []),
+    full: vi.fn(async () => {
+      throw new Error('not called')
+    }),
+  })
+  const ask = (a: IntakeAi) => advanceIntake({ text: 'Questions: 1. Why did you cancel? 2. What would bring you back?', file: null, previous: null, pending: null, mode: 'as-written' }, a).then((r) => r.proposal)
+  it('is tagged Inferred even when the model’s list leaves it out, because the researcher did not write it', async () => {
+    const p = await ask(noGoalAi(['audience']))
+    expect(p.goal).toContain('subscribers cancel')
+    expect(p.inferredBrief).toBe(true)
+    expect(p.inferredFields).toContain('goal')
+  })
+  it('leaves the objectives to the list', async () => {
+    const p = await ask(noGoalAi(['goal']))
+    expect(p.inferredFields).toContain('goal')
+    expect(p.inferredFields).not.toContain('objectives')
   })
 })

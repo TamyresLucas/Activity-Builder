@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- A research goal the AI wrote because the researcher left it open is tagged Inferred again, whatever the model's own `inferred` list says (the list had left it out when the model counted the goal as put together from what the researcher said); the list now decides only the learning objectives
 - The Manual / Auto switch is hidden from the new study box, the new study chat and the builder chat, and the language dropdown at the top of the Summary is hidden; the "Default language" setting is now "Translate from" and "Autotranslate" is now "Autotranslate to", in Settings, the study plan (which now shows the one language it translates from), the chat's questions and the messages that name them
 - In the new study chat, once everything is collected, building the study is an option like the others (Build study, under the header "Review the study plan on the right, then build your study when you're ready.") instead of a button in the study plan, which keeps only Cancel; and an audience profile the AI wrote is always tagged Inferred for now, whatever the model's own list says, because there are no project settings to take it from yet
 - The audience profile the AI takes from an attached file is now tagged Inferred in the new study chat and the Study Plan: a PDF cannot be checked against the researcher's words, and from a text document it is tagged unless the audience is in the document word for word

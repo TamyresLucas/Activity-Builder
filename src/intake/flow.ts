@@ -80,10 +80,11 @@ const readConfirmation = (n: number, fromFile: boolean) =>
  */
 function writtenBy(listed: BriefField[] | undefined, missing: BriefField[], wroteObjectives: boolean, audienceOpen: boolean, audienceRead: boolean) {
   const written = missing.filter((k) => k !== 'objectives' || wroteObjectives)
-  // The audience the AI wrote is always tagged, whatever the model's list says, for now (decided 2026-11-02): there are no project settings yet for it to come from. The list decides the goal and the objectives.
+  // The goal and the audience the AI wrote are always tagged, whatever the model's list says (decided 2026-11-02): the researcher left them open, and for the audience there are no project settings yet for it to come from.
+  // The list decides only the learning objectives.
   const audienceWritten = audienceOpen && audienceRead
   if (!listed) return { wrote: written, audienceWritten, any: true }
-  const wrote = written.filter((k) => listed.includes(k))
+  const wrote = written.filter((k) => k === 'goal' || listed.includes(k))
   return { wrote, audienceWritten, any: wrote.length > 0 }
 }
 
