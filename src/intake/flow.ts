@@ -1,8 +1,9 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
 import { UNSUPPORTED_FORMAT_MESSAGE, type Clarification, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
 import { writtenBy } from './written'
+import { readReply } from './reply'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
-import { emptyDraft, ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -215,8 +216,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
 
   // The researcher answered something the system asked.
   if (previous && pending && !file) {
-    const next = applyAnswer(draftOf(previous), pending, text)
-    if (next) return marked(await finish(next), previous)
+    // Besides the plain answer, a reply may ask what is being asked, change an earlier answer, leave a scale or the options to the AI, or answer more than one thing (see `readReply`).
+    const read = readReply(draftOf(previous), pending, text)
+    if (read) return marked(await finish(read.draft, read.note), previous)
     return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous)
   }
 
