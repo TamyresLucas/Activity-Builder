@@ -30,7 +30,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { FileText, Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
+import { Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
@@ -360,17 +360,17 @@ export function AiModeratorSettings(props: Props) {
   )
 }
 
-/** An uploaded document: a small page thumbnail with its type, then its name. */
-function FileTile({ name, type, onRemove }: { name: string; type: string; onRemove?: () => void }) {
+/** An uploaded document as a square card in a grid, like Claude's project files: its name, a glimpse of its text and its type. */
+function FileTile({ name, type, preview, onRemove }: { name: string; type: string; preview?: string; onRemove?: () => void }) {
   return (
-    <li className="flex items-center gap-3 rounded-md border border-border p-2 text-sm text-card-foreground">
-      <span aria-hidden className="flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-sm border border-border bg-surface shadow-sm">
-        <FileText size={20} />
-        <span className="text-[10px] leading-none font-semibold text-muted-foreground">{type.slice(0, 4)}</span>
-      </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+    <li className="group/file relative flex aspect-square min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 text-card-foreground">
+      <div className="flex min-h-0 flex-col gap-1">
+        <span className="line-clamp-2 text-ui-label break-words text-surface-foreground">{name}</span>
+        {preview && <span className="line-clamp-4 text-ui-caption break-words text-secondary-muted-foreground">{preview}</span>}
+      </div>
+      <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-[10px] leading-none font-semibold text-muted-foreground">{type}</span>
       {onRemove && (
-        <Button size="sm" variant="ghost" aria-label={`Remove ${name}`} onClick={onRemove}>
+        <Button size="sm" variant="ghost" className="absolute top-1 right-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100" aria-label={`Remove ${name}`} onClick={onRemove}>
           <X size={14} aria-hidden />
         </Button>
       )}
@@ -445,12 +445,12 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         footer={
           attached.length > 0 || files.length > 0 ? (
             <div className="flex flex-col gap-3">
-            <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
+            <ul className="grid grid-cols-2 gap-3" aria-label="Uploaded documents">
               {attached.map((f) => (
                 <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
               ))}
               {files.map((f, i) => (
-                <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+                <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} preview={f.text?.slice(0, 200)} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
               ))}
             </ul>
             </div>
