@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askJson } from '../ai/askJson'
 import { canPopulate, populateFromType } from '../ai/populate'
 import { seedActivity } from '../data/seed'
+import { TYPE_TEMPLATES } from '../researchTypes'
 import type { Activity } from '../types'
 
 vi.mock('../ai/askJson', () => ({ askJson: vi.fn() }))
@@ -15,7 +16,7 @@ const blank = (over: Partial<Activity> = {}): Activity => ({
     { id: 'o1', text: 'Understand what triggers a cancellation.' },
     { id: 'o2', text: 'Identify what would bring them back.' },
   ],
-  researchType: 'churn-exit',
+  researchType: 'churn-exit-interviews',
   questions: [],
   ...over,
 })
@@ -46,7 +47,7 @@ describe('a blank study is filled from its research method, used as a template',
     expect(made[1]).toMatchObject({ text: 'Which of these would bring you back?', kind: 'select-multiple', options: ['Lower price', 'More variety', 'None of these'], objectiveId: 'o2' })
     // The AI was told the type, what it usually asks, the goal, the audience and the objectives.
     const prompt = JSON.stringify(vi.mocked(askJson).mock.calls[0][1])
-    expect(prompt).toContain('Deep-Dive Churn & Exit Studies')
+    expect(prompt).toContain('Churn / Exit Interviews')
     expect(prompt).toContain('Studies of this kind usually ask about')
     expect(prompt).toContain('cancelled a meal kit')
     expect(prompt).toContain('Identify what would bring them back.')
@@ -58,7 +59,18 @@ describe('a blank study is filled from its research method, used as a template',
     expect(made.length).toBeGreaterThanOrEqual(5)
     expect(made[0].text).toMatch(/\?$/)
     expect(made.map((q) => q.objectiveId)).toEqual(made.map((_, i) => (i % 2 ? 'o2' : 'o1')))
-    expect(made.every((q) => q.kind === 'open-end' && q.aiContext.length >= 20)).toBe(true)
+    expect(made.every((q) => q.aiContext.length >= 20)).toBe(true)
+    // Each question is used as written, with its kind, options and rating scale.
+    expect(made.map((q) => q.text)).toEqual(TYPE_TEMPLATES['churn-exit-interviews'].map((q) => q.text))
+    expect(made[4]).toMatchObject({ kind: 'select-one', options: ['Price', 'Features', 'Customer service', 'A change in my needs', 'An offer from another company', 'Something else'], followUps: 0 })
+    expect(made[0]).toMatchObject({ kind: 'open-end', followUps: 2 })
+  })
+
+  it('uses a template’s rating with its 5-point scale ends and a screen recording as a screen recording, when no model answers', async () => {
+    vi.mocked(askJson).mockRejectedValue(new Error('daily_limit'))
+    const rated = await populateFromType(blank({ researchType: 'usability-testing' }))
+    expect(rated[1]).toMatchObject({ kind: 'screen-recording' })
+    expect(rated[5]).toMatchObject({ kind: 'rating', rating: { max: 5, lowLabel: 'Very difficult', highLabel: 'Very easy' }, followUps: 0 })
   })
 
   it('uses the description the researcher gave to a type they defined', async () => {

@@ -9,8 +9,8 @@ describe('the research methods’ template questions', () => {
   for (const t of RESEARCH_TYPES.filter((r) => r.template?.length)) {
     it(`${t.label}: no finding on any question`, () => {
       const base = seedActivity()
-      const questions = t.template!.map((text, i) => ({ ...blankQuestion('open-end'), id: `q${i}`, text, aiContext: contextFor(text, 'open-end', base.goal) }))
-      const report = evaluate({ ...base, questions })
+      const questions = t.template!.map(({ text, kind, options, scale }, i) => ({ ...blankQuestion(kind), id: `q${i}`, text, kind, ...(options ? { options } : {}), ...(scale ? { rating: { max: 5, ...scale } } : {}), aiContext: contextFor(text, kind, base.goal) }))
+      const report = evaluate({ ...base, researchType: t.id, questions })
       expect(report.findings.filter((f) => f.target.startsWith('q')).map((f) => `${f.rule} ${f.target} ${f.summary}`)).toEqual([])
     })
   }
