@@ -107,7 +107,7 @@ export function useIntake() {
       }
       proposalRef.current = next
       setProposal(next)
-      push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].join('\n\n'), proposal: next })
+      push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].filter(Boolean).join('\n\n'), proposal: next })
     } catch (err) {
       console.error(err)
       setError(intakeErrorMessage(err))
@@ -125,6 +125,12 @@ export function useIntake() {
         modeRef.current = startMode
       }
       setBriefConfirmed(false)
+      // After a message that said another format, or not research, this one is a new request: nothing of the earlier one is carried over.
+      if (pendingRef.current?.kind === 'unsupported') {
+        pendingRef.current = null
+        proposalRef.current = null
+        sourceRef.current = { text: '', verifiable: true }
+      }
       last.current = { text, file }
       sourceRef.current = {
         text: `${sourceRef.current.text}\n${text}\n${file?.text ?? ''}`,

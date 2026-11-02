@@ -29,7 +29,7 @@ export interface PromptFlow {
 export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'chat-assistant', docTab: 'Chat assistant', calledFrom: 'src/ai/useGeminiChat.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: 'eb63d53a1d' },
   { slug: 'new-activity-intake', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: '6a3daf8bde' },
-  { slug: 'intake-clarify', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: '72fde73581' },
+  { slug: 'intake-clarify', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: 'f6291faa34' },
   { slug: 'research-type-ranking', docTab: 'Research type ranking', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'human-in-the-loop', 'fallback-chain'], template: '19f463255a' },
   { slug: 'research-type-choice', docTab: 'Research type choice', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'guardrail', 'fallback-chain'], template: '42397e35bc' },
   { slug: 'study-naming', docTab: 'Study naming', calledFrom: 'src/ai/intake.ts', patterns: ['prompt-chaining', 'guardrail', 'fallback-chain'], template: '81d3f1a277' },

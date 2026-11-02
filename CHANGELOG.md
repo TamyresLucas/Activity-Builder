@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The new study chat asks at most three clarifying questions (was five), and when the first message asks only for another format (a survey, a diary study, a focus group, a live interview) or is not research, it says so, drafts nothing and does not count it as one of the three: the next message starts a new request; the code's copy of the intake-clarify prompt now matches the saved Braintrust version (it reads `format`); Claude doc needs update (intake-clarify: 3 rounds and the stop)
 - No AI quality-check read runs before the researcher lands in the builder any more: creating a study no longer runs the coverage, chat review, repeats, wording and message reads, the landing no longer starts the first quality check, and coverage runs only when the researcher clicks Run quality check (not when a study is opened or after an edit); Claude doc needs update (the creation flow diagram)
 - **Deployed** deploy-2026-11-02: c85cbbb to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Claude doc updated, synced from Braintrust: new-activity-intake (question types limited to five, scales 3 or 5, inferred field), intake-clarify (format field, at most 3 questions), document-read (reads the chat too, inferred field), improve-content (size and combine) and questions-from-type (question count scaled to the objectives); rows that depend on the code are marked Needs review, and the target_count WARNING is logged

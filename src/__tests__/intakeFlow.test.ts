@@ -505,11 +505,31 @@ describe('a message that says too little: the AI asks before it drafts anything 
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? '').toContain('raise prices')
     expect(proposal.goal).toBe('Learn why subscribers stay.')
   })
-  it('stops asking after five questions and drafts with what it has', async () => {
+  it('stops asking after three questions and drafts with what it has', async () => {
     const ai = withClarify([{ enough: false, question: 'More?' }])
-    const { log } = await talk(['vague', 'a', 'b', 'c', 'd', 'e'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'clarify', 'clarify', 'clarify', undefined])
+    const { log } = await talk(['vague', 'a', 'b', 'c'], 'as-written', ai)
+    expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'clarify', undefined])
     expect(ai.fromDocument).toHaveBeenCalledTimes(1)
+  })
+  it('says another format is not possible and drafts nothing, without using up one of the three questions', async () => {
+    const ai = withClarify([{ enough: false, question: 'I set up AI Interviews, so a survey is not possible here today.', format: 'other_format' }])
+    const { proposal, log } = await talk(['Set up a survey on our new app'], 'as-written', ai)
+    expect(log).toEqual([{ asked: 'unsupported', question: 'I set up AI Interviews, so a survey is not possible here today.' }])
+    expect(proposal.questions).toEqual([])
+    expect(ai.fromDocument).not.toHaveBeenCalled()
+  })
+  it('treats something that is not research the same way, with a message of its own when the model gives none', async () => {
+    const ai = withClarify([{ enough: false, format: 'unrelated' }])
+    const { log } = await talk(['Write me an invoice for 10 hours of work'], 'as-written', ai)
+    expect(log[0].asked).toBe('unsupported')
+    expect(log[0].question).toContain('AI Interviews')
+  })
+  it('starts over with all three questions when the next message is a new request', async () => {
+    const replies = [{ enough: false, question: 'A survey is not possible here today.', format: 'other_format' as const }, { enough: false, question: 'Which part matters most?' }, { enough: false, question: 'Who should take part?' }, { enough: false, question: 'Why does it matter?' }, { enough: false, question: 'A fourth?' }]
+    const ai = withClarify(replies)
+    const { log } = await talk(['Set up a survey', 'Find out what people think about our pricing.', 'x', 'y', 'z'], 'as-written', ai)
+    expect(log.map((l) => l.asked)).toEqual(['unsupported', 'clarify', 'clarify', 'clarify', undefined])
+    expect(vi.mocked(ai.clarify!).mock.calls[1]).toEqual(['Find out what people think about our pricing.', 0])
   })
   it('falls back to the usual order of asks when no model can answer', async () => {
     const ai = noAi()

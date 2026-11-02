@@ -354,7 +354,7 @@ export function readMessage(fullText: string): FirstMessage {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Gaps: what to ask next
 
-export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions' | 'clarify' | 'format' | 'language' | 'country'
+export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions' | 'clarify' | 'unsupported' | 'format' | 'language' | 'country'
 
 export interface Ask {
   kind: AskKind
@@ -362,7 +362,7 @@ export interface Ask {
   intro: string
   /** The turn a guardrail question (kind `format`, `language` or `country`) interrupted, so the answer carries it on (see `intake/guardrails.ts`). */
   resume?: import('./guardrails').GuardResume
-  /** How many clarifying questions were asked so far (kind `clarify`). */
+  /** How many clarifying questions were asked so far (kind `clarify`). The `unsupported` kind (another format, or not research) is a message with no question: the next message starts over. */
   rounds?: number
   /** The questions (0-based positions) the ask is about: the ratings without a scale, or the choice question without options. */
   questions?: number[]

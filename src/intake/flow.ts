@@ -1,5 +1,5 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
-import type { Clarification, IntakeFile, IntakeMode, Proposal } from '../ai/intake'
+import { UNSUPPORTED_FORMAT_MESSAGE, type Clarification, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { emptyDraft, ruleNamed, applyAnswer, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
@@ -17,7 +17,7 @@ export interface IntakeAi {
    * A message that says too little to draft the research goal, the audience profile and the learning objectives (no goal, no questions): whether what the researcher has said so far is enough, or the one
    * question to ask next. Not given in tests that must manage alone; when no model answers the chat asks for the goal and the audience in its usual order.
    */
-  clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; choices?: Clarification['choices'] }>
+  clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; choices?: Clarification['choices']; format?: IntakeFormat }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -57,13 +57,19 @@ interface Input {
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** The most questions the AI asks about a message that says too little before it drafts from what it has. */
-const MAX_CLARIFY_ROUNDS = 5
+const MAX_CLARIFY_ROUNDS = 3
 
 /** The confirmation of the questions the system read, said before the goal is drafted. */
 const readConfirmation = (n: number, fromFile: boolean) =>
   `I read ${n === 1 ? 'your question' : `all ${n} of your questions`}${fromFile ? ' in your document' : ''} and ${n === 1 ? 'it is' : 'they are'} clear.`
 
-async function advanceCore({ text, file, previous, pending, mode, context }: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
+async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Promise<FlowResult> {
+  // After a message that said another format, or not research, the next message is a new request: the earlier one is left behind and all the clarifying questions are available again.
+  const fresh = input.pending?.kind === 'unsupported'
+  const { text, file, mode } = input
+  const previous = fresh ? null : input.previous
+  const pending = fresh ? null : input.pending
+  const context = fresh ? undefined : input.context
   const usedAi: FlowResult['usedAi'] = []
   /** The goal or the audience was written by the AI: the researcher is asked to confirm them. */
   const marked = (r: FlowResult, flags: Pick<Proposal, 'inferredBrief' | 'inferredFields' | 'inferredAudience' | 'languageConflict'> = {}): FlowResult => {
@@ -168,6 +174,11 @@ async function advanceCore({ text, file, previous, pending, mode, context }: Inp
     } catch {
       aiFailed = true
       return null
+    }
+    // Another format, or not research: the chat says so and stops. It is not one of the clarifying questions, and the next message starts over (see `advanceCore`).
+    if (next.format === 'other_format' || next.format === 'unrelated') {
+      const ask: Ask = { kind: 'unsupported', intro: '', clarification: { question: next.question ?? UNSUPPORTED_FORMAT_MESSAGE } }
+      return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
     }
     if (next.enough || !next.question || rounds >= MAX_CLARIFY_ROUNDS) {
       briefText = said
