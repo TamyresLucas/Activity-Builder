@@ -14,15 +14,12 @@ interface Props {
   method: ResearchMethod | null
   /** What was confirmed in the settings steps so far. */
   confirmed: Partial<ConfirmedSettings>
-  /** Everything is collected: Build Study shows. */
-  complete: boolean
   /** The goal and the objectives the researcher kept (thumbs up), by text: their Inferred tag is gone. */
   kept: string[]
   onKeep: (key: string) => void
   /** What the researcher asks to change about the goal or the objectives (thumbs down): sent to the chat as their message. */
   onAdjust: (request: string) => void
   building: boolean
-  onBuild: () => void
   /** Drops the unfinished plan and returns to the initial intake screen. */
   onCancel: () => void
 }
@@ -36,9 +33,9 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
- * language, recording) as each is known. Build Study appears only once everything is collected; Cancel goes back to the first intake screen.
+ * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, onKeep, onAdjust, building, onBuild, onCancel }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel }: Props) {
   const type = confirmed.researchType
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   // Every language the activity can use, the chosen default first.
@@ -90,11 +87,6 @@ export function StudyPlanPanel({ proposal, method, confirmed, complete, kept, on
         <Button variant="ghost" disabled={building} onClick={onCancel}>
           Cancel
         </Button>
-        {complete && (
-          <Button disabled={building} onClick={onBuild}>
-            Build Study
-          </Button>
-        )}
       </footer>
     </aside>
   )

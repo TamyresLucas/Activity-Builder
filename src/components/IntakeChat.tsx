@@ -84,7 +84,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   const next = (recordVideo?: boolean) => (step + 1 < steps.length ? setStep(step + 1) : finish(recordVideo))
   /** The assistant's reply to a pick: it leads to the next step, or says everything is collected. */
   const replyFor = (nextStep: SettingsStep | undefined) =>
-    nextStep === 'language' ? 'Thanks. Which default language should the study use?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need. Review the study plan, then select Build Study when you’re ready.'
+    nextStep === 'language' ? 'Thanks. Which default language should the study use?' : nextStep === 'video' ? 'Got it. Should the respondent be recorded on video?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   if (steps[step] === 'researchType') {
@@ -377,12 +377,17 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   <ChatOption key={c.value} title={c.label} description={c.description} disabled={status !== 'idle' || building} onClick={() => onChooseMethod(c.value)} />
                 ))}
               </ChatChoices>
+            ) : proposal && method && settings && showBrief && !nothingToConfirm ? (
+              // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
+              <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
+                <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
+              </ChatChoices>
             ) : undefined
           }
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} complete={!!settings} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={() => settings && onConfirmSettings(settings)} onCancel={onCancel} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} />}
     </main>
   )
 }

@@ -43,15 +43,15 @@ describe('what the chat tags Inferred follows the model’s list', () => {
     expect(p.inferredBrief).toBe(true)
     expect(p.inferredFields).toEqual(['objectives'])
   })
-  it('leaves out what the model says the researcher gave: an audience it did not mark is not tagged', async () => {
+  it('tags an audience the AI wrote even when its list leaves it out (no project settings to take it from yet), and keeps the list for the goal and objectives', async () => {
     const p = await first(ai(['objectives']))
-    expect(p.inferredAudience).toBeUndefined()
+    expect(p.inferredAudience).toBe(true)
     expect(p.inferredFields).toEqual(['objectives'])
   })
-  it('tags nothing when the list is empty, and everything it wrote when there is no list', async () => {
+  it('tags no goal or objectives when the list is empty, and everything it wrote when there is no list', async () => {
     const none = await first(ai([]))
     expect(none.inferredBrief).toBeUndefined()
-    expect(none.inferredAudience).toBeUndefined()
+    expect(none.inferredAudience).toBe(true)
     const rules = await first(ai(undefined))
     expect(rules.inferredBrief).toBe(true)
     expect(rules.inferredAudience).toBe(true)
