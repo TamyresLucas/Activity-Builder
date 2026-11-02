@@ -81,6 +81,13 @@ export const SECONDS_PER_OPEN_ANSWER = 45
 export const SECONDS_PER_PROBE = 25
 export const SECONDS_PER_CLOSED = 25
 export const INTRO_OUTRO_MINUTES = 2
+/** Minutes an AI Interview takes per open-ended question, probes included (about two): used to size a study from the length the researcher states. One value, so it can change without editing a prompt. */
+export const MINUTES_PER_QUESTION = 1.5
+/** The most questions asked for a stated length: no more than the recommended open-ended questions. */
+export const MAX_TARGET_QUESTIONS = RECOMMENDED_MAX_OPEN_ENDED
+
+/** How many questions fit a length the researcher states: what is left after the intro and outro, at the minutes per question, rounded down and capped. At least one. */
+export const targetCount = (minutes: number) => Math.max(1, Math.min(MAX_TARGET_QUESTIONS, Math.floor((minutes - INTRO_OUTRO_MINUTES) / MINUTES_PER_QUESTION)))
 
 /**
  * Worst-case completion estimate in minutes: every probe is asked and every answer takes the full allowance.

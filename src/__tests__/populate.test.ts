@@ -115,3 +115,27 @@ describe('what the AI writes needs no rewording', () => {
     expect(made[0].options).toEqual(['Lower price', 'More variety', 'Faster delivery', 'None of these'])
   })
 })
+
+describe('how many questions the AI is asked for', () => {
+  const answer = () => vi.mocked(askJson).mockResolvedValue({ questions: [{ text: 'What first made you cancel your meal kit?', kind: 'open-end', objective: 1 }] } as never)
+  const varsSent = () => (vi.mocked(askJson).mock.calls[0][4] as { vars?: Record<string, string> }).vars
+
+  it('passes nothing for the count when the researcher stated no length: the prompt sizes it to the objectives', async () => {
+    answer()
+    await populateFromType(blank())
+    expect(varsSent()).toEqual({ kinds: expect.any(String) })
+    expect(vi.mocked(askJson).mock.calls[0][0]).not.toContain('{{')
+  })
+  it('passes the total a stated length allows, in the text the model reads too', async () => {
+    answer()
+    await populateFromType(blank(), { minutes: 20 })
+    expect(varsSent()?.target_count).toBe('12')
+    expect(vi.mocked(askJson).mock.calls[0][0]).toContain('write 12 questions in total')
+  })
+  it('keeps every question of the template as it is when no model answers, up to the limit of 40', async () => {
+    vi.mocked(askJson).mockRejectedValue(new Error('no model'))
+    const out = await populateFromType(blank(), { minutes: 10 })
+    expect(out.length).toBeGreaterThan(5)
+  })
+})
+

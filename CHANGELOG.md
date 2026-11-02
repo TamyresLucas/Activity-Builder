@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- A blank study's questions are no longer limited to 8: the model sizes the interview to the learning objectives (3 to 4 questions each, 14 at most), and a length the researcher states ("a 20-minute interview") sets the total through `target_count` ((minutes minus 2) divided by 1.5, rounded down, at most 15), with the minutes per question kept as one constant; the code's copy of questions-from-type now matches the saved Braintrust version; Claude doc needs update (questions-from-type: value target_count)
 - new-activity-intake now receives the question types an AI Interview can run as a value (`kinds`: open-end, screen-recording, rating, select-multiple, select-one) instead of a fixed list in the code's copy of its text, so Braintrust's text can use `{{{kinds}}}`; ranking and upload are no longer offered; Claude doc needs update (new value for new-activity-intake)
 - brief-review no longer runs when a study is created if the goal is still exactly what the AI wrote; a goal the researcher typed, or an AI goal they edited, is still reviewed, and later edits are reviewed on the next Run quality check; Claude doc needs update (brief-review flow)
 - The goal, audience and objectives are written from the researcher's messages with each clarifying question they answered placed before its answer as an "Assistant asked:" line, so a short answer like "Not sure" keeps its meaning; Claude doc needs update (document-read input)

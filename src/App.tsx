@@ -12,6 +12,7 @@ import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } f
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK } from './creationSummary'
+import { statedMinutes } from './intake/length'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -707,7 +708,7 @@ export default function App() {
     let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
     // A blank study (no questions) is filled from its research type, used as a template and adapted to the goal, the audience profile and the learning objectives.
     const fromTemplate = canPopulate(created)
-    if (fromTemplate) created = { ...created, questions: await populateFromType(created) }
+    if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')) }) }
     // The content is optimized before the researcher lands in the builder. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to go
     // back to; in Auto what the researcher wrote is improved too, with their original kept behind an Inferred tag. Manual keeps the researcher's own words as they are (the AI notes offer the rewording).
     {
