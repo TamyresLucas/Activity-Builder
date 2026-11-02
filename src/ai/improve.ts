@@ -129,7 +129,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   }
 
   // The goal is read against the brief checklist (the review the first quality check would make): what it still lacks (say, why it matters) is written in now, and a goal that meets it keeps the review so it is not asked twice.
-  if (targets.includes('goal') && next.goal.trim()) {
+  // A goal the AI wrote and the researcher has not touched was shaped by the same checks already (intake-clarify, document-read and the rewrite above): it is not reviewed again at creation. One they typed, or edited, is.
+  if (targets.includes('goal') && next.goal.trim() && activity.goal.trim() !== activity.aiGoal?.trim()) {
     try {
       const review = await reviewBrief(next)
       const suggestion = usable('goal', review?.goal?.suggestion)

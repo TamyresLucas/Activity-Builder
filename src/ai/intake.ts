@@ -497,6 +497,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     inferredOptions: inferredOptions.length ? inferredOptions : undefined,
     // Auto with no questions showed the goal, audience and objectives in the chat, and moving on to the next step without asking for changes confirmed them: no Inferred tag. When they were not shown (the researcher brought
     // questions, so the AI wrote the brief silently), they stay tagged so the researcher confirms them in the builder.
+    aiGoal: proposal.inferredBrief && (proposal.inferredFields ?? ['goal', 'objectives']).includes('goal') && proposal.goal.trim() ? proposal.goal : undefined,
     inferredBrief: inferredBriefOf(proposal, mode, learningObjectives.length > 0),
     redirectUrl: '',
     collectInterest: false,

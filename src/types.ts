@@ -252,6 +252,8 @@ export interface Activity {
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
   /** The research goal and audience profile the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
+  /** The research goal exactly as the AI wrote it when the study was created (not set when the researcher wrote the goal): brief-review is skipped at creation while the goal is still this text. */
+  aiGoal?: string
   inferredBrief?: BriefField[]
   /** The content the AI improved in Auto mode, by field (`goal`, `objectives`, `welcome`, `goodbye`, `q:<question id>:text`, `q:<question id>:options`): shown as an Inferred tag with the original and a way back. */
   improvements?: Record<string, Improvement>

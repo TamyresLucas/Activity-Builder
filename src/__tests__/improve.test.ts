@@ -119,3 +119,26 @@ describe('Auto leaves nothing for the notes even when the first answer improves 
     expect(out.improvements?.objectives).toBeUndefined()
   })
 })
+
+describe('brief-review at creation is skipped only for a goal the AI wrote and the researcher has not edited', () => {
+  const slugs = () => vi.mocked(askJson).mock.calls.map((c) => (c[4] as { slug?: string } | undefined)?.slug)
+  const answer = () => vi.mocked(askJson).mockResolvedValue({ goal: null, objectives: null, welcome: null, goodbye: null, questions: [] } as never)
+
+  it('skips it while the goal is still exactly what the AI wrote', async () => {
+    answer()
+    const a = study()
+    await improveContent({ ...a, aiGoal: a.goal }, { record: [], silent: ['goal'] })
+    expect(slugs()).not.toContain('brief-review')
+  })
+  it('runs it for a goal the researcher typed (no AI goal), and for an AI goal they edited', async () => {
+    answer()
+    await improveContent(study(), { record: ['goal'], silent: [] })
+    expect(slugs()).toContain('brief-review')
+    vi.mocked(askJson).mockClear()
+    answer()
+    const a = study()
+    await improveContent({ ...a, aiGoal: 'What the AI wrote.' }, { record: [], silent: ['goal'] })
+    expect(slugs()).toContain('brief-review')
+  })
+})
+
