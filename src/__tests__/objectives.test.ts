@@ -68,9 +68,9 @@ describe('building a study with learning objectives', () => {
   })
 
   it('tags the objectives Inferred in Auto mode when the AI wrote them, and in Manual tags nothing', () => {
-    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['goal', 'objectives'])
-    expect(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review').inferredBrief).toEqual(['objectives'])
-    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written').inferredBrief).toBeUndefined()
+    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['goal', 'objectives'])
+    expect(buildActivity({ ...proposal(), inferredBrief: true, inferredFields: ['objectives'] }, 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['objectives'])
+    expect(buildActivity({ ...proposal(), inferredBrief: true }, 'ai-interview', 'P', undefined, 'as-written').inferred).toBeUndefined()
   })
 })
 
@@ -121,10 +121,10 @@ describe('the checks on learning objectives', () => {
   })
 
   it('drop a question’s link when its objective is removed, and the Inferred tag when the objectives are rewritten', () => {
-    const state = { activity: study({ inferredBrief: ['objectives'] }), past: [] }
+    const state = { activity: study({ inferred: ['objectives'] }), past: [] }
     const next = activityReducer(state, { type: 'UPDATE_META', updates: { learningObjectives: [{ id: 'o2', text: 'Identify what keeps them subscribed.' }] } }).activity
     expect(next.questions.map((x) => x.objectiveId)).toEqual([undefined, undefined, 'o2'])
-    expect(next.inferredBrief).toBeUndefined()
+    expect(next.inferred).toBeUndefined()
   })
 })
 

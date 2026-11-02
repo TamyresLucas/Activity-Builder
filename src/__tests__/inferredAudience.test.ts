@@ -8,6 +8,7 @@ import { seedActivityFor } from '../data/seed'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { activityReducer } from '../state/activityReducer'
 import { restore } from '../state/useActivity'
+import type { Activity } from '../types'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 const file = { name: 'brief.docx', type: 'DOCX', text: 'We run a meal kit service. We want to know why people stay.' }
@@ -77,13 +78,20 @@ describe('the built study tags the audience profile too', () => {
 
 describe('the tag in a saved or edited study', () => {
   it('survives a reload', () => {
-    const saved = { ...seedActivityFor('ai-interview'), inferredBrief: ['audience' as const] }
-    expect(restore(saved).inferredBrief).toEqual(['audience'])
+    const saved = { ...seedActivityFor('ai-interview'), inferred: ['audience' as const] }
+    expect(restore(saved).inferred).toEqual(['audience'])
+  })
+  it('is read from the name older saves used (`inferredBrief`), and the old key is dropped', () => {
+    const { inferred: _none, ...base } = seedActivityFor('ai-interview')
+    const saved = { ...base, inferredBrief: ['goal', 'audience'] } as unknown as Activity
+    const loaded = restore(saved)
+    expect(loaded.inferred).toEqual(['goal', 'audience'])
+    expect(loaded).not.toHaveProperty('inferredBrief')
   })
   it('goes when the researcher changes the audience profile, and stays for what they did not touch', () => {
-    const activity = { ...seedActivityFor('ai-interview'), inferredBrief: ['goal' as const, 'audience' as const] }
+    const activity = { ...seedActivityFor('ai-interview'), inferred: ['goal' as const, 'audience' as const] }
     const next = activityReducer({ activity, past: [] }, { type: 'UPDATE_META', updates: { audienceDescription: 'Adults who cancelled in the last month' } }).activity
-    expect(next.inferredBrief).toEqual(['goal'])
+    expect(next.inferred).toEqual(['goal'])
   })
 })
 

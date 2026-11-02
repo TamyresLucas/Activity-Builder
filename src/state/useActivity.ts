@@ -43,12 +43,14 @@ export function restore(saved: Activity): Activity {
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const sampled = withSampleImprovement(saved)
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
-  const brief = named.inferredBrief
+  // Older saves hold the list as `inferredBrief`.
+  const { inferredBrief: older, ...current } = named as Activity & { inferredBrief?: Activity['inferred'] }
+  const brief = current.inferred ?? older
   return withCreationChat({
-    ...named,
-    inferredBrief: brief?.length ? brief : undefined,
+    ...current,
+    inferred: brief?.length ? brief : undefined,
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
-    questions: named.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
+    questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     options: { ...DEFAULT_OPTIONS, ...saved.options },

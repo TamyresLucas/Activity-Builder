@@ -12,7 +12,7 @@ import type { Activity, Question } from '../types'
 
 const q = (id: string, text: string, over: Partial<Question> = {}): Question => ({ ...blankQuestion('open-end'), id, text, ...over })
 /** A study built before objectives existed, in either mode. */
-const old = (id: string, handling: Activity['handling']): Activity => ({ ...seedActivityFor('ai-interview'), id, handling, learningObjectives: undefined, inferredBrief: handling === 'review' ? ['goal'] : undefined, questions: [q(`${id}1`, 'What made you sign up for the service?'), q(`${id}2`, 'What keeps you subscribed today?')] })
+const old = (id: string, handling: Activity['handling']): Activity => ({ ...seedActivityFor('ai-interview'), id, handling, learningObjectives: undefined, inferred: handling === 'review' ? ['goal'] : undefined, questions: [q(`${id}1`, 'What made you sign up for the service?'), q(`${id}2`, 'What keeps you subscribed today?')] })
 const WRITTEN: WrittenObjectives = { objectives: ['Understand what led them to sign up.', 'Identify what keeps them subscribed.'], links: [1, 2] }
 
 /** Plays the app: studies kept by id, actions applied with the real reducer. */
@@ -55,14 +55,14 @@ describe('what is done to a study', () => {
     const a = old('s', 'review')
     const next = objectivesActions(a, WRITTEN).reduce((x, action) => activityReducer({ activity: x, past: [] }, action).activity, a)
     expect(next.learningObjectives?.map((o) => o.text)).toEqual(WRITTEN.objectives)
-    expect(next.inferredBrief).toEqual(['goal', 'objectives'])
+    expect(next.inferred).toEqual(['goal', 'objectives'])
     expect(next.questions.map((x) => x.objectiveId)).toEqual([next.learningObjectives![0].id, next.learningObjectives![1].id])
   })
 
   it('tags a Manual study Inferred too, and leaves a question the AI did not link unlinked', () => {
     const a = old('m', 'as-written')
     const next = objectivesActions(a, { ...WRITTEN, links: [1, null] }).reduce((x, action) => activityReducer({ activity: x, past: [] }, action).activity, a)
-    expect(next.inferredBrief).toEqual(['objectives'])
+    expect(next.inferred).toEqual(['objectives'])
     expect(next.questions.map((x) => x.objectiveId)).toEqual([next.learningObjectives![0].id, undefined])
   })
 })

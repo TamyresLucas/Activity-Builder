@@ -203,6 +203,9 @@ export interface CreationMessage {
 /** The parts of the brief the AI can write (and tag Inferred). The audience profile is one of them for now (decided 2026-11-02): there are no project settings yet to inherit its options from. */
 export type BriefField = 'goal' | 'objectives' | 'audience'
 
+/** Everything of the study the AI can write and the researcher can confirm or edit: the parts of the brief and the two messages. */
+export type InferredField = BriefField | 'welcome' | 'goodbye'
+
 /** What the AI found when it read the questions against the learning objectives: the objectives no question covers (by meaning, whatever the questions are linked to). `key` is what it read; it stands while that is unchanged. */
 export interface CoverageReview {
   key: string
@@ -272,7 +275,8 @@ export interface Activity {
   /** The research goal and audience profile the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */
   /** The research goal exactly as the AI wrote it when the study was created (not set when the researcher wrote the goal): brief-review is skipped at creation while the goal is still this text. */
   aiGoal?: string
-  inferredBrief?: BriefField[]
+  /** What the AI wrote that the researcher has neither edited nor confirmed (a thumbs up): the goal, the audience profile, the learning objectives and the welcome and goodbye messages. A change to any of them is a minor one. */
+  inferred?: InferredField[]
   /** The content the AI improved in Auto mode, by field (`goal`, `objectives`, `welcome`, `goodbye`, `q:<question id>:text`, `q:<question id>:options`): shown as an Inferred tag with the original and a way back. */
   improvements?: Record<string, Improvement>
   /** The improvements the AI suggested for what the researcher wrote and that wait for their answer in the chat (see `SuggestedChange`). */

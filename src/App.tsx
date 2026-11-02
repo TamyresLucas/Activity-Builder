@@ -384,8 +384,8 @@ export default function App() {
   const BRIEF_NAMES = { goal: 'research goal', objectives: 'learning objectives', audience: 'audience profile' } as const
   const briefText = (field: BriefField) => (field === 'goal' ? activity.goal : field === 'audience' ? activity.audienceDescription : objectivesOf(activity).map((o, i) => `${i + 1}. ${o.text}`).join(' '))
   const resolveBrief = (field: BriefField) => {
-    const left = activity.inferredBrief?.filter((f) => f !== field)
-    dispatch({ type: 'UPDATE_META', updates: { inferredBrief: left?.length ? left : undefined } })
+    const left = activity.inferred?.filter((f) => f !== field)
+    dispatch({ type: 'UPDATE_META', updates: { inferred: left?.length ? left : undefined } })
   }
   const confirmBrief = (field: BriefField) => {
     recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'up' })
@@ -764,7 +764,7 @@ export default function App() {
     // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
     const source = attached ? 'the content of your attached file' : 'your message'
     const proposal = intake.proposal
-    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.inferredBrief)
+    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.inferred)
     const templated = fromTemplate && created.questions.length ? ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.` : ''
     const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)
     const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }

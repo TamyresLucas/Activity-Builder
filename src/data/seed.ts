@@ -145,7 +145,7 @@ const aiInterviewActivity = (): Activity => {
   const inferred = a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() }))
   // Auto mode improved question 8, which opened with a yes/no verb: its Inferred tag opens the researcher's original and why it changed, with a way back.
   const improvements = { 'q:q7:text': IMPROVED_Q8 }
-  return { ...a, creationChat: autoModeCreationChat(a), inferredBrief: ['goal', 'objectives'], improvements, questions: inferred.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
+  return { ...a, creationChat: autoModeCreationChat(a), inferred: ['goal', 'objectives'], improvements, questions: inferred.map((x) => (x.id === 'q7' ? { ...x, text: IMPROVED_Q8.improved } : x)) }
 }
 
 /** The Decision Drivers sample's question 8 as the researcher wrote it, and as Auto improved it. */
@@ -249,7 +249,7 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
 export const issuesSeedActivity = (): Activity => ({
   ...aiInterviewActivity(),
   creationChat: undefined,
-  inferredBrief: undefined,
+  inferred: undefined,
   learningObjectives: [
     { id: 'obj-issues-1', text: 'Understand why subscribers stay with the meal kit service instead of switching.' },
     { id: 'obj-issues-2', text: 'Identify which factors matter most to that decision.' },

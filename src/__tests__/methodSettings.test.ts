@@ -121,12 +121,12 @@ describe('the audience profile the AI writes', () => {
 describe('the Inferred tags on the goal and the objectives in the builder', () => {
   const brief = (questions: Proposal['questions']) => proposal({ questions, inferredBrief: true, inferredFields: ['goal', 'objectives'] })
   it('are gone in Auto when the cards were in the chat (no questions): moving on confirmed them', () => {
-    expect(buildActivity(brief([]), 'ai-interview', 'P', { language: 'en-US' }, 'review').inferredBrief).toBeUndefined()
+    expect(buildActivity(brief([]), 'ai-interview', 'P', { language: 'en-US' }, 'review').inferred).toBeUndefined()
   })
   it('stay in Auto when the researcher brought questions, because the AI wrote the brief silently', () => {
-    expect(buildActivity(brief([{ text: 'Why did you subscribe?', kind: 'open-end' }]), 'ai-interview', 'P', { language: 'en-US' }, 'review').inferredBrief).toEqual(['goal', 'objectives'])
+    expect(buildActivity(brief([{ text: 'Why did you subscribe?', kind: 'open-end' }]), 'ai-interview', 'P', { language: 'en-US' }, 'review').inferred).toEqual(['goal', 'objectives'])
   })
   it('are not set in Manual, where the study plan was in front of the researcher', () => {
-    expect(buildActivity(brief([{ text: 'Why did you subscribe?', kind: 'open-end' }]), 'ai-interview', 'P', { language: 'en-US' }, 'as-written').inferredBrief).toBeUndefined()
+    expect(buildActivity(brief([{ text: 'Why did you subscribe?', kind: 'open-end' }]), 'ai-interview', 'P', { language: 'en-US' }, 'as-written').inferred).toBeUndefined()
   })
 })

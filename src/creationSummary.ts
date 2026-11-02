@@ -1,6 +1,6 @@
 import { LANGUAGES } from './options'
 import { METHODS } from './methods'
-import type { Activity, BriefField } from './types'
+import type { Activity, BriefField, InferredField } from './types'
 import { researchTypeInfo } from './researchTypes'
 
 /** The last thing the AI says on landing in the builder, when the activity has questions: no AI read runs before the researcher asks for one. */
@@ -13,8 +13,10 @@ export const FIRST_CHECK = 'Click Run quality check whenever you want me to revi
 const BRIEF_PARTS: Record<BriefField, string> = { goal: 'the research goal', audience: 'the audience profile', objectives: 'the learning objectives' }
 
 /** One sentence naming what the AI assumed (the parts of the brief tagged Inferred), so the researcher is told in the chat and not only by a tag in the Summary. */
-export function assumedSentence(assumed: BriefField[] | undefined): string | null {
-  if (!assumed?.length) return null
+export function assumedSentence(inferred: InferredField[] | undefined): string | null {
+  // Only the parts of the brief are named: the two messages are in the list too, but the researcher sees them in the builder.
+  const assumed = (inferred ?? []).filter((f): f is BriefField => f in BRIEF_PARTS)
+  if (!assumed.length) return null
   const names = assumed.map((f) => BRIEF_PARTS[f])
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
   return `I assumed ${list} from what you gave me and marked ${assumed.length === 1 ? 'it' : 'them'} Inferred in the Summary. Tell me if ${assumed.length === 1 ? 'it is' : 'any is'} wrong and I will change ${assumed.length === 1 ? 'it' : 'them'}.`
@@ -25,7 +27,7 @@ export function suggestionsSentence(count: number): string | null {
   return count ? `I have ${count === 1 ? 'a suggestion' : `${count} suggestions`} for what you wrote, listed below. Tell me which to apply, or to keep it exactly as you wrote it: nothing changes until you say so.` : null
 }
 
-export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null, assumed?: BriefField[]): string {
+export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null, assumed?: InferredField[]): string {
   const count = a.questions.length
   const made = `I have created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
   // The kind of study the AI read this as (AI interviews), said in both modes: the researcher can correct it in the Summary.

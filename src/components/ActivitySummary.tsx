@@ -387,7 +387,7 @@ export function ActivitySummary({ activity, onGoalChange, onObjectivesChange, on
     const key = field === 'goal' ? 'goal' : 'objectives'
     const improved = improvedFor(improvements, key, field === 'goal' ? activity.goal : objectivesOf(activity).map((o) => o.text).join('\n'))
     if (improved) return <InferredTag improved={[improved]} onConfirm={() => keep(key)} onReject={(wanted) => reject(key, wanted)} onRevert={() => revert(key)} />
-    return activity.inferredBrief?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
+    return activity.inferred?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   }
   const minutes = estimateMinutes(activity)
   const quality = useQuality()

@@ -77,7 +77,7 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceSe
       )}
       {shown === 'settings' && (
         // The audience profile is a field of the General settings, below the research type.
-        <ActivitySettings audienceField={<AudienceProfileField activity={activity} onSelect={onAudienceSelect} tag={activity.inferredBrief?.includes('audience') ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief('audience'))} onReject={onRejectBrief && ((wanted) => onRejectBrief('audience', wanted))} /> : undefined} />} activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
+        <ActivitySettings audienceField={<AudienceProfileField activity={activity} onSelect={onAudienceSelect} tag={activity.inferred?.includes('audience') ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief('audience'))} onReject={onRejectBrief && ((wanted) => onRejectBrief('audience', wanted))} /> : undefined} />} activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} />
       )}
       {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} />}
     </aside>

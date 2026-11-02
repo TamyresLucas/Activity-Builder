@@ -46,7 +46,7 @@ export function objectivesActions(activity: Activity, written: WrittenObjectives
   const had = objectivesOf(activity)
   const learningObjectives = written.objectives.map((text) => ({ id: had.find((o) => o.text === text)?.id ?? newId(), text }))
   return [
-    { type: 'UPDATE_META', updates: { learningObjectives, inferredBrief: [...(activity.inferredBrief ?? []).filter((f) => f !== 'objectives'), 'objectives'] } },
+    { type: 'UPDATE_META', updates: { learningObjectives, inferred: [...(activity.inferred ?? []).filter((f) => f !== 'objectives'), 'objectives'] } },
     ...activity.questions.flatMap((q, i): ActivityAction[] => {
       const n = written.links[i]
       const objectiveId = n ? learningObjectives[n - 1]?.id : undefined
