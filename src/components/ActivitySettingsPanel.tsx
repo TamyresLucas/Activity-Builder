@@ -19,7 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { FileText, Play, Stop, UploadSimple, X } from '@phosphor-icons/react'
+import { FileText, Play, Plus, Stop, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
@@ -393,23 +393,25 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         placeholder="Add background context for the study"
         onChange={(t) => onChange({ backgroundContext: t, backgroundFiles: activity.backgroundFiles })}
         tag={activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
-        footer={
-          <div className="flex flex-col gap-3">
-            {(attached.length > 0 || files.length > 0) && (
-              <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
-                {attached.map((f) => (
-                  <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
-                ))}
-                {files.map((f, i) => (
-                  <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
-                ))}
-              </ul>
-            )}
+        action={
+          <>
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
-            <Button size="sm" variant="outline" className="w-fit" onClick={() => input.current?.click()}>
-              <UploadSimple size={16} aria-hidden /> Upload documents
+            <Button size="sm" variant="ghost" aria-label="Upload documents" onClick={() => input.current?.click()}>
+              <Plus size={16} aria-hidden />
             </Button>
-          </div>
+          </>
+        }
+        footer={
+          attached.length > 0 || files.length > 0 ? (
+            <ul className="flex flex-col gap-1" aria-label="Uploaded documents">
+              {attached.map((f) => (
+                <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
+              ))}
+              {files.map((f, i) => (
+                <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+              ))}
+            </ul>
+          ) : undefined
         }
       />
       <p className="text-ui-caption text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
