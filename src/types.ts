@@ -224,6 +224,24 @@ export interface Improvement {
   reason: string
 }
 
+/** How big an improvement is: a minor one keeps what the item asks or says (spelling, a clearer word); a major one changes it. When unsure it is major. */
+export type ChangeSize = 'minor' | 'major'
+
+/**
+ * An improvement the AI suggests and the researcher has not answered yet. Nothing is changed until they say so (in the chat); `key` says what it changes: `goal`, `objectives`, `welcome`, `goodbye`,
+ * `q:<question id>:text`, `q:<question id>:options`, or `combine:<earlier id>:<later id>` (the later question is joined into the earlier one, which takes the combined wording).
+ */
+export interface SuggestedChange {
+  id: string
+  key: string
+  /** What the researcher sees it called: "Question 2", "Research goal", "Welcome message" … */
+  label: string
+  original: string
+  improved: string
+  reason: string
+  size: ChangeSize
+}
+
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */
 export interface LearningObjective {
   id: string
@@ -257,6 +275,8 @@ export interface Activity {
   inferredBrief?: BriefField[]
   /** The content the AI improved in Auto mode, by field (`goal`, `objectives`, `welcome`, `goodbye`, `q:<question id>:text`, `q:<question id>:options`): shown as an Inferred tag with the original and a way back. */
   improvements?: Record<string, Improvement>
+  /** The improvements the AI suggested for what the researcher wrote and that wait for their answer in the chat (see `SuggestedChange`). */
+  suggestedChanges?: SuggestedChange[]
   /** Shown above the welcome message once attached; not movable. */
   consentForm?: ConsentForm
   /** Live interview: minutes allotted to the welcome and goodbye messages. */

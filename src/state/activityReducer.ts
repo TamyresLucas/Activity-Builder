@@ -2,11 +2,12 @@ import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
 import { cohortsOf } from '../projectAudiences'
+import { applySuggestions } from '../suggestions'
 import { matchesMethodSettings } from '../researchTypes'
 import { fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'audienceSelection' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'coverageReview' | 'coverageFailedKey' | 'inferredBrief' | 'improvements' | 'researchType' | 'inferredResearchType'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'audienceSelection' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'coverageReview' | 'coverageFailedKey' | 'inferredBrief' | 'improvements' | 'suggestedChanges' | 'researchType' | 'inferredResearchType'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }
@@ -26,6 +27,10 @@ export type ActivityAction =
   /** Stores the text of the activity in another language (replacing that language's earlier text). */
   | { type: 'SET_TRANSLATION'; language: string; translation: Translation }
   | { type: 'UNDO' }
+  /** The researcher answered the suggested improvements: the ones named (`ids`; all when not given) are applied, the rest are dropped. */
+  | { type: 'APPLY_SUGGESTIONS'; ids?: string[] }
+  /** The researcher keeps what they wrote: the suggested improvements are dropped. */
+  | { type: 'DISMISS_SUGGESTIONS' }
   /** Replaces the whole activity (switching activities); clears undo history. */
   | { type: 'LOAD_ACTIVITY'; activity: Activity }
   /** Puts an earlier version of this activity back (the chat's restore on a request the researcher sent); the version it replaces is kept for Undo. */
@@ -191,6 +196,12 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     const previous = state.past[state.past.length - 1]
     return previous ? { activity: previous, past: state.past.slice(0, -1) } : state
   }
+  if (action.type === 'APPLY_SUGGESTIONS') {
+    const { activity, applied } = applySuggestions(state.activity, action.ids)
+    // Combining removes a question: that can be undone.
+    return applied.length ? { activity: touch(activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : { ...state, activity: { ...state.activity, suggestedChanges: undefined } }
+  }
+  if (action.type === 'DISMISS_SUGGESTIONS') return state.activity.suggestedChanges ? { ...state, activity: { ...state.activity, suggestedChanges: undefined } } : state
   if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
   if (action.type === 'RESTORE_ACTIVITY') return action.activity.id === state.activity.id ? { activity: touch(action.activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : state
   const applied = applyAction(state.activity, action)

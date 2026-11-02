@@ -6,9 +6,8 @@ import { researchTypeLine } from '../researchTypes'
 import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
-import { GOAL_LENGTH, GOAL_PRACTICES } from '../quality/brief'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Improvement, type Question } from '../types'
+import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -20,19 +19,25 @@ export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string
 export interface Who {
   record: Target[]
   silent: Target[]
+  /** What the researcher wrote and the AI only suggests changes to: every change waits for their answer in the chat (`Activity.suggestedChanges`), whatever its size. */
+  suggest?: Target[]
 }
 
 const REASON_MAX = 120
 
-const SYSTEM = `You improve the wording of a market research study so it follows best practice, before the researcher sees it. You are given the research goal, audience profile, learning objectives and the items to improve. For EACH item improve it only when it truly gets better: keep the meaning, the language, the voice and every fact (invent no numbers, brands, places or names); answer null for an item that is already good (most items should stay as they are when they are fine). Spelling and grammar are always corrected (American spelling for English).
-- goal: it must meet EVERY item of this checklist, so an item that is not met is a reason to rewrite it: ${GOAL_PRACTICES.map((p) => `${p.id}. ${p.rule}`).join(' ')} When the goal does not say why it matters (G2), add the decision or action the findings will inform, from what the study says, or in plain generic words (for example "so we can decide what to improve"). ${GOAL_LENGTH.min} to ${GOAL_LENGTH.max} characters.
-- objectives: ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} lines, the same number as given when it is at least ${MIN_OBJECTIVES}; when fewer than ${MIN_OBJECTIVES} are given you MUST answer with ${MIN_OBJECTIVES} or 3, keeping the given one and adding the other main part of the goal; each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says one thing to learn; never leading, never a method or a decision.
-- questions: a question that opens with a yes/no verb (Do, Did, Does, Has, Have, Is, Are, Was, Would, Can, Could, Will, Should) MUST be rewritten to open with What, How, Which, Tell me or Describe. ONE question only (never two joined by "and" or "or", never a trailing "and why?": the moderator probes the why), neutral (no leading or loaded words), 35 words or fewer at about a grade 8 reading level, not opening an open question with a yes/no verb, no vague frequency words (often, usually, recently) without a timeframe, no skip logic ("if you answered yes"), no "which of the following" wording on an open question. Answer options (choice questions): distinct, mutually exclusive, plain, at most ${MAX_OPTION_LENGTH} characters, the same number as given and in the same order.
+const SYSTEM = `You improve the wording of a market research study so it follows best practice, before the researcher sees it. You are given the research goal, audience profile, learning objectives and the items to improve. Improve only the items listed under "Items to improve"; the goal, audience and objectives above them are context, and an item that is not listed is always null. For EACH listed item improve it only when it truly gets better: keep the meaning, the language, the voice and every fact (invent no numbers, brands, places or names); answer null for an item that is already good (most items should stay as they are when they are fine). Spelling and grammar are always corrected (American spelling for English).
+- goal: it must meet EVERY item of this checklist, so an item that is not met is a reason to rewrite it: G1. Says what to learn, with a verb such as understand, identify, measure or compare, not what to sell, announce or prove. G2. Says why it matters: the decision or action the findings will inform. G3. Is one goal for the whole study, with one aim. What the study sets out to learn in detail is written as separate learning objectives, so the goal is not a list of unrelated topics, and it is small enough to answer in a single study. G4. Is neutral. It does not assume the answer or set out to confirm a belief (no "prove that", "show that", "confirm that"). G5. Is specific: it names the subject (product, behaviour or segment) and the angle (why, how, how much), and avoids vague words such as "insights", "feedback" or "things". G6. Describes what the study should teach, not the method or the questions to ask. G7. Fits the data collection mode: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey. When the goal does not say why it matters (G2), add the decision or action the findings will inform, from what the study says, or in plain generic words (for example "so we can decide what to improve"). 150 to 500 characters.
+- objectives: 2 to 5 lines, the same number as given when it is at least 2; when fewer than 2 are given you MUST answer with 2 or 3, keeping the given one and adding the other main part of the goal; each one sentence of 10 to 200 characters that starts with a verb (Understand, Identify, Compare …) and says one thing to learn; never leading, never a method or a decision.
+- questions: a question that assumes an experience some respondents may not have had (that they used, bought, felt or had a problem with something) MUST be reworded so it works for everyone, for example with "if any" or "if you did". A question that opens with a yes/no verb (Do, Did, Does, Has, Have, Is, Are, Was, Would, Can, Could, Will, Should) MUST be rewritten to open with What, How, Which, Tell me or Describe. ONE question only (never two joined by "and" or "or", never a trailing "and why?": the moderator probes the why), neutral (no leading or loaded words), 35 words or fewer at about a grade 8 reading level, not opening an open question with a yes/no verb, no vague frequency words (often, usually, recently) without a timeframe, no skip logic ("if you answered yes"), no "which of the following" wording on an open question. Answer options (choice questions): distinct, mutually exclusive, plain, at most 250 characters, the same number as given and in the same order.
 - welcome and goodbye: warm and plain, keep every fact it states (length, recording, confidentiality, voluntary), welcome at most 500 characters and goodbye at most 800.
-For every item you change give a "reason": at most 14 words, plain, saying what got better (for example "Asks one thing at a time."). Reply with JSON only: {"goal": {"text": string, "reason": string} | null, "objectives": {"items": string[], "reason": string} | null, "welcome": {"text": string, "reason": string} | null, "goodbye": {"text": string, "reason": string} | null, "questions": [{"n": the question's number, "text": string | null, "options": string[] | null, "reason": string}]}`
+For every item you change, also say how big the change is in "size": "minor" when what it asks or says stays the same (spelling, grammar, a clearer word, a yes/no opener turned into What or How, a trailing "and why" dropped, "if any" added, a missing answer option added); "major" when it changes what the item asks or says (a question narrowed, widened or cut to one of its two parts, answer options changed or removed, an objective's meaning changed, an objective added, or the goal's aim or purpose added or changed). When unsure, choose "major".
+"combine": when two of the questions ask for the same information in other words (a respondent would give the same answer to both), suggest combining them: give the earlier question's number in "n", the later one's in "with", and one combined question in "text" that keeps what both ask, following the question rules above. Suggest it only for a true repeat, never for two questions on the same topic that ask different things. A combine is always a major change. Otherwise answer an empty list.
+For every item you change give a "reason": at most 14 words, plain, saying what got better (for example "Asks one thing at a time."). Reply with JSON only: {"goal": {"text": string, "reason": string, "size": "minor" | "major"} | null, "objectives": {"items": string[], "reason": string, "size": "minor" | "major"} | null, "welcome": {"text": string, "reason": string, "size": "minor" | "major"} | null, "goodbye": {"text": string, "reason": string, "size": "minor" | "major"} | null, "questions": [{"n": the question's number, "text": string | null, "options": string[] | null, "reason": string, "size": "minor" | "major"}], "combine": [{"n": the earlier question's number, "with": the later question's number, "text": string, "reason": string}]}`
 
 const str = (v: unknown) => (typeof v === 'string' ? tidy(v) : '')
 const reasonOf = (v: unknown) => str(v).slice(0, REASON_MAX) || 'Clearer wording.'
+/** The size the model gave a change; without one it is major, so nothing is applied without the researcher's say-so. */
+const sizeOf = (v: unknown): ChangeSize => (v === 'minor' ? 'minor' : 'major')
 
 /** The question's text and options as the checks would see them, so a candidate is kept only when it raises no more notes than the original. */
 const notes = (activity: Activity, q: Question) => wordingFindings(activity, [q]).length
@@ -44,7 +49,7 @@ export const IMPROVE_REPAIR = `You fix the wording of interview questions in a m
  * What the researcher wrote is recorded with its original and the reason (`improvements`); what the AI wrote itself is replaced quietly. Without a model the activity comes back unchanged.
  */
 export async function improveContent(activity: Activity, who: Who): Promise<Activity> {
-  const targets = [...new Set([...who.record, ...who.silent])]
+  const targets = [...new Set([...who.record, ...who.silent, ...(who.suggest ?? [])])]
   if (!targets.length) return activity
   const questionIds = targets.filter((t): t is `q:${string}` => t.startsWith('q:')).map((t) => t.slice(2))
   const questions = activity.questions.filter((q) => questionIds.includes(q.id))
@@ -76,14 +81,23 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   const note = (key: string, target: Target, original: string, improved: string, reason: unknown) => {
     if (recorded(target)) improvements[key] = { original: improvements[key]?.original ?? original, improved, reason: reasonOf(reason) }
   }
-  const item = (v: unknown) => (typeof v === 'object' && v !== null ? (v as { text?: unknown; items?: unknown; reason?: unknown }) : null)
+  const item = (v: unknown) => (typeof v === 'object' && v !== null ? (v as { text?: unknown; items?: unknown; reason?: unknown; size?: unknown }) : null)
+  /** What is not applied now: waits for the researcher's answer in the chat. */
+  const held: SuggestedChange[] = []
+  const hold = (key: string, label: string, original: string, improved: string, reason: unknown, size: ChangeSize) => held.push({ id: newId(), key, label, original, improved, reason: reasonOf(reason), size })
+  /** The AI's own words are written as they are; the researcher's own are held when the change is major (or when every change is only suggested). */
+  const holds = (target: Target, size: ChangeSize) => !!who.suggest?.includes(target) || (recorded(target) && size === 'major')
 
   const goal = item(raw.goal)
   if (targets.includes('goal') && goal) {
     const text = usable('goal', str(goal.text))
     if (text && text !== activity.goal && !rejectGoalRewrite(text)) {
-      next = { ...next, goal: text }
-      note('goal', 'goal', activity.goal, text, goal.reason)
+      const size = sizeOf(goal.size)
+      if (holds('goal', size)) hold('goal', 'Research goal', activity.goal, text, goal.reason, size)
+      else {
+        next = { ...next, goal: text }
+        note('goal', 'goal', activity.goal, text, goal.reason)
+      }
     }
   }
 
@@ -92,8 +106,13 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     const lines = [...new Set(objs.items.map(str).filter((l) => l.length >= MIN_OBJECTIVE_LENGTH && l.length <= MAX_OBJECTIVE_LENGTH))]
     const sameCount = objectives.length < MIN_OBJECTIVES ? lines.length >= MIN_OBJECTIVES : lines.length === objectives.length
     if (sameCount && lines.length <= MAX_OBJECTIVES && lines.join('\n') !== objectives.map((o) => o.text).join('\n')) {
-      next = { ...next, learningObjectives: lines.map((text, i) => ({ id: objectives[i]?.id ?? newId(), text })) }
-      note('objectives', 'objectives', objectives.map((o) => o.text).join('\n'), lines.join('\n'), objs.reason)
+      // Adding the objectives a study lacks to reach the minimum is minor; a change to what they say follows the size the model gave.
+      const size = objectives.length < MIN_OBJECTIVES ? 'minor' : sizeOf(objs.size)
+      if (holds('objectives', size)) hold('objectives', 'Learning objectives', objectives.map((o) => o.text).join('\n'), lines.join('\n'), objs.reason, size)
+      else {
+        next = { ...next, learningObjectives: lines.map((text, i) => ({ id: objectives[i]?.id ?? newId(), text })) }
+        note('objectives', 'objectives', objectives.map((o) => o.text).join('\n'), lines.join('\n'), objs.reason)
+      }
     }
   }
 
@@ -104,13 +123,18 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     if (!text || text === activity[field]) continue
     // The welcome must still say everything the checks ask for.
     if (field === 'welcome' && missingWelcomeItems({ ...next, welcome: text }).length > missingWelcomeItems(next).length) continue
-    next = { ...next, [field]: text }
-    note(field, field, activity[field] ?? '', text, it.reason)
+    const size = sizeOf(it.size)
+    if (holds(field, size)) hold(field, field === 'welcome' ? 'Welcome message' : 'Goodbye message', activity[field] ?? '', text, it.reason, size)
+    else {
+      next = { ...next, [field]: text }
+      note(field, field, activity[field] ?? '', text, it.reason)
+    }
   }
 
-  const answers = Array.isArray(raw.questions) ? (raw.questions as { n?: unknown; text?: unknown; options?: unknown; reason?: unknown }[]) : []
+  const answers = Array.isArray(raw.questions) ? (raw.questions as { n?: unknown; text?: unknown; options?: unknown; reason?: unknown; size?: unknown }[]) : []
   for (const q of questions) {
-    const a = answers.find((x) => x.n === activity.questions.indexOf(q) + 1)
+    const n = activity.questions.indexOf(q) + 1
+    const a = answers.find((x) => x.n === n)
     if (!a) continue
     const current = next.questions.find((x) => x.id === q.id)!
     let candidate = current
@@ -123,9 +147,33 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     }
     // It must raise no more notes than what was written.
     if (candidate.text !== q.text && notes(next, candidate) > notes(next, q)) candidate = { ...candidate, text: q.text }
-    if (candidate.text !== q.text) note(`q:${q.id}:text`, `q:${q.id}`, q.text, candidate.text, a.reason)
-    if (candidate.options.join('\n') !== q.options.join('\n')) note(`q:${q.id}:options`, `q:${q.id}`, q.options.join('\n'), candidate.options.join('\n'), a.reason)
+    const size = sizeOf(a.size)
+    const waits = holds(`q:${q.id}`, size)
+    // A held change leaves the question as it is and waits for the researcher's answer; the rest is applied (and recorded for what the researcher wrote).
+    if (candidate.text !== q.text) {
+      if (waits) hold(`q:${q.id}:text`, `Question ${n}`, q.text, candidate.text, a.reason, size)
+      else note(`q:${q.id}:text`, `q:${q.id}`, q.text, candidate.text, a.reason)
+    }
+    if (candidate.options.join('\n') !== q.options.join('\n')) {
+      if (waits) hold(`q:${q.id}:options`, `Question ${n}: answer options`, q.options.join('\n'), candidate.options.join('\n'), a.reason, size)
+      else note(`q:${q.id}:options`, `q:${q.id}`, q.options.join('\n'), candidate.options.join('\n'), a.reason)
+    }
+    if (waits) candidate = { ...candidate, text: q.text, options: q.options }
     if (candidate !== current) next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? candidate : x)) }
+  }
+
+  // Two of the researcher's questions that ask for the same thing: the combined question is always a major change, so it waits for their answer.
+  const combos = Array.isArray(raw.combine) ? (raw.combine as { n?: unknown; with?: unknown; text?: unknown; reason?: unknown }[]) : []
+  const mine = (q: Question | undefined) => !!q && (who.record.includes(`q:${q.id}`) || !!who.suggest?.includes(`q:${q.id}`))
+  const joined = new Set<string>()
+  for (const c of combos) {
+    const keep = typeof c.n === 'number' ? activity.questions[Math.round(c.n) - 1] : undefined
+    const drop = typeof c.with === 'number' ? activity.questions[Math.round(c.with) - 1] : undefined
+    const combined = usable('text', str(c.text))
+    if (!keep || !drop || keep === drop || activity.questions.indexOf(keep) > activity.questions.indexOf(drop) || !mine(keep) || !mine(drop) || joined.has(keep.id) || joined.has(drop.id)) continue
+    if (!combined || combined.length < MIN_QUESTION_LENGTH || notes(next, { ...keep, text: combined }) > notes(next, keep)) continue
+    joined.add(keep.id).add(drop.id)
+    hold(`combine:${keep.id}:${drop.id}`, `Questions ${activity.questions.indexOf(keep) + 1} and ${activity.questions.indexOf(drop) + 1}`, `${keep.text}\n${drop.text}`, combined, c.reason, 'major')
   }
 
   // The goal is read against the brief checklist (the review the first quality check would make): what it still lacks (say, why it matters) is written in now, and a goal that meets it keeps the review so it is not asked twice.
@@ -136,8 +184,16 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
       const suggestion = usable('goal', review?.goal?.suggestion)
       if (suggestion && suggestion !== next.goal && !rejectGoalRewrite(suggestion)) {
         const before = next.goal
-        next = { ...next, goal: suggestion }
-        note('goal', 'goal', activity.goal || before, suggestion, review?.goal?.note ? review.goal.note.split(/(?<=[.!?])\s/)[0].slice(0, REASON_MAX) : undefined)
+        const why = review?.goal?.note ? review.goal.note.split(/(?<=[.!?])\s/)[0].slice(0, REASON_MAX) : undefined
+        if (who.suggest?.includes('goal')) {
+          // The researcher's own goal is only suggested a rewording: it replaces any earlier suggestion for the goal.
+          const earlier = held.findIndex((h) => h.key === 'goal')
+          if (earlier >= 0) held.splice(earlier, 1)
+          hold('goal', 'Research goal', activity.goal, suggestion, why, 'major')
+        } else {
+          next = { ...next, goal: suggestion }
+          note('goal', 'goal', activity.goal || before, suggestion, why)
+        }
       } else if (review) next = { ...next, briefReview: review }
     } catch (err) {
       console.error(err)
@@ -177,6 +233,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
       console.error(err)
     }
   }
+  if (held.length) next = { ...next, suggestedChanges: [...(next.suggestedChanges ?? []), ...held] }
   return Object.keys(improvements).length ? { ...next, improvements } : next
 }
 

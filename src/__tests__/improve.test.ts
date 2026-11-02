@@ -31,13 +31,13 @@ beforeEach(() => {
 describe('improveContent (model answers written by hand)', () => {
   it('improves what the researcher wrote, keeping the original and the reason', async () => {
     vi.mocked(askJson).mockResolvedValue({
-      goal: { text: 'Understand how satisfied students are with the new campus facilities and which improvements matter most to them, so the university can prioritize its next investments in them.', reason: 'Starts with what to learn.' },
-      objectives: { items: ['Understand how satisfied students are with each new facility.', 'Identify which improvements students would prioritize next.'], reason: 'Clearer aims.' },
+      goal: { text: 'Understand how satisfied students are with the new campus facilities and which improvements matter most to them, so the university can prioritize its next investments in them.', size: 'minor', reason: 'Starts with what to learn.' },
+      objectives: { items: ['Understand how satisfied students are with each new facility.', 'Identify which improvements students would prioritize next.'], size: 'minor', reason: 'Clearer aims.' },
       welcome: null,
       goodbye: null,
       questions: [
-        { n: 1, text: 'What do you like most about the library?', options: null, reason: 'Asks one thing at a time.' },
-        { n: 2, text: null, options: ['Longer hours', 'More seating', 'Better equipment'], reason: 'Consistent, plain options.' },
+        { n: 1, text: 'What do you like most about the library?', options: null, size: 'minor', reason: 'Asks one thing at a time.' },
+        { n: 2, text: null, options: ['Longer hours', 'More seating', 'Better equipment'], size: 'minor', reason: 'Consistent, plain options.' },
       ],
     } as never)
     const a = study()
@@ -79,9 +79,9 @@ describe('improveContent (model answers written by hand)', () => {
   })
 
   it('keeps the first original when an improved text is improved again', async () => {
-    vi.mocked(askJson).mockResolvedValueOnce({ questions: [{ n: 1, text: 'What do you like most about the library?', options: null, reason: 'One question.' }] } as never)
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [{ n: 1, text: 'What do you like most about the library?', options: null, size: 'minor', reason: 'One question.' }] } as never)
     const once = await improveContent(study(), { record: ['q:a'], silent: [] })
-    vi.mocked(askJson).mockResolvedValueOnce({ questions: [{ n: 1, text: 'What do you value most about the library?', options: null, reason: 'Plainer.' }] } as never)
+    vi.mocked(askJson).mockResolvedValueOnce({ questions: [{ n: 1, text: 'What do you value most about the library?', options: null, size: 'minor', reason: 'Plainer.' }] } as never)
     const twice = await improveContent(once, { record: ['q:a'], silent: [] })
     expect(twice.improvements?.['q:a:text']).toMatchObject({ original: 'What do you like about the library, and what would you change?', improved: 'What do you value most about the library?' })
   })
