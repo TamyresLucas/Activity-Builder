@@ -296,7 +296,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   /**
    * Reviews the questions against the research goal and audience profile (quality notes on the cards, suggestions for missing questions) and says what it found.
-   * It runs once when an activity is created, and again each time the researcher clicks Run quality check.
+   * It runs each time the researcher clicks Run quality check.
    */
   const runReview = useCallback(
     async (created: Activity, request?: string) => {
@@ -353,8 +353,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   )
 
   /**
-   * After an activity is created from the New activity flow: says what was built, flags questions whose type the method
-   * doesn't offer, then reviews the questions (quality notes on the cards, suggestions for missing ones).
+   * After an activity is created from the New activity flow: says what was built and flags questions whose type the method
+   * doesn't offer. No AI review runs here: the researcher starts it with Run quality check.
    */
   const announce = useCallback(
     async (created: Activity, text: string, mode: IntakeMode = 'as-written') => {
@@ -372,16 +372,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
             : '') +
           // More open-ended questions than recommended is said, never trimmed: the researcher decides what to cut.
           (openEnded > RECOMMENDED_MAX_OPEN_ENDED ? `\n\nThis has ${openEnded} open-ended questions, and more than ${RECOMMENDED_MAX_OPEN_ENDED} tires respondents. I kept all of them; convert or merge some if you want a shorter interview.` : '') +
-          // The first quality check always runs. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
+          // No quality check runs on arrival. Approved wording is never changed without the researcher's say-so: what the check finds is only suggested.
           (count ? `\n\n${FIRST_CHECK}${mode === 'as-written' ? ' Your questions stay exactly as you wrote them: I only suggest, and nothing changes unless you say so.' : ''}` : ''),
         blocks: problems.length
           ? [{ type: 'issues', items: problems.map((p) => ({ number: p.number, kind: p.kind, text: p.text, tone: 'error', note: `${method.labels[p.kind] ?? QUESTION_KIND_LABELS[p.kind]}: ${p.message}` })) }]
           : undefined,
       })
-      // Both modes get the first check: the notes land on the builder's cards, and the questions that may be missing are offered here.
-      await runReview(created)
     },
-    [runReview],
+    [],
   )
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))

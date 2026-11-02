@@ -24,7 +24,6 @@ import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
-import { perfectStudy } from './ai/perfect'
 import { improveContent, type Who } from './ai/improve'
 import { objectivesFromLines } from './ai/objectives'
 import { useWordingCheck } from './ai/useWordingCheck'
@@ -736,8 +735,7 @@ export default function App() {
     }
     // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
     if (fromTemplate) created = withMessagesFor(created, intake.proposal)
-    // The AI side of the quality check runs before the researcher lands, and what it offers is applied: the questions arrive written and set up so the check at landing finds nothing new.
-    if (fromTemplate && created.questions.length) created = await perfectStudy(created, { refresh: (x) => withMessagesFor(x, intake.proposal!) }).catch(() => created)
+    // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
@@ -763,8 +761,6 @@ export default function App() {
     openChat()
     chat.seed(history, created.id)
     intake.reset()
-    // The first review of a new study is automatic: the builder opens with the AI's issues and recommendations already on it.
-    aiReview.run()
     void chat.announce(created, `${summary}${templated}`, intake.mode)
   }
 

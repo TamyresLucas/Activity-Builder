@@ -3,8 +3,8 @@ import { METHODS } from './methods'
 import type { Activity } from './types'
 import { researchTypeInfo } from './researchTypes'
 
-/** The last thing the AI says on landing in the builder, when the activity has questions. */
-export const FIRST_CHECK = 'I’m running a first quality check against your research goal and audience profile.'
+/** The last thing the AI says on landing in the builder, when the activity has questions: no AI read runs before the researcher asks for one. */
+export const FIRST_CHECK = 'Click Run quality check whenever you want me to review it against your research goal and audience profile.'
 
 /**
  * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,
