@@ -31,7 +31,7 @@ interface Props {
   onChangeType?: () => void
 }
 
-const Field = ({ label, children }: { label: React.ReactNode; children: React.ReactNode }) => (
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex flex-col gap-1">
     <span className="text-ui-label text-surface-foreground">{label}</span>
     <span className="text-body-base text-surface-foreground">{children}</span>
@@ -89,6 +89,10 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
         <TopicCard
           icon={<Gear size={24} aria-hidden />}
           title="Setup"
+          // The column is narrow: the header wraps, so the Inferred tag and its thumbs go under the title instead of being cut off.
+          className="[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2"
+          // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
+          badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
           description={
             <span className="flex flex-col gap-4">
               {proposal.questions.length > 0 && (
@@ -98,18 +102,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
                 </span>
               )}
               {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
-              {type && (
-                <Field
-                  label={
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="whitespace-nowrap">Research Method</span>
-                      {type === inferredType && <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} />}
-                    </span>
-                  }
-                >
-                  {researchTypeInfo(type).label}
-                </Field>
-              )}
+              {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
               {confirmed.language && (
                 <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
               )}
