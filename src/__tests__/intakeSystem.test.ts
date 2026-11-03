@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, extractMessages, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
+import { goalWithoutAsides, applyAnswer, defaultScale, detectSettings, languagesIn, emptyDraft, extractAudience, extractMessages, kindOf, looksLikeGoal, nameFromGoal, nextAsk, parseOptionList, parseQuestions, questionsWithoutOptions, readMessage, replyFor, scaleStated, withDefaultScales } from '../intake/system'
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 
@@ -177,6 +177,17 @@ describe('small helpers', () => {
   })
 })
 
+describe('the goal in a first message', () => {
+  it('leaves out the instruction to read the attachment and the audience sentence, which has its own field', () => {
+    const { draft } = readMessage('Use the attached notes. I want to learn why online bookstore customers abandon their cart at checkout. Audience: US adults who bought books online in the last 6 months.')
+    expect(draft.goal).toBe('I want to learn why online bookstore customers abandon their cart at checkout.')
+    expect(draft.audience).toBe('US adults who bought books online in the last 6 months')
+  })
+  it('keeps the whole text when nothing else would be left', () => {
+    expect(goalWithoutAsides('Audience: US adults who bought books online.')).toBe('Audience: US adults who bought books online.')
+  })
+})
+
 describe('languagesIn', () => {
   it('reads the languages of a text piece by piece, with no AI', async () => {
     expect(await languagesIn('Why did you cancel your subscription to the meal kit?')).toEqual(['en-US'])
@@ -184,6 +195,11 @@ describe('languagesIn', () => {
     expect((await languagesIn('Why did you cancel your subscription to the meal kit?\n¿Qué tan satisfecho estabas con la entrega?')).sort()).toEqual(['en-US', 'es-ES'])
     expect(await languagesIn('Quelle est la raison principale de votre annulation ?')).toEqual(['other'])
     expect(await languagesIn('Price. Taste.')).toEqual([])
+  })
+
+  it('does not take a short English sentence for another language', async () => {
+    const text = 'Customer research notes: shoppers abandon carts when shipping costs appear late, when forced to create an account, and when the delivery date is unclear.\nReturning customers care about loyalty points.'
+    expect(await languagesIn(text)).toEqual(['en-US'])
   })
 
   it('ignores a language that is only a sliver of the text', async () => {

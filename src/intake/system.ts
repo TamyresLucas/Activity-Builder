@@ -270,6 +270,9 @@ const ISO: Record<string, DetectedLanguage> = { eng: 'en-US', spa: 'es-ES' }
 /** Shorter pieces are too small for the detector to tell languages apart. */
 const MIN_LANGUAGE_CHARS = 20
 
+/** How close English's score must be to the winner's (1) for a piece read as another language to be taken as English. */
+const CLOSE_TO_ENGLISH = 0.85
+
 /** A language that is only a sliver of the text (a stray quoted phrase or brand line) is not the language the researcher writes in. */
 const MIN_LANGUAGE_SHARE = 0.1
 
@@ -278,12 +281,14 @@ const MIN_LANGUAGE_SHARE = 0.1
  * all of them. The detector is loaded the first time it is needed, so it is not part of the page's first download.
  */
 export async function languagesIn(text: string): Promise<DetectedLanguage[]> {
-  const { franc } = await import('franc-min')
+  const { franc, francAll } = await import('franc-min')
   const chars = new Map<DetectedLanguage, number>()
   for (const piece of text.split(/[\n.?!¿¡]+/)) {
     const clean = piece.replace(/\s+/g, ' ').trim()
     if (clean.length < MIN_LANGUAGE_CHARS) continue
     const code = franc(clean, { minLength: MIN_LANGUAGE_CHARS })
+    // A short English sentence the detector reads as another language only barely (English scores almost as high) is English: the detector is unreliable on short pieces.
+    if (code !== 'und' && !ISO[code] && (francAll(clean, { minLength: MIN_LANGUAGE_CHARS }).find(([c]) => c === 'eng')?.[1] ?? 0) >= CLOSE_TO_ENGLISH) continue
     if (code !== 'und') chars.set(ISO[code] ?? 'other', (chars.get(ISO[code] ?? 'other') ?? 0) + clean.length)
   }
   const total = [...chars.values()].reduce((a, b) => a + b, 0)
@@ -327,6 +332,16 @@ export interface FirstMessage {
   note: string
 }
 
+/** A sentence that tells the assistant to read the attachment ("Use the attached notes."), or that names the audience ("Audience: US adults…"): neither is part of the goal. */
+const GOAL_ASIDE = /^(?:please\s+)?(?:(?:use|using|read|see|check|based\s+on)\b[^.?!]*\b(?:attached|attachment|file|document|pdf|notes|brief)\b|(?:target\s+)?(?:audience|respondents?|participants?)(?:\s+profile)?\s*[:\-–])/i
+
+/** The goal as the researcher wrote it, without those sentences (the audience is read from its own sentence); the whole text when nothing else is left. */
+export function goalWithoutAsides(text: string): string {
+  const sentences = text.match(/[^.?!]+[.?!]*\s*/g) ?? [text]
+  const kept = sentences.filter((s) => !GOAL_ASIDE.test(s.trim())).join('').trim()
+  return kept.split(/\s+/).length >= 4 ? kept : text
+}
+
 /** What the researcher's first message gives, by rules: a goal (the text as written), questions, an audience, settings. */
 export function readMessage(fullText: string): FirstMessage {
   const { welcome, goodbye, rest: withObjectives } = extractMessages(fullText)
@@ -344,7 +359,7 @@ export function readMessage(fullText: string): FirstMessage {
     draft.goal = questions[0].text
   } else {
     draft.questions = questions.map(toQuestion)
-    if (looksLikeGoal(proseText)) draft.goal = proseText
+    if (looksLikeGoal(proseText)) draft.goal = goalWithoutAsides(proseText)
   }
   draft.audience = extractAudience(text)
   draft.name = draft.goal ? nameFromGoal(draft.goal) : ''
