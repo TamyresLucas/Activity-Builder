@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- **Deployed** deploy-2026-11-03-2: e007bb7 to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag
 - The Inferred tag of the Study Plan's Setup sits beside the Setup title (shown when at least one setting was chosen by the AI) instead of beside Research Method, and wraps under the title when the column is narrow
 - The study plan assistant asks what it is the first time the researcher mentions their service, app, brand, platform, feature or another generic word without naming it, as it already did for a product; the method ranking's examples no longer steer satisfaction studies away from Customer Satisfaction, in Braintrust and in the code's fallback (prompts intake-agent and research-type-ranking edited in Braintrust; models unchanged); Claude doc updated
 - The study plan assistant explains what it changed and why (what it comes from, what it assumed, why a question has its type), and when the chat moves on to the research method by itself it says so in the same message instead of a second one; a method the AI sets comes with its reason (prompts intake-agent and research-type-ranking edited in Braintrust; models unchanged); Claude doc updated
