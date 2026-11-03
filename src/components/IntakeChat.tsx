@@ -26,7 +26,7 @@ import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking 
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
-import { BUILD_IT_AS_IS, IMPROVE_IT } from '../intake/modeAsk'
+import { BUILD_IT_AS_IS, IMPROVE_IT, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import type { ResearchMethod } from '../types'
 
@@ -175,7 +175,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const chosenMode = useRef(false)
   useEffect(() => {
     if (!proposal) chosenMode.current = false
-    if (!proposal || method || building || status !== 'idle' || chosenMode.current) return
+    if (!readyToChooseMode(proposal, method, building, status) || chosenMode.current) return
     chosenMode.current = true
     onChooseMethod('ai-interview', true)
   }, [proposal, method, building, status, onChooseMethod])

@@ -23,3 +23,10 @@ export function readModeReply(text: string): IntakeMode | null {
   if (t === BUILD_IT_AS_IS || statesAsWritten(t) || /\b(as (written|is)|exactly|unchanged|don(?:'|’)t change)\b/i.test(t)) return 'as-written'
   return null
 }
+
+/**
+ * Whether the chat may go on to the AI interview and the research method: a brief was drafted, no method is chosen yet, nothing is busy, and no question about the researcher's questions
+ * (a rating scale, answer options) is still waiting for its answer. Going on earlier asks the next question before the first one is answered.
+ */
+export const readyToChooseMode = (proposal: { clarifications: unknown[] } | null, method: unknown, building: boolean, status: string): boolean =>
+  !!proposal && !method && !building && status === 'idle' && proposal.clarifications.length === 0

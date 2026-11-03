@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The New activity chat no longer asks the next question before the researcher answers the first: the automatic AI-interview step and the research method pick wait while a question about their questions (a rating scale, answer options) is still waiting for its answer
 - The Claude doc is brought fully up to date with the intake: the part 1 diagram also shows the improve-or-as-written question, the intake tab's "both modes" wording follows the new answer, the update_question tab has the placeholder guard and the Overview lists what changed today; "Claude doc updated"
 - The Claude doc is brought up to date with the intake (no mode question, the improve-or-as-written question, the diagram "New activity chat, part 2"), the Background context line in the inputs of six prompts, the update_question placeholder guard and the rules written for the background context; "Claude doc updated". The brief's closing line no longer tells the researcher to choose a data collection mode
 - **Deployed** deploy-2026-11-02-4: 6f507f4 to https://activity-builder-blush.vercel.app, 9 commits since the last deploy tag

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILD_IT_AS_IS, IMPROVE_IT, readModeReply, shouldAskMode } from '../intake/modeAsk'
+import { BUILD_IT_AS_IS, IMPROVE_IT, readModeReply, readyToChooseMode, shouldAskMode } from '../intake/modeAsk'
 
 describe('asking whether to improve what the researcher brought or build it as written', () => {
   it('asks when the first message brings questions or a file', () => {
@@ -19,5 +19,18 @@ describe('asking whether to improve what the researcher brought or build it as w
     expect(readModeReply('please improve the wording')).toBe('review')
     expect(readModeReply('as is, no changes')).toBe('as-written')
     expect(readModeReply('maybe later')).toBeNull()
+  })
+})
+
+describe('going on to the AI interview and the method', () => {
+  it('waits while a question about the researcher’s questions is still waiting for its answer', () => {
+    expect(readyToChooseMode({ clarifications: [{ question: 'How many points?' }] }, null, false, 'idle')).toBe(false)
+  })
+  it('goes on once nothing is waiting, no method is chosen and nothing is busy', () => {
+    expect(readyToChooseMode({ clarifications: [] }, null, false, 'idle')).toBe(true)
+    expect(readyToChooseMode({ clarifications: [] }, 'ai-interview', false, 'idle')).toBe(false)
+    expect(readyToChooseMode({ clarifications: [] }, null, true, 'idle')).toBe(false)
+    expect(readyToChooseMode({ clarifications: [] }, null, false, 'thinking')).toBe(false)
+    expect(readyToChooseMode(null, null, false, 'idle')).toBe(false)
   })
 })
