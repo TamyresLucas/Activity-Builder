@@ -4,6 +4,7 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import type { ConfirmedSettings, Proposal } from '../ai/intake'
+import { answersOf } from '../intake/agent'
 import { LANGUAGES } from '../options'
 import { researchTypeInfo } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
@@ -59,8 +60,17 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
                 // Spans, not a list: the card's description is a paragraph.
                 <span className="flex flex-col gap-1">
                   {proposal.questions.map((q, i) => (
-                    <span key={`${i}-${q.text}`}>
-                      {i + 1}. {q.text}
+                    <span key={`${i}-${q.text}`} className="flex flex-col">
+                      <span>
+                        {i + 1}. {q.text}
+                      </span>
+                      {/* A choice question's options, or a rating's points with the labels at its ends, as bullets. */}
+                      {answersOf(q).map((a, j) => (
+                        <span key={j} className="flex gap-2 pl-5">
+                          <span aria-hidden>•</span>
+                          <span>{a}</span>
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </span>

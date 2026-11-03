@@ -1,5 +1,5 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
-import type { Clarification, IntakeMode } from '../ai/intake'
+import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
 import type { Draft } from './system'
@@ -212,3 +212,14 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
 
 /** The instruction for whether the assistant may change the researcher's wording. */
 export const improveFor = (mode: IntakeMode) => mode === 'review'
+
+/** What a question's answers are, as the plan lists them: a choice question's options, or each point of a rating's scale (labelled at its ends). */
+export function answersOf(q: ProposedQuestion): string[] {
+  if (q.options?.length) return q.options
+  if (q.kind !== 'rating' || !q.scale) return []
+  const { max, lowLabel, highLabel } = q.scale
+  return Array.from({ length: max }, (_, i) => {
+    const label = i === 0 ? lowLabel : i === max - 1 ? highLabel : undefined
+    return label ? `${i + 1} = ${label}` : String(i + 1)
+  })
+}
