@@ -114,7 +114,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
       {!creating && (
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           {/* Only when there is room beside the tabs. */}
-          {stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[1100px]:inline">Edited {timeAgo(activity.updatedAt)}</span>}
+          {stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[800px]:inline">Edited {timeAgo(activity.updatedAt)}</span>}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {stage === 'launch' ? (
             // Placeholder: Create does nothing yet (distributions are not built).

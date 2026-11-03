@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The "Edited … ago" time in the top bar of the Design tab shows from an 800px-wide window instead of 1100px (it was hidden in a narrower one); it stays hidden on Launch
 - An Inferred background context is written again from the research goal, the audience and the learning objectives whenever any of them changes (for example when the AI rewrites the goal), and it now also lists the objectives; once the researcher edits or confirms it, it stays as theirs
 - The Background context card saves its text without leading or trailing spaces
 - The Add text content pop-up opens with the cursor in the text box instead of the optional title, and the chat hook lists setMessages in its dependencies (six fewer lint warnings, no change in behaviour)
