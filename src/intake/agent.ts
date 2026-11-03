@@ -2,7 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
-import { withoutAnswers, type Draft } from './system'
+import { kindOf, withoutAnswers, type Draft } from './system'
 
 /**
  * The intake agent's tools (phase 2 of a more conversational intake, user 2026-11-03): the New study chat is a conversation with an assistant that fills the study plan beside it in any order,
@@ -136,6 +136,15 @@ function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][nu
   }
 }
 
+/** Open-ended questions whose wording asks for a rating or a pick from a list ("How satisfied are you…"): the tool result asks the assistant to check their type. */
+export function closedWording(draft: Draft): string[] {
+  return draft.questions.flatMap((q, i) => {
+    if (q.kind !== 'open-end') return []
+    const read = kindOf(q.text, [])
+    return read === 'rating' || read === 'select-one' || read === 'select-multiple' ? [`question ${i + 1} reads as ${read === 'rating' ? 'a rating' : 'a choice question'}: if it is, change its kind and give its ${read === 'rating' ? 'scale' : 'options'}`] : []
+  })
+}
+
 /** Over the limits of an AI interview: more than 15 open-ended or 40 questions in all. */
 function overLimit(questions: Draft['questions']): string | null {
   if (questions.length > MAX_QUESTIONS) return `a study has at most ${MAX_QUESTIONS} questions`
@@ -149,7 +158,10 @@ function overLimit(questions: Draft['questions']): string | null {
  */
 export function runAgentTool(state: AgentState, name: string, args: Record<string, unknown>): { state: AgentState; result: Record<string, unknown> } {
   const refuse = (error: string) => ({ state, result: { ok: false, error, missing: planGaps(state.draft) } })
-  const done = (next: AgentState) => ({ state: next, result: { ok: true, missing: planGaps(next.draft) } })
+  const done = (next: AgentState) => {
+    const retype = closedWording(next.draft)
+    return { state: next, result: { ok: true, missing: planGaps(next.draft), ...(retype.length ? { check_type: retype } : {}) } }
+  }
   const d = state.draft
   switch (name) {
     case 'update_plan': {

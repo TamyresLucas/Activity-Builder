@@ -3,10 +3,11 @@ import { Gear, ListNumbers, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
+import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal } from '../ai/intake'
 import { answersOf } from '../intake/agent'
 import { LANGUAGES } from '../options'
-import { researchTypeInfo } from '../researchTypes'
+import { researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
 
 interface Props {
@@ -23,9 +24,14 @@ interface Props {
   building: boolean
   /** Drops the unfinished plan and returns to the initial intake screen. */
   onCancel: () => void
+  /** The research method the AI set itself (it plainly fits), until the researcher keeps it or chooses another: marked Inferred in Setup. */
+  inferredType?: ResearchTypeId
+  onKeepType?: () => void
+  /** Thumbs down on the method the AI set: the chat lists the methods again. */
+  onChangeType?: () => void
 }
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+const Field = ({ label, children }: { label: React.ReactNode; children: React.ReactNode }) => (
   <div className="flex flex-col gap-1">
     <span className="text-ui-label text-surface-foreground">{label}</span>
     <span className="text-body-base text-surface-foreground">{children}</span>
@@ -36,7 +42,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
  * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, inferredType, onKeepType, onChangeType }: Props) {
   const type = confirmed.researchType
   const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
@@ -92,7 +98,18 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
                 </span>
               )}
               {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
-              {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
+              {type && (
+                <Field
+                  label={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="whitespace-nowrap">Research Method</span>
+                      {type === inferredType && <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} />}
+                    </span>
+                  }
+                >
+                  {researchTypeInfo(type).label}
+                </Field>
+              )}
               {confirmed.language && (
                 <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
               )}

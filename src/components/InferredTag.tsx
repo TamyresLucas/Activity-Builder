@@ -8,6 +8,8 @@ interface Props {
   onConfirm?: () => void
   /** A thumbs down opens a box for what the researcher wants instead; sending it calls this (and the tag goes). */
   onReject?: (wanted: string) => void
+  /** A thumbs down that needs no words (the choice is made elsewhere, for example from a list): it calls this instead of opening the box. */
+  onRejectNow?: () => void
   /** Content the AI improved in Auto mode: clicking the tag opens a card with what the researcher wrote and why it changed, with a button to put it back. */
   improved?: { label?: string; original: string; improved: string; reason: string }[]
   onRevert?: () => void
@@ -39,7 +41,7 @@ function useAnchored(anchor: React.RefObject<HTMLElement | null>, active: boolea
 }
 
 /** Marks a setting the AI chose from its own understanding rather than because the researcher asked for it, with a thumbs up and down. */
-export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) {
+export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onRevert }: Props) {
   const [open, setOpen] = useState(false)
   const [card, setCard] = useState(false)
   const cardBox = useRef<HTMLSpanElement>(null)
@@ -130,7 +132,12 @@ export function InferredTag({ onConfirm, onReject, improved, onRevert }: Props) 
           <ThumbsUp size={14} aria-hidden />
         </Button>
       )}
-      {onReject && (
+      {onRejectNow && (
+        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: choose another" onClick={onRejectNow}>
+          <ThumbsDown size={14} aria-hidden />
+        </Button>
+      )}
+      {onReject && !onRejectNow && (
         <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: say what you want instead" aria-expanded={open} onClick={() => {
             setCard(false)
             setOpen((v) => !v)

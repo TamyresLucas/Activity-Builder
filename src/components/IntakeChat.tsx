@@ -218,6 +218,13 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   /** The researcher asked to choose a different method than the one the AI set: the list is shown. */
   const [listMethods, setListMethods] = useState(false)
   const assignedType = typeRanking && typeRanking !== 'failed' ? typeRanking.assign : undefined
+  /** The researcher kept the method the AI set (thumbs up): it is no longer marked Inferred. */
+  const [keptType, setKeptType] = useState(false)
+  const chooseAnother = () => {
+    setListMethods(true)
+    setCollected(null)
+    setPartial(null)
+  }
   const settings = collected && collected.method === method ? collected.settings : null
   /** The answers given so far in the settings steps, shown in the plan as they are confirmed. */
   const [partial, setPartial] = useState<{ method: ResearchMethod; values: Partial<ConfirmedSettings> } | null>(null)
@@ -381,11 +388,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     title="Choose a different research method"
                     description={`Instead of ${researchTypeInfo(assignedType).label}.`}
                     disabled={status !== 'idle' || building}
-                    onClick={() => {
-                      setListMethods(true)
-                      setCollected(null)
-                      setPartial(null)
-                    }}
+                    onClick={chooseAnother}
                   />
                 )}
               </ChatChoices>
@@ -394,7 +397,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
     </main>
   )
 }

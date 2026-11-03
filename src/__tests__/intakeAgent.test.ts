@@ -146,3 +146,12 @@ describe('the flow with the agent', () => {
     expect(r.pending?.kind).toBe('country')
   })
 })
+
+describe('the type of a question the assistant adds', () => {
+  it('is checked: an open-ended question worded as a rating is flagged in the tool result, and no longer once it is a rating', () => {
+    let r = runAgentTool(start(), 'add_questions', { questions: [{ text: 'How satisfied are you with the variety of meals?', kind: 'open-end' }, { text: 'What has preparing the meals been like?', kind: 'open-end' }], written_by: 'assistant' })
+    expect(r.result.check_type).toEqual(['question 1 reads as a rating: if it is, change its kind and give its scale'])
+    r = runAgentTool(r.state, 'update_question', { number: 1, kind: 'rating', scale_points: 5, scale_low: 'Very dissatisfied', scale_high: 'Very satisfied' })
+    expect(r.result.check_type).toBeUndefined()
+  })
+})
