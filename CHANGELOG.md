@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-03
+
+- **Deployed** deploy-2026-11-03: 2cc750b to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
+
 ## 2026-11-02
 
 - The New activity chat no longer asks the next question before the researcher answers the first: the automatic AI-interview step and the research method pick wait while a question about their questions (a rating scale, answer options) is still waiting for its answer
