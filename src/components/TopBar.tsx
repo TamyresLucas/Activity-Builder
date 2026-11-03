@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, DownloadSimple, Eye, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -44,7 +44,7 @@ export type Stage = 'design' | 'launch'
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onExport, onPreview, stage, onStageChange }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -115,9 +115,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           {/* Only when there is room beside the tabs. */}
           <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[1100px]:inline">Edited {timeAgo(activity.updatedAt)}</span>
-          <Button variant="outline" aria-label="Export" onClick={onExport}>
-            <DownloadSimple size={16} /> <span className="hidden min-[800px]:inline">Export</span>
-          </Button>
+          {/* Export is hidden in the first release (the onExport prop stays wired). */}
           <Button aria-label="Preview" onClick={onPreview}>
             <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
           </Button>
