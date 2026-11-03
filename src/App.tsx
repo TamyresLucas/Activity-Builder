@@ -48,6 +48,7 @@ import type { Finding } from './quality/types'
 import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
+import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
@@ -163,7 +164,7 @@ export default function App() {
   const showPreview = () => {}
   // The "New activity" start screen shows instead of the activity until another activity is picked.
   const [creating, setCreating] = useState(false)
-  // Design is where the activity is built; Launch is out of scope for this project and shows a blank page.
+  // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
   const [stage, setStage] = useState<Stage>('design')
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
   // The language being viewed (and edited): null is the one the activity is written in. Another language shows the translation of the respondent-facing text.
@@ -970,7 +971,7 @@ export default function App() {
               />
             )
           ) : stage === 'launch' ? (
-            <main className="min-h-0 flex-1" aria-label="Launch" />
+            <LaunchPanel />
           ) : (
           <div className="relative flex min-h-0 flex-1">
             <SlidePanel open={sideOpen} side="left">

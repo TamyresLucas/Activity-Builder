@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The Launch tab shows a placeholder Distributions table, empty, for the email invitations and screeners to come; nothing on it works yet (the Create button is disabled)
 - The Export button is hidden from the top bar for the first release
 - The documents in the Background context card are square cards in a two-column grid, like Claude's project files: the name, a glimpse of the text and the type, with the remove button on hover
 - Write text on the Background context card opens an Add text content pop-up (a title and a large text box to paste into) instead of a form inside the card
