@@ -363,10 +363,10 @@ export function AiModeratorSettings(props: Props) {
 /** An uploaded document as a square card in a grid, like Claude's project files: its name, a glimpse of its text and its type. */
 function FileTile({ name, type, preview, onRemove }: { name: string; type: string; preview?: string; onRemove?: () => void }) {
   return (
-    <li className="group/file relative flex aspect-square min-w-0 flex-col justify-start gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 text-card-foreground">
+    <li className="group/file relative flex aspect-square min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 text-card-foreground">
       <div className="flex min-h-0 flex-col gap-1">
         <span className="line-clamp-2 text-ui-label break-words text-surface-foreground">{name}</span>
-        {preview && <span className="line-clamp-5 text-ui-caption break-words text-secondary-muted-foreground">{preview}</span>}
+        {preview && <span className="line-clamp-4 text-ui-caption break-words text-secondary-muted-foreground">{preview}</span>}
       </div>
       <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-[10px] leading-none font-semibold text-muted-foreground">{type}</span>
       {onRemove && (
