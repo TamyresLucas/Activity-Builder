@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from 'react'
-import { clarifyIntake, inferFromDocument, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { clarifyIntake, converseIntake, inferFromDocument, planText, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, briefWithTurn, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { briefOf, chooseResearchType } from '../intake/researchType'
-import type { ResearchTypeId } from '../researchTypes'
 import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { MODE_QUESTION, readModeReply, shouldAskMode } from '../intake/modeAsk'
+import { START_OPENERS, stepFor, talksToAssistant } from '../intake/converse'
+import { researchTypeChoices, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
 
 /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
@@ -32,6 +33,8 @@ export interface IntakeMessage {
   file?: { name: string; type: string }
   /** The goal and audience the AI proposed (AI messages). */
   proposal?: Proposal
+  /** The assistant's reply to the researcher talking to it (a question, ideas): the next message may point back at it. */
+  conversation?: boolean
 }
 
 /** The research method a message names ("make it self-paced"), if any. */
@@ -58,8 +61,17 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
  * The conversation on the New activity screen, up to the moment the researcher picks a research method. The system answers by rules where it can and calls the AI
  * only where understanding is needed (see `advanceIntake`); either way a reply is a `Proposal`, which the chat shows the same way.
  */
+/** The last few messages of the chat, for `intake-conversation`. */
+export const conversationText = (messages: IntakeMessage[]) =>
+  messages
+    .slice(-8)
+    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text}`)
+    .join('\n')
+
 export function useIntake() {
   const [messages, setMessages] = useState<IntakeMessage[]>([])
+  const messagesRef = useRef<IntakeMessage[]>([])
+  messagesRef.current = messages
   /** Set while the study waits for the researcher's answer about the suggested improvements (Manual); the choice is set when they answer. */
   const [improvement, setImprovement] = useState<ImprovementAsk | null>(null)
   const improvementRef = useRef<ImprovementAsk | null>(null)
@@ -71,7 +83,13 @@ export function useIntake() {
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
   /** Asked once the method is chosen, before the research type step is shown: the options appear only when the AI has ordered them. */
-  const [typeRanking, setTypeRanking] = useState<TypeRanking | null>(null)
+  const [typeRanking, setTypeRankingState] = useState<TypeRanking | null>(null)
+  /** The same ranking, for what the assistant is told about the methods on offer. */
+  const rankingRef = useRef<TypeRanking | null>(null)
+  const setTypeRanking = useCallback((r: TypeRanking | null) => {
+    rankingRef.current = r
+    setTypeRankingState(r)
+  }, [])
   /** The researcher confirmed the goal and audience the AI wrote (the chat then moves to the method), or asked to adjust them (the next thing they write is the adjustment). */
   const [briefConfirmed, setBriefConfirmed] = useState(false)
   /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
@@ -106,6 +124,7 @@ export function useIntake() {
     fromDocument: inferFromDocument,
     options: proposeOptions,
     clarify: clarifyIntake,
+    converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current) }),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -158,7 +177,32 @@ export function useIntake() {
     setImprovement(next)
   }, [])
 
-  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null) => {
+  /**
+   * The researcher may be talking to the assistant rather than answering (a question, a request for ideas, doubt): `intake-conversation` reads it. A reply is shown and the chat stays on the same
+   * step; otherwise the message (made to stand on its own when it pointed back at the conversation) carries on. With no model the message carries on as it was.
+   */
+  const talk = async (text: string, step: string): Promise<{ handled: true } | { handled: false; text: string; read: boolean }> => {
+    setStatus('thinking')
+    setError(null)
+    try {
+      const method = methodRef.current ? RESEARCH_METHOD_LABELS[methodRef.current] : null
+      const read = await converseIntake(text, { step, plan: planText(proposalRef.current, method), conversation: conversationText(messagesRef.current) })
+      if (read.intent === 'answer') return { handled: false, text: read.message, read: true }
+      // What they said is theirs and stays with what the brief is written from; the assistant's ideas count only when they take them up (the next message is resolved against them).
+      sourceRef.current = { ...sourceRef.current, text: `${sourceRef.current.text}\n${text}` }
+      briefRef.current = briefWithTurn(briefRef.current, undefined, text)
+      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: read.reply, conversation: true }])
+      return { handled: true }
+    } catch {
+      return { handled: false, text, read: false }
+    } finally {
+      setStatus('idle')
+    }
+  }
+  /** The last thing the assistant said was a conversational reply: the next message may point back at it ("the second one"). */
+  const afterConversation = () => !!messagesRef.current[messagesRef.current.length - 1]?.conversation
+
+  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, conversed = false) => {
     setStatus('thinking')
     setError(null)
     let confirmed = ''
@@ -166,7 +210,7 @@ export function useIntake() {
     try {
       priorRef.current = previous
       priorPendingRef.current = pendingRef.current
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, conversed }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)
@@ -217,13 +261,28 @@ export function useIntake() {
       // The first message waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules.
       const asking = modeAskRef.current
       if (asking && !held) {
-        const picked = readModeReply(text)
+        let picked = readModeReply(text)
         const said = text.trim()
+        if (!picked) {
+          const talked = await talk(text, stepFor({ modeAsk: true }))
+          if (talked.handled) return
+          picked = readModeReply(talked.text)
+        }
         if (!picked) {
           setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “improve it”, or “build it as written”.' }])
           return
         }
         return answerMode(picked, said)
+      }
+      // Before anything else is read, a message that reads as talking to the assistant, or one right after its conversational reply: the AI reads whether it answers the step or talks (then it replies and nothing moves on).
+      const shown = text
+      let conversed = false
+      if (!file && !held && !(linkRef.current && !linkRef.current.answered) && !(improvementRef.current && !improvementRef.current.choice) && (talksToAssistant(text) || afterConversation())) {
+        const methods = methodRef.current ? researchTypeChoices(rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.order : [], methodRef.current).map((t) => t.label) : undefined
+        const talked = await talk(text, stepFor({ pending: pendingRef.current, hasPlan: !!proposalRef.current, methodChosen: !!methodRef.current, methods }))
+        if (talked.handled) return
+        text = talked.text
+        conversed = talked.read
       }
       // A first message that brings questions or a file asks how to treat them before anything is read.
       if (!held && !proposalRef.current && !pendingRef.current && !startedRef.current && shouldAskMode(text, file)) {
@@ -231,13 +290,18 @@ export function useIntake() {
         const next = { text, file }
         modeAskRef.current = next
         setModeAsk(next)
-        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: MODE_QUESTION }])
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: shown.trim(), file: file ? { name: file.name, type: file.type } : undefined }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: MODE_QUESTION }])
         return
       }
       // The study is waiting for the link to the site or prototype: what they write is read as that answer.
       const waitingLink = linkRef.current
       if (waitingLink && !waitingLink.answered) {
-        const reply = readLinkReply(text)
+        let reply = readLinkReply(text)
+        if (!reply) {
+          const talked = await talk(text, stepFor({ link: true }))
+          if (talked.handled) return
+          reply = readLinkReply(talked.text)
+        }
         if (reply) return answerLink(reply, text.trim())
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not find a link in that. Paste it (starting with https://), or choose Skip.' }])
         return
@@ -245,7 +309,12 @@ export function useIntake() {
       // The study is waiting for the answer about the suggested improvements: what they write is read as that answer, by rules.
       const waiting = improvementRef.current
       if (waiting && !waiting.choice) {
-        const choice = parseImprovementReply(text, waiting.changes.length)
+        let choice = parseImprovementReply(text, waiting.changes.length)
+        if (!choice) {
+          const talked = await talk(text, stepFor({ improvements: true }))
+          if (talked.handled) return
+          choice = parseImprovementReply(talked.text, waiting.changes.length)
+        }
         if (choice) return answerImprovements(choice, text.trim())
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “as written”, “all”, or the numbers, for example “only 1 and 3”.' }])
         return
@@ -274,8 +343,8 @@ export function useIntake() {
         setMethod(named)
       }
       startedRef.current = true
-      if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
-      await ask(text, file, proposalRef.current)
+      if (!held) push({ role: 'user', text: shown.trim(), file: file ? { name: file.name, type: file.type } : undefined })
+      await ask(text, file, proposalRef.current, conversed)
     },
     [ask, answerImprovements, answerLink, setMethod, status, answerMode],
   )
@@ -326,7 +395,7 @@ export function useIntake() {
           ? `Thanks. I’m building your ${label} study, with everything you didn’t specify taken from your project’s settings.`
           : `Thanks. I have everything I need to build your ${label} study.`),
     })
-  }, [setMethod])
+  }, [setMethod, setTypeRanking])
 
   /** A pick in the settings steps (research method, language, recording): it reads as a message the researcher sent, and the assistant answers (a chat alternates, one from each). */
   const answerSetting = useCallback((picked: string, reply: string) => {
@@ -341,6 +410,12 @@ export function useIntake() {
     pendingRef.current = priorPendingRef.current
     await ask(last.current.text, last.current.file, priorRef.current)
   }, [ask, status])
+
+  /** A path picked on the New study screen that starts with the assistant speaking: thinking it through together, or having it draft the questions. */
+  const open = useCallback((path: keyof typeof START_OPENERS) => {
+    if (messagesRef.current.length) return
+    push({ role: 'ai', text: START_OPENERS[path] })
+  }, [])
 
   const reset = useCallback(() => {
     setMessages([])
@@ -366,7 +441,7 @@ export function useIntake() {
     priorPendingRef.current = null
     setError(null)
     setStatus('idle')
-  }, [setMethod])
+  }, [setMethod, setTypeRanking])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, open, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
 }

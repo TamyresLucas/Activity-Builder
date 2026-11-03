@@ -1,5 +1,6 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
-import { UNSUPPORTED_FORMAT_MESSAGE, type Clarification, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
+import { UNSUPPORTED_FORMAT_MESSAGE, planText, type Clarification, type ConverseResult, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
+import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
@@ -20,6 +21,11 @@ export interface IntakeAi {
    * question to ask next. Not given in tests that must manage alone; when no model answers the chat asks for the goal and the audience in its usual order.
    */
   clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; choices?: Clarification['choices']; format?: IntakeFormat }>
+  /**
+   * A reply to a pending ask the rules could not use: whether it talks to the assistant (a question, ideas, doubt; the reply is shown and the ask stays) or answers in words that point back at the
+   * conversation (the message made to stand on its own). Not given in tests that must manage alone; with no model the chat says it couldn't use the reply, as before.
+   */
+  converse?: (text: string, details: { step: string; plan: string }) => Promise<ConverseResult>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -29,7 +35,7 @@ export interface FlowResult {
   /** What the system asked, if it asked something: the next answer is read as the answer to it. */
   pending: Ask | null
   /** Which AI calls were made (none when the rules were enough). */
-  usedAi: ('document' | 'options' | 'full' | 'clarify')[]
+  usedAi: ('document' | 'options' | 'full' | 'clarify' | 'converse')[]
 }
 
 /** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
@@ -50,6 +56,8 @@ interface Input {
   context?: string
   /** What the brief is written from: the researcher's turns, each answer to a clarifying question preceded by the question as an "Assistant asked:" line (see `briefWithTurn`). */
   briefContext?: string
+  /** `intake-conversation` already read this message as an answer (see `useIntake`): it is not asked again when the rules cannot use it. */
+  conversed?: boolean
 }
 
 /**
@@ -219,6 +227,18 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // Besides the plain answer, a reply may ask what is being asked, change an earlier answer, leave a scale or the options to the AI, or answer more than one thing (see `readReply`).
     const read = readReply(draftOf(previous), pending, text)
     if (read) return marked(await finish(read.draft, read.note), previous)
+    // The rules could not use it: the AI reads whether the researcher is talking to the assistant (the reply is shown and the same question stays) or answering in words the rules don't follow.
+    if (ai.converse && !input.conversed) {
+      usedAi.push('converse')
+      try {
+        const talk = await ai.converse(text, { step: stepFor({ pending }), plan: planText(previous) })
+        if (talk.intent === 'conversation') return marked({ proposal: { ...previous, intro: talk.reply, outro: '', clarifications: [pending.clarification] }, pending, usedAi }, previous)
+        const again = talk.message !== text ? readReply(draftOf(previous), pending, talk.message) : null
+        if (again) return marked(await finish(again.draft, again.note), previous)
+      } catch {
+        // No model answers: the chat says it couldn't use the reply, as before.
+      }
+    }
     return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous)
   }
 

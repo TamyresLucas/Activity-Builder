@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- The New study chat talks with the researcher: they can ask it something, ask for ideas or brainstorm at any step and it replies without moving on (new prompt intake-conversation, saved in Braintrust on gpt-6.1-terra, effort low), a reply that points back at its ideas is understood, and the New study screen offers four ways to start (shape the research with the AI, have it draft the questions, bring questions, use a document); Claude doc updated
 - **Deployed** deploy-2026-11-03: 2cc750b to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 
 ## 2026-11-02

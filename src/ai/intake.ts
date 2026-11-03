@@ -613,6 +613,46 @@ export async function clarifyIntake(context: string, asked: number): Promise<{ e
   return { enough: false, question, choices: asChoices(raw.choices) }
 }
 
+export const CONVERSE_SYSTEM = `You are the assistant in the New study chat of a tool that sets up AI Interviews: an AI moderator talks with each participant one on one and asks follow-up questions. A market researcher is shaping their study with you. You are given the step the chat is waiting on, the study plan so far, the recent conversation and their latest message.
+
+Decide what the latest message is, and set "intent":
+- "answer": it gives the chat something to use: an answer to the step, a pick among the choices offered, a topic, decision or research question they want to study, a goal, an audience, learning objectives, a list of questions, a request to change the plan ("change the audience to ..."), or a request to build the study. A research question they want to study ("What do customers think of our pricing?") is an answer, not a question to you.
+- "conversation": it talks to you instead: a question about the step, about AI Interviews or about research, a request for help, ideas, examples or your opinion, brainstorming, thinking out loud, or doubt.
+
+For "answer", set "message" to their message as it is. Only when it points back at something you said in the conversation ("the second one", "yes, use those", "both") rewrite it to stand on its own, with the words you suggested, so it can be read without the conversation.
+
+For "conversation", write "reply" as a thoughtful research partner: answer the question or brainstorm with them about their own study, specifically, never generically. Plain, friendly words, in their language, at most 120 words; a short list when you give ideas or options (at most 4). When they ask for questions, suggest a few example interview questions (open-ended, one idea each), and say they can use any of them, or, when the plan has no questions yet, leave the questions to you: you draft them from the research method when the study is built. You cannot change the plan in this reply, so never say you did. Only AI Interviews can be set up: if they ask about a survey, a diary study, a focus group or a live interview run by a person, say it is not available here yet. End with one short sentence that brings them back to the step, without repeating its question word for word.
+
+Reply with JSON only: {"intent": "answer" | "conversation", "message": string, "reply": string}.`
+
+/** What `intake-conversation` read: something the chat can use (the message, made to stand on its own when it pointed back at the conversation), or a reply to show. */
+export type ConverseResult = { intent: 'answer'; message: string } | { intent: 'conversation'; reply: string }
+
+/**
+ * Whether the researcher's message answers the step the chat is on or talks to the assistant (a question, a request for ideas, brainstorming), and the reply when it talks. Throws when no model
+ * answers (the chat then carries on by rules, as before).
+ */
+export async function converseIntake(message: string, details: { step: string; plan: string; conversation: string }): Promise<ConverseResult> {
+  const text = [`The step the chat is waiting on: ${details.step}`, `The study plan so far:\n${details.plan || '(nothing yet)'}`, `The recent conversation:\n${details.conversation || '(none)'}`, `Their latest message:\n${message}`].join('\n\n')
+  const raw = await askJson<{ intent?: unknown; message?: unknown; reply?: unknown }>(CONVERSE_SYSTEM, [{ role: 'user', parts: [{ text: text.slice(0, 12000) }] }] as Content[], false, 'writing', { slug: 'intake-conversation' })
+  const reply = typeof raw.reply === 'string' ? raw.reply.trim() : ''
+  if (raw.intent === 'conversation' && reply) return { intent: 'conversation', reply }
+  const resolved = typeof raw.message === 'string' && raw.message.trim() ? raw.message.trim() : message
+  return { intent: 'answer', message: resolved }
+}
+
+/** The study plan in a few lines, for `intake-conversation`. */
+export function planText(p: Proposal | null, method?: string | null): string {
+  if (!p) return ''
+  return [
+    p.goal ? `Research goal: ${p.goal}` : '',
+    p.audience ? `Audience profile: ${p.audience}` : '',
+    p.objectives?.length ? `Learning objectives: ${p.objectives.join(' | ')}` : '',
+    p.questions.length ? `Questions (${p.questions.length}): ${p.questions.slice(0, 15).map((q, i) => `${i + 1}. ${q.text}`).join(' ')}` : 'Questions: none yet',
+    method ? `Data collection mode: ${method}` : '',
+  ].filter(Boolean).join('\n')
+}
+
 /**
  * Names a study the researcher did not name (and no document named): the AI reads the goal, the learning objectives and the questions. Throws when no model answers (the name the rules cut from the goal stays).
  */

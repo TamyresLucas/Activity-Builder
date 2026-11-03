@@ -946,7 +946,7 @@ export default function App() {
           {creating && <UsageNotice />}
           {creating ? (
             intake.messages.length === 0 ? (
-              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} />
+              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onOpen={intake.open} />
             ) : (
               <IntakeChat
                 messages={intake.messages}

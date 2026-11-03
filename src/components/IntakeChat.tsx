@@ -320,8 +320,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
-          placeholder={awaitingAnswers ? 'Answer the questions above...' : 'Add context or ask for changes...'}
-          aria-label={awaitingAnswers ? 'Answer the questions' : 'Add context or ask for changes'}
+          placeholder={awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
+          aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
           disabled={status !== 'idle' || building}
