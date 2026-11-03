@@ -46,6 +46,8 @@ export interface ProposedQuestion {
   objective?: number
   /** Which of label, kind, followUps and context the researcher gave directly (everything else was inferred by the AI). */
   stated?: QuestionField[]
+  /** The intake assistant wrote the wording (the researcher asked for questions, or agreed to ones it suggested): the text is tagged Inferred in the built study. */
+  byAssistant?: boolean
 }
 
 /** An activity option the AI proposes, and whether the researcher asked for it directly. */
@@ -101,7 +103,10 @@ export interface Proposal {
   /** The kind of study this reads as (a research type id, or 'unknown' when none fits), named by the AI. Rules fill it in when the AI did not. */
   researchType?: ResearchTypeId
   /** The text and the document are written in more than one language, so the default language is not decided: the chat asks for it. */
-  languageConflict?: boolean
+  languageConflict?: boolean  /** The intake assistant is still filling the plan (`planGaps`): the chat does not go on to the research method yet. */
+  incomplete?: boolean
+  /** How many questions the intake assistant asked while the plan was not ready (at most three). */
+  agentAsked?: number
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
@@ -460,7 +465,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       aiContext: q.context?.trim() || contextFor(q.text, q.kind, proposal.goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_PROBES[q.kind] ?? 0),
-      inferred: mode === 'review' && inferred.length ? inferred : undefined,
+      inferred: q.byAssistant ? [...new Set<QuestionField>([...(mode === 'review' ? inferred : []), 'text'])] : mode === 'review' && inferred.length ? inferred : undefined,
       objectiveId: q.objective ? learningObjectives[q.objective - 1]?.id : undefined,
     }
   })

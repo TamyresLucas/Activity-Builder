@@ -1,5 +1,5 @@
 import { Button, StatCard, TopicCard } from '@discuss-ds/ui'
-import { Gear, Target } from '@phosphor-icons/react'
+import { Gear, ListNumbers, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
@@ -43,13 +43,32 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives and settings at a glance.</p>
+        <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives, questions and settings at a glance.</p>
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
           <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
           <ObjectivesTopicCard objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
+          {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
+          <TopicCard
+            icon={<ListNumbers size={24} aria-hidden />}
+            title="Questions"
+            description={
+              proposal.questions.length ? (
+                // Spans, not a list: the card's description is a paragraph.
+                <span className="flex flex-col gap-1">
+                  {proposal.questions.map((q, i) => (
+                    <span key={`${i}-${q.text}`}>
+                      {i + 1}. {q.text}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">None yet: they are drafted from the research method when the study is built, or ask the AI for them now.</span>
+              )
+            }
+          />
         </div>
         <TopicCard
           icon={<Gear size={24} aria-hidden />}

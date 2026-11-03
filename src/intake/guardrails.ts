@@ -78,17 +78,21 @@ const NAMED_LANGUAGE_RE = new RegExp(`\\b(?:in|into|using)\\s+(${Object.values(O
 /** A language needs this many characters, and this share of the text, before it is reported. */
 const MIN_CHARS = 40
 const MIN_SHARE = 0.5
+/** How close English's score must be to the winner's (1) for a piece read as another language to be taken as English. */
+const CLOSE_TO_ENGLISH = 0.85
 
 /** The language the app cannot write studies in that the text asks for ("in French") or is mostly written in, and whether it was asked for; null otherwise. Rules only (a small detector in the browser). */
 export async function unsupportedLanguage(text: string): Promise<{ name: string; asked: boolean } | null> {
   const asked = text.match(NAMED_LANGUAGE_RE)
   if (asked) return { name: asked[1][0].toUpperCase() + asked[1].slice(1).toLowerCase(), asked: true }
-  const { franc } = await import('franc-min')
+  const { franc, francAll } = await import('franc-min')
   const chars = new Map<string, number>()
   for (const piece of text.split(/[\n.?!¿¡]+/)) {
     const clean = piece.replace(/\s+/g, ' ').trim()
     if (clean.length < 20) continue
     const code = franc(clean, { minLength: 20 })
+    // A short English sentence the detector reads as another language only barely (English scores almost as high) is English, as in `languagesIn`: short chat messages are often misread.
+    if (OTHER_LANGUAGES[code] && (francAll(clean, { minLength: 20 }).find(([c]) => c === 'eng')?.[1] ?? 0) >= CLOSE_TO_ENGLISH) continue
     if (code !== 'und') chars.set(code, (chars.get(code) ?? 0) + clean.length)
   }
   const total = [...chars.values()].reduce((a, b) => a + b, 0)

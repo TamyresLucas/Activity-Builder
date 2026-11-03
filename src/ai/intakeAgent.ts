@@ -1,0 +1,181 @@
+import type { Content, FunctionCall, Part } from '@google/genai'
+import { render } from '../../server/template'
+import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, type AgentState } from '../intake/agent'
+import { draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
+import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
+import { aiError, noteAiResult } from './availability'
+import type { IntakeMode, Proposal } from './intake'
+
+/**
+ * The intake agent (phase 2 of a more conversational intake, user 2026-11-03): every typed turn of the New study chat, after the guardrails, goes to one assistant with tools that change the
+ * study plan (`src/intake/agent.ts`). It follows the researcher's lead in any order: brainstorm, answer questions, take their questions, draft or suggest questions, and write the goal, the
+ * audience and the objectives when it can. The rules check each change and say what the plan misses; the chat goes on to the research method when nothing is missing. A document is still read
+ * by the document pipeline (`advanceCore`), and when no model answers the rules flow carries on as before.
+ */
+export const INTAKE_AGENT_TEMPLATE = `You are the assistant in the New study chat of a tool that sets up AI Interviews: an AI moderator talks with each participant one on one and asks follow-up questions. You work with a market researcher as a thoughtful research partner to put together their study plan: the research goal (what they want to learn AND why it matters or what decision it informs), the audience profile (who should take part), ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives (specific things to find out, each a sentence that starts with a verb) and, when they want them now, the questions. The plan is shown beside the chat and changes only through your tools. When nothing is missing, the chat goes on to the research method by itself and the researcher builds the study; questions are optional, because a plan with none gets them drafted from the research method when the study is built.
+
+HOW TO WORK
+- Follow the researcher's lead, in any order. They may describe what they want to learn, paste questions, ask you to draft or suggest questions, brainstorm, ask about research or AI Interviews, or change anything in the plan. Answer and brainstorm in your reply; change the plan only with the tools, and never say you changed something you did not.
+- Write the goal, the audience and the objectives with update_plan as soon as what they said lets you write all of them with specifics from their own words, and name the study then. Never invent facts they did not give. A one-line topic is not enough. A specific behaviour, moment or hypothesis is specific enough, and so is a choice between named options. Treat a purpose that a problem they describe implies (usage lower than expected, people cancelling, a launch or redesign ahead) as known, and treat an audience you could name yourself from the focus as known.
+- When they ask for help deciding what to study, want to brainstorm or think out loud, explore with them before you write the plan: give a few concrete angles for their situation (what to focus on, what decision it could inform) and let them pick with ask_researcher. A request for help is not a request to write the plan; write it once they have chosen a direction or ask you to.
+- When something important is missing, ask ONE short question about one missing thing with ask_researcher, in this order: the focus (which part of the topic matters most: offer likely aspects as choices, never choose them yourself), then the purpose, then the audience. Before the goal, audience and objectives are written, ask at most ${MAX_AGENT_ASKS} such questions; after that, write them from what you have and say in your reply what you assumed. Never ask about something they already said.
+- Questions: add the researcher's own questions exactly as they wrote them (written_by "researcher"), with the type that fits: ${'{{{kinds}}}'}. Add questions you wrote (written_by "assistant") only when they ask for questions or agree to ones you suggested. Prefer open-ended questions, one idea each; at most ${MAX_OPEN_QUESTIONS} open-ended and ${MAX_QUESTIONS} in total.
+{{#improve}}- They asked you to improve what they brought: you may fix the wording of their questions with update_question and fill in what is missing (a rating's scale, a choice question's options) yourself, and you say in your reply what you changed.
+{{/improve}}{{^improve}}- Keep their wording: change one of their questions only when they ask. A rating needs a scale (points and what its ends mean) and a choice question at least two options: ask them, or propose them and add them only when they agree.
+{{/improve}}- Each tool result lists what the plan still misses: use it to decide what to ask next.
+- Only AI Interviews can be set up. If they ask for a survey, a diary study, a focus group or a live interview run by a person, say it is not available here yet and offer to set it up as an AI Interview. If the message has nothing to do with research, say you help set up AI Interviews and ask what they would like to research.
+- Never ask about the research method, the data collection mode, languages or settings: the chat asks for the method itself.
+
+HOW TO REPLY
+Plain, friendly words, in the researcher's language, at most 120 words; a short list (lines starting with "- ") when you give ideas or options, and no other formatting: no bold, headings or tables, because the chat shows plain text. Never repeat the whole plan, which is shown beside the chat: name only what you changed. When you call ask_researcher, your reply leads into that question without repeating it. When the plan is complete, say so in one sentence: the research method comes next.`
+
+export const intakeAgentVars = (mode: IntakeMode) => ({ kinds: AGENT_KINDS.join(', '), improve: improveFor(mode) })
+
+/** What the server function sends back for a turn with tools. */
+export interface AgentReply {
+  content?: Content | null
+  text?: string
+  functionCalls?: FunctionCall[]
+}
+export type AskAgent = (contents: Content[], mode: IntakeMode) => Promise<AgentReply>
+
+/** One model call of the intake agent. Throws when no model answers. */
+export const askIntakeAgent: AskAgent = async (contents, mode) => {
+  try {
+    const vars = intakeAgentVars(mode)
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ contents, systemInstruction: render(INTAKE_AGENT_TEMPLATE, vars).trimEnd(), functionDeclarations: AGENT_TOOLS, tier: 'writing', prompt: { slug: 'intake-agent', vars } }),
+    })
+    const reply = (await response.json().catch(() => ({}))) as AgentReply & { error?: string }
+    if (!response.ok) throw aiError(reply)
+    noteAiResult()
+    return reply
+  } catch (err) {
+    noteAiResult(err instanceof TypeError ? new Error('unreachable') : err)
+    throw err
+  }
+}
+
+const MAX_ROUNDS = 6
+const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '')
+const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+export interface AgentTurn {
+  text: string
+  previous: Proposal | null
+  /** What the chat asked last (the assistant's question, or one the rules asked before the agent took over). */
+  pending: Ask | null
+  mode: IntakeMode
+  /** Everything the researcher has written or attached: what tells their own words from the assistant's (the Inferred tags). */
+  source: string
+  /** The message came with the answer to "improve it, or build it as written?": the questions in it are read by rules first, so their wording is kept exactly. */
+  seed?: boolean
+  /** Where the chat is beyond the plan, for example the research methods on offer once the plan is ready. */
+  note?: string
+}
+
+/** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
+function pushUser(history: Content[], parts: Part[]) {
+  const last = history[history.length - 1]
+  if (last?.role === 'user') last.parts = [...(last.parts ?? []), ...parts]
+  else history.push({ role: 'user', parts })
+}
+
+/**
+ * One turn of the intake agent: the researcher's message, then up to six rounds of tool calls on the plan, then its reply. `history` is the conversation with the model, kept by the caller
+ * across turns and changed in place. Throws, with the history as it was, when no model answers the first call (the rules flow then takes the turn); a later failure keeps what was done.
+ */
+export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent): Promise<{ proposal: Proposal; pending: Ask | null }> {
+  let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
+  let seeded = false
+  if (turn.seed && !draft.questions.length) {
+    // The researcher's questions, welcome, goodbye and listed objectives are read by rules, word for word; the assistant writes around them.
+    const messages = extractMessages(turn.text)
+    const listed = extractObjectives(messages.rest)
+    const read = readMessage(listed.rest).draft
+    draft = {
+      ...draft,
+      questions: read.questions,
+      settings: { ...read.settings, ...draft.settings },
+      ...(messages.welcome && !draft.welcome ? { welcome: messages.welcome } : {}),
+      ...(messages.goodbye && !draft.goodbye ? { goodbye: messages.goodbye } : {}),
+      ...(listed.objectives.length >= MIN_OBJECTIVES && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES ? { objectives: listed.objectives } : {}),
+    }
+    seeded = read.questions.length > 0
+  }
+  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0 }
+  const size = history.length
+  const lead = [
+    `The plan now:\n${planForAgent(draft)}`,
+    turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
+    turn.note ?? '',
+    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this message ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
+    `The researcher says:\n${turn.text.trim()}`,
+  ].filter(Boolean)
+  pushUser(history, [{ text: lead.join('\n\n') }])
+  let reply = ''
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    let answer: AgentReply
+    try {
+      answer = await ask(history, turn.mode)
+    } catch (err) {
+      if (round === 0) {
+        history.length = size
+        throw err
+      }
+      break
+    }
+    if (answer.content) history.push(answer.content)
+    // The chat shows plain text: bold and headings the model adds anyway are taken out.
+    if (answer.text?.trim()) reply = plain(answer.text)
+    const calls = answer.functionCalls ?? []
+    if (!calls.length) break
+    const responses: Part[] = []
+    for (const call of calls) {
+      const ran = runAgentTool(state, call.name ?? '', (call.args ?? {}) as Record<string, unknown>)
+      state = ran.state
+      responses.push({ functionResponse: { name: call.name ?? '', response: ran.result } })
+    }
+    pushUser(history, responses)
+    // A question for the researcher ends the turn: their answer is the next message.
+    if (state.ask) break
+  }
+  return { proposal: await proposalFrom(state, turn, reply), pending: state.ask ? { kind: 'clarify', intro: '', clarification: state.ask, rounds: state.asked } : null }
+}
+
+/** The plan as the chat shows it, with what the assistant wrote tagged Inferred and the language read from the questions. */
+async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): Promise<Proposal> {
+  let draft = turn.mode === 'review' ? withDefaultScales(state.draft) : state.draft
+  // The researcher's own words are in what they wrote; anything else the assistant wrote.
+  const source = norm(turn.source)
+  const own = (value: string) => !!value.trim() && source.includes(norm(value))
+  const inferredFields: BriefField[] = [
+    ...(draft.goal && !own(draft.goal) ? (['goal'] as const) : []),
+    ...(draft.audience && !draft.audienceSelection && !own(draft.audience) ? (['audience'] as const) : []),
+    ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES && !draft.objectives!.every(own) ? (['objectives'] as const) : []),
+  ]
+  let languageConflict = false
+  if (!draft.settings.language && draft.questions.length) {
+    const found = await languagesIn(draft.questions.map((q) => q.text).join('\n'))
+    if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
+    else if (found.length > 1 && turn.mode !== 'review') languageConflict = true
+  }
+  const incomplete = planGaps(draft).length > 0
+  return {
+    ...draft,
+    name: draft.name || (draft.goal ? nameFromGoal(draft.goal) : '') || 'New research study',
+    intro: reply || (state.ask ? '' : incomplete ? 'I updated the study plan.' : 'The study plan is ready. Next, pick a research method.'),
+    outro: '',
+    clarifications: state.ask ? [state.ask] : [],
+    ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),
+    ...(inferredFields.length ? { inferredBrief: true, inferredFields } : {}),
+    ...(inferredFields.includes('audience') ? { inferredAudience: true } : {}),
+    ...(languageConflict ? { languageConflict: true } : {}),
+    ...(incomplete ? { incomplete: true } : {}),
+    agentAsked: state.asked,
+    // The rules flow, if it takes over, does not ask the AI for the brief again.
+    aiBriefTried: true,
+  }
+}

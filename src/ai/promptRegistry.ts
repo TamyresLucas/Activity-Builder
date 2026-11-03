@@ -4,6 +4,7 @@ import type { Tier } from './askJson'
 import { BRIEF_SYSTEM } from './brief'
 import { FIX_SYSTEM, SHORTEN_SYSTEM } from './fix'
 import { IMPROVE_REPAIR, IMPROVE_SYSTEM } from './improve'
+import { INTAKE_AGENT_TEMPLATE } from './intakeAgent'
 import { CONVERSE_SYSTEM, DOC_READ_TEMPLATE, INTAKE_TEMPLATE, NAME_SYSTEM, clarifySystemFor, OPTIONS_SYSTEM, rankSystemFor, typeSystemFor } from './intake'
 import { OBJECTIVES_SYSTEM } from './objectives'
 import { POPULATE_REPAIR, POPULATE_SYSTEM } from './populate'
@@ -38,6 +39,7 @@ export const PROMPTS: PromptEntry[] = [
   { slug: 'chat-assistant', name: 'Chat assistant', description: 'The sidebar chat: system instruction for editing the study with tools (src/ai/tools.ts).', tier: 'writing', json: false, template: CHAT_TEMPLATE },
   { slug: 'new-activity-intake', name: 'New study (intake)', description: 'Reads the researcher\'s first message or file in the New study chat into a proposal (src/ai/intake.ts).', tier: 'light', json: true, template: INTAKE_TEMPLATE },
   { slug: 'intake-clarify', name: 'Clarifying questions (intake)', description: 'Decides whether a vague first message is enough to draft the research goal, audience profile and learning objectives, or asks the one question to ask next (src/ai/intake.ts).', tier: 'light', json: true, template: clarifySystemFor(tag('asked')) },
+  { slug: 'intake-agent', name: 'Study plan assistant (intake)', description: 'The New study chat: an assistant with tools that fills the study plan (goal, audience, objectives, questions) in any order while it talks with the researcher (src/ai/intakeAgent.ts).', tier: 'writing', json: false, template: INTAKE_AGENT_TEMPLATE },
   { slug: 'intake-conversation', name: 'Conversation (intake)', description: 'Reads whether a message in the New study chat answers the step it is on or talks to the assistant (a question, ideas, brainstorming), and replies when it talks (src/ai/intake.ts).', tier: 'writing', json: true, template: CONVERSE_SYSTEM },
   { slug: 'research-type-ranking', name: 'Research method ranking', description: 'Orders the research methods by relevance and may propose a new one (src/ai/intake.ts).', tier: 'light', json: true, template: rankSystemFor(tag('types')) },
   { slug: 'research-type-choice', name: 'Research method choice', description: 'Chooses the one research method for a brief in Auto mode (src/ai/intake.ts).', tier: 'light', json: true, template: typeSystemFor(tag('types')) },
@@ -76,6 +78,7 @@ export const MODEL_SETTINGS: Record<string, { model: string; effort: 'none' | 'l
   'new-activity-intake': { model: 'gpt-6-luna', effort: 'low' },
   'intake-clarify': { model: 'gpt-6-luna', effort: 'low' },
   'intake-conversation': { model: 'gpt-6.1-terra', effort: 'low' },
+  'intake-agent': { model: 'gpt-6.1-terra', effort: 'low' },
   'research-type-ranking': { model: 'gpt-6-luna', effort: 'none' },
   'research-type-choice': { model: 'gpt-6-luna', effort: 'none' },
   'study-naming': { model: 'gpt-6-luna', effort: 'none' },

@@ -4,6 +4,7 @@ import { PROMPTS, promptBySlug, promptVars } from '../ai/promptRegistry'
 import { FIX_SYSTEM } from '../ai/fix'
 import { INTAKE_SYSTEM, REVIEW_RULES, clarifySystemFor, rankSystemFor, typeSystemFor } from '../ai/intake'
 import { POPULATE_SYSTEM } from '../ai/populate'
+import { INTAKE_AGENT_TEMPLATE } from '../ai/intakeAgent'
 import { reviewSystemFor } from '../ai/review'
 import { systemInstructionFor } from '../ai/tools'
 import { translateSystem } from '../translate/engine'
@@ -50,6 +51,7 @@ describe('the prompt registry', () => {
       'chat-assistant': ['method_label', 'kinds', 'screen_recording', 'follow_up_kinds', 'max_follow_ups', 'no_moderator', 'per_question_time', 'languages', 'default_name', 'others', 'others_get', 'others_them', 'shown'],
       'new-activity-intake': ['kinds', 'review', 'types'],
       'intake-clarify': ['asked'],
+      'intake-agent': ['kinds', 'improve'],
       'research-type-ranking': ['types'],
       'research-type-choice': ['types'],
       'document-read': ['shape_object', 'name', 'goal', 'audience', 'objectives'],
@@ -65,6 +67,9 @@ describe('the prompt registry', () => {
     expect(render(t('new-activity-intake'), { types: 'T', review: false, kinds: 'K' })).toBe(INTAKE_SYSTEM.replace('{{TYPES}}', 'T').replace('{{KINDS}}', 'K'))
     expect(render(t('new-activity-intake'), { types: 'T', review: true, kinds: 'K' })).toBe(INTAKE_SYSTEM.replace('{{TYPES}}', 'T').replace('{{KINDS}}', 'K') + REVIEW_RULES)
     expect(render(t('intake-clarify'), { asked: '2' })).toBe(clarifySystemFor('2'))
+    expect(t('intake-agent')).toBe(INTAKE_AGENT_TEMPLATE)
+    expect(render(t('intake-agent'), { kinds: 'open-end', improve: true })).toContain('They asked you to improve what they brought')
+    expect(render(t('intake-agent'), { kinds: 'open-end', improve: false })).toContain('Keep their wording')
     expect(render(t('research-type-ranking'), { types: 'a (A), b (B)' })).toBe(rankSystemFor('a (A), b (B)'))
     expect(render(t('research-type-choice'), { types: 'a (A), b (B)' })).toBe(typeSystemFor('a (A), b (B)'))
     expect(render(t('fix'), { shape: 'Shape: {}' })).toBe(`${FIX_SYSTEM}\nShape: {}`)

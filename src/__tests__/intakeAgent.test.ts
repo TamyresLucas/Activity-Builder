@@ -1,0 +1,148 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Content } from '@google/genai'
+import { buildActivity, type Proposal } from '../ai/intake'
+import { runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
+import { MAX_AGENT_ASKS, planGaps, runAgentTool, type AgentState } from '../intake/agent'
+import { advanceIntake, type IntakeAi } from '../intake/flow'
+import { readyToChooseMode } from '../intake/modeAsk'
+import { emptyDraft } from '../intake/system'
+
+const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
+const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
+const say = (text: string): AgentReply => ({ content: { role: 'model', parts: [{ text }] }, text })
+/** A model that answers with these replies in order. */
+const scripted = (...replies: AgentReply[]): AskAgent => {
+  const queue = [...replies]
+  return vi.fn(async () => queue.shift() ?? say('Done.'))
+}
+
+const PLAN = { goal: 'Learn why subscribers cancel in their first month, to decide whether to redesign onboarding.', audience: 'US subscribers who cancelled within 30 days', objectives: ['Understand why they cancel.', 'Identify what onboarding misses.'] }
+
+describe('the tools of the intake agent', () => {
+  it('fill the plan and say what is still missing', () => {
+    let s = start()
+    expect(planGaps(s.draft)).toEqual(['the research goal', 'the audience profile', 'at least 2 learning objectives'])
+    s = runAgentTool(s, 'update_plan', { goal: PLAN.goal }).state
+    const r = runAgentTool(s, 'update_plan', { audience: PLAN.audience, objectives: PLAN.objectives })
+    expect(r.result).toEqual({ ok: true, missing: [] })
+  })
+
+  it('refuse what the rules do not allow, and change nothing', () => {
+    const s = start()
+    expect(runAgentTool(s, 'update_plan', { objectives: ['Only one.'] }).result.ok).toBe(false)
+    expect(runAgentTool(s, 'add_questions', { questions: [{ text: 'Rank these', kind: 'ranking' }], written_by: 'researcher' }).result.error).toMatch(/not a question type of an AI interview/)
+    const many = Array.from({ length: 16 }, (_, i) => ({ text: `Q${i}?`, kind: 'open-end' }))
+    const over = runAgentTool(s, 'add_questions', { questions: many, written_by: 'assistant' })
+    expect(over.result.error).toMatch(/at most 15 open-ended/)
+    expect(over.state).toBe(s)
+  })
+
+  it('say a choice question needs options and a rating a scale, and tag the questions the assistant wrote', () => {
+    let s = runAgentTool(start(), 'add_questions', { questions: [{ text: 'How satisfied are you?', kind: 'rating' }, { text: 'Which did you use?', kind: 'select-one' }], written_by: 'assistant' }).state
+    expect(planGaps(s.draft)).toContain('question 1 needs a rating scale')
+    expect(planGaps(s.draft)).toContain('question 2 needs at least two answer options')
+    expect(s.draft.questions.every((q) => q.byAssistant)).toBe(true)
+    s = runAgentTool(s, 'update_question', { number: 1, scale_points: 5, scale_low: 'Very dissatisfied', scale_high: 'Very satisfied' }).state
+    s = runAgentTool(s, 'update_question', { number: 2, options: ['App', 'Website'] }).state
+    expect(planGaps(s.draft).filter((g) => g.startsWith('question'))).toEqual([])
+    s = runAgentTool(s, 'remove_questions', { numbers: [1] }).state
+    expect(s.draft.questions.map((q) => q.text)).toEqual(['Which did you use?'])
+  })
+
+  it('ask at most three questions before the plan is written', () => {
+    let s = start()
+    for (let i = 0; i < MAX_AGENT_ASKS; i++) s = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: `Q${i}?`, choices: [{ label: 'A' }, { label: 'B' }] }).state
+    expect(s.asked).toBe(3)
+    expect(s.ask?.choices).toHaveLength(2)
+    const fourth = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: 'One more?' })
+    expect(fourth.result.error).toMatch(/write the plan now/)
+  })
+})
+
+describe('a turn of the intake agent', () => {
+  it('runs the tools, keeps the history and returns the plan with the AI-written parts tagged', async () => {
+    const history: Content[] = []
+    const ask = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan. The research method comes next.'))
+    const { proposal, pending } = await runIntakeAgent({ text: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.' }, history, ask)
+    expect(pending).toBeNull()
+    expect(proposal.name).toBe('First-month cancellations')
+    expect(proposal.intro).toBe('I drafted the plan. The research method comes next.')
+    expect(proposal.incomplete).toBeUndefined()
+    // The audience is the researcher's own words; the goal and the objectives were written by the assistant.
+    expect(proposal.inferredFields).toEqual(['goal', 'objectives'])
+    expect(proposal.inferredAudience).toBeUndefined()
+    expect(history.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model'])
+  })
+
+  it('ends the turn on a question for the researcher, and the plan is not ready', async () => {
+    const ask = scripted(call('ask_researcher', { question: 'Which part matters most?', choices: [{ label: 'Price' }, { label: 'Delivery' }] }))
+    const { proposal, pending } = await runIntakeAgent({ text: 'pricing', previous: null, pending: null, mode: 'as-written', source: 'pricing' }, [], ask)
+    expect(pending?.kind).toBe('clarify')
+    expect(proposal.clarifications[0].question).toBe('Which part matters most?')
+    expect(proposal.incomplete).toBe(true)
+    expect(proposal.agentAsked).toBe(1)
+    expect(readyToChooseMode(proposal, null, false, 'idle')).toBe(false)
+    expect(readyToChooseMode({ ...proposal, clarifications: [] }, null, false, 'idle')).toBe(false)
+  })
+
+  it('reads the questions of a message that came with "build it as written" by rules, word for word', async () => {
+    const text = '1. What made you sign up?\n2. Why did you cancel?'
+    const ask = scripted(say('Thanks.'))
+    const { proposal } = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text, seed: true }, [], ask)
+    expect(proposal.questions.map((q) => q.text)).toEqual(['What made you sign up?', 'Why did you cancel?'])
+    const sent = JSON.stringify(vi.mocked(ask).mock.calls[0][0][0])
+    expect(sent).toContain('2 questions in this message were read into the plan exactly as written')
+  })
+
+  it('throws with the history as it was when no model answers, so the rules flow takes the turn', async () => {
+    const history: Content[] = [{ role: 'user', parts: [{ text: 'earlier' }] }, { role: 'model', parts: [{ text: 'ok' }] }]
+    await expect(runIntakeAgent({ text: 'hi', previous: null, pending: null, mode: 'as-written', source: 'hi' }, history, vi.fn(async () => { throw new Error('busy') }))).rejects.toThrow('busy')
+    expect(history).toHaveLength(2)
+  })
+
+  it('tags the text of a question the assistant wrote in the built study', () => {
+    const proposal = { ...PLAN, name: 'x', intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'What made you cancel?', kind: 'open-end' as const, byAssistant: true }, { text: 'Anything else?', kind: 'open-end' as const }] } as Proposal
+    const built = buildActivity(proposal, 'ai-interview', 'Project', undefined, 'as-written')
+    expect(built.questions[0].inferred).toEqual(['text'])
+    expect(built.questions[1].inferred).toBeUndefined()
+  })
+})
+
+describe('the flow with the agent', () => {
+  const rulesAi = (agent: IntakeAi['agent']): IntakeAi => ({
+    fromDocument: vi.fn(async () => {
+      throw new Error('no model')
+    }),
+    options: vi.fn(async () => {
+      throw new Error('no model')
+    }),
+    full: vi.fn(async () => {
+      throw new Error('no model')
+    }),
+    agent,
+  })
+
+  it('gives a typed turn to the agent', async () => {
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => ({ proposal: { ...emptyDraft(), name: 'n', intro: 'Hi', outro: '', clarifications: [], agentAsked: 0, incomplete: true }, pending: null }))
+    const r = await advanceIntake({ text: 'Help me think about onboarding', file: null, previous: null, pending: null, mode: 'as-written' }, rulesAi(agent))
+    expect(agent).toHaveBeenCalledOnce()
+    expect(r.usedAi).toEqual(['agent'])
+    expect(r.proposal.intro).toBe('Hi')
+  })
+
+  it('falls back to the rules when no model answers', async () => {
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
+      throw new Error('busy')
+    })
+    const r = await advanceIntake({ text: '1. How satisfied are you with delivery?', file: null, previous: null, pending: null, mode: 'as-written' }, rulesAi(agent))
+    expect(r.usedAi).not.toContain('agent')
+    expect(r.pending?.kind).toBe('scale')
+  })
+
+  it('runs the guardrails before the agent', async () => {
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>()
+    const r = await advanceIntake({ text: 'Interview shoppers in Brazil about grocery delivery', file: null, previous: null, pending: null, mode: 'as-written' }, rulesAi(agent))
+    expect(agent).not.toHaveBeenCalled()
+    expect(r.pending?.kind).toBe('country')
+  })
+})

@@ -8,6 +8,8 @@ import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '
 import { readLinkReply } from '../intake/needs'
 import { MODE_QUESTION, readModeReply, shouldAskMode } from '../intake/modeAsk'
 import { START_OPENERS, stepFor, talksToAssistant } from '../intake/converse'
+import { runIntakeAgent } from './intakeAgent'
+import type { Content } from '@google/genai'
 import { researchTypeChoices, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
 
@@ -119,12 +121,22 @@ export function useIntake() {
   /** What the system asked in its last reply (the next answer is read as the answer to it), and what it was before that reply, for "ask again". */
   const pendingRef = useRef<Ask | null>(null)
   const priorPendingRef = useRef<Ask | null>(null)
+  /** The intake agent's conversation with the model, kept across turns; `historyMark` is its length before the last turn, so "ask again" starts from the same place. */
+  const agentHistory = useRef<Content[]>([])
+  const historyMark = useRef(0)
+  /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
+  const methodsNote = () => {
+    if (!methodRef.current) return undefined
+    const offered = researchTypeChoices(rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.order : [], methodRef.current).map((t) => t.label)
+    return `The chat now offers these research methods, most relevant first (the researcher picks one, then clicks Build study): ${offered.join(', ')}. If asked, recommend only one of these, by its name.`
+  }
   /** The only places the AI is called from while an activity is being set up (see `advanceIntake`). */
   const ai = useRef<IntakeAi>({
     fromDocument: inferFromDocument,
     options: proposeOptions,
     clarify: clarifyIntake,
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current) }),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote() }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -199,18 +211,17 @@ export function useIntake() {
       setStatus('idle')
     }
   }
-  /** The last thing the assistant said was a conversational reply: the next message may point back at it ("the second one"). */
-  const afterConversation = () => !!messagesRef.current[messagesRef.current.length - 1]?.conversation
 
-  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, conversed = false) => {
+  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, seed = false) => {
     setStatus('thinking')
     setError(null)
     let confirmed = ''
     let draftingSince = 0
     try {
       priorRef.current = previous
+      historyMark.current = agentHistory.current.length
       priorPendingRef.current = pendingRef.current
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, conversed }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)
@@ -225,7 +236,7 @@ export function useIntake() {
       pendingRef.current = pending
       if (confirmed && modeRef.current !== 'review') next.intro = `${confirmed} ${next.intro}`
       // Auto, with no questions given: the goal, the audience and the objectives are shown in the message for the researcher to confirm (the plan panel is for Manual).
-      if (modeRef.current === 'review' && !next.clarifications.length && !next.questions.length) {
+      if (modeRef.current === 'review' && next.agentAsked === undefined && !next.clarifications.length && !next.questions.length) {
         next.intro = AUTO_BRIEF_INTRO
         next.outro = AUTO_BRIEF_OUTRO
       }
@@ -274,23 +285,13 @@ export function useIntake() {
         }
         return answerMode(picked, said)
       }
-      // Before anything else is read, a message that reads as talking to the assistant, or one right after its conversational reply: the AI reads whether it answers the step or talks (then it replies and nothing moves on).
-      const shown = text
-      let conversed = false
-      if (!file && !held && !(linkRef.current && !linkRef.current.answered) && !(improvementRef.current && !improvementRef.current.choice) && (talksToAssistant(text) || afterConversation())) {
-        const methods = methodRef.current ? researchTypeChoices(rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.order : [], methodRef.current).map((t) => t.label) : undefined
-        const talked = await talk(text, stepFor({ pending: pendingRef.current, hasPlan: !!proposalRef.current, methodChosen: !!methodRef.current, methods }))
-        if (talked.handled) return
-        text = talked.text
-        conversed = talked.read
-      }
-      // A first message that brings questions or a file asks how to treat them before anything is read.
-      if (!held && !proposalRef.current && !pendingRef.current && !startedRef.current && shouldAskMode(text, file)) {
+      // A first message that brings questions or a file asks how to treat them before anything is read; a message that talks to the assistant ("can you help me…?") brings nothing to treat.
+      if (!held && !proposalRef.current && !pendingRef.current && !startedRef.current && shouldAskMode(text, file) && (!!file || !talksToAssistant(text))) {
         startedRef.current = true
         const next = { text, file }
         modeAskRef.current = next
         setModeAsk(next)
-        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: shown.trim(), file: file ? { name: file.name, type: file.type } : undefined }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: MODE_QUESTION }])
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: MODE_QUESTION }])
         return
       }
       // The study is waiting for the link to the site or prototype: what they write is read as that answer.
@@ -343,8 +344,8 @@ export function useIntake() {
         setMethod(named)
       }
       startedRef.current = true
-      if (!held) push({ role: 'user', text: shown.trim(), file: file ? { name: file.name, type: file.type } : undefined })
-      await ask(text, file, proposalRef.current, conversed)
+      if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
+      await ask(text, file, proposalRef.current, held)
     },
     [ask, answerImprovements, answerLink, setMethod, status, answerMode],
   )
@@ -408,6 +409,7 @@ export function useIntake() {
     if (status !== 'idle' || !last.current) return
     setMessages((m) => (m[m.length - 1]?.role === 'ai' ? m.slice(0, -1) : m))
     pendingRef.current = priorPendingRef.current
+    agentHistory.current.length = historyMark.current
     await ask(last.current.text, last.current.file, priorRef.current)
   }, [ask, status])
 
@@ -434,6 +436,7 @@ export function useIntake() {
     modeRef.current = 'as-written'
     sourceRef.current = { text: '', verifiable: true }
     briefRef.current = ''
+    agentHistory.current = []
     proposalRef.current = null
     last.current = null
     priorRef.current = null

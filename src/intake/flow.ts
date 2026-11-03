@@ -26,6 +26,11 @@ export interface IntakeAi {
    * conversation (the message made to stand on its own). Not given in tests that must manage alone; with no model the chat says it couldn't use the reply, as before.
    */
   converse?: (text: string, details: { step: string; plan: string }) => Promise<ConverseResult>
+  /**
+   * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails, when given. It throws when no model answers, and the rules flow below takes the turn. A message with a file
+   * still goes to the document reading below.
+   */
+  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -35,7 +40,7 @@ export interface FlowResult {
   /** What the system asked, if it asked something: the next answer is read as the answer to it. */
   pending: Ask | null
   /** Which AI calls were made (none when the rules were enough). */
-  usedAi: ('document' | 'options' | 'full' | 'clarify' | 'converse')[]
+  usedAi: ('document' | 'options' | 'full' | 'clarify' | 'converse' | 'agent')[]
 }
 
 /** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
@@ -58,6 +63,8 @@ interface Input {
   briefContext?: string
   /** `intake-conversation` already read this message as an answer (see `useIntake`): it is not asked again when the rules cannot use it. */
   conversed?: boolean
+  /** The message comes with the answer to "improve it, or build it as written?": the agent reads the questions in it by rules first, word for word. */
+  seed?: boolean
 }
 
 /**
@@ -423,7 +430,18 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const ask = await guardAsk({ text, file, context }, memory, resume)
   if (ask) return stopped(ask, resumeFrom.previous)
 
-  const result = await advanceCore({ ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }, ai, progress)
+  const core = { ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
+  let result: FlowResult | null = null
+  // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
+  if (ai.agent && !file) {
+    try {
+      const turn = await ai.agent({ text, previous: core.previous, pending: core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed })
+      result = { ...turn, usedAi: ['agent'] }
+    } catch {
+      // The rules flow carries on.
+    }
+  }
+  result ??= await advanceCore(core, ai, progress)
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
   const proposal = { ...result.proposal }
   if (Object.keys(memory).length) proposal.guardrails = memory

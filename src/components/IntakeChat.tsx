@@ -221,7 +221,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     })
   })
   /** The study plan is shown beside the chat once the AI has written the brief (and nothing about the questions is still being asked). */
-  const showBrief = !!proposal && proposal.clarifications.length === 0 && mode !== 'review' && !pending
+  /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
+  const agentPlan = proposal?.agentAsked !== undefined
+  const showBrief = !!proposal && (agentPlan ? !!(proposal.goal || proposal.audience || proposal.objectives?.length || proposal.questions.length) : mode !== 'review' && proposal.clarifications.length === 0 && !pending)
 
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
@@ -256,7 +258,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {c.question}
                   </p>
                 ))}
-                {m.proposal && m.proposal.clarifications.length === 0 && (mode !== 'review' || !m.proposal.questions.length) && (
+                {m.proposal && m.proposal.agentAsked === undefined && m.proposal.clarifications.length === 0 && (mode !== 'review' || !m.proposal.questions.length) && (
                   <>
                     {/* Auto shows what it drafted in the message; Manual shows it in the study plan beside the chat. */}
                     {mode === 'review' && (

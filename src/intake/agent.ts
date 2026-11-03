@@ -1,0 +1,214 @@
+import { Type, type FunctionDeclaration } from '@google/genai'
+import type { Clarification, IntakeMode } from '../ai/intake'
+import { METHODS } from '../methods'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
+import type { Draft } from './system'
+
+/**
+ * The intake agent's tools (phase 2 of a more conversational intake, user 2026-11-03): the New study chat is a conversation with an assistant that fills the study plan beside it in any order,
+ * instead of a fixed sequence of questions. The tools change only the plan (a `Draft`); the rules check every change and say what the plan still misses, so the assistant knows what to ask
+ * and the chat knows when to go on to the research method. Pure: the model call is in `src/ai/intakeAgent.ts`.
+ */
+
+/** The question types an AI interview has. */
+export const AGENT_KINDS = METHODS['ai-interview'].kinds as QuestionKind[]
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+export const MAX_OPEN_QUESTIONS = 15
+export const MAX_QUESTIONS = 40
+/** The most clarifying questions the assistant asks before the goal, the audience and the objectives are written (the product rule of 2026-11-02). */
+export const MAX_AGENT_ASKS = 3
+const SCALE_POINTS = [3, 5, 7, 10]
+
+const questionProps = {
+  text: { type: Type.STRING, description: 'The question as respondents read it.' },
+  kind: { type: Type.STRING, enum: AGENT_KINDS, description: 'Question type.' },
+  options: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Answer options (choice types only), at least two.' },
+  scale_points: { type: Type.INTEGER, description: `Rating only: points on the scale (${SCALE_POINTS.join(', ')}).` },
+  scale_low: { type: Type.STRING, description: 'Rating only: what the lowest point means.' },
+  scale_high: { type: Type.STRING, description: 'Rating only: what the highest point means.' },
+}
+
+export const AGENT_TOOLS: FunctionDeclaration[] = [
+  {
+    name: 'update_plan',
+    description: 'Write or change the study name, research goal, audience profile or learning objectives. Give only the fields that change.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        name: { type: Type.STRING, description: 'Short study name, 3 to 5 words.' },
+        goal: { type: Type.STRING, description: 'What the researcher wants to learn and why it matters or what decision it informs, in one or two sentences.' },
+        audience: { type: Type.STRING, description: 'Who should take part: a segment, role, country or behaviour.' },
+        objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The learning objectives, all of them (${MIN_OBJECTIVES} to ${MAX_OBJECTIVES}), each a sentence that starts with a verb.` },
+      },
+    },
+  },
+  {
+    name: 'add_questions',
+    description: 'Add questions to the plan, in order: the researcher\'s own (exactly as they wrote them), or ones you wrote that they asked for or agreed to.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        questions: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: questionProps, required: ['text', 'kind'] } },
+        position: { type: Type.INTEGER, description: 'Insert before this question number (1-based). Omit to add at the end.' },
+        written_by: { type: Type.STRING, enum: ['researcher', 'assistant'], description: 'Who wrote the wording.' },
+      },
+      required: ['questions', 'written_by'],
+    },
+  },
+  {
+    name: 'update_question',
+    description: 'Change a question in the plan. Give only the fields that change.',
+    parameters: { type: Type.OBJECT, properties: { number: { type: Type.INTEGER, description: '1-based question number.' }, ...questionProps }, required: ['number'] },
+  },
+  {
+    name: 'remove_questions',
+    description: 'Remove questions from the plan.',
+    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers.' } }, required: ['numbers'] },
+  },
+  {
+    name: 'ask_researcher',
+    description: 'Ask the researcher one short question about one missing thing, shown under your reply, with likely answers as buttons when they help. Ends your turn.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        question: { type: Type.STRING },
+        choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers.' },
+      },
+      required: ['question'],
+    },
+  },
+]
+
+/** What the plan still misses before the chat can go on to the research method, in words the assistant reads. Empty when it is ready. */
+export function planGaps(draft: Draft): string[] {
+  const gaps: string[] = []
+  if (!draft.goal.trim()) gaps.push('the research goal')
+  if (!draft.audience.trim() && !draft.audienceSelection) gaps.push('the audience profile')
+  if ((draft.objectives?.length ?? 0) < MIN_OBJECTIVES) gaps.push(`at least ${MIN_OBJECTIVES} learning objectives`)
+  draft.questions.forEach((q, i) => {
+    if (q.kind === 'rating' && !q.scale) gaps.push(`question ${i + 1} needs a rating scale`)
+    if (CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2) gaps.push(`question ${i + 1} needs at least two answer options`)
+  })
+  return gaps
+}
+
+/** The plan as the assistant reads it at the start of a turn. */
+export function planForAgent(draft: Draft): string {
+  const questions = draft.questions.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}${q.options?.length ? ` (options: ${q.options.join(' | ')})` : ''}${q.scale ? ` (scale: ${q.scale.max} points, ${q.scale.lowLabel ?? ''} to ${q.scale.highLabel ?? ''})` : ''}`)
+  const gaps = planGaps(draft)
+  return [
+    `Name: ${draft.name || '(none)'}`,
+    `Research goal: ${draft.goal || '(none)'}`,
+    `Audience profile: ${draft.audience || '(none)'}`,
+    `Learning objectives: ${draft.objectives?.length ? draft.objectives.map((o, i) => `${i + 1}. ${o}`).join(' ') : '(none)'}`,
+    `Questions: ${questions.length ? `\n${questions.join('\n')}` : '(none yet: they are drafted from the research method when the study is built, unless the researcher wants them now)'}`,
+    `Still missing: ${gaps.length ? gaps.join('; ') : 'nothing, the plan is ready for the research method'}`,
+  ].join('\n')
+}
+
+/** The state a turn works on: the plan, the question asked (if any) and how many were asked before the plan was ready. */
+export interface AgentState {
+  draft: Draft
+  ask: Clarification | null
+  asked: number
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+const isKind = (v: unknown): v is QuestionKind => typeof v === 'string' && AGENT_KINDS.includes(v as QuestionKind)
+
+function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][number]): Draft['questions'][number] | string {
+  const text = str(raw.text) || base?.text || ''
+  if (!text) return 'a question needs its text'
+  const kind = raw.kind === undefined ? (base?.kind ?? 'open-end') : raw.kind
+  if (!isKind(kind)) return `"${String(raw.kind)}" is not a question type of an AI interview (${AGENT_KINDS.join(', ')})`
+  const options = Array.isArray(raw.options) ? raw.options.map(str).filter(Boolean) : base?.options
+  const points = typeof raw.scale_points === 'number' ? raw.scale_points : undefined
+  if (points !== undefined && !SCALE_POINTS.includes(points)) return `a scale has ${SCALE_POINTS.join(', ')} points`
+  const scale = points || str(raw.scale_low) || str(raw.scale_high) ? { max: points ?? base?.scale?.max ?? 5, lowLabel: str(raw.scale_low) || base?.scale?.lowLabel, highLabel: str(raw.scale_high) || base?.scale?.highLabel } : base?.scale
+  return {
+    ...(base ?? {}),
+    text,
+    kind,
+    ...(CHOICE_KINDS.includes(kind) && options?.length ? { options } : { options: undefined }),
+    ...(kind === 'rating' && scale ? { scale } : { scale: undefined }),
+  }
+}
+
+/** Over the limits of an AI interview: more than 15 open-ended or 40 questions in all. */
+function overLimit(questions: Draft['questions']): string | null {
+  if (questions.length > MAX_QUESTIONS) return `a study has at most ${MAX_QUESTIONS} questions`
+  if (questions.filter((q) => q.kind === 'open-end').length > MAX_OPEN_QUESTIONS) return `a study has at most ${MAX_OPEN_QUESTIONS} open-ended questions`
+  return null
+}
+
+/**
+ * Runs one tool call on the state. Every result says what the plan still misses; a call the rules refuse changes nothing and says why. `ask_researcher` is refused once the assistant asked
+ * three questions while the plan was not ready: it then writes the plan from what it has.
+ */
+export function runAgentTool(state: AgentState, name: string, args: Record<string, unknown>): { state: AgentState; result: Record<string, unknown> } {
+  const refuse = (error: string) => ({ state, result: { ok: false, error, missing: planGaps(state.draft) } })
+  const done = (next: AgentState) => ({ state: next, result: { ok: true, missing: planGaps(next.draft) } })
+  const d = state.draft
+  switch (name) {
+    case 'update_plan': {
+      const next = { ...d }
+      if (str(args.name)) next.name = fitName(str(args.name))
+      if (str(args.goal)) next.goal = str(args.goal)
+      if (str(args.audience)) {
+        next.audience = str(args.audience)
+        delete next.audienceSelection
+      }
+      if (Array.isArray(args.objectives)) {
+        const objectives = args.objectives.map(str).filter(Boolean)
+        if (objectives.length < MIN_OBJECTIVES || objectives.length > MAX_OBJECTIVES) return refuse(`give ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives`)
+        if (objectives.some((o) => o.length > MAX_OBJECTIVE_LENGTH)) return refuse(`a learning objective is at most ${MAX_OBJECTIVE_LENGTH} characters`)
+        next.objectives = objectives
+      }
+      return done({ ...state, draft: next })
+    }
+    case 'add_questions': {
+      const list = Array.isArray(args.questions) ? args.questions : []
+      const made = list.map((q) => questionFrom((q ?? {}) as Record<string, unknown>))
+      const bad = made.find((q): q is string => typeof q === 'string')
+      if (bad) return refuse(bad)
+      if (!made.length) return refuse('no questions given')
+      const at = typeof args.position === 'number' ? Math.min(Math.max(args.position - 1, 0), d.questions.length) : d.questions.length
+      const questions = [...d.questions.slice(0, at), ...(made as Draft['questions']), ...d.questions.slice(at)]
+      const over = overLimit(questions)
+      if (over) return refuse(over)
+      return done({ ...state, draft: { ...d, questions: args.written_by === 'assistant' ? questions.map((q) => ((made as Draft['questions']).includes(q) ? { ...q, byAssistant: true } : q)) : questions } })
+    }
+    case 'update_question': {
+      const i = typeof args.number === 'number' ? args.number - 1 : -1
+      if (!d.questions[i]) return refuse(`there is no question ${String(args.number)}`)
+      const changed = questionFrom(args, d.questions[i])
+      if (typeof changed === 'string') return refuse(changed)
+      // New wording the assistant wrote is tagged as its own when the study is built.
+      const reworded = !!str(args.text) && str(args.text) !== d.questions[i].text
+      const questions = d.questions.map((q, n) => (n === i ? (reworded ? { ...changed, byAssistant: true } : changed) : q))
+      const over = overLimit(questions)
+      if (over) return refuse(over)
+      return done({ ...state, draft: { ...d, questions } })
+    }
+    case 'remove_questions': {
+      const drop = new Set((Array.isArray(args.numbers) ? args.numbers : []).filter((n): n is number => typeof n === 'number').map((n) => n - 1))
+      if (![...drop].some((i) => d.questions[i])) return refuse('none of those questions exist')
+      return done({ ...state, draft: { ...d, questions: d.questions.filter((_, i) => !drop.has(i)) } })
+    }
+    case 'ask_researcher': {
+      const question = str(args.question)
+      if (!question) return refuse('the question is empty')
+      if (planGaps(d).length && state.asked >= MAX_AGENT_ASKS) return refuse(`you already asked ${MAX_AGENT_ASKS} questions: write the plan now from what you have, and say in your reply what you assumed`)
+      const choices = (Array.isArray(args.choices) ? args.choices : [])
+        .map((c) => ({ label: str((c as Record<string, unknown>)?.label), description: str((c as Record<string, unknown>)?.description) || undefined }))
+        .filter((c) => c.label)
+        .slice(0, 4)
+      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: planGaps(d).length ? state.asked + 1 : state.asked })
+    }
+    default:
+      return refuse(`unknown tool ${name}`)
+  }
+}
+
+/** The instruction for whether the assistant may change the researcher's wording. */
+export const improveFor = (mode: IntakeMode) => mode === 'review'
