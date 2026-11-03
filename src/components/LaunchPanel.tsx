@@ -1,7 +1,6 @@
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
-import { Plus } from '@phosphor-icons/react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
 
-/** Launch tab (placeholder): an empty table of distributions, where email invitations and screeners will be created. Nothing on it works yet. */
+/** Launch tab (placeholder): an empty table of distributions, where email invitations and screeners will be created. Nothing on it works yet; the Create button is in the top bar. */
 export function LaunchPanel() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto" aria-label="Launch">
@@ -11,9 +10,6 @@ export function LaunchPanel() {
             <h1 className="text-heading-lg text-foreground">Distributions</h1>
             <p className="text-body-base text-secondary-muted-foreground">How people reach this study: email invitations and screeners.</p>
           </div>
-          <Button disabled aria-label="Create distribution">
-            <Plus size={16} /> Create
-          </Button>
         </div>
         <Table aria-label="Distributions">
           <TableHeader>

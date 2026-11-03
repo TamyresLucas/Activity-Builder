@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, Plus, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -114,11 +114,18 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
       {!creating && (
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           {/* Only when there is room beside the tabs. */}
-          <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[1100px]:inline">Edited {timeAgo(activity.updatedAt)}</span>
+          {stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[1100px]:inline">Edited {timeAgo(activity.updatedAt)}</span>}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
-          <Button aria-label="Preview" onClick={onPreview}>
-            <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
-          </Button>
+          {stage === 'launch' ? (
+            // Placeholder: Create does nothing yet (distributions are not built).
+            <Button aria-label="Create">
+              <Plus size={16} /> <span className="hidden min-[800px]:inline">Create</span>
+            </Button>
+          ) : (
+            <Button aria-label="Preview" onClick={onPreview}>
+              <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
+            </Button>
+          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
