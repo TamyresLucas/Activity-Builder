@@ -50,8 +50,8 @@ describe('the list the step builds from the ranking', () => {
     expect(list.slice(0, 2).map((t) => t.id)).toEqual(['concept-testing', 'churn-exit-interviews'])
     expect(list[list.length - 1].id).toBe('unknown')
   })
-  it('the rules rank nothing for the facilities brief', () => {
-    expect(rankResearchTypes(brief)).toEqual([])
+  it('the rules rank Customer Satisfaction for the facilities brief', () => {
+    expect(rankResearchTypes(brief)).toEqual(['customer-satisfaction'])
   })
 })
 
