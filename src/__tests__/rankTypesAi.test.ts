@@ -20,6 +20,14 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
     vi.mocked(askJson).mockResolvedValue({ order: ['usability-testing', 'nonsense', 'unknown', 'concept-testing'] })
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['usability-testing', 'concept-testing'] })
   })
+  it('a method the model says plainly is the study is set without asking; without strongFit, or with nothing that fits, none is', async () => {
+    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction', 'consumer-empathy'], strongFit: true })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['customer-satisfaction', 'consumer-empathy'], assign: 'customer-satisfaction' })
+    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: 'yes' })
+    expect((await rankResearchTypesWithAI(brief)).assign).toBeUndefined()
+    vi.mocked(askJson).mockResolvedValue({ order: ['nonsense'], strongFit: true })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })
+  })
   it('malformed answer gives an empty result, not a crash', async () => {
     vi.mocked(askJson).mockResolvedValue({ order: 'x', suggestion: 5 })
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })

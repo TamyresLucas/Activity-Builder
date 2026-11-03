@@ -10,7 +10,7 @@ import { MODE_QUESTION, readModeReply, shouldAskMode } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import type { Content } from '@google/genai'
-import { researchTypeChoices, type ResearchTypeId } from '../researchTypes'
+import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
 
 /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
@@ -55,7 +55,12 @@ export const MIN_DRAFTING_MS = 3000
 
 /** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
 /** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
-export type TypeRanking = { order: ResearchTypeId[] } | 'failed'
+/** `assign`: the method the AI says plainly is the study, set without asking. */
+/** What the assistant says when it sets the research method itself. */
+export const assignedText = (id: ResearchTypeId) =>
+  `Your study fits ${researchTypeInfo(id).label} very well, so I’ve set it as the research method. It tells the AI assistant what kind of study this is, so it can give you better advice on your questions, and comes with a template of questions if you start blank. You can choose a different one below, or anytime in Settings.`
+
+export type TypeRanking = { order: ResearchTypeId[]; assign?: ResearchTypeId } | 'failed'
 
 export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 
@@ -128,7 +133,9 @@ export function useIntake() {
   const methodsNote = () => {
     if (!methodRef.current) return undefined
     const offered = researchTypeChoices(rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.order : [], methodRef.current).map((t) => t.label)
-    return `The chat now offers these research methods, most relevant first (the researcher picks one, then clicks Build study): ${offered.join(', ')}. If asked, recommend only one of these, by its name.`
+    const assigned = rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.assign : undefined
+    const set = assigned ? ` You set ${researchTypeInfo(assigned).label} as the research method because it fits the study very well; the researcher can choose a different one.` : ''
+    return `The chat now offers these research methods, most relevant first (the researcher picks one, then clicks Build study): ${offered.join(', ')}.${set} If asked, recommend only one of these, by its name.`
   }
   /** The only places the AI is called from while an activity is being set up (see `advanceIntake`). */
   const ai = useRef<IntakeAi>({
@@ -390,7 +397,9 @@ export function useIntake() {
       role: 'ai',
       text: lead + (settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
-          ? `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
+          ? rankingRef.current && rankingRef.current !== 'failed' && rankingRef.current.assign
+            ? assignedText(rankingRef.current.assign)
+            : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
           ? `Thanks. I’m building your ${label} study, with everything you didn’t specify taken from your project’s settings.`

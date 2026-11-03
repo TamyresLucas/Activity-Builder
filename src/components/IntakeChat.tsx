@@ -68,7 +68,7 @@ interface Props {
  * After the data collection mode is chosen and before the builder opens, the AI asks for the research method, picked from the templates, and for the language to translate from only when what the
  * researcher wrote or attached is in more than one (see `settingsSteps`). The language otherwise is the one found in their messages or document, and the recording follows from the research method.
  */
-function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, ranking, list = false, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** List the methods even when the AI set one (the researcher asked to choose another). */ list?: boolean; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
   const baseSteps = settingsSteps(method, proposal, mode)
@@ -81,6 +81,16 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
   const brief = proposal ? briefOf(proposal) : ''
   // The step is shown only once the AI has ordered them (`typeRanking`); 'failed' when no model could (then the rules' order is used).
   const ranked = ranking && ranking !== 'failed' ? ranking.order : rankResearchTypes(brief, method)
+  // A method the AI says plainly is the study is set without asking; the assistant's message says so and the researcher can choose another (`list`).
+  const assigned = !list && asksType && !researchType && steps[step] === 'researchType' && ranking && ranking !== 'failed' ? ranking.assign : undefined
+  useEffect(() => {
+    if (!assigned) return
+    setResearchType(assigned)
+    onPartial({ researchType: assigned })
+    if (steps.length === 1) onConfirm({ language, researchType: assigned })
+    else setStep(step + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the AI's choice arrives
+  }, [assigned])
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
@@ -90,6 +100,7 @@ function SettingsChoices({ method, proposal, mode, ranking, onPartial, onAnswer,
     nextStep === 'language' ? 'Thanks. I found more than one language in what you wrote: which should the study translate from?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
+  if (assigned) return null
   if (steps[step] === 'researchType') {
     // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
     // define a new one. Picking one confirms it, like the method.
@@ -204,6 +215,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
   const [collected, setCollected] = useState<{ method: ResearchMethod; settings: ConfirmedSettings } | null>(null)
+  /** The researcher asked to choose a different method than the one the AI set: the list is shown. */
+  const [listMethods, setListMethods] = useState(false)
+  const assignedType = typeRanking && typeRanking !== 'failed' ? typeRanking.assign : undefined
   const settings = collected && collected.method === method ? collected.settings : null
   /** The answers given so far in the settings steps, shown in the plan as they are confirmed. */
   const [partial, setPartial] = useState<{ method: ResearchMethod; values: Partial<ConfirmedSettings> } | null>(null)
@@ -357,11 +371,23 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
-              <SettingsChoices key={method} method={method} proposal={proposal} mode={mode} ranking={typeRanking} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
+              <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
                 <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
+                {!listMethods && assignedType && settings.researchType === assignedType && (
+                  <ChatOption
+                    title="Choose a different research method"
+                    description={`Instead of ${researchTypeInfo(assignedType).label}.`}
+                    disabled={status !== 'idle' || building}
+                    onClick={() => {
+                      setListMethods(true)
+                      setCollected(null)
+                      setPartial(null)
+                    }}
+                  />
+                )}
               </ChatChoices>
             ) : undefined
           }

@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- When the AI says a research method plainly fits the study, the New study chat sets it without showing the list, says so, and offers Choose a different research method beside Build study; otherwise, or with no model, the list shows as before (prompt research-type-ranking edited in Braintrust: a strongFit field; model gpt-6-luna, effort none); Claude doc updated
 - A research method called Customer Satisfaction is in the list: current customers say how satisfied they are, what drives it and what would make it better; it has its own template (an overall 5-point satisfaction rating and five open-ended questions), welcome copy and settings (40 respondents, no video), and is suggested for briefs about satisfaction, CSAT or NPS
 - Prompt intake-agent edited in Braintrust: the first time the researcher mentions their product without saying what it is, the assistant asks what the product is (its name and what it does) before anything else; model gpt-6.1-terra, effort low; Claude doc updated
 - Options or a scale written after a question's question mark ("Which plan? (2 meals, 3 meals)", "How satisfied? 1-5, 1 = Poor, 5 = Great") become the question's options or scale and are dropped from its text, also when the study plan assistant adds or changes the question
