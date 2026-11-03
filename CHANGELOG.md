@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- **Deployed** deploy-2026-11-02-3: ea796d2 to https://activity-builder-blush.vercel.app, 18 commits since the last deploy tag
 - The Launch tab shows a placeholder Distributions table, empty, for the email invitations and screeners to come; nothing on it works yet. On Launch the top bar shows a + Create button instead of Preview and hides the Edited time
 - The Export button is hidden from the top bar for the first release
 - The documents in the Background context card are square cards in a two-column grid, like Claude's project files: the name, a glimpse of the text and the type, with the remove button on hover
