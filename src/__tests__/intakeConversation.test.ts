@@ -83,8 +83,8 @@ describe('a message that talks to the assistant', () => {
     const text = conversationText([
       { id: '1', role: 'user', text: 'Onboarding', at: new Date() },
       { id: '2', role: 'ai', text: '', at: new Date(), proposal: { intro: 'Thanks.', clarifications: [{ question: 'Why does it matter?' }] } as unknown as Proposal },
-      { id: '3', role: 'ai', text: 'Here are three ideas.', at: new Date(), conversation: true },
+      { id: '3', role: 'ai', text: 'Here are three ideas.', at: new Date(), conversation: true, followUp: 'The research method comes next.' },
     ])
-    expect(text).toBe('Researcher: Onboarding\nAssistant: Thanks. Why does it matter?\nAssistant: Here are three ideas.')
+    expect(text).toBe('Researcher: Onboarding\nAssistant: Thanks. Why does it matter?\nAssistant: Here are three ideas. The research method comes next.')
   })
 })

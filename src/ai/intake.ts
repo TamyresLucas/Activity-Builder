@@ -380,15 +380,15 @@ export const typeSystemFor = (list: string) => `You say what kind of study a mar
 
 
 const typeSystem = (method?: ResearchMethod) => typeSystemFor(typeList(method))
-export const rankSystemFor = (list: string) => `You order research methods by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${list}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Set "strongFit" to true only when the first type is plainly what this study is (a study of why subscribers cancelled is a Churn / Exit Interview), not merely the closest of the list. Reply with JSON only: {"order": string[], "strongFit": boolean, "suggestion": {"label": string, "description": string} | null} with the type ids.`
+export const rankSystemFor = (list: string) => `You order research methods by how relevant they are to a study a market researcher is setting up, most relevant first, judging from what they said so far (the goal, the audience, the questions). The types: ${list}. Include only the types that clearly fit this study, at most five (an empty list is right when none of them fits: a satisfaction survey about a university's facilities is not a usability test, a packaging test or an ad test, for example), and never include "unknown". When none fits well, also propose a new type that does, as a short name (2 to 4 words, for example "Customer satisfaction survey") and a one-sentence description of what respondents do and what is learned. Set "strongFit" to true only when the first type is plainly what this study is (a study of why subscribers cancelled is a Churn / Exit Interview), not merely the closest of the list, and then say why in "reason": one sentence to the researcher, from what they said ("You want to know how satisfied current customers are and what to fix first"). Reply with JSON only: {"order": string[], "strongFit": boolean, "reason": string, "suggestion": {"label": string, "description": string} | null} with the type ids.`
 
 
 /**
  * The research types ordered by how relevant they are to what the researcher has said so far, most relevant first (the choice step lists them in that order). One small call; when no model can
  * answer, `rankResearchTypes` (rules) orders them. A type the reply leaves out is added by the list after, in the table's order.
  */
-export async function rankResearchTypesWithAI(brief: string, method?: ResearchMethod): Promise<{ order: ResearchTypeId[]; assign?: ResearchTypeId }> {
-  const raw = await askJson<{ order?: unknown; strongFit?: unknown }>(
+export async function rankResearchTypesWithAI(brief: string, method?: ResearchMethod): Promise<{ order: ResearchTypeId[]; assign?: ResearchTypeId; reason?: string }> {
+  const raw = await askJson<{ order?: unknown; strongFit?: unknown; reason?: unknown }>(
     rankSystemFor(typeList(method)),
     [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[],
     true, 'light', { slug: 'research-type-ranking', vars: { types: typeList(method) } },
@@ -396,7 +396,8 @@ export async function rankResearchTypesWithAI(brief: string, method?: ResearchMe
   // Only the templates the AI says clearly fit, in its order. A method it proposes of its own is never used (decided 2026-11-02): when none fits the chat shows the complete list, unordered.
   const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown' && (!method || fitsMode(id, method)))
   // A method that plainly is the study is set without asking (user, 2026-11-03); the researcher can still pick another.
-  return { order, ...(raw.strongFit === true && order[0] ? { assign: order[0] } : {}) }
+  const reason = typeof raw.reason === 'string' && raw.reason.trim() ? raw.reason.trim() : undefined
+  return { order, ...(raw.strongFit === true && order[0] ? { assign: order[0], ...(reason ? { reason } : {}) } : {}) }
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */

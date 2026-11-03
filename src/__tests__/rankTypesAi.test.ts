@@ -23,6 +23,10 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
   it('a method the model says plainly is the study is set without asking; without strongFit, or with nothing that fits, none is', async () => {
     vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction', 'consumer-empathy'], strongFit: true })
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['customer-satisfaction', 'consumer-empathy'], assign: 'customer-satisfaction' })
+    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: true, reason: 'You want to know how satisfied customers are. ' })
+    expect((await rankResearchTypesWithAI(brief)).reason).toBe('You want to know how satisfied customers are.')
+    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: false, reason: 'x' })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['customer-satisfaction'] })
     vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: 'yes' })
     expect((await rankResearchTypesWithAI(brief)).assign).toBeUndefined()
     vi.mocked(askJson).mockResolvedValue({ order: ['nonsense'], strongFit: true })
@@ -77,5 +81,13 @@ describe('the list the researcher picks the research method from', () => {
     expect(shown.slice(0, 2).map((t) => t.id)).toEqual(['usability-testing', 'concept-testing'])
     expect(shown.filter((t) => t.suggested).map((t) => t.id)).toEqual(['usability-testing'])
     expect(shown.length).toBeGreaterThanOrEqual(17)
+  })
+})
+
+describe('what the chat says when it sets the method', () => {
+  it('gives the AI’s reason when there is one', async () => {
+    const { assignedText } = await import('../ai/useIntake')
+    expect(assignedText('customer-satisfaction', 'You want to know how satisfied current customers are.')).toMatch(/^You want to know how satisfied current customers are, so I’ve set Customer Satisfaction as the research method\./)
+    expect(assignedText('customer-satisfaction')).toMatch(/^Your study fits Customer Satisfaction very well/)
   })
 })

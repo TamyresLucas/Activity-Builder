@@ -37,6 +37,8 @@ export interface IntakeMessage {
   proposal?: Proposal
   /** The assistant's reply to the researcher talking to it (a question, ideas): the next message may point back at it. */
   conversation?: boolean
+  /** What the chat says next when it moves on by itself (the research method step), shown in the same message rather than a second one. */
+  followUp?: string
 }
 
 /** The research method a message names ("make it self-paced"), if any. */
@@ -57,10 +59,10 @@ export const MIN_DRAFTING_MS = 3000
 /** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
 /** `assign`: the method the AI says plainly is the study, set without asking. */
 /** What the assistant says when it sets the research method itself. */
-export const assignedText = (id: ResearchTypeId) =>
-  `Your study fits ${researchTypeInfo(id).label} very well, so I’ve set it as the research method. It tells the AI assistant what kind of study this is, so it can give you better advice on your questions, and comes with a template of questions if you start blank. You can choose a different one below, or anytime in Settings.`
+export const assignedText = (id: ResearchTypeId, reason?: string) =>
+  `${reason ? `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(id).label} as the research method.` : `Your study fits ${researchTypeInfo(id).label} very well, so I’ve set it as the research method.`} It tells the AI assistant what kind of study this is, so it can give you better advice on your questions, and comes with a template of questions if you start blank. You can choose a different one below, or anytime in Settings.`
 
-export type TypeRanking = { order: ResearchTypeId[]; assign?: ResearchTypeId } | 'failed'
+export type TypeRanking = { order: ResearchTypeId[]; assign?: ResearchTypeId; reason?: string } | 'failed'
 
 export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 
@@ -72,7 +74,7 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 export const conversationText = (messages: IntakeMessage[]) =>
   messages
     .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text}`)
+    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
 
 export function useIntake() {
@@ -149,6 +151,13 @@ export function useIntake() {
 
   const push = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }])
+  /** Adds what the assistant says next to its last message (one reply, not two in a row); a new message when the last one is the researcher's. */
+  const join = (message: Omit<IntakeMessage, 'id' | 'at'>) =>
+    setMessages((m) => {
+      const last = m[m.length - 1]
+      if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), ...message }]
+      return [...m.slice(0, -1), { ...last, followUp: [last.followUp, message.text].filter(Boolean).join('\n\n') }]
+    })
 
   /** The AI asks for the link to the site or prototype the research method tests: the researcher pastes it or skips. */
   const askLink = useCallback((methodLabel: string) => {
@@ -393,12 +402,13 @@ export function useIntake() {
       }
     }
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
-    push({
+    // When the chat moves on by itself, this is part of the assistant's last message, not a second one (user, 2026-11-03).
+    ;(automatic ? join : push)({
       role: 'ai',
       text: lead + (settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
           ? rankingRef.current && rankingRef.current !== 'failed' && rankingRef.current.assign
-            ? assignedText(rankingRef.current.assign)
+            ? assignedText(rankingRef.current.assign, rankingRef.current.reason)
             : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'

@@ -292,6 +292,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {m.proposal.outro && <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>}
                   </>
                 )}
+                {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
+                {m.followUp && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.followUp}</p>}
                 <Timestamp time={time(m.at)} timePosition="after">
                   <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, m.proposal.audience, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`)].join('\n') : m.text)}>
                     <Copy size={14} />
