@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- Prompt intake-agent edited in Braintrust: the first time the researcher mentions their product without saying what it is, the assistant asks what the product is (its name and what it does) before anything else; model gpt-6.1-terra, effort low; Claude doc updated
 - Options or a scale written after a question's question mark ("Which plan? (2 meals, 3 meals)", "How satisfied? 1-5, 1 = Poor, 5 = Great") become the question's options or scale and are dropped from its text, also when the study plan assistant adds or changes the question
 - The Study Plan lists a choice question's options, and a rating's scale points with the labels at its ends, as bullets under the question
 - The New study screen no longer lists ways to start: the researcher types or attaches a file and the assistant works out from that whether to brainstorm, draft the questions, or read their questions or document
