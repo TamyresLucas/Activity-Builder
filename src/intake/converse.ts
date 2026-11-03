@@ -30,11 +30,3 @@ export function stepFor(state: { modeAsk?: boolean; link?: boolean; improvements
   if (state.hasPlan) return 'Reviewing the study plan (research goal, audience profile, learning objectives) before the study is built.'
   return 'What they want to learn: a topic or decision, their questions, or a document to attach.'
 }
-
-/** The paths the New study screen offers, and what the assistant opens each with. */
-export type StartPath = 'shape' | 'draft' | 'questions' | 'document'
-
-export const START_OPENERS: Record<'shape' | 'draft', string> = {
-  shape: 'Happy to think it through with you. What’s on your mind: a product, a decision coming up, or something you’ve noticed that you want to understand? Rough is fine, and ask me anything along the way.',
-  draft: 'Sure. Tell me what you want to learn and who it’s for, and I’ll draft the questions from the research method you pick when I build the study. You’ll review everything before it goes anywhere.',
-}

@@ -7,7 +7,7 @@ import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { MODE_QUESTION, readModeReply, shouldAskMode } from '../intake/modeAsk'
-import { START_OPENERS, stepFor, talksToAssistant } from '../intake/converse'
+import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import type { Content } from '@google/genai'
 import { researchTypeChoices, type ResearchTypeId } from '../researchTypes'
@@ -413,12 +413,6 @@ export function useIntake() {
     await ask(last.current.text, last.current.file, priorRef.current)
   }, [ask, status])
 
-  /** A path picked on the New study screen that starts with the assistant speaking: thinking it through together, or having it draft the questions. */
-  const open = useCallback((path: keyof typeof START_OPENERS) => {
-    if (messagesRef.current.length) return
-    push({ role: 'ai', text: START_OPENERS[path] })
-  }, [])
-
   const reset = useCallback(() => {
     setMessages([])
     modeAskRef.current = null
@@ -446,5 +440,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod, setTypeRanking])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, open, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
+  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
 }

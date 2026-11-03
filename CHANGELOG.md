@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- The New study screen no longer lists ways to start: the researcher types or attaches a file and the assistant works out from that whether to brainstorm, draft the questions, or read their questions or document
 - The New study chat is a conversation with an assistant that fills the study plan beside it in any order: it brainstorms angles before writing anything when asked for help, writes the goal, audience and objectives, takes the researcher's questions word for word, suggests or drafts questions and adds the ones they agree to (tagged Inferred), asks at most three questions before writing the plan, and the chat goes on to the research method only when nothing is missing (new prompt intake-agent, saved in Braintrust on gpt-6.1-terra, effort low); the Study Plan lists the questions; the language guardrail no longer reads short English messages as French; Claude doc updated
 - The New study chat talks with the researcher: they can ask it something, ask for ideas or brainstorm at any step and it replies without moving on (new prompt intake-conversation, saved in Braintrust on gpt-6.1-terra, effort low), a reply that points back at its ideas is understood, and the New study screen offers four ways to start (shape the research with the AI, have it draft the questions, bring questions, use a document); Claude doc updated
 - **Deployed** deploy-2026-11-03: 2cc750b to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
