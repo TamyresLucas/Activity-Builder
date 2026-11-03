@@ -417,7 +417,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         min={0}
         withNotes={false}
         placeholder="Add background context for the study"
-        onChange={(t) => onChange({ backgroundContext: t, backgroundFiles: activity.backgroundFiles })}
+        onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
         tag={activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
         action={
           <>
