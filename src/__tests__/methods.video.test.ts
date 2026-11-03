@@ -37,4 +37,13 @@ describe('the maximum video length of a video upload question', () => {
     expect(run('update_question', { number: 1, video_minutes: 4 }).ok).toBe(false)
     expect(get().questions[0].videoMinutes).toBeUndefined()
   })
+  it('ignores the 0s the model sends for a video length or a time it has nothing to change', () => {
+    const { run, get } = setup()
+    const before = get().questions[1].minutes
+    expect(run('update_question', { number: 2, text: 'A reworded question for the test.', video_minutes: 0, minutes: 0 }).ok).toBe(true)
+    expect(get().questions[1].minutes).toBe(before)
+    const context = get().questions[1].aiContext
+    expect(run('update_question', { number: 2, ai_context: '' }).ok).toBe(true)
+    expect(get().questions[1].aiContext).toBe(context)
+  })
 })

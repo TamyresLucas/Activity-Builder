@@ -58,7 +58,7 @@ describe('reading learning objectives', () => {
 
 /** The parts of the brief in the study's inferred list (the AI-written messages are in it too). */
 const briefOf = (a: { inferred?: string[] }) => {
-  const fields = a.inferred?.filter((f) => f !== 'welcome' && f !== 'goodbye')
+  const fields = a.inferred?.filter((f) => f !== 'welcome' && f !== 'goodbye' && f !== 'background')
   return fields?.length ? fields : undefined
 }
 

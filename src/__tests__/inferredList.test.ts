@@ -18,12 +18,19 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
 
 describe('the messages the AI wrote are in the study’s inferred list', () => {
   it('names a welcome and a goodbye the researcher did not give, and leaves out the ones they did', () => {
-    expect(buildActivity(proposal(), 'ai-interview', 'P').inferred).toEqual(['welcome', 'goodbye'])
-    expect(buildActivity(proposal({ welcome: 'Hello friend, thanks for joining.' }), 'ai-interview', 'P').inferred).toEqual(['goodbye'])
-    expect(buildActivity(proposal({ welcome: 'Hello friend.', goodbye: 'Thanks, bye.' }), 'ai-interview', 'P').inferred).toBeUndefined()
+    // Every AI interview also lands with an inferred background context, listed last.
+    expect(buildActivity(proposal(), 'ai-interview', 'P').inferred).toEqual(['welcome', 'goodbye', 'background'])
+    expect(buildActivity(proposal({ welcome: 'Hello friend, thanks for joining.' }), 'ai-interview', 'P').inferred).toEqual(['goodbye', 'background'])
+    expect(buildActivity(proposal({ welcome: 'Hello friend.', goodbye: 'Thanks, bye.' }), 'ai-interview', 'P').inferred).toEqual(['background'])
   })
   it('comes after the parts of the brief the AI wrote', () => {
-    expect(buildActivity(proposal({ inferredBrief: true, inferredFields: ['goal'] }), 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['goal', 'welcome', 'goodbye'])
+    expect(buildActivity(proposal({ inferredBrief: true, inferredFields: ['goal'] }), 'ai-interview', 'P', undefined, 'review').inferred).toEqual(['goal', 'welcome', 'goodbye', 'background'])
+  })
+  it('gets its own background from its brief, not the sample’s text or documents', () => {
+    const a = buildActivity(proposal(), 'ai-interview', 'P')
+    expect(a.backgroundContext).toContain('Understand why subscribers cancel.')
+    expect(a.backgroundContext).not.toContain('Meal Kit Co.')
+    expect(a.backgroundFiles).toBeUndefined()
   })
   it('loses a message when the researcher edits it', () => {
     const a = { ...seedActivityFor('ai-interview'), inferred: ['goal' as const, 'welcome' as const, 'goodbye' as const] }

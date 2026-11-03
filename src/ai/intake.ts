@@ -495,6 +495,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))
   const created: Activity = withBackground({
     ...base,
+    // The sample's background and documents are not this study's: it gets its own inferred background (see withBackground).
+    backgroundContext: undefined,
+    backgroundFiles: undefined,
     id: `activity-${Date.now().toString(36)}`,
     name: fitName(proposal.name) || 'New research study',
     projectName,

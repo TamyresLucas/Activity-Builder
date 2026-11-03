@@ -120,7 +120,7 @@ describe('the audience profile the AI writes', () => {
 
 /** The parts of the brief in the list (the welcome and goodbye the AI wrote are in it too, but have no tag). */
 const briefTags = (a: { inferred?: string[] }) => {
-  const fields = a.inferred?.filter((f) => f !== 'welcome' && f !== 'goodbye')
+  const fields = a.inferred?.filter((f) => f !== 'welcome' && f !== 'goodbye' && f !== 'background')
   return fields?.length ? fields : undefined
 }
 

@@ -210,15 +210,17 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         }
         if (typeof args.label === 'string') defaults.label = args.label
         if (clampFollowUps(args.follow_ups) !== undefined && (!METHODS[method()].aiModerator || hasFollowUps(method(), target.kind))) defaults.followUps = clampFollowUps(args.follow_ups)
-        if (typeof args.ai_context === 'string') defaults.aiContext = args.ai_context
+        // An empty Context for AI is another placeholder: a question with probes on can't have a blank one, so it never clears it.
+        if (typeof args.ai_context === 'string' && args.ai_context.trim()) defaults.aiContext = args.ai_context
         if (typeof args.url === 'string') defaults.url = args.url || undefined
-        if (typeof args.minutes === 'number') defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
+        // The model sends every field; a 0 for the time or the video length means it has nothing to change there.
+        if (typeof args.minutes === 'number' && args.minutes > 0) defaults.minutes = Math.max(1, Math.min(120, Math.round(args.minutes)))
         if (typeof args.objective === 'number') {
           const objective = objectivesOf(working)[Math.round(args.objective) - 1]
           if (args.objective !== 0 && !objective) return { ok: false, error: `No learning objective ${String(args.objective)}` }
           defaults.objectiveId = objective?.id
         }
-        if (args.video_minutes !== undefined) {
+        if (args.video_minutes !== undefined && args.video_minutes !== 0) {
           if (target.kind !== 'upload-video') return { ok: false, error: 'Only a video upload question has a maximum video length.' }
           if (typeof args.video_minutes !== 'number' || !VIDEO_LENGTHS.includes(args.video_minutes)) return { ok: false, error: `The maximum video length must be one of ${VIDEO_LENGTHS.join(', ')} minutes.` }
           defaults.videoMinutes = args.video_minutes
