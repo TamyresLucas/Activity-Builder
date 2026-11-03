@@ -43,7 +43,7 @@ export const MODE_STATEMENT =
 
 /** What the assistant says around the goal, the audience and the objectives it drafted from the researcher's context (Auto, no questions given). */
 export const AUTO_BRIEF_INTRO = 'Thanks for the context. Here’s what I understand you’re looking into:'
-export const AUTO_BRIEF_OUTRO = 'Does that sound right? Choose a data collection mode to continue, or add more context if I missed something.'
+export const AUTO_BRIEF_OUTRO = 'Does that sound right? Tell me if I missed something, or just carry on.'
 
 /** The least time the drafting line is shown. */
 export const MIN_DRAFTING_MS = 3000

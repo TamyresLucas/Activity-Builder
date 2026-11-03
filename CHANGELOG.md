@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The Claude doc is brought up to date with the intake (no mode question, the improve-or-as-written question, the diagram "New activity chat, part 2"), the Background context line in the inputs of six prompts, the update_question placeholder guard and the rules written for the background context; "Claude doc updated". The brief's closing line no longer tells the researcher to choose a data collection mode
 - **Deployed** deploy-2026-11-02-4: 6f507f4 to https://activity-builder-blush.vercel.app, 9 commits since the last deploy tag
 - When the first message brings questions or a file, the New activity chat asks "Do you want me to improve what you brought, or build it as written?" (two choices, or typed words) before reading it, replacing the Auto / Manual switch; a description alone is not asked about. Claude doc needs update
 - The "Edited … ago" time in the top bar of the Design tab shows from an 800px-wide window instead of 1100px (it was hidden in a narrower one); it stays hidden on Launch
