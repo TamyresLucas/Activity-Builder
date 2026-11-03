@@ -244,7 +244,9 @@ export function useIntake() {
     setBriefConfirmed(true)
     setMethod(picked)
     // The researcher is not asked for the mode: the assistant says what it sets up and what is not possible, instead of a message from them.
-    push(automatic ? { role: 'ai', text: MODE_STATEMENT } : { role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
+    // That statement leads the assistant's next message instead of being a message of its own (one reply, not two in a row).
+    if (!automatic) push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
+    const lead = automatic ? `${MODE_STATEMENT}\n\n` : ''
     const label = RESEARCH_METHOD_LABELS[picked]
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.
@@ -273,13 +275,13 @@ export function useIntake() {
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
     push({
       role: 'ai',
-      text: settingsSteps(picked, proposalRef.current, modeRef.current).length
+      text: lead + (settingsSteps(picked, proposalRef.current, modeRef.current).length
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
           ? `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
           ? `Thanks. I’m building your ${label} study, with everything you didn’t specify taken from your project’s settings.`
-          : `Thanks. I have everything I need to build your ${label} study.`,
+          : `Thanks. I have everything I need to build your ${label} study.`),
     })
   }, [setMethod])
 

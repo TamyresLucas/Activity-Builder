@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The New activity chat no longer sends the "I will set this up as an AI-led interview" statement as a separate message: it opens the next message ("Almost there!") so the assistant replies once instead of twice in a row
 - **Deployed** deploy-2026-11-02-3: ea796d2 to https://activity-builder-blush.vercel.app, 18 commits since the last deploy tag
 - The Launch tab shows a placeholder Distributions table, empty, for the email invitations and screeners to come; nothing on it works yet. On Launch the top bar shows a + Create button instead of Preview and hides the Edited time
 - The Export button is hidden from the top bar for the first release
