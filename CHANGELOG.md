@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-03
 
+- Options or a scale written after a question's question mark ("Which plan? (2 meals, 3 meals)", "How satisfied? 1-5, 1 = Poor, 5 = Great") become the question's options or scale and are dropped from its text, also when the study plan assistant adds or changes the question
 - The Study Plan lists a choice question's options, and a rating's scale points with the labels at its ends, as bullets under the question
 - The New study screen no longer lists ways to start: the researcher types or attaches a file and the assistant works out from that whether to brainstorm, draft the questions, or read their questions or document
 - The New study chat is a conversation with an assistant that fills the study plan beside it in any order: it brainstorms angles before writing anything when asked for help, writes the goal, audience and objectives, takes the researcher's questions word for word, suggests or drafts questions and adds the ones they agree to (tagged Inferred), asks at most three questions before writing the plan, and the chat goes on to the research method only when nothing is missing (new prompt intake-agent, saved in Braintrust on gpt-6.1-terra, effort low); the Study Plan lists the questions; the language guardrail no longer reads short English messages as French; Claude doc updated

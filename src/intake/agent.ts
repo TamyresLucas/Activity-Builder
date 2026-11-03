@@ -2,7 +2,7 @@ import { Type, type FunctionDeclaration } from '@google/genai'
 import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
-import type { Draft } from './system'
+import { withoutAnswers, type Draft } from './system'
 
 /**
  * The intake agent's tools (phase 2 of a more conversational intake, user 2026-11-03): the New study chat is a conversation with an assistant that fills the study plan beside it in any order,
@@ -125,9 +125,11 @@ function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][nu
   const points = typeof raw.scale_points === 'number' ? raw.scale_points : undefined
   if (points !== undefined && !SCALE_POINTS.includes(points)) return `a scale has ${SCALE_POINTS.join(', ')} points`
   const scale = points || str(raw.scale_low) || str(raw.scale_high) ? { max: points ?? base?.scale?.max ?? 5, lowLabel: str(raw.scale_low) || base?.scale?.lowLabel, highLabel: str(raw.scale_high) || base?.scale?.highLabel } : base?.scale
+  const hasAnswers = (CHOICE_KINDS.includes(kind) && !!options?.length) || (kind === 'rating' && !!scale)
   return {
     ...(base ?? {}),
-    text,
+    // Options or a scale written into the text as well as given are dropped from the text (user, 2026-11-03).
+    text: hasAnswers ? withoutAnswers(text, kind) : text,
     kind,
     ...(CHOICE_KINDS.includes(kind) && options?.length ? { options } : { options: undefined }),
     ...(kind === 'rating' && scale ? { scale } : { scale: undefined }),

@@ -208,15 +208,51 @@ export function parseQuestions(text: string): ProposedQuestion[] {
   return splitQuestions(text).questions.map((raw) => toQuestion(raw))
 }
 
+/** A question written with its answers after the question mark ("Which plan? (2 meals, 3 meals)", "How satisfied are you? 1-5, 1 = Poor, 5 = Great"): the question and that tail, without its brackets. */
+function answersTail(text: string): { stem: string; tail: string } | undefined {
+  const at = text.lastIndexOf('?')
+  if (at < 0) return undefined
+  const tail = text
+    .slice(at + 1)
+    .trim()
+    .replace(/^\((.*)\)$/s, '$1')
+    .replace(/^(?:options|choices|answers|scale)\s*:\s*/i, '')
+    .trim()
+  return tail ? { stem: text.slice(0, at + 1).trim(), tail } : undefined
+}
+
+/** Options listed inline: two or more short items separated by commas, semicolons, slashes or "or" (a sentence such as "Please explain." is not a list). */
+function inlineOptions(tail: string): string[] {
+  if (/[.!]$/.test(tail)) return []
+  const items = tail
+    .split(/\s*(?:,|;|\/|\bor\b)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return items.length >= 2 && items.every((s) => s.length <= 40 && s.split(/\s+/).length <= 6 && !/^(?:and|but|then|please)\b/i.test(s)) ? items : []
+}
+
+/** A question's text without the options or scale written after its question mark, once those are the question's own options or scale. */
+export function withoutAnswers(text: string, kind: QuestionKind): string {
+  const after = answersTail(text)
+  if (!after) return text
+  if (kind === 'rating') return scaleStated(after.tail) ? after.stem : text
+  return (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking') && inlineOptions(after.tail).length ? after.stem : text
+}
+
 function toQuestion(raw: RawQuestion): ProposedQuestion {
-  const kind = kindOf(raw.text, raw.options)
+  // Answers written after the question mark become the question's options or scale, and leave its text (user, 2026-11-03).
+  const after = answersTail(raw.text)
+  const listed = !raw.options.length && after ? inlineOptions(after.tail) : []
+  const kind = kindOf(raw.text, listed.length ? listed : raw.options)
   const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
-  const scale = kind === 'rating' ? scaleStated(raw.text) : undefined
+  const scaleTail = kind === 'rating' && after ? scaleStated(after.tail) : undefined
+  const scale = scaleTail ?? (kind === 'rating' ? scaleStated(raw.text) : undefined)
+  const text = after && (scaleTail || (choice && listed.length)) ? after.stem : raw.text
   return {
-    text: raw.text,
+    text,
     kind,
-    ...(choice ? { options: raw.options } : {}),
-    label: firstWords(raw.text, 4),
+    ...(choice ? { options: listed.length ? listed : raw.options } : {}),
+    label: firstWords(text, 4),
     context: defaultContext(),
     ...(scale ? { scale } : {}),
     stated: [],
