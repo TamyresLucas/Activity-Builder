@@ -385,6 +385,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
   const [writing, setWriting] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  const bodyBox = useRef<HTMLTextAreaElement>(null)
   const files = activity.backgroundFiles ?? []
   const text = activity.backgroundContext ?? ''
   // The files attached while the study was created are listed too (they were read then: only the ones added here can be removed).
@@ -458,14 +459,21 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         }
       />
       <Dialog open={writing} onOpenChange={(open) => (open ? setWriting(true) : closeWriting())}>
-        <DialogContent className="max-w-150">
+        <DialogContent
+          className="max-w-150"
+          onOpenAutoFocus={(e) => {
+            // The text is what the researcher came to write, not the optional title.
+            e.preventDefault()
+            bodyBox.current?.focus()
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Add text content</DialogTitle>
             <DialogDescription>Paste or write what the AI should know. It is kept as a document and read as background for every question.</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
             <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" />
-            <Textarea aria-label="Text" value={body} rows={12} maxLength={BACKGROUND_MAX_CHARS} onChange={(e) => setBody(e.target.value)} placeholder="Paste or write the text here" autoFocus />
+            <Textarea ref={bodyBox} aria-label="Text" value={body} rows={12} maxLength={BACKGROUND_MAX_CHARS} onChange={(e) => setBody(e.target.value)} placeholder="Paste or write the text here" />
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeWriting}>

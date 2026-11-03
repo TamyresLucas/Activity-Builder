@@ -240,10 +240,10 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text: reply, at: new Date() }])
       setStatus('idle')
     },
-    [status],
+    [status, setMessages],
   )
 
-  const say = useCallback((text: string) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text, at: new Date() }]), [])
+  const say = useCallback((text: string) => setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', text, at: new Date() }]), [setMessages])
 
   /** Adds the conversation that led to creating an activity, and shows it. The researcher's other conversations are kept. */
   const seed = useCallback((next: ChatMessage[], activityId: string) => {
@@ -281,7 +281,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           : { ...m, blocks: m.blocks?.map((b) => (b.type === 'issues' ? { ...b, items: b.items.map((i) => (i.number === number ? { ...i, applied: true } : i)) } : b)) },
       ),
     )
-  }, [])
+  }, [setMessages])
 
   /** Marks a suggested question as created. */
   const markAdded = useCallback((messageId: string, itemId: string) => {
@@ -292,7 +292,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           : { ...m, blocks: m.blocks?.map((b) => (b.type === 'recommendations' ? { ...b, items: b.items.map((i) => (i.id === itemId ? { ...i, added: true } : i)) } : b)) },
       ),
     )
-  }, [])
+  }, [setMessages])
 
   /**
    * Reviews the questions against the research goal and audience profile (quality notes on the cards, suggestions for missing questions) and says what it found.
@@ -349,7 +349,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         setStatus('idle')
       }
     },
-    [dispatch],
+    [dispatch, setMessages],
   )
 
   /**
@@ -379,7 +379,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           : undefined,
       })
     },
-    [],
+    [setMessages],
   )
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))

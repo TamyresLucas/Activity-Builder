@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- The Add text content pop-up opens with the cursor in the text box instead of the optional title, and the chat hook lists setMessages in its dependencies (six fewer lint warnings, no change in behaviour)
 - A first message that says "Use the attached notes." or "Audience: …" no longer puts those sentences in the research goal (so the welcome and goodbye no longer read "about use the attached notes"), and a short English sentence the language detector reads as Romanian no longer makes the chat ask which language to translate from
 - The chat assistant can edit a question again when the model fills every field of the update with zeros (a 0 video length or time is now read as nothing to change), instead of failing with "the update failed" and leaving the question as it was; a new study also starts with its own inferred background context, not the sample's Meal Kit text and PDF
 - The New activity chat no longer sends the "I will set this up as an AI-led interview" statement as a separate message: it opens the next message ("Almost there!") so the assistant replies once instead of twice in a row
