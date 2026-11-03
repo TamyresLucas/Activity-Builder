@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- An Inferred background context is written again from the research goal, the audience and the learning objectives whenever any of them changes (for example when the AI rewrites the goal), and it now also lists the objectives; once the researcher edits or confirms it, it stays as theirs
 - The Background context card saves its text without leading or trailing spaces
 - The Add text content pop-up opens with the cursor in the text box instead of the optional title, and the chat hook lists setMessages in its dependencies (six fewer lint warnings, no change in behaviour)
 - A first message that says "Use the attached notes." or "Audience: …" no longer puts those sentences in the research goal (so the welcome and goodbye no longer read "about use the attached notes"), and a short English sentence the language detector reads as Romanian no longer makes the chat ask which language to translate from

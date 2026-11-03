@@ -1,3 +1,4 @@
+import { inferBackground } from '../background'
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
@@ -70,10 +71,17 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       // Changing the settings so they no longer suit the research method makes the study Custom (the settings are the researcher's now; a change that arrives with a new method is that method's own).
       const touched = !!updates.options && (['limitRespondents', 'respondentLimit', 'endDate', 'recordVideo', 'randomizeOrder', 'computer', 'mobile'] as const).some((k) => updates.options![k] !== a.options[k])
       const leftTheMethod = touched && !('researchType' in updates) && !!a.researchType && a.researchType !== 'unknown' && !matchesMethodSettings(updates.options!, a.researchType, a.method, cohortsOf(updates.audienceSelection ?? a.audienceSelection))
-      return { ...a, ...(changed.length && !('inferred' in updates) ? { inferred: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...(leftTheMethod ? { researchType: 'unknown', inferredResearchType: undefined } : {}), ...updates,
+      const next: Activity = { ...a, ...(changed.length && !('inferred' in updates) ? { inferred: left?.length ? left : undefined } : {}), ...(typeChosen ? { inferredResearchType: undefined } : {}), ...(leftTheMethod ? { researchType: 'unknown', inferredResearchType: undefined } : {}), ...updates,
         // A question points only at a learning objective that still exists.
         ...(updates.learningObjectives ? { questions: a.questions.map((q) => (q.objectiveId && !updates.learningObjectives!.some((o) => o.id === q.objectiveId) ? { ...q, objectiveId: undefined } : q)) } : {}),
       }
+      // A background context that is still Inferred follows the brief: when the goal, the audience or the objectives change, it is written again from them (once the researcher edits it, it is theirs).
+      const briefChanged = changed.some((k) => k === 'goal' || k === 'learningObjectives' || k === 'audienceDescription' || k === 'audienceSelection')
+      if (briefChanged && !changed.includes('backgroundContext') && next.method === 'ai-interview' && next.inferred?.includes('background')) {
+        const text = inferBackground(next)
+        if (text) return { ...next, backgroundContext: text }
+      }
+      return next
     }
     case 'ADD_TAG':
       return a.audience.includes(action.tag) || !action.tag.trim()

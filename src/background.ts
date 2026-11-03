@@ -16,16 +16,17 @@ export const backgroundLine = (a: Pick<Activity, 'backgroundContext' | 'backgrou
   return text ? [`Background context (study level; use it as context, do not quote it): ${text}`] : []
 }
 
-/** What the AI would take as background from the brief, written by rules (no model call): the goal and the audience, as context for every question. */
-export function inferBackground(a: Pick<Activity, 'goal' | 'audienceDescription' | 'method'>): string {
+/** What the AI would take as background from the brief, written by rules (no model call): the goal, the audience and the learning objectives, as context for every question. */
+export function inferBackground(a: Pick<Activity, 'goal' | 'audienceDescription' | 'method' | 'learningObjectives'>): string {
   const goal = a.goal.trim()
   if (!goal) return ''
   const who = a.audienceDescription?.trim()
-  return `This study is about: ${goal}${/[.!?]$/.test(goal) ? '' : '.'}${who ? ` The people taking part are: ${who}${/[.!?]$/.test(who) ? '' : '.'}` : ''} Use this as context when asking follow-up questions.`
+  const learn = (a.learningObjectives ?? []).map((o) => o.text.trim().replace(/[.!?]+$/, '')).filter(Boolean)
+  return `This study is about: ${goal}${/[.!?]$/.test(goal) ? '' : '.'}${who ? ` The people taking part are: ${who}${/[.!?]$/.test(who) ? '' : '.'}` : ''}${learn.length ? ` It aims to: ${learn.join('; ')}.` : ''} Use this as context when asking follow-up questions.`
 }
 
 /** An AI interview always lands with background context: when the researcher has not written any (and none was kept), the one inferred from the brief is added, tagged Inferred. */
-export function withBackground<T extends Pick<Activity, 'goal' | 'audienceDescription' | 'method' | 'backgroundContext' | 'inferred'>>(a: T): T {
+export function withBackground<T extends Pick<Activity, 'goal' | 'audienceDescription' | 'method' | 'learningObjectives' | 'backgroundContext' | 'inferred'>>(a: T): T {
   if (a.method !== 'ai-interview' || a.backgroundContext !== undefined) return a
   const text = inferBackground(a)
   return text ? { ...a, backgroundContext: text, inferred: [...new Set([...(a.inferred ?? []), 'background' as const])] } : a
