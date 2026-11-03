@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-02
 
+- When the first message brings questions or a file, the New activity chat asks "Do you want me to improve what you brought, or build it as written?" (two choices, or typed words) before reading it, replacing the Auto / Manual switch; a description alone is not asked about. Claude doc needs update
 - The "Edited … ago" time in the top bar of the Design tab shows from an 800px-wide window instead of 1100px (it was hidden in a narrower one); it stays hidden on Launch
 - An Inferred background context is written again from the research goal, the audience and the learning objectives whenever any of them changes (for example when the AI rewrites the goal), and it now also lists the objectives; once the researcher edits or confirms it, it stays as theirs
 - The Background context card saves its text without leading or trailing spaces

@@ -26,6 +26,7 @@ import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking 
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
+import { BUILD_IT_AS_IS, IMPROVE_IT } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import type { ResearchMethod } from '../types'
 
@@ -51,6 +52,9 @@ interface Props {
   /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built (Manual). */
   improvement?: ImprovementAsk | null
   onAnswerImprovement?: (choice: ImprovementChoice, said: string) => void
+  /** The first message is held while the researcher answers whether to improve what they brought or build it as written. */
+  modeAsk?: unknown
+  onAnswerMode?: (picked: IntakeMode, said: string) => void
   /** The link to the site or prototype a research method asks for, waiting for the researcher's answer before the study is built. */
   link?: LinkAsk | null
   onSkipLink?: () => void
@@ -163,7 +167,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
   const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
   const log = useRef<HTMLDivElement>(null)
@@ -323,7 +327,12 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           disabled={status !== 'idle' || building}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           choices={
-            working ? undefined : link && !link.answered ? (
+            working ? undefined : modeAsk ? (
+              <ChatChoices title="How should I treat what you brought?">
+                <ChatOption title={IMPROVE_IT} description="Fixes the wording and fills in what is missing, and tells you what it changed." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
+                <ChatOption title={BUILD_IT_AS_IS} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
+              </ChatChoices>
+            ) : link && !link.answered ? (
               <ChatChoices title="Paste the link to the site or prototype, or skip it for now.">
                 <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
               </ChatChoices>

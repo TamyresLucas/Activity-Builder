@@ -964,6 +964,8 @@ export default function App() {
                 onConfirmSettings={finishIntake}
                 onAnswerSetting={intake.answerSetting}
                 improvement={intake.improvement}
+                modeAsk={intake.modeAsk}
+                onAnswerMode={(picked, said) => void intake.answerMode(picked, said)}
                 link={intake.link}
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
