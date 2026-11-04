@@ -22,8 +22,8 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
               <span className="min-w-0 flex-1">{q.text}</span>
             </p>
             {q.kind === 'rating' && q.scale ? (
-              // The points of the scale as boxes, with the labels at its ends under them.
-              <div className="flex flex-col gap-2">
+              // The points of the scale as boxes, with the labels at its ends under them; answers are indented by the icon and its gap (ms-6) to line up with the wording.
+              <div className="ms-6 flex flex-col gap-2">
                 <ul className="flex flex-wrap gap-2">
                   {Array.from({ length: q.scale.max }, (_, i) => (
                     <li key={i} className="rounded-sm border border-border px-2.5 py-1.5 text-ui-label text-secondary-muted-foreground">
@@ -40,7 +40,7 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
               </div>
             ) : (
               answers.length > 0 && (
-                <ul className="list-disc ps-6 text-body-small text-secondary-muted-foreground">
+                <ul className="ms-6 list-disc ps-4 text-body-small text-secondary-muted-foreground">
                   {answers.map((a, i) => (
                     <li key={i}>{a}</li>
                   ))}
