@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-04
+
+- Claude doc updated, synced from Braintrust: chat-assistant (big changes proposed first, product rules and facts, attached file, research-partner voice), intake-agent (question count and mix, researchers' questions kept, attached documents), intake-conversation (attached document never asked for again), research-type-ranking (strongFit false on a tie, new reason example) and research-type-choice (new reason field); models unchanged; the code-dependent rows are flagged for review
+
 ## 2026-11-03
 
 - **Deployed** deploy-2026-11-03-2: e007bb7 to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag
