@@ -133,7 +133,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, onPart
     const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
     // The list scrolls under its header: the question stays in view.
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study. Each one comes with a template of questions.">
+      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study.">
         {listed.map((t) => (
           <ChatOption
             key={t.id}
