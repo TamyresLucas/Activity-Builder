@@ -258,7 +258,15 @@ export function useIntake() {
       }
       proposalRef.current = next
       setProposal(next)
-      push({ role: 'ai', text: [next.intro, ...next.clarifications.map((c) => c.question)].filter(Boolean).join('\n\n'), proposal: next })
+      const said = [next.intro, ...next.clarifications.map((c) => c.question)].filter(Boolean).join('\n\n')
+      // The first clarifying question comes right after the assistant said what it will do with what was brought: one message, not two in a row (user, 2026-11-04).
+      if (seed && pending?.kind === 'clarify' && next.agentAsked === undefined) {
+        setMessages((m) => {
+          const last = m[m.length - 1]
+          if (last?.role !== 'ai' || last.proposal) return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: said, proposal: next }]
+          return [...m.slice(0, -1), { ...last, text: `${last.text} ${said}`, proposal: { ...next, intro: `${last.text} ${next.intro}` } }]
+        })
+      } else push({ role: 'ai', text: said, proposal: next })
     } catch (err) {
       console.error(err)
       setError(intakeErrorMessage(err))

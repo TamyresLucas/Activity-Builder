@@ -261,7 +261,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       briefText = briefContext?.trim() || said
       return null
     }
-    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
+    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Before I draft your study plan, I need a bit more context to get started.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
     // The goal the rules read from a too-short message is dropped: it is written again from everything said once the AI has enough.
     return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
   }

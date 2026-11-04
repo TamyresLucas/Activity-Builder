@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- After "Improve it" or "Build it as written", the first clarifying question now follows in the same message ("I will improve what you brought… Before I draft your study plan, I need a bit more context to get started.") instead of a second one. Claude doc needs update (intake-clarify intro).
 - The learning objectives choice has a "None of the above" row (while nothing is ticked) that makes the AI propose different objectives, and the study plan shows only after the objectives are chosen or typed. Claude doc needs update (document-read: asked again with the rejected objectives; AI flows).
 - Fix: the learning objectives are now offered as checkboxes even when the study plan assistant wrote them in a turn that also asked you something (they were put in the plan unasked).
 - **Deployed** deploy-2026-11-04-2: 9a8ed6a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
