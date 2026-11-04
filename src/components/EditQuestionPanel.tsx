@@ -55,9 +55,11 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
-  const counter = (n: number, max: number) => (
+  // The count shows only when it is an error (over the maximum), like the design system's counters.
+  const counter = (n: number, max: number) =>
+    n > max && (
     <p className="mt-1 text-right text-xs text-secondary-foreground">{n} / {max.toLocaleString()} characters</p>
-  )
+    )
 
   return (
     <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-surface" aria-label={`Edit question ${number}`}>
