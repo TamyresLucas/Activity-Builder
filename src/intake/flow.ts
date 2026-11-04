@@ -178,11 +178,11 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         aiFailed = true
       }
     }
-    // Keep as is: the research goal is inferred first and shown in the study plan (tagged Inferred); the learning objectives the document does not clearly state are not written for the researcher: the AI's draft
+    // The research goal is inferred first and shown in the study plan (tagged Inferred); the learning objectives the document does not clearly state are not written for the researcher: the AI's draft
     // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
     // the ones drafted. For what they brought (questions or a file) and for a description the AI asked about first (clarifying questions).
     let suggested = previous?.suggested
-    if (mode === 'as-written' && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives'))) {
+    if ((!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives'))) {
       // What the AI wrote counts as drafted, whatever its own inferred list says.
       const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
       if (objectivesWrote) {
@@ -193,7 +193,8 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       }
     }
     let ask = nextAsk(d, mode, pending?.kind)
-    if (ask && suggested?.objectives?.length && ask.kind === 'objectives') ask = { ...ask, ...objectivesAsk(suggested.objectives) }
+    // Whichever the path (Improve it too, which otherwise asks nothing), the drafted objectives are what the researcher is asked about while there are none in the plan.
+    if (suggested?.objectives?.length && (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (!ask || ask.kind === 'objectives')) ask = { ...(ask ?? objectivesAsk(suggested.objectives)), ...objectivesAsk(suggested.objectives) }
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
     if (!ask && mode === 'review') {

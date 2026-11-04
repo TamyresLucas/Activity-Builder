@@ -78,6 +78,14 @@ describe('a turn of the intake agent', () => {
     expect(history.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model'])
   })
 
+  it('Improve it asks for the objectives too: the ones the assistant wrote are offered, not put in the plan', async () => {
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))
+    expect(r.pending?.kind).toBe('objectives')
+    expect(r.proposal.objectives).toBeUndefined()
+    expect(r.proposal.suggested?.objectives).toEqual(PLAN.objectives)
+  })
+
   it('Keep as is: objectives written in a turn that also asks something are held, and offered once nothing else is asked', async () => {
     const two: AgentReply = { content: { role: 'model', parts: [] }, functionCalls: [{ name: 'update_plan', args: { ...PLAN, name: 'First-month cancellations' } }, { name: 'ask_researcher', args: { question: 'Which part matters most?', choices: [{ label: 'Price' }, { label: 'Onboarding' }] } }] }
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'

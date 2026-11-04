@@ -245,8 +245,10 @@ describe('nothing that states a goal', () => {
     const understood = { name: 'From pdf', goal: 'g', audience: 'a', objectives: ['Understand why.', 'Identify what.'], questions: [], settings: {}, intro: 'i', outro: 'o', clarifications: [] } as Proposal
     ai.full = vi.fn(async () => understood)
     const { proposal, log } = await chat([{ text: '', file: { name: 'brief.pdf', type: 'PDF', inline: { mimeType: 'application/pdf', data: 'AAA' } } }], 'review', ai)
-    expect(log).toEqual([{ asked: undefined, used: ['full'] }])
-    expect(proposal).toMatchObject({ name: 'From pdf', goal: 'g', audience: 'a', objectives: ['Understand why.', 'Identify what.'] })
+    // Improve it too asks which learning objectives to keep: the ones the PDF's reading drafted are offered, not put in the plan.
+    expect(log).toEqual([{ asked: 'objectives', used: ['full'] }])
+    expect(proposal).toMatchObject({ name: 'From pdf', goal: 'g', audience: 'a' })
+    expect(proposal.suggested?.objectives).toEqual(['Understand why.', 'Identify what.'])
     expect(ai.fromDocument).not.toHaveBeenCalled()
   })
 })
@@ -527,8 +529,8 @@ describe('a message that says too little: the AI asks before it drafts anything 
     it(`keeps asking until it has enough, then drafts the goal, the audience and the objectives from everything said (${mode})`, async () => {
       const ai = withClarify(answers)
       const { proposal, log } = await talk(['meal kits', 'To decide what to improve next', 'Current subscribers'], mode, ai)
-      // Keep as is then asks which of the drafted learning objectives to keep (checkboxes); Improve it writes them.
-      expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', mode === 'as-written' ? 'objectives' : undefined])
+      // Both Keep as is and Improve it then ask which of the drafted learning objectives to keep (checkboxes).
+      expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'objectives'])
       expect(log[0].question).toBe('What decision will this research help you make?')
       expect(log[1].question).toBe('Who should take part?')
       expect(ai.clarify).toHaveBeenCalledTimes(3)

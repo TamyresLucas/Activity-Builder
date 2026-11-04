@@ -149,14 +149,23 @@ describe('the model’s own list on the reply that reads a file the system canno
       full: vi.fn(async () => ({ name: 'Campus', goal: 'Understand satisfaction with the renovated classrooms and why it matters.', audience: 'Students.', objectives: ['Understand satisfaction.', 'Identify improvements.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [], ...(modelInferred ? { modelInferred } : {}) })),
     }) as unknown as IntakeAi
   const ask = (ai: IntakeAi) => advanceIntake({ text: 'build my study', file: pdf, previous: null, pending: null, mode: 'review' }, ai).then((r) => r.proposal)
-  it('tags the objectives from a PDF when there is no list, as before', async () => {
-    expect((await ask(reading())).inferredFields).toEqual(['goal', 'objectives'])
+  // The objectives the AI wrote from a PDF are not put in the plan: the researcher is asked to pick them (Improve it as well as Keep as is). Objectives the model says the PDF states itself are kept.
+  it('holds the objectives from a PDF for the researcher to pick, and tags only the goal, when the model gives no list', async () => {
+    const p = await ask(reading())
+    expect(p.inferredFields).toEqual(['goal'])
+    expect(p.suggested?.objectives).toHaveLength(2)
+    expect(p.objectives).toBeUndefined()
   })
-  it('leaves the objectives out when the model says it did not infer them, and keeps the goal', async () => {
-    expect((await ask(reading(['audience']))).inferredFields).toEqual(['goal'])
+  it('keeps the objectives the model says the PDF states itself (it did not infer them): the researcher wrote them', async () => {
+    const p = await ask(reading(['audience']))
+    expect(p.inferredFields).toEqual(['goal'])
+    expect(p.objectives).toHaveLength(2)
+    expect(p.suggested).toBeUndefined()
   })
-  it('tags the objectives when the model lists them', async () => {
-    expect((await ask(reading(['goal', 'objectives']))).inferredFields).toEqual(['goal', 'objectives'])
+  it('holds them too when the model lists them as inferred', async () => {
+    const p = await ask(reading(['goal', 'objectives']))
+    expect(p.inferredFields).toEqual(['goal'])
+    expect(p.suggested?.objectives).toHaveLength(2)
   })
 })
 

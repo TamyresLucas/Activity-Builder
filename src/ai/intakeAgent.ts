@@ -142,12 +142,12 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // A question for the researcher ends the turn: their answer is the next message.
     if (state.ask) break
   }
-  // Keep as is: the objectives the assistant wrote (the researcher did not write them) are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
+  // The objectives the assistant wrote (the researcher did not write them), whether they chose Keep as is or Improve it, are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
   // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`). The assistant may write them in a turn
   // that also asks something, so they are held whichever turn that is and offered once nothing else is asked.
   let pendingKind: Ask['kind'] = 'clarify'
   let held: Proposal['suggested'] | undefined = turn.previous?.suggested
-  if (turn.mode === 'as-written') {
+  {
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
     if (written.length >= MIN_OBJECTIVES && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
