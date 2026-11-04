@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan question cards take the outline question card's padding and corner radius.
 - The answers, rating boxes and scale labels in a Study Plan question card line up with the question text.
 - A Study Plan question card shows its type name as a tooltip while hovered, and its options and rating labels use the support text style.
 - The Study Plan question cards show the type icon and the wording on one line in the base text style, as questions do in the outline.

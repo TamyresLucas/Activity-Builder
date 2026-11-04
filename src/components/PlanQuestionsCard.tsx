@@ -11,9 +11,9 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className="flex flex-col rounded-lg border border-border bg-surface">
-          <div className="flex flex-col gap-4 p-4">
-            {/* The type's icon and the wording in one line, as a question is in the outline; the type's name is the card's tooltip on hover and a label for a screen reader. */}
+        <div className="flex flex-col rounded-sm border border-border bg-surface">
+          <div className="flex flex-col gap-2 p-2">
+            {/* The type's icon and the wording in one line, as a question is in the outline (its corner radius and 8px padding too); the type's name is the card's tooltip on hover and a label for a screen reader. */}
             <p className="flex items-start gap-2 text-body-base text-card-foreground">
               <span className="flex h-7 shrink-0 items-center text-muted-foreground">
                 <QuestionTypeIcon type={iconType(q.kind)} size={16} aria-hidden />
