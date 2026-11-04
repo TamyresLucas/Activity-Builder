@@ -21,13 +21,13 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['usability-testing', 'concept-testing'] })
   })
   it('a method the model says plainly is the study is set without asking; without strongFit, or with nothing that fits, none is', async () => {
-    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction', 'consumer-empathy'], strongFit: true })
-    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['customer-satisfaction', 'consumer-empathy'], assign: 'customer-satisfaction' })
-    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: true, reason: 'You want to know how satisfied customers are. ' })
+    vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews', 'consumer-empathy'], strongFit: true })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['churn-exit-interviews', 'consumer-empathy'], assign: 'churn-exit-interviews' })
+    vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: true, reason: 'You want to know how satisfied customers are. ' })
     expect((await rankResearchTypesWithAI(brief)).reason).toBe('You want to know how satisfied customers are.')
-    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: false, reason: 'x' })
-    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['customer-satisfaction'] })
-    vi.mocked(askJson).mockResolvedValue({ order: ['customer-satisfaction'], strongFit: 'yes' })
+    vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: false, reason: 'x' })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['churn-exit-interviews'] })
+    vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: 'yes' })
     expect((await rankResearchTypesWithAI(brief)).assign).toBeUndefined()
     vi.mocked(askJson).mockResolvedValue({ order: ['nonsense'], strongFit: true })
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })
@@ -62,8 +62,8 @@ describe('the list the step builds from the ranking', () => {
     expect(list.slice(0, 2).map((t) => t.id)).toEqual(['concept-testing', 'churn-exit-interviews'])
     expect(list[list.length - 1].id).toBe('unknown')
   })
-  it('the rules rank Customer Satisfaction for the facilities brief', () => {
-    expect(rankResearchTypes(brief)).toEqual(['customer-satisfaction'])
+  it('the rules rank no method for the facilities satisfaction brief: Customer Satisfaction is not a research method (decided 2026-11-04)', () => {
+    expect(rankResearchTypes(brief)).toEqual([])
   })
 })
 
@@ -87,7 +87,7 @@ describe('the list the researcher picks the research method from', () => {
 describe('what the chat says when it sets the method', () => {
   it('gives the AI’s reason when there is one', async () => {
     const { assignedText } = await import('../ai/useIntake')
-    expect(assignedText('customer-satisfaction', 'You want to know how satisfied current customers are.')).toMatch(/^You want to know how satisfied current customers are, so I’ve set Customer Satisfaction as the research method\./)
-    expect(assignedText('customer-satisfaction')).toMatch(/^Your study fits Customer Satisfaction very well/)
+    expect(assignedText('churn-exit-interviews', 'You want to know how satisfied current customers are.')).toMatch(/^You want to know how satisfied current customers are, so I’ve set Churn \/ Exit Interviews as the research method\./)
+    expect(assignedText('churn-exit-interviews')).toMatch(/^Your study fits Churn \/ Exit Interviews very well/)
   })
 })

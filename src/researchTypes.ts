@@ -23,7 +23,6 @@ export type BuiltInResearchTypeId =
   | 'consumer-empathy'
   | 'jobs-to-be-done'
   | 'churn-exit-interviews'
-  | 'customer-satisfaction'
   | 'unknown'
 
 /** A method of the list, or one the researcher defined (its id starts with `custom-`). */
@@ -105,7 +104,6 @@ export const RESEARCH_TYPES: ResearchTypeInfo[] = [
   { id: 'consumer-empathy', label: 'Consumer Empathy', modes: AI_LED, description: "Broad, exploratory conversations about a person's life and needs, not about a product.", device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'jobs-to-be-done', label: 'Jobs-to-Be-Done', modes: AI_LED, description: 'Rebuilding the timeline of a choice, from the first struggle to the solution chosen, to learn the job people hire a product for.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'churn-exit-interviews', label: 'Churn / Exit Interviews', modes: AI_LED, description: 'Asking, in a gentle tone, people who stopped using a product or service what worked, what stopped working and what might bring them back.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
-  { id: 'customer-satisfaction', label: 'Customer Satisfaction', modes: AI_LED, description: 'Asking current customers how satisfied they are with a product, service or experience, what drives that and what would make it better.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'unknown', label: 'Custom', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
 ]
 
@@ -226,7 +224,6 @@ const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
   'consumer-empathy': /\bconsumer\s+empathy\b|\bempathy\s+(?:interview|stud|research)\w*\b/i,
   'jobs-to-be-done': /\bjobs?[\s-]to[\s-]be[\s-]done\b|\bjtbd\b/i,
   'churn-exit-interviews': /\bchurn\b|\bexit\s+(?:interview|stud)\w*\b|\bcancell?ation\b/i,
-  'customer-satisfaction': /\bcustomer\s+satisfaction\b|\bcsat\b|\bnet\s+promoter\b|\bnps\b/i,
 }
 
 export function detectResearchType(text: string, method?: ResearchMethod): ResearchTypeId | undefined {
@@ -415,14 +412,6 @@ export const TYPE_TEMPLATES: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, T
     o('What, if anything, would make you consider coming back?'),
     o('What would you tell the company to improve?')
   ],
-  'customer-satisfaction': [
-    rate('Overall, how satisfied are you with this product or service?', 'Very dissatisfied', 'Very satisfied'),
-    o('What makes you feel that way?'),
-    o('What do you value most about it?'),
-    o('What, if anything, has disappointed or frustrated you?'),
-    o('How would you describe it to a friend or colleague?'),
-    o('What would make your experience better?')
-  ],
 }
 for (const t of RESEARCH_TYPES) if (t.id !== 'unknown') t.template = TYPE_TEMPLATES[t.id as Exclude<BuiltInResearchTypeId, 'unknown'>]
 
@@ -445,7 +434,6 @@ const KEYWORDS: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
   'consumer-empathy': ['empathy', 'lifestyle', 'attitudes', 'everyday', 'exploratory'],
   'jobs-to-be-done': ['jobs', 'job', 'jtbd', 'switching', 'struggle', 'hire', 'motivation'],
   'churn-exit-interviews': ['churn', 'cancel', 'cancelled', 'cancellation', 'leave', 'left', 'retention', 'subscription', 'subscribers', 'lapsed'],
-  'customer-satisfaction': ['satisfaction', 'satisfied', 'dissatisfied', 'csat', 'nps', 'recommend', 'loyalty', 'experience'],
 }
 
 /**
@@ -519,7 +507,6 @@ export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettin
   'consumer-empathy': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' },
   'jobs-to-be-done': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
   'churn-exit-interviews': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
-  'customer-satisfaction': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // the overall rating comes first, before the reasons
 }
 
 /** Whether the method sets the recording (so the intake need not ask for it). */

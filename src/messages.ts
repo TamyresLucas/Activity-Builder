@@ -99,7 +99,6 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
   'taste-sensory-testing': { doing: 'You will try a product and tell us what you notice about it.', thanks: 'your impressions of the product' },
   'jobs-to-be-done': { doing: 'You will tell us how you get this done today, step by step, in your own words.', thanks: 'your experience' },
   'churn-exit-interviews': { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
-  'customer-satisfaction': { doing: 'You will tell us how satisfied you are and what shapes your experience.', thanks: 'your honest feedback' },
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 
