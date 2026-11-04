@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan question cards show the type icon and the wording on one line in the base text style, as questions do in the outline.
 - A question that wraps over two lines in what the researcher pastes or attaches is read as one question, not split into two cards in the Study Plan.
 - The Study Plan shows each question as its own card, as in the design review: its type, wording, answers or rating boxes; the card collapses and carries the question count.
 - The Study Plan shows the Research Goal in the side column, above the Audience Profile.

@@ -1,22 +1,24 @@
 import { useState } from 'react'
-import { Badge, Button, StatCard } from '@discuss-ds/ui'
+import { Badge, Button, QuestionTypeIcon, StatCard } from '@discuss-ds/ui'
 import { CaretDown } from '@phosphor-icons/react'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
-import { QUESTION_KIND_LABELS } from '../types'
+import { iconType, QUESTION_KIND_LABELS } from '../types'
 
-/** One question as the Study Plan shows it: its type, its wording, and its answers. */
+/** One question as the Study Plan shows it: its type icon and wording on one line, and its answers. */
 function PlanQuestion({ q }: { q: ProposedQuestion }) {
   const answers = answersOf(q)
   return (
     <div className="flex flex-col rounded-lg border border-border bg-surface">
       <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-2">
-          <span className="flex h-7 items-center">
-            <Badge type="primary">{QUESTION_KIND_LABELS[q.kind]}</Badge>
+        {/* The type's icon and the wording in one line, as a question is in the outline; the type's name is its tooltip and its label for a screen reader. */}
+        <p className="flex items-start gap-2 text-body-base text-card-foreground">
+          <span className="flex h-7 shrink-0 items-center text-muted-foreground" title={QUESTION_KIND_LABELS[q.kind]}>
+            <QuestionTypeIcon type={iconType(q.kind)} size={16} aria-hidden />
+            <span className="sr-only">{QUESTION_KIND_LABELS[q.kind]}: </span>
           </span>
-          <p className="text-heading-h4 text-card-foreground">{q.text}</p>
-        </div>
+          <span className="min-w-0 flex-1">{q.text}</span>
+        </p>
         {q.kind === 'rating' && q.scale ? (
           // The points of the scale as boxes, with the labels at its ends under them.
           <div className="flex flex-col gap-2">
