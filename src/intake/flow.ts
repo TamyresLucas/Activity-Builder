@@ -368,11 +368,11 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // More than one language: Manual asks which is the default; Auto uses the project's.
     else if (found.length > 1 && mode !== 'review') languageConflict = true
   }
-  // A message with no questions or file: the AI decides whether it says enough (a goal, why it matters, who it is for) or asks what it needs before it drafts anything. A one-line topic is not enough.
-  if (!file && !draft.questions.length) {
-    const asked = await clarifyTurn(draft, (context ?? text).trim(), 0)
-    if (asked) return marked(asked)
-  }
+  // Whatever came with the message (questions, a file), the AI decides whether it says enough (a goal, why it matters, who it is for) or asks what it needs before it drafts anything: a file or
+  // a list of questions can be unusable too (user, 2026-11-04). A one-line topic is not enough. A file only the AI could read (a PDF) is judged by what it found in it.
+  const unreadable = file && file.text === undefined ? [draft.goal, draft.audience, ...draft.questions.map((q) => q.text)].filter(Boolean).join('\n') : ''
+  const asked = await clarifyTurn(draft, [(context ?? text).trim(), unreadable].filter(Boolean).join('\n'), 0)
+  if (asked) return marked(asked)
   return marked(await finish(draft, first.note && !draft.goal ? 'Thanks for the context.' : undefined), { inferredBrief, languageConflict })
 }
 

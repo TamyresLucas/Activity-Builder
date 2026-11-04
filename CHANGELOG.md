@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The AI now asks for clarification also when the first message comes with questions or a file, when what was brought is not enough to draft from. Claude doc updated.
 - The Study Plan's questions card is titled Question list.
 - The gap between the Study Plan question cards is 8px.
 - The Study Plan's questions card carries the Inferred tag, with thumbs, instead of the question count when the AI improved what the researcher brought or wrote the questions itself.

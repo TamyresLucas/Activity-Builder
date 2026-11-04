@@ -485,10 +485,15 @@ describe('a message that says too little: the AI asks before it drafts anything 
       expect(proposal).toMatchObject({ goal: 'Learn why subscribers stay.', audience: 'US subscribers' })
     })
   }
-  it('does not consult the AI when the message has questions or a file', async () => {
-    const ai = withClarify(answers)
-    await talk(['1. Why did you subscribe?\n2. What would make you stay?'], 'review', ai)
-    expect(ai.clarify).not.toHaveBeenCalled()
+  it('consults the AI also when the message has questions or a file: they can be unusable too (user, 2026-11-04)', async () => {
+    const ai = withClarify([{ enough: false, question: 'What decision will this inform?' }])
+    const { log } = await talk(['1. Why did you subscribe?\n2. What would make you stay?'], 'review', ai)
+    expect(ai.clarify).toHaveBeenCalledTimes(1)
+    expect(log[0].asked).toBe('clarify')
+    const withFile = withClarify([{ enough: false, question: 'Who should take part?' }])
+    const r = await advanceIntake({ text: '', file: { name: 'q.txt', type: 'text/plain', text: '1. Why did you subscribe?\n2. What would make you stay?' }, previous: null, pending: null, mode: 'review', context: '1. Why did you subscribe?\n2. What would make you stay?' }, withFile)
+    expect(withFile.clarify).toHaveBeenCalledTimes(1)
+    expect(r.pending?.kind).toBe('clarify')
   })
   it('a goal that is complete keeps the researcher’s words: the AI is consulted once and says it is enough', async () => {
     const ai = withClarify([{ enough: true }])
