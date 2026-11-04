@@ -412,7 +412,7 @@ export function useIntake() {
             : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
-          ? `Thanks. I’m building your ${label} study, with everything you didn’t specify taken from your project’s settings.`
+          ? `Thanks. Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
           : `Thanks. I have everything I need to build your ${label} study.`),
     })
   }, [setMethod, setTypeRanking])

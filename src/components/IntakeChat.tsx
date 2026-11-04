@@ -235,16 +235,19 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   useEffect(() => {
     if (!nothingToConfirm || building || status !== 'idle' || built.current || !proposal) return
     built.current = true
-    // Auto mode asks nothing after the method: it inherits the project's settings for what wasn't said (here, recording), what was said or inferred wins, and the study is built.
-    onConfirmSettings({
-      language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
-      ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+    // Auto mode asks nothing after the method: it inherits the project's settings for what wasn't said (here, recording), and what was said or inferred wins. The study plan is then shown and the study is built when the researcher clicks Build study.
+    setCollected({
+      method: method!,
+      settings: {
+        language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
+        ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+      },
     })
   })
   /** The study plan is shown beside the chat once the AI has written the brief (and nothing about the questions is still being asked). */
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
-  const showBrief = !!proposal && (agentPlan ? !!(proposal.goal || proposal.audience || proposal.objectives?.length || proposal.questions.length) : mode !== 'review' && proposal.clarifications.length === 0 && !pending)
+  const showBrief = !!proposal && (agentPlan ? !!(proposal.goal || proposal.audience || proposal.objectives?.length || proposal.questions.length) : (mode !== 'review' || !!method) && proposal.clarifications.length === 0 && !pending)
 
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
@@ -381,7 +384,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
-            ) : proposal && method && settings && showBrief && !nothingToConfirm && !improvement && !(link && !link.answered) ? (
+            ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
                 <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
