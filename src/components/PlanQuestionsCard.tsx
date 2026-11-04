@@ -76,7 +76,7 @@ export function PlanQuestionsCard({ title, questions, badge }: { title: string; 
         </Button>
       </header>
       {open && (
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-2 p-4">
           {questions.length ? (
             <>
               <div className="grid grid-cols-2 gap-2">
