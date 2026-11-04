@@ -36,7 +36,7 @@ describe('what the chat tags Inferred follows the model’s list', () => {
       throw new Error('not called')
     }),
   })
-  const first = (a: IntakeAi) => advanceIntake({ text: GOAL, file: null, previous: null, pending: null, mode: 'as-written' }, a).then((r) => r.proposal)
+  const first = (a: IntakeAi) => advanceIntake({ text: GOAL, file: null, previous: null, pending: null, mode: 'review' }, a).then((r) => r.proposal)
 
   it('tags the audience when the model says it proposed it, and the objectives it wrote', async () => {
     const p = await first(ai(['audience', 'objectives']))
@@ -117,6 +117,7 @@ describe('an audience the AI read from a file the system cannot check', () => {
   })
 })
 
+// Improve it: the AI writes what the researcher left open and tags it Inferred (Keep as is asks the researcher to confirm it instead: see intakeFlow.test.ts).
 describe('a goal the AI wrote because the researcher left it open', () => {
   const noGoalAi = (inferred: ('goal' | 'audience' | 'objectives')[]): IntakeAi => ({
     fromDocument: vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Understand why subscribers cancel their meal kit so the team can decide what to change.', audience: 'US adults who cancelled.', objectives: ['Understand what triggers cancellation.', 'Identify what would bring them back.'], links: [], inferred })),
@@ -125,7 +126,7 @@ describe('a goal the AI wrote because the researcher left it open', () => {
       throw new Error('not called')
     }),
   })
-  const ask = (a: IntakeAi) => advanceIntake({ text: 'Questions: 1. Why did you cancel? 2. What would bring you back?', file: null, previous: null, pending: null, mode: 'as-written' }, a).then((r) => r.proposal)
+  const ask = (a: IntakeAi) => advanceIntake({ text: 'Questions: 1. Why did you cancel? 2. What would bring you back?', file: null, previous: null, pending: null, mode: 'review' }, a).then((r) => r.proposal)
   it('is tagged Inferred even when the model’s list leaves it out, because the researcher did not write it', async () => {
     const p = await ask(noGoalAi(['audience']))
     expect(p.goal).toContain('subscribers cancel')
@@ -147,7 +148,7 @@ describe('the model’s own list on the reply that reads a file the system canno
       options: vi.fn(async () => []),
       full: vi.fn(async () => ({ name: 'Campus', goal: 'Understand satisfaction with the renovated classrooms and why it matters.', audience: 'Students.', objectives: ['Understand satisfaction.', 'Identify improvements.'], intro: '', outro: '', clarifications: [], settings: {}, questions: [], ...(modelInferred ? { modelInferred } : {}) })),
     }) as unknown as IntakeAi
-  const ask = (ai: IntakeAi) => advanceIntake({ text: 'build my study', file: pdf, previous: null, pending: null, mode: 'as-written' }, ai).then((r) => r.proposal)
+  const ask = (ai: IntakeAi) => advanceIntake({ text: 'build my study', file: pdf, previous: null, pending: null, mode: 'review' }, ai).then((r) => r.proposal)
   it('tags the objectives from a PDF when there is no list, as before', async () => {
     expect((await ask(reading())).inferredFields).toEqual(['goal', 'objectives'])
   })

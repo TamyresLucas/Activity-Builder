@@ -63,6 +63,8 @@ export interface Clarification {
   question: string
   /** Likely answers, offered as rows to pick from (for example "5 points" with "1 = Poor, 5 = Excellent"). */
   choices?: { label: string; description?: string }[]
+  /** The choices are checkboxes: the researcher may pick more than one (learning objectives). */
+  multiple?: boolean
 }
 
 /** What the AI understood from the researcher: the goal, the learning objectives and any questions they brought, with the audience the researcher chose. */
@@ -97,6 +99,8 @@ export interface Proposal {
   guardrails?: import('../intake/guardrails').GuardMemory
   /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */
   aiBriefTried?: boolean
+  /** What the AI drafted for the goal and the learning objectives (and the objective each question served) while the researcher is asked to confirm them (Keep as is): offered as choices; the researcher's pick replaces them. */
+  suggested?: { goal?: string; objectives?: string[]; links?: (number | null)[] }
   /** The welcome (introduction) and goodbye messages the researcher wrote themselves, kept as written. When unset the activity gets the best-practice template for its research type. */
   welcome?: string
   goodbye?: string

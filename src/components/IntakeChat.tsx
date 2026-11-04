@@ -169,6 +169,27 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, onPart
   return null
 }
 
+/** A question with several answers that may be picked together (the learning objectives): checkboxes, and one button that sends the ones ticked as the researcher's answer; they can type their own instead. */
+function MultiChoices({ question, choices, disabled, onSend }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onSend: (text: string) => void }) {
+  const [picked, setPicked] = useState<string[]>([])
+  return (
+    <ChatChoices title={question}>
+      {choices.map((c) => (
+        <ChatOption
+          key={`${c.label}-${c.description ?? ''}`}
+          kind="checkbox"
+          title={c.label}
+          description={c.description}
+          disabled={disabled}
+          checked={picked.includes(c.label)}
+          onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
+        />
+      ))}
+      <ChatOption title="Use the selected" description="Or type your own below, one per line." disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))} />
+    </ChatChoices>
+  )
+}
+
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
@@ -370,7 +391,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
               </ChatChoices>
             ) : pending ? (
-              !pending.choices?.length ? undefined : <ChatChoices title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={pending.question} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} /> : <ChatChoices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption

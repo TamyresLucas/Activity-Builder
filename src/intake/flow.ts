@@ -125,11 +125,20 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   let briefText: string | undefined
   const finish = async (draft: Draft, note?: string): Promise<FlowResult> => {
     let d = mode === 'review' ? withDefaultScales(draft) : draft
+    // The objectives the researcher picked from the AI's draft take back the objective each question served.
+    const drafted = previous?.suggested
+    if (drafted?.objectives && drafted.links && d.objectives?.length && d.questions.some((q) => !q.objective)) {
+      // The picked ones are read as a list (a closing full stop is dropped), so they are compared without it.
+      const same = (t: string) => t.replace(/[.;]+$/, '').trim().toLowerCase()
+      const picked = d.objectives.map(same)
+      d = { ...d, questions: d.questions.map((q, i) => { const from = drafted.links![i]; const at = from ? picked.indexOf(same(drafted.objectives![from - 1])) : -1; return q.objective || at < 0 ? q : { ...q, objective: at + 1 } }) }
+    }
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
     // uses it for), to be confirmed. If no model can, the chat asks for what is still missing.
     const tried = !!previous?.aiBriefTried
     // A question that can't be used as written (a rating with no scale, a choice with no options in Manual) is asked about first: the goal is drafted once the questions are understood.
     const formatAsk = nextAsk(d, mode, pending?.kind)
+    let briefMissing: BriefField[] = []
     const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim() || briefText)
     if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options') && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
@@ -137,6 +146,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       progress?.phase('drafting-goal')
       try {
         const missing = missingBrief(d)
+        briefMissing = missing
         const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, briefText ?? text) }, '', { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '', objectives: d.objectives })
         const wroteObjectives = (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES
         // Only what the AI really wrote, and says it worked out itself, is marked as written by it.
@@ -158,7 +168,26 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         aiFailed = true
       }
     }
+    // Keep as is: what the document does not clearly state is not written for the researcher; the AI's draft is offered as choices to pick from (or they type their own) and what they pick is
+    // theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are the ones drafted.
+    let suggested = previous?.suggested
+    // Only for what they brought (questions or a file) and chose to keep as it is: a description of what to learn is not confirmed again.
+    if (mode === 'as-written' && (!!file || d.questions.length > 0) && (wrote.includes('goal') || wrote.includes('objectives') || briefMissing.length)) {
+      // What the AI wrote for a field the researcher did not give counts, whatever its own inferred list says.
+      const goalWrote = (wrote.includes('goal') || briefMissing.includes('goal')) && !!d.goal.trim()
+      const objectivesWrote = (wrote.includes('objectives') || briefMissing.includes('objectives')) && (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
+      suggested = { ...(goalWrote ? { goal: d.goal } : {}), ...(objectivesWrote ? { objectives: d.objectives, links: d.questions.map((q) => q.objective ?? null) } : {}) }
+      d = { ...d, ...(goalWrote ? { goal: '' } : {}), ...(objectivesWrote ? { objectives: undefined, questions: d.questions.map((q) => ({ ...q, objective: undefined })) } : {}) }
+      wrote = wrote.filter((f) => (f !== 'goal' || !goalWrote) && (f !== 'objectives' || !objectivesWrote))
+      inferred = wrote.length > 0
+    }
     let ask = nextAsk(d, mode, pending?.kind)
+    if (ask && suggested?.goal && ask.kind === 'goal') {
+      ask = { ...ask, intro: 'I couldn’t find a clear research goal in what you brought.', clarification: { question: 'Is this what you want to learn? Pick it, or type your own.', choices: [{ label: suggested.goal }] } }
+    }
+    if (ask && suggested?.objectives?.length && ask.kind === 'objectives') {
+      ask = { ...ask, intro: 'I couldn’t find clear learning objectives in what you brought.', clarification: { question: 'Which learning objectives do you want? Pick one or more, or type your own, one per line.', multiple: true, choices: suggested.objectives.map((label) => ({ label })) } }
+    }
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
     if (!ask && mode === 'review') {
@@ -177,6 +206,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       }
     }
     const proposal = replyFor(d, ask, note)
+    if (suggested && ask) proposal.suggested = suggested
     if (tried || usedAi.includes('document') || aiFailed) proposal.aiBriefTried = true
     if (audienceWritten) proposal.inferredAudience = true
     if (inferred) {
@@ -444,7 +474,9 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const core = { ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
   let result: FlowResult | null = null
   // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
-  if (ai.agent && !file) {
+  // The answer to the confirmation of the goal or the learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
+  const confirming = !!core.previous?.suggested && (core.pending?.kind === 'goal' || core.pending?.kind === 'objectives')
+  if (ai.agent && !file && !confirming) {
     try {
       const turn = await ai.agent({ text, previous: core.previous, pending: core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed })
       result = { ...turn, usedAi: ['agent'] }
