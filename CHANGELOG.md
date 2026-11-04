@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The New study chat now uses the file you attached on later turns: the study plan assistant gets it with every call (once per call, not kept in its history) and so does the reply when you talk to the assistant at a waiting step, so "analyze the doc" is answered from the document instead of asking you to share it; answering the assistant's own "build as written or improve?" sets the mode as the buttons do; with Improve it the chat says why it set the research method (research-type-choice's reason); improve-content suggestions that drop or add an answer option are no longer thrown away (they follow their size); and the prompt checks warn if a Braintrust edit drops the inferred or as_written reply fields. Claude doc updated (Conversation (intake), Study plan assistant (intake), Research type choice, Improve content, and the Code changes for Tamy items).
 - **Deployed** deploy-2026-11-04-3: 3ced1b4 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - Fix: with Improve it, the Study Plan's Setup now shows the research method the AI set (tagged Inferred), and the objectives the AI wrote from a text document are asked about whatever the model's inferred list says.
 - Improve it now also asks you to pick the learning objectives (checkboxes, None of the above, or typed) instead of writing them. Claude doc needs update (Researcher control rows say Improve it asks nothing).

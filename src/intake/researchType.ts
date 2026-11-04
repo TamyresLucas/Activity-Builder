@@ -11,17 +11,21 @@ export const briefOf = (p: Pick<Proposal, 'name' | 'goal' | 'questions'>) => [p.
 export async function chooseResearchType(
   proposal: Pick<Proposal, 'name' | 'goal' | 'questions' | 'researchType'>,
   method: ResearchMethod,
-  askAi: (brief: string, method: ResearchMethod) => Promise<ResearchTypeId>,
-): Promise<{ type: ResearchTypeId }> {
+  askAi: (brief: string, method: ResearchMethod) => Promise<ResearchTypeId | { type: ResearchTypeId; reason?: string }>,
+): Promise<{ type: ResearchTypeId; reason?: string }> {
   const brief = briefOf(proposal)
   // A method named while the first message was read counts only when it is offered with this data collection mode.
   let named: ResearchTypeId | undefined = proposal.researchType && fitsMode(proposal.researchType, method) ? proposal.researchType : undefined
+  let reason: string | undefined
   if (!named) {
     try {
-      named = await askAi(brief, method)
+      const answer = await askAi(brief, method)
+      named = typeof answer === 'string' ? answer : answer.type
+      reason = typeof answer === 'string' ? undefined : answer.reason
     } catch {
       named = detectResearchType(brief, method)
     }
   }
-  return { type: named ?? 'unknown' }
+  const type = named ?? 'unknown'
+  return { type, ...(reason && type !== 'unknown' ? { reason } : {}) }
 }

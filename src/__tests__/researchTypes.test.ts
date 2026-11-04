@@ -432,6 +432,9 @@ describe('Auto names the research method once the data collection mode is chosen
   it('asks the AI, with the brief and the mode, and keeps what it says', async () => {
     const ask = vi.fn(async (_brief: string, _method: string) => 'concept-testing' as const)
     expect(await chooseResearchType(noQuestions, 'ai-interview', ask)).toEqual({ type: 'concept-testing' })
+    // research-type-choice says why (since 2026-11-04): the reason comes back with the type, never with unknown.
+    expect(await chooseResearchType(noQuestions, 'ai-interview', async () => ({ type: 'concept-testing' as const, reason: 'You want reactions to a new idea' }))).toEqual({ type: 'concept-testing', reason: 'You want reactions to a new idea' })
+    expect(await chooseResearchType(noQuestions, 'ai-interview', async () => ({ type: 'unknown' as const, reason: 'x' }))).toEqual({ type: 'unknown' })
     expect(ask.mock.calls[0][0]).toContain('Checkout study')
     expect(ask.mock.calls[0][1]).toBe('ai-interview')
   })

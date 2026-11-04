@@ -15,6 +15,9 @@ export const MODE_QUESTION = 'Do you want me to improve what you brought (fix th
 export const shouldAskMode = (text: string, file: IntakeFile | null): boolean =>
   !statesAsWritten(text) && !/\b(improve|review|polish|fix)\b/i.test(text) && (!!file || readMessage(text).draft.questions.length > 0)
 
+/** Whether a question the assistant asked is that same choice, in its own words ("Should I build your questions as written, or improve them first?"). */
+export const asksMode = (question: string): boolean => /\bas (written|is)\b/i.test(question) && /\b(improv|review|polish)/i.test(question)
+
 /** The answer to that question, read from what the researcher typed (the two buttons send the same words); null when it is neither. */
 export function readModeReply(text: string): IntakeMode | null {
   const t = text.trim()

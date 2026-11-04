@@ -7,6 +7,7 @@ import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
+import { attachedFileSection, type AttachedFile } from './attachedFile'
 import { blankQuestion, newId } from '../data/seed'
 import { addInferredProfile, audienceTextFor, cohortsOf } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
@@ -405,9 +406,12 @@ export async function rankResearchTypesWithAI(brief: string, method?: ResearchMe
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */
-export async function inferResearchType(brief: string, method?: ResearchMethod): Promise<ResearchTypeId> {
-  const raw = await askJson<{ researchType?: unknown }>(typeSystem(method), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true, 'light', { slug: 'research-type-choice', vars: { types: typeList(method) } })
-  return isResearchTypeId(raw.researchType) && (!method || fitsMode(raw.researchType, method)) ? raw.researchType : 'unknown'
+export async function inferResearchType(brief: string, method?: ResearchMethod): Promise<{ type: ResearchTypeId; reason?: string }> {
+  const raw = await askJson<{ researchType?: unknown; reason?: unknown }>(typeSystem(method), [{ role: 'user', parts: [{ text: brief.slice(0, 20000) }] }] as Content[], true, 'light', { slug: 'research-type-choice', vars: { types: typeList(method) } })
+  const type = isResearchTypeId(raw.researchType) && (!method || fitsMode(raw.researchType, method)) ? raw.researchType : 'unknown'
+  // Why the type fits, in one sentence to the researcher (the saved prompt adds it since 2026-11-04; empty for unknown): the chat says it when it sets the method.
+  const reason = type !== 'unknown' && typeof raw.reason === 'string' && raw.reason.trim() ? raw.reason.trim() : undefined
+  return { type, ...(reason ? { reason } : {}) }
 }
 
 /** Builds the activity the researcher goes on to edit: their goal, audience and questions, with sensible defaults elsewhere. */
@@ -636,6 +640,9 @@ For "conversation", write "reply" as a thoughtful research partner: answer the q
 
 Reply with JSON only: {"intent": "answer" | "conversation", "message": string, "reply": string}.`
 
+/** The longest extract of an attached file sent to `intake-conversation`, which only answers and steers back to the step. */
+export const CONVERSE_FILE_MAX = 8000
+
 /** What `intake-conversation` read: something the chat can use (the message, made to stand on its own when it pointed back at the conversation), or a reply to show. */
 export type ConverseResult = { intent: 'answer'; message: string } | { intent: 'conversation'; reply: string }
 
@@ -643,9 +650,11 @@ export type ConverseResult = { intent: 'answer'; message: string } | { intent: '
  * Whether the researcher's message answers the step the chat is on or talks to the assistant (a question, a request for ideas, brainstorming), and the reply when it talks. Throws when no model
  * answers (the chat then carries on by rules, as before).
  */
-export async function converseIntake(message: string, details: { step: string; plan: string; conversation: string }): Promise<ConverseResult> {
+export async function converseIntake(message: string, details: { step: string; plan: string; conversation: string; file?: AttachedFile | null }): Promise<ConverseResult> {
   const text = [`The step the chat is waiting on: ${details.step}`, `The study plan so far:\n${details.plan || '(nothing yet)'}`, `The recent conversation:\n${details.conversation || '(none)'}`, `Their latest message:\n${message}`].join('\n\n')
-  const raw = await askJson<{ intent?: unknown; message?: unknown; reply?: unknown }>(CONVERSE_SYSTEM, [{ role: 'user', parts: [{ text: text.slice(0, 12000) }] }] as Content[], false, 'writing', { slug: 'intake-conversation' })
+  // The file the researcher attached is part of what they refer to ("analyze the doc"): the prompt answers from it and never asks for it again (Braintrust, 2026-11-04).
+  const file = details.file?.text.trim() ? [{ text: `\n\n${attachedFileSection(details.file, CONVERSE_FILE_MAX)}` }] : []
+  const raw = await askJson<{ intent?: unknown; message?: unknown; reply?: unknown }>(CONVERSE_SYSTEM, [{ role: 'user', parts: [{ text: text.slice(0, 12000) }, ...file] }] as Content[], false, 'writing', { slug: 'intake-conversation' })
   const reply = typeof raw.reply === 'string' ? raw.reply.trim() : ''
   if (raw.intent === 'conversation' && reply) return { intent: 'conversation', reply }
   const resolved = typeof raw.message === 'string' && raw.message.trim() ? raw.message.trim() : message

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILD_IT_AS_IS, IMPROVE_IT, readModeReply, readyToChooseMode, shouldAskMode } from '../intake/modeAsk'
+import { BUILD_IT_AS_IS, IMPROVE_IT, asksMode, readModeReply, readyToChooseMode, shouldAskMode } from '../intake/modeAsk'
 
 describe('asking whether to improve what the researcher brought or build it as written', () => {
   it('asks when the first message brings questions or a file', () => {
@@ -32,5 +32,14 @@ describe('going on to the AI interview and the method', () => {
     expect(readyToChooseMode({ clarifications: [] }, null, true, 'idle')).toBe(false)
     expect(readyToChooseMode({ clarifications: [] }, null, false, 'thinking')).toBe(false)
     expect(readyToChooseMode(null, null, false, 'idle')).toBe(false)
+  })
+})
+
+describe('the same choice asked by the study plan assistant', () => {
+  it('is recognised in its own words, so the answer sets the mode', () => {
+    expect(asksMode('Should I build your questions as written, or improve them first?')).toBe(true)
+    expect(asksMode('Do you want me to review the wording, or keep it as is?')).toBe(true)
+    expect(asksMode('Which part of pricing matters most?')).toBe(false)
+    expect(readModeReply('Improve them please')).toBe('review')
   })
 })

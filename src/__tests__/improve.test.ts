@@ -73,8 +73,19 @@ describe('improveContent (model answers written by hand)', () => {
     expect(out.improvements).toBeUndefined()
   })
 
-  it('does not change the number of options', async () => {
-    vi.mocked(askJson).mockResolvedValue({ questions: [{ n: 2, text: null, options: ['Longer hours', 'More seating'], reason: 'x' }] } as never)
+  it('takes a list with an option dropped or added, by its size, but never fewer than two options', async () => {
+    // Dropping an option, marked minor, is applied to the researcher's question and recorded.
+    vi.mocked(askJson).mockResolvedValue({ questions: [{ n: 2, text: null, options: ['Longer hours', 'More seating'], size: 'minor', reason: 'x' }] } as never)
+    const dropped = await improveContent(study(), { record: ['q:b'], silent: [] })
+    expect(dropped.questions[1].options).toEqual(['Longer hours', 'More seating'])
+    expect(dropped.improvements?.['q:b:options']?.original).toBe('Longer hours\nmore seating\nBetter kit')
+    // An added option with no size is major: it waits for the researcher, and the question stays as written.
+    vi.mocked(askJson).mockResolvedValue({ questions: [{ n: 2, text: null, options: ['Longer hours', 'More seating', 'Better kit', 'Quieter areas'], reason: 'x' }] } as never)
+    const added = await improveContent(study(), { record: ['q:b'], silent: [] })
+    expect(added.questions[1].options).toHaveLength(3)
+    expect(added.suggestedChanges?.[0]?.improved).toBe('Longer hours\nMore seating\nBetter kit\nQuieter areas')
+    // One option is not a choice question.
+    vi.mocked(askJson).mockResolvedValue({ questions: [{ n: 2, text: null, options: ['Longer hours'], size: 'minor', reason: 'x' }] } as never)
     expect((await improveContent(study(), { record: ['q:b'], silent: [] })).questions[1].options).toHaveLength(3)
   })
 

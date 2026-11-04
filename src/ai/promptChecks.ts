@@ -10,15 +10,15 @@ import { varsOf } from '../../server/template'
 /** The fields a template names for its JSON reply: every `"field":` it spells out. A field starts with a lower-case letter, so a capitalised word in an example ("Price": ...) is not one. */
 export const replyFieldsOf = (template: string): string[] => [...new Set([...template.matchAll(/"([a-z_][\w]*)"\s*:/g)].map((m) => m[1]))]
 
-/** What is wrong with the saved text, given the code's template for the same prompt; empty when nothing is. */
-export function problemsWith(codeTemplate: string, saved: string): string[] {
+/** What is wrong with the saved text, given the code's template for the same prompt (and the reply fields the parser reads beyond it, `PromptEntry.alsoReads`); empty when nothing is. */
+export function problemsWith(codeTemplate: string, saved: string, alsoReads: string[] = []): string[] {
   const out: string[] = []
   const given = varsOf(codeTemplate)
   const unknown = varsOf(saved).filter((v) => !given.includes(v))
   if (unknown.length) out.push(`uses values the code does not give: ${unknown.join(', ')} (it gives: ${given.join(', ') || 'none'})`)
   const stripped = saved.replace(/\{\{\{[\w.-]+\}\}\}|\{\{[#^/][\w.-]+\}\}/g, '')
   if (/\{\{|\}\}/.test(stripped)) out.push('has braces Braintrust would read as its own tags (only {{{value}}} and {{#section}} are used)')
-  const dropped = replyFieldsOf(codeTemplate).filter((f) => !saved.includes(`"${f}"`))
+  const dropped = [...new Set([...replyFieldsOf(codeTemplate), ...alsoReads])].filter((f) => !saved.includes(`"${f}"`))
   if (dropped.length) out.push(`no longer mentions reply fields the app reads: ${dropped.join(', ')}`)
   return out
 }

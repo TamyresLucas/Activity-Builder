@@ -119,6 +119,23 @@ describe('a turn of the intake agent', () => {
     expect(sent).toContain('2 questions in this message were read into the plan exactly as written')
   })
 
+  it('sends the attached file with every call, before the first message, without keeping it in the history', async () => {
+    const history: Content[] = []
+    const seen: Content[][] = []
+    const ask: AskAgent = vi.fn(async (contents) => {
+      seen.push(contents)
+      return say('The guide covers checkout but not delivery.')
+    })
+    const file = { name: 'guide.docx', text: 'Q1. How did you find checkout?' }
+    await runIntakeAgent({ text: 'Analyze this doc', previous: null, pending: null, mode: 'as-written', source: 'Analyze this doc', file }, history, ask)
+    await runIntakeAgent({ text: 'What is missing?', previous: null, pending: null, mode: 'as-written', source: 'What is missing?', file }, history, ask)
+    for (const contents of seen) {
+      expect(contents[0].parts?.[0]?.text).toBe('Attached file "guide.docx":\nQ1. How did you find checkout?\n\n')
+      expect(JSON.stringify(contents).split('Attached file').length - 1).toBe(1)
+    }
+    expect(JSON.stringify(history)).not.toContain('Attached file')
+  })
+
   it('throws with the history as it was when no model answers, so the rules flow takes the turn', async () => {
     const history: Content[] = [{ role: 'user', parts: [{ text: 'earlier' }] }, { role: 'model', parts: [{ text: 'ok' }] }]
     await expect(runIntakeAgent({ text: 'hi', previous: null, pending: null, mode: 'as-written', source: 'hi' }, history, vi.fn(async () => { throw new Error('busy') }))).rejects.toThrow('busy')

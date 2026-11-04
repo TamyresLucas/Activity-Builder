@@ -30,6 +30,8 @@ export interface PromptEntry {
   json: boolean
   /** Mustache text with {{{value}}} tags for what the code fills in. */
   template: string
+  /** Reply fields the parser reads that the code's template does not spell out (the saved text added them): the checks warn when a Braintrust edit stops mentioning them. */
+  alsoReads?: string[]
 }
 
 /** Placeholders for the values the code fills in, so a template can be written from the functions that build the text. */
@@ -37,14 +39,14 @@ const tag = (name: string) => `{{{${name}}}}`
 
 export const PROMPTS: PromptEntry[] = [
   { slug: 'chat-assistant', name: 'Chat assistant', description: 'The sidebar chat: system instruction for editing the study with tools (src/ai/tools.ts).', tier: 'writing', json: false, template: CHAT_TEMPLATE },
-  { slug: 'new-activity-intake', name: 'New study (intake)', description: 'Reads the researcher\'s first message or file in the New study chat into a proposal (src/ai/intake.ts).', tier: 'light', json: true, template: INTAKE_TEMPLATE },
+  { slug: 'new-activity-intake', name: 'New study (intake)', description: 'Reads the researcher\'s first message or file in the New study chat into a proposal (src/ai/intake.ts).', tier: 'light', json: true, template: INTAKE_TEMPLATE, alsoReads: ['inferred', 'as_written'] },
   { slug: 'intake-clarify', name: 'Clarifying questions (intake)', description: 'Decides whether a vague first message is enough to draft the research goal, audience profile and learning objectives, or asks the one question to ask next (src/ai/intake.ts).', tier: 'light', json: true, template: clarifySystemFor(tag('asked')) },
   { slug: 'intake-agent', name: 'Study plan assistant (intake)', description: 'The New study chat: an assistant with tools that fills the study plan (goal, audience, objectives, questions) in any order while it talks with the researcher (src/ai/intakeAgent.ts).', tier: 'writing', json: false, template: INTAKE_AGENT_TEMPLATE },
   { slug: 'intake-conversation', name: 'Conversation (intake)', description: 'Reads whether a message in the New study chat answers the step it is on or talks to the assistant (a question, ideas, brainstorming), and replies when it talks (src/ai/intake.ts).', tier: 'writing', json: true, template: CONVERSE_SYSTEM },
   { slug: 'research-type-ranking', name: 'Research method ranking', description: 'Orders the research methods by relevance and may propose a new one (src/ai/intake.ts).', tier: 'light', json: true, template: rankSystemFor(tag('types')) },
   { slug: 'research-type-choice', name: 'Research method choice', description: 'Chooses the one research method for a brief in Auto mode (src/ai/intake.ts).', tier: 'light', json: true, template: typeSystemFor(tag('types')) },
   { slug: 'study-naming', name: 'Study naming', description: 'Names a study nobody named (src/ai/intake.ts).', tier: 'light', json: true, template: NAME_SYSTEM },
-  { slug: 'document-read', name: 'Document read', description: 'Reads an attached document for the name, goal, audience and objectives it does not state (src/ai/intake.ts).', tier: 'light', json: true, template: DOC_READ_TEMPLATE },
+  { slug: 'document-read', name: 'Document read', description: 'Reads an attached document for the name, goal, audience and objectives it does not state (src/ai/intake.ts).', tier: 'light', json: true, template: DOC_READ_TEMPLATE, alsoReads: ['inferred'] },
   { slug: 'answer-options', name: 'Answer options', description: 'Proposes options for choice questions that list none, in Auto mode (src/ai/intake.ts).', tier: 'light', json: true, template: OPTIONS_SYSTEM },
   { slug: 'brief-review', name: 'Brief review', description: 'Reviews the research goal and audience profile against the checklists (src/ai/brief.ts).', tier: 'light', json: true, template: BRIEF_SYSTEM },
   { slug: 'wording-review', name: 'Wording review (whole study)', description: 'Run quality check: wording notes, scope, Context for AI and one job per question, for every question marked REVIEW (src/ai/wording.ts).', tier: 'writing', json: true, template: WORDING_BATCH_SYSTEM },

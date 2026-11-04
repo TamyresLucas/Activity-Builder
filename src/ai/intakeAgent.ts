@@ -5,6 +5,7 @@ import { draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, n
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
+import { attachedFileSection, type AttachedFile } from './attachedFile'
 
 /**
  * The intake agent (phase 2 of a more conversational intake, user 2026-11-03): every typed turn of the New study chat, after the guardrails, goes to one assistant with tools that change the
@@ -74,6 +75,16 @@ export interface AgentTurn {
   seed?: boolean
   /** Where the chat is beyond the plan, for example the research methods on offer once the plan is ready. */
   note?: string
+  /** The file the researcher attached in this chat: sent with every call (the prompt answers from it and never asks for it again), but not kept in the history, so it is sent once per call. */
+  file?: AttachedFile | null
+}
+
+/** The history with the attached file put before the first message: a copy, so the file is never stored in the history and repeated. */
+export function withAttachedFile(history: Content[], file: AttachedFile | null | undefined): Content[] {
+  if (!file?.text.trim()) return history
+  const at = history.findIndex((c) => c.role === 'user')
+  if (at < 0) return history
+  return history.map((c, i) => (i === at ? { ...c, parts: [{ text: `${attachedFileSection(file)}\n\n` }, ...(c.parts ?? [])] } : c))
 }
 
 /** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
@@ -119,7 +130,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let answer: AgentReply
     try {
-      answer = await ask(history, turn.mode)
+      answer = await ask(withAttachedFile(history, turn.file), turn.mode)
     } catch (err) {
       if (round === 0) {
         history.length = size

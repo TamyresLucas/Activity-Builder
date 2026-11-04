@@ -78,7 +78,7 @@ describe.skipIf(!mode)('Claude doc and Braintrust', () => {
     }
     const warnings = PROMPTS.flatMap((p) => {
       const s = saved.get(p.slug)
-      return s ? problemsWith(p.template, s.template).map((w) => `WARNING ${p.slug}: ${w}`) : []
+      return s ? problemsWith(p.template, s.template, p.alsoReads).map((w) => `WARNING ${p.slug}: ${w}`) : []
     })
     console.log([lines.length ? `${lines.join('\n')}\nwritten to ${out}` : `no change since ${synced.syncedAt ?? 'never'}`, ...warnings].join('\n'))
   }, 120_000)

@@ -16,6 +16,13 @@ describe('checks on a prompt edited in Braintrust', () => {
     expect(problemsWith(code, 'For {{{audience}}}: {"name": n}')).toEqual(['no longer mentions reply fields the app reads: reason'])
   })
 
+  it('also warns about a reply field the parser reads beyond the code\'s template', () => {
+    expect(problemsWith(code, 'For {{{audience}}}: {"name": n, "reason": r}', ['inferred'])).toEqual(['no longer mentions reply fields the app reads: inferred'])
+    expect(problemsWith(code, 'For {{{audience}}}: {"name": n, "reason": r, "inferred": []}', ['inferred'])).toEqual([])
+    expect(PROMPTS.find((p) => p.slug === 'new-activity-intake')?.alsoReads).toEqual(['inferred', 'as_written'])
+    expect(PROMPTS.find((p) => p.slug === 'document-read')?.alsoReads).toEqual(['inferred'])
+  })
+
   it('reads the reply fields a template spells out, once each', () => {
     expect(replyFieldsOf(code)).toEqual(['name', 'reason'])
     expect(replyFieldsOf('Just text.')).toEqual([])

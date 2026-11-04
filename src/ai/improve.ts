@@ -8,7 +8,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
+import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -152,7 +152,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     if (text && text.length >= MIN_QUESTION_LENGTH && text !== q.text) candidate = { ...candidate, text }
     if (Array.isArray(a.options) && q.options.length) {
       const options = a.options.map(str)
-      const fine = options.length === q.options.length && options.every((o) => o && o.length <= MAX_OPTION_LENGTH) && new Set(options.map((o) => o.toLowerCase())).size === options.length && options.length <= MAX_CHOICES
+      // A list of another length is fine too: dropping an option the product does not support ("Other") or adding a missing one is a change the size table counts (user decision, 2026-11-02).
+      const fine = options.length >= MIN_CHOICES && options.every((o) => o && o.length <= MAX_OPTION_LENGTH) && new Set(options.map((o) => o.toLowerCase())).size === options.length && options.length <= MAX_CHOICES
       if (fine && options.join('\n') !== q.options.join('\n')) candidate = { ...candidate, options }
     }
     // It must raise no more notes than what was written.

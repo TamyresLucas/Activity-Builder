@@ -6,9 +6,10 @@ import { settingsSteps } from '../intake/steps'
 import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
-import { MODE_QUESTION, readModeReply, shouldAskMode } from '../intake/modeAsk'
+import { MODE_QUESTION, asksMode, readModeReply, shouldAskMode } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
+import type { AttachedFile } from './attachedFile'
 import type { Content } from '@google/genai'
 import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
@@ -130,6 +131,8 @@ export function useIntake() {
   const priorPendingRef = useRef<Ask | null>(null)
   /** The intake agent's conversation with the model, kept across turns; `historyMark` is its length before the last turn, so "ask again" starts from the same place. */
   const agentHistory = useRef<Content[]>([])
+  /** The file attached in this chat (the latest, with the text read from it): the assistant and intake-conversation get it with every call, so they can answer from it and never ask for it again. */
+  const fileRef = useRef<AttachedFile | null>(null)
   const historyMark = useRef(0)
   /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
   const methodsNote = () => {
@@ -144,8 +147,8 @@ export function useIntake() {
     fromDocument: inferFromDocument,
     options: proposeOptions,
     clarify: clarifyIntake,
-    converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current) }),
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote() }, agentHistory.current),
+    converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), file: fileRef.current }),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), file: fileRef.current }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -214,7 +217,7 @@ export function useIntake() {
     setError(null)
     try {
       const method = methodRef.current ? RESEARCH_METHOD_LABELS[methodRef.current] : null
-      const read = await converseIntake(text, { step, plan: planText(proposalRef.current, method), conversation: conversationText(messagesRef.current) })
+      const read = await converseIntake(text, { step, plan: planText(proposalRef.current, method), conversation: conversationText(messagesRef.current), file: fileRef.current })
       if (read.intent === 'answer') return { handled: false, text: read.message, read: true }
       // What they said is theirs and stays with what the brief is written from; the assistant's ideas count only when they take them up (the next message is resolved against them).
       sourceRef.current = { ...sourceRef.current, text: `${sourceRef.current.text}\n${text}` }
@@ -293,6 +296,7 @@ export function useIntake() {
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
+      if (file?.text?.trim()) fileRef.current = { name: file.name, text: file.text }
       // The first message waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules.
       const asking = modeAskRef.current
       if (asking && !held) {
@@ -344,9 +348,12 @@ export function useIntake() {
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “as written”, “all”, or the numbers, for example “only 1 and 3”.' }])
         return
       }
-      if (startMode) {
-        setMode(startMode)
-        modeRef.current = startMode
+      // The assistant may ask itself whether to improve what was brought or build it as written (with a document, before it adds the questions): the answer sets the mode, as the buttons do.
+      const picked = !startMode && pendingRef.current?.kind === 'clarify' && asksMode(pendingRef.current.clarification.question) ? readModeReply(text) : null
+      const nextMode = startMode ?? picked
+      if (nextMode) {
+        setMode(nextMode)
+        modeRef.current = nextMode
       }
       setBriefConfirmed(false)
       // After a message that said another format, or not research, this one is a new request: nothing of the earlier one is carried over.
@@ -387,10 +394,13 @@ export function useIntake() {
     const label = RESEARCH_METHOD_LABELS[picked]
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.
+    let setWhy = ''
     if (modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
-        const { type } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
+        const { type, reason } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
+        // Improve it sets the method without asking: the chat says which and why, since it shapes the questions (Review 2026-11-03, decided 2026-11-04).
+        if (reason) setWhy = `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(type).label} as the research method. `
         const next = { ...proposalRef.current, researchType: type }
         proposalRef.current = next
         setProposal(next)
@@ -420,7 +430,7 @@ export function useIntake() {
             : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
         : modeRef.current === 'review'
-          ? `Thanks. Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
+          ? `${setWhy || 'Thanks. '}Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
           : `Thanks. I have everything I need to build your ${label} study.`),
     })
   }, [setMethod, setTypeRanking])
@@ -458,6 +468,7 @@ export function useIntake() {
     sourceRef.current = { text: '', verifiable: true }
     briefRef.current = ''
     agentHistory.current = []
+    fileRef.current = null
     proposalRef.current = null
     last.current = null
     priorRef.current = null
