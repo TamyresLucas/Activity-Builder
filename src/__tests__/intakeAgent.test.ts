@@ -64,12 +64,16 @@ describe('a turn of the intake agent', () => {
     const history: Content[] = []
     const ask = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan. The research method comes next.'))
     const { proposal, pending } = await runIntakeAgent({ text: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.' }, history, ask)
-    expect(pending).toBeNull()
     expect(proposal.name).toBe('First-month cancellations')
     expect(proposal.intro).toBe('I drafted the plan. The research method comes next.')
-    expect(proposal.incomplete).toBeUndefined()
-    // The audience is the researcher's own words; the goal and the objectives were written by the assistant.
-    expect(proposal.inferredFields).toEqual(['goal', 'objectives'])
+    // The goal is inferred first; the objectives the assistant wrote are not put in the plan: they are offered as checkboxes (one or more) and the method waits.
+    expect(pending?.kind).toBe('objectives')
+    expect(pending?.clarification).toMatchObject({ multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
+    expect(proposal.objectives).toBeUndefined()
+    expect(proposal.suggested?.objectives).toEqual(PLAN.objectives)
+    expect(proposal.incomplete).toBe(true)
+    // The audience is the researcher's own words; the goal was written by the assistant.
+    expect(proposal.inferredFields).toEqual(['goal'])
     expect(proposal.inferredAudience).toBeUndefined()
     expect(history.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model'])
   })
@@ -128,6 +132,20 @@ describe('the flow with the agent', () => {
     expect(agent).toHaveBeenCalledOnce()
     expect(r.usedAi).toEqual(['agent'])
     expect(r.proposal.intro).toBe('Hi')
+  })
+
+  it('Keep as is: the objectives the assistant offered are picked by the rules, one or more, and the assistant is not asked again', async () => {
+    const first = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan.'))
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const held = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], first)
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
+      throw new Error('not called')
+    })
+    const picked = `${PLAN.objectives[0]}\n${PLAN.objectives[1]}`
+    const r = await advanceIntake({ text: picked, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${picked}` }, rulesAi(agent))
+    expect(agent).not.toHaveBeenCalled()
+    expect(r.proposal.objectives).toHaveLength(2)
+    expect(r.pending).toBeNull()
   })
 
   it('falls back to the rules when no model answers', async () => {

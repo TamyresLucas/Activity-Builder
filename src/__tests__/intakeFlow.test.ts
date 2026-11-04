@@ -514,7 +514,8 @@ describe('a message that says too little: the AI asks before it drafts anything 
     it(`keeps asking until it has enough, then drafts the goal, the audience and the objectives from everything said (${mode})`, async () => {
       const ai = withClarify(answers)
       const { proposal, log } = await talk(['meal kits', 'To decide what to improve next', 'Current subscribers'], mode, ai)
-      expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', undefined])
+      // Keep as is then asks which of the drafted learning objectives to keep (checkboxes); Improve it writes them.
+      expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', mode === 'as-written' ? 'objectives' : undefined])
       expect(log[0].question).toBe('What decision will this research help you make?')
       expect(log[1].question).toBe('Who should take part?')
       expect(ai.clarify).toHaveBeenCalledTimes(3)
@@ -558,7 +559,7 @@ describe('a message that says too little: the AI asks before it drafts anything 
   it('a one-line topic that the rules read as a goal still gets questions, and its goal is written again from everything said', async () => {
     const ai = withClarify([{ enough: false, question: 'What decision will this inform?' }, { enough: true }])
     const { proposal, log } = await talk(['Find out what people think about our pricing.', 'Whether to raise prices next quarter'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['clarify', undefined])
+    expect(log.map((l) => l.asked)).toEqual(['clarify', 'objectives'])
     expect(log[0].question).toBe('What decision will this inform?')
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? '').toContain('raise prices')
     expect(proposal.goal).toBe('Learn why subscribers stay.')
@@ -566,7 +567,7 @@ describe('a message that says too little: the AI asks before it drafts anything 
   it('stops asking after three questions and drafts with what it has', async () => {
     const ai = withClarify([{ enough: false, question: 'More?' }])
     const { log } = await talk(['vague', 'a', 'b', 'c'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'clarify', undefined])
+    expect(log.map((l) => l.asked)).toEqual(['clarify', 'clarify', 'clarify', 'objectives'])
     expect(ai.fromDocument).toHaveBeenCalledTimes(1)
   })
   it('says another format is not possible and drafts nothing, without using up one of the three questions', async () => {
@@ -586,7 +587,7 @@ describe('a message that says too little: the AI asks before it drafts anything 
     const replies = [{ enough: false, question: 'A survey is not possible here today.', format: 'other_format' as const }, { enough: false, question: 'Which part matters most?' }, { enough: false, question: 'Who should take part?' }, { enough: false, question: 'Why does it matter?' }, { enough: false, question: 'A fourth?' }]
     const ai = withClarify(replies)
     const { log } = await talk(['Set up a survey', 'Find out what people think about our pricing.', 'x', 'y', 'z'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['unsupported', 'clarify', 'clarify', 'clarify', undefined])
+    expect(log.map((l) => l.asked)).toEqual(['unsupported', 'clarify', 'clarify', 'clarify', 'objectives'])
     expect(vi.mocked(ai.clarify!).mock.calls[1]).toEqual(['Find out what people think about our pricing.', 0])
   })
   it('falls back to the usual order of asks when no model can answer', async () => {
