@@ -55,7 +55,6 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
-          <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
           <ObjectivesTopicCard objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
           <TopicCard
@@ -86,30 +85,33 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
             }
           />
         </div>
-        <TopicCard
-          icon={<Gear size={24} aria-hidden />}
-          title="Setup"
-          // The column is narrow: the header wraps, so the Inferred tag and its thumbs go under the title instead of being cut off.
-          className="[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2"
-          // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
-          badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
-          description={
-            <span className="flex flex-col gap-4">
-              {proposal.questions.length > 0 && (
-                <span className="grid grid-cols-2 gap-2">
-                  <StatCard label="Open-ends" value={open} />
-                  <StatCard label="Close-ends" value={proposal.questions.length - open} />
-                </span>
-              )}
-              {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
-              {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
-              {confirmed.language && (
-                <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
-              )}
-              {confirmed.recordVideo !== undefined && <Field label="Video Recording">{confirmed.recordVideo ? 'On' : 'Off'}</Field>}
-            </span>
-          }
-        />
+        <div className="flex min-w-0 flex-col gap-4">
+            <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
+          <TopicCard
+            icon={<Gear size={24} aria-hidden />}
+            title="Setup"
+            // The column is narrow: the header wraps, so the Inferred tag and its thumbs go under the title instead of being cut off.
+            className="[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2"
+            // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
+            badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
+            description={
+              <span className="flex flex-col gap-4">
+                {proposal.questions.length > 0 && (
+                  <span className="grid grid-cols-2 gap-2">
+                    <StatCard label="Open-ends" value={open} />
+                    <StatCard label="Close-ends" value={proposal.questions.length - open} />
+                  </span>
+                )}
+                {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
+                {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
+                {confirmed.language && (
+                  <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
+                )}
+                {confirmed.recordVideo !== undefined && <Field label="Video Recording">{confirmed.recordVideo ? 'On' : 'Off'}</Field>}
+              </span>
+            }
+          />
+        </div>
       </div>
       <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
         <Button variant="ghost" disabled={building} onClick={onCancel}>

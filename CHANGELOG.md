@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan shows the Audience Profile in the side column, above the Setup card.
 - Claude doc updated, synced from Braintrust: chat-assistant (big changes proposed first, product rules and facts, attached file, research-partner voice), intake-agent (question count and mix, researchers' questions kept, attached documents), intake-conversation (attached document never asked for again), research-type-ranking (strongFit false on a tie, new reason example) and research-type-choice (new reason field); models unchanged; the code-dependent rows are flagged for review
 
 ## 2026-11-03
