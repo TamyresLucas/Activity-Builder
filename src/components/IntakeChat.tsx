@@ -265,10 +265,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       },
     })
   })
-  /** The study plan is shown beside the chat once the AI has written the brief (and nothing about the questions is still being asked). */
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
-  const showBrief = !!proposal && (agentPlan ? !!(proposal.goal || proposal.audience || proposal.objectives?.length || proposal.questions.length) : (mode !== 'review' || !!method) && proposal.clarifications.length === 0 && !pending)
+  // The plan is shown once the research goal is inferred (or given), and stays while the chat asks what is left, for example which learning objectives to keep.
+  const showBrief = !!proposal && !!proposal.goal.trim() && (agentPlan || (mode !== 'review' || !!method))
 
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">

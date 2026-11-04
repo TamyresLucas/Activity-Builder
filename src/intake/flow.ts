@@ -168,25 +168,23 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         aiFailed = true
       }
     }
-    // Keep as is: what the document does not clearly state is not written for the researcher; the AI's draft is offered as choices to pick from (or they type their own) and what they pick is
-    // theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are the ones drafted.
+    // Keep as is: the research goal is inferred first and shown in the study plan (tagged Inferred); the learning objectives the document does not clearly state are not written for the researcher: the AI's draft
+    // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
+    // the ones drafted. Only for what they brought (questions or a file): a description of what to learn is not asked again.
     let suggested = previous?.suggested
-    // Only for what they brought (questions or a file) and chose to keep as it is: a description of what to learn is not confirmed again.
-    if (mode === 'as-written' && (!!file || d.questions.length > 0) && (wrote.includes('goal') || wrote.includes('objectives') || briefMissing.length)) {
-      // What the AI wrote for a field the researcher did not give counts, whatever its own inferred list says.
-      const goalWrote = (wrote.includes('goal') || briefMissing.includes('goal')) && !!d.goal.trim()
-      const objectivesWrote = (wrote.includes('objectives') || briefMissing.includes('objectives')) && (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
-      suggested = { ...(goalWrote ? { goal: d.goal } : {}), ...(objectivesWrote ? { objectives: d.objectives, links: d.questions.map((q) => q.objective ?? null) } : {}) }
-      d = { ...d, ...(goalWrote ? { goal: '' } : {}), ...(objectivesWrote ? { objectives: undefined, questions: d.questions.map((q) => ({ ...q, objective: undefined })) } : {}) }
-      wrote = wrote.filter((f) => (f !== 'goal' || !goalWrote) && (f !== 'objectives' || !objectivesWrote))
-      inferred = wrote.length > 0
+    if (mode === 'as-written' && (!!file || d.questions.length > 0) && (wrote.includes('objectives') || briefMissing.includes('objectives'))) {
+      // What the AI wrote counts as drafted, whatever its own inferred list says.
+      const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
+      if (objectivesWrote) {
+        suggested = { objectives: d.objectives, links: d.questions.map((q) => q.objective ?? null) }
+        d = { ...d, objectives: undefined, questions: d.questions.map((q) => ({ ...q, objective: undefined })) }
+        wrote = wrote.filter((f) => f !== 'objectives')
+        inferred = wrote.length > 0
+      }
     }
     let ask = nextAsk(d, mode, pending?.kind)
-    if (ask && suggested?.goal && ask.kind === 'goal') {
-      ask = { ...ask, intro: 'I couldn’t find a clear research goal in what you brought.', clarification: { question: 'Is this what you want to learn? Pick it, or type your own.', choices: [{ label: suggested.goal }] } }
-    }
     if (ask && suggested?.objectives?.length && ask.kind === 'objectives') {
-      ask = { ...ask, intro: 'I couldn’t find clear learning objectives in what you brought.', clarification: { question: 'Which learning objectives do you want? Pick one or more, or type your own, one per line.', multiple: true, choices: suggested.objectives.map((label) => ({ label })) } }
+      ask = { ...ask, intro: 'I inferred your research goal from what you brought.', clarification: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: suggested.objectives.map((label) => ({ label })) } }
     }
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
@@ -474,8 +472,8 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const core = { ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
   let result: FlowResult | null = null
   // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
-  // The answer to the confirmation of the goal or the learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
-  const confirming = !!core.previous?.suggested && (core.pending?.kind === 'goal' || core.pending?.kind === 'objectives')
+  // The answer to the choice of learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
+  const confirming = !!core.previous?.suggested && core.pending?.kind === 'objectives'
   if (ai.agent && !file && !confirming) {
     try {
       const turn = await ai.agent({ text, previous: core.previous, pending: core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed })
