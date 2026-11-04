@@ -347,7 +347,7 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-/** ERR-19: the welcome message (the introduction the AI speaks) is over 500 characters, or the goodbye (exit) message over 800. */
+/** ERR-19: the welcome message (the introduction the AI speaks) or the goodbye (exit) message is over 4,000 characters. */
 const messageTooLong: Rule = ({ activity }) =>
   (
     [

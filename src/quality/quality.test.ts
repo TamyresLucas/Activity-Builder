@@ -175,13 +175,13 @@ describe('quality issues', () => {
     expect(none(withQuestions(...some), 'QLT-4')).toBe(true)
     expect(rules(withQuestions(...Array.from({ length: 30 }, () => ({ followUps: 0, kind: 'select-one' as const, options: ['A', 'B'] }))))).not.toContain('QLT-LEN')
   })
-  it('ERR-19 a welcome message over 500 characters or a goodbye over 800', () => {
+  it('ERR-19 a welcome message or a goodbye over 4,000 characters', () => {
     const base = withQuestions({})
-    expect(none({ ...base, welcome: 'x'.repeat(500), goodbye: 'x'.repeat(800) }, 'ERR-19')).toBe(true)
-    const f = allFindings({ ...base, welcome: 'x'.repeat(501) }).find((x) => x.rule === 'ERR-19')
+    expect(none({ ...base, welcome: 'x'.repeat(4000), goodbye: 'x'.repeat(4000) }, 'ERR-19')).toBe(true)
+    const f = allFindings({ ...base, welcome: 'x'.repeat(4001) }).find((x) => x.rule === 'ERR-19')
     expect(f?.target).toBe('welcome')
     expect(f?.category).toBe('error')
-    expect(allFindings({ ...base, goodbye: 'x'.repeat(801) }).find((x) => x.rule === 'ERR-19')?.target).toBe('goodbye')
+    expect(allFindings({ ...base, goodbye: 'x'.repeat(4001) }).find((x) => x.rule === 'ERR-19')?.target).toBe('goodbye')
   })
   it('ERR-10 skip logic wording is a recommendation on the words (skip logic not available), quoting it, and never blocks', () => {
     const f = allFindings(withQuestions({ text: 'If you answered yes, why did you switch?' })).find((x) => x.rule === 'ERR-10')

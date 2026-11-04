@@ -2,7 +2,7 @@ import type { Activity } from './types'
 import { METHODS } from './methods'
 import { tidy } from './suggestionText'
 import { welcomeFacts } from './quality/welcome'
-import { MAX_INTRODUCTION_LENGTH } from './types'
+import { WRITTEN_WELCOME_LENGTH } from './types'
 import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 
 /**
@@ -126,7 +126,7 @@ const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean
  */
 export function welcomeWithBasics(a: Activity, missing: { id: string }[], rewrite?: string): string | undefined {
   if (!missing.length) return undefined
-  const fits = (text: string | undefined) => (text && tidy(text).length > 0 && tidy(text).length <= MAX_INTRODUCTION_LENGTH ? tidy(text) : undefined)
+  const fits = (text: string | undefined) => (text && tidy(text).length > 0 && tidy(text).length <= WRITTEN_WELCOME_LENGTH ? tidy(text) : undefined)
   const sentences = missing.map((m) => welcomeSentence(a, m.id))
   const appended = sentences.every(Boolean) ? `${(a.welcome ?? '').trim()}\n\n${sentences.join(' ')}` : undefined
   return fits(rewrite) ?? fits(appended) ?? fits(welcomeMessage(a).body)
@@ -166,7 +166,7 @@ export function welcomeMessage(a: Activity): Message {
     return `${first}\n\n${second}`
   }
   const fits = FITS.filter((use) => !use.whole || fullTopic.length <= use.topic)
-  const body = fits.map(assemble).find((b) => b.length <= MAX_INTRODUCTION_LENGTH) ?? assemble(FITS[FITS.length - 1])
+  const body = fits.map(assemble).find((b) => b.length <= WRITTEN_WELCOME_LENGTH) ?? assemble(FITS[FITS.length - 1])
   return { title: 'Welcome', body }
 }
 
