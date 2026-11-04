@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan's questions card carries the Inferred tag, with thumbs, instead of the question count when the AI improved what the researcher brought or wrote the questions itself.
 - The Study Plan question cards take the outline question card's padding and corner radius.
 - The answers, rating boxes and scale labels in a Study Plan question card line up with the question text.
 - A Study Plan question card shows its type name as a tooltip while hovered, and its options and rating labels use the support text style.

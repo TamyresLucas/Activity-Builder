@@ -61,7 +61,7 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
  * The questions of the plan, as in the design review: a card titled with the data collection mode and the number of questions, that collapses, holding the open and closed counts and one card per
  * question. With none yet, they are drafted from the research method when the study is built.
  */
-export function PlanQuestionsCard({ title, questions }: { title: string; questions: ProposedQuestion[] }) {
+export function PlanQuestionsCard({ title, questions, badge }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI improved or wrote the questions). */ badge?: React.ReactNode }) {
   const [open, setOpen] = useState(true)
   const openEnds = questions.filter((q) => q.kind === 'open-end').length
   return (
@@ -69,7 +69,7 @@ export function PlanQuestionsCard({ title, questions }: { title: string; questio
       <header className={`flex items-center gap-2.5 p-4 ${open ? 'border-b border-border' : ''}`}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-2">
           <h3 className="text-heading-h4 text-foreground">{title}</h3>
-          <Badge type="secondary">{questions.length} {questions.length === 1 ? 'Question' : 'Questions'}</Badge>
+          {badge ?? <Badge type="secondary">{questions.length} {questions.length === 1 ? 'Question' : 'Questions'}</Badge>}
         </div>
         <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Collapse the questions' : 'Expand the questions'} onClick={() => setOpen((v) => !v)}>
           <CaretDown size={16} className={open ? 'rotate-180' : ''} aria-hidden />

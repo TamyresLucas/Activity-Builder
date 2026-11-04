@@ -24,6 +24,8 @@ interface Props {
   building: boolean
   /** Drops the unfinished plan and returns to the initial intake screen. */
   onCancel: () => void
+  /** The researcher asked the AI to improve what they brought (Improve it): the questions are tagged Inferred, as they are when the assistant wrote them. */
+  improved?: boolean
   /** The research method the AI set itself (it plainly fits), until the researcher keeps it or chooses another: marked Inferred in Setup. */
   inferredType?: ResearchTypeId
   onKeepType?: () => void
@@ -45,8 +47,11 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
  * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, inferredType, onKeepType, onChangeType }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, improved, inferredType, onKeepType, onChangeType }: Props) {
   const type = confirmed.researchType
+  // The questions are Inferred when the AI improved what the researcher brought, or wrote them (the researcher began with none); a thumbs up keeps them, a thumbs down says what to change.
+  const questionsInferred = proposal.questions.length > 0 && (!!improved || proposal.questions.some((q) => q.byAssistant)) && !kept.includes('questions')
+  const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -58,7 +63,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
         <div className="flex flex-col gap-4">
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
-          <PlanQuestionsCard title={method ? RESEARCH_METHOD_LABELS[method] : 'Questions'} questions={proposal.questions} />
+          <PlanQuestionsCard title={method ? RESEARCH_METHOD_LABELS[method] : 'Questions'} questions={proposal.questions} badge={questionsBadge} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />

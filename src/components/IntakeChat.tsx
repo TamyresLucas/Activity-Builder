@@ -402,7 +402,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
     </main>
   )
 }
