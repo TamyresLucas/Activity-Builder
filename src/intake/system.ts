@@ -136,6 +136,11 @@ function splitQuestions(text: string): { questions: RawQuestion[]; prose: string
       else prose.push(body)
       continue
     }
+    // A question wrapped over two lines (a document or a pasted PDF): a line that starts in lower case under a question that has not ended is the rest of it, not a question of its own.
+    if (current && !current.options.length && !/[?.!:;]$/.test(current.text) && /^[a-z(]/.test(trimmed)) {
+      current.text = `${current.text} ${trimmed}`
+      continue
+    }
     if (endsWithQuestionMark(trimmed)) {
       current = { text: trimmed, options: [], marked: false }
       questions.push(current)

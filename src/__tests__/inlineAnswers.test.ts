@@ -29,4 +29,9 @@ describe('a question the study plan assistant adds or changes', () => {
     s = runAgentTool(s, 'update_question', { number: 1, kind: 'select-one', options: ['2 meals a week', '3 meals a week'] }).state
     expect(s.draft.questions[0].text).toBe('Which plan are you on?')
   })
+
+  it('keeps a question that wraps over two lines as one', () => {
+    const qs = parseQuestions('1. How intuitive were the control podiums and AV touch panels to operate during\nthe last 6 months?\n2. Was the room ready on time?')
+    expect(qs.map((q) => q.text)).toEqual(['How intuitive were the control podiums and AV touch panels to operate during the last 6 months?', 'Was the room ready on time?'])
+  })
 })

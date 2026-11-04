@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- A question that wraps over two lines in what the researcher pastes or attaches is read as one question, not split into two cards in the Study Plan.
 - The Study Plan shows each question as its own card, as in the design review: its type, wording, answers or rating boxes; the card collapses and carries the question count.
 - The Study Plan shows the Research Goal in the side column, above the Audience Profile.
 - The Inferred badge takes the hover colours while the pointer is on it or its popover is open.
