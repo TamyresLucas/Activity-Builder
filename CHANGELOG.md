@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- **Deployed** deploy-2026-11-04-3: 3ced1b4 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - Fix: with Improve it, the Study Plan's Setup now shows the research method the AI set (tagged Inferred), and the objectives the AI wrote from a text document are asked about whatever the model's inferred list says.
 - Improve it now also asks you to pick the learning objectives (checkboxes, None of the above, or typed) instead of writing them. Claude doc needs update (Researcher control rows say Improve it asks nothing).
 - After "Improve it" or "Build it as written", the first clarifying question now follows in the same message ("I will improve what you brought… Before I draft your study plan, I need a bit more context to get started.") instead of a second one. Claude doc needs update (intake-clarify intro).
