@@ -58,7 +58,7 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
 }
 
 /**
- * The questions of the plan, as in the design review: a card titled with the data collection mode and the number of questions, that collapses, holding the open and closed counts and one card per
+ * The questions of the plan, as in the design review: a card titled Question list, with the question count or the Inferred tag, that collapses, holding the open and closed counts and one card per
  * question. With none yet, they are drafted from the research method when the study is built.
  */
 export function PlanQuestionsCard({ title, questions, badge }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI improved or wrote the questions). */ badge?: React.ReactNode }) {

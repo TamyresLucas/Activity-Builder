@@ -63,7 +63,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
         <div className="flex flex-col gap-4">
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
-          <PlanQuestionsCard title={method ? RESEARCH_METHOD_LABELS[method] : 'Questions'} questions={proposal.questions} badge={questionsBadge} />
+          <PlanQuestionsCard title="Question list" questions={proposal.questions} badge={questionsBadge} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
