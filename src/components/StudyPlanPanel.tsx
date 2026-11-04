@@ -1,11 +1,11 @@
-import { Button, StatCard, TopicCard } from '@discuss-ds/ui'
-import { Gear, ListNumbers, Target } from '@phosphor-icons/react'
+import { Button, TopicCard } from '@discuss-ds/ui'
+import { Gear, Target } from '@phosphor-icons/react'
+import { PlanQuestionsCard } from './PlanQuestionsCard'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal } from '../ai/intake'
-import { answersOf } from '../intake/agent'
 import { LANGUAGES } from '../options'
 import { researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
@@ -47,7 +47,6 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  */
 export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, inferredType, onKeepType, onChangeType }: Props) {
   const type = confirmed.researchType
-  const open = proposal.questions.filter((q) => q.kind === 'open-end').length
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -59,40 +58,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
         <div className="flex flex-col gap-4">
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
-          <TopicCard
-            icon={<ListNumbers size={24} aria-hidden />}
-            title="Questions"
-            className={WRAP_HEADER}
-            description={
-              proposal.questions.length ? (
-                // Spans, not a list: the card's description is a paragraph.
-                <span className="flex flex-col gap-3">
-                  <span className="grid grid-cols-2 gap-2">
-                    <StatCard label="Open-ends" value={open} />
-                    <StatCard label="Close-ends" value={proposal.questions.length - open} />
-                  </span>
-                  <span className="flex flex-col gap-1">
-                    {proposal.questions.map((q, i) => (
-                      <span key={`${i}-${q.text}`} className="flex flex-col">
-                        <span>
-                          {i + 1}. {q.text}
-                        </span>
-                        {/* A choice question's options, or a rating's points with the labels at its ends, as bullets. */}
-                        {answersOf(q).map((a, j) => (
-                          <span key={j} className="flex gap-2 pl-5">
-                            <span aria-hidden>•</span>
-                            <span>{a}</span>
-                          </span>
-                        ))}
-                      </span>
-                    ))}
-                  </span>
-                </span>
-              ) : (
-                <span className="text-muted-foreground">None yet: they are drafted from the research method when the study is built, or ask the AI for them now.</span>
-              )
-            }
-          />
+          <PlanQuestionsCard title={method ? RESEARCH_METHOD_LABELS[method] : 'Questions'} questions={proposal.questions} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />

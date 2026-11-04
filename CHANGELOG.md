@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan shows each question as its own card, as in the design review: its type, wording, answers or rating boxes, and the moderator context (Inferred when the AI wrote it) or "No added context"; the card collapses and carries the question count.
 - The Study Plan shows the Research Goal in the side column, above the Audience Profile.
 - The Inferred badge takes the hover colours while the pointer is on it or its popover is open.
 - The Study Plan card headers wrap when narrow so the title, Inferred tag and thumbs are never cut off, and the Open-ends and Close-ends counts now sit inside the Questions card.
