@@ -142,24 +142,28 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // A question for the researcher ends the turn: their answer is the next message.
     if (state.ask) break
   }
-  // Keep as is: the objectives the assistant wrote for the first time (the researcher did not write them) are not put in the plan: they are offered as checkboxes to pick from, or the researcher types their own
-  // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`).
-  let held: Proposal['suggested'] | undefined
-  const written = state.draft.objectives ?? []
-  if (turn.mode === 'as-written' && !state.ask && (turn.previous?.objectives?.length ?? 0) < MIN_OBJECTIVES && written.length >= MIN_OBJECTIVES) {
+  // Keep as is: the objectives the assistant wrote (the researcher did not write them) are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
+  // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`). The assistant may write them in a turn
+  // that also asks something, so they are held whichever turn that is and offered once nothing else is asked.
+  let pendingKind: Ask['kind'] = 'clarify'
+  let held: Proposal['suggested'] | undefined = turn.previous?.suggested
+  if (turn.mode === 'as-written') {
+    const written = state.draft.objectives ?? []
     const source = norm(turn.source)
-    if (!written.every((o) => !!o.trim() && source.includes(norm(o)))) {
+    if (written.length >= MIN_OBJECTIVES && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
-      state = {
-        ...state,
-        draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) },
-        ask: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: written.map((label) => ({ label })) },
-      }
+      state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
     }
+    const offered = held?.objectives
+    if (offered?.length && (state.draft.objectives?.length ?? 0) < MIN_OBJECTIVES && !state.ask && !!state.draft.goal.trim()) {
+      state = { ...state, ask: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: offered.map((label) => ({ label })) } }
+      pendingKind = 'objectives'
+    }
+    if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined
   }
   const proposal = await proposalFrom(state, turn, reply)
   if (held) proposal.suggested = held
-  return { proposal, pending: state.ask ? { kind: held ? 'objectives' : 'clarify', intro: '', clarification: state.ask, rounds: state.asked } : null }
+  return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
 
 /** The plan as the chat shows it, with what the assistant wrote tagged Inferred and the language read from the questions. */

@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- Fix: the learning objectives are now offered as checkboxes even when the study plan assistant wrote them in a turn that also asked you something (they were put in the plan unasked).
 - **Deployed** deploy-2026-11-04-2: 9a8ed6a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - After the AI's clarifying questions (and after the study plan assistant drafts the plan), Keep as is asks what you are trying to learn: pick one or more drafted learning objectives as checkboxes, or type your own. Claude doc updated (AI flows tab); the Error checks tab still needs the 4,000-character update.
 - **Deployed** deploy-2026-11-04: 648e7e3 to https://activity-builder-blush.vercel.app, 28 commits since the last deploy tag

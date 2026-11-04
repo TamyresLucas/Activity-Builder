@@ -78,6 +78,19 @@ describe('a turn of the intake agent', () => {
     expect(history.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model'])
   })
 
+  it('Keep as is: objectives written in a turn that also asks something are held, and offered once nothing else is asked', async () => {
+    const two: AgentReply = { content: { role: 'model', parts: [] }, functionCalls: [{ name: 'update_plan', args: { ...PLAN, name: 'First-month cancellations' } }, { name: 'ask_researcher', args: { question: 'Which part matters most?', choices: [{ label: 'Price' }, { label: 'Onboarding' }] } }] }
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const first = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], scripted(two))
+    expect(first.pending?.kind).toBe('clarify')
+    expect(first.proposal.objectives).toBeUndefined()
+    expect(first.proposal.suggested?.objectives).toEqual(PLAN.objectives)
+    const second = await runIntakeAgent({ text: 'Onboarding', previous: first.proposal, pending: first.pending, mode: 'as-written', source: `${text}\nOnboarding` }, [], scripted(say('Thanks, that helps.')))
+    expect(second.pending?.kind).toBe('objectives')
+    expect(second.pending?.clarification).toMatchObject({ multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
+    expect(second.proposal.objectives).toBeUndefined()
+  })
+
   it('ends the turn on a question for the researcher, and the plan is not ready', async () => {
     const ask = scripted(call('ask_researcher', { question: 'Which part matters most?', choices: [{ label: 'Price' }, { label: 'Delivery' }] }))
     const { proposal, pending } = await runIntakeAgent({ text: 'pricing', previous: null, pending: null, mode: 'as-written', source: 'pricing' }, [], ask)
