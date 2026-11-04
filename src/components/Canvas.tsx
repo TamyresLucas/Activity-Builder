@@ -19,7 +19,7 @@ import { ConsentFormSection } from './ConsentFormSection'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
-import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, NAME_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
+import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_OPTION_LENGTH, MIN_QUESTION_LENGTH, NAME_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -128,7 +128,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         title={activity.welcomeTitle}
         titlePlaceholder="Click to write the welcome header"
         value={activity.welcome}
+        minLength={MIN_QUESTION_LENGTH}
         maxLength={MAX_INTRODUCTION_LENGTH}
+        titleMaxLength={MAX_OPTION_LENGTH}
         placeholder="Click to write a welcome message"
         selected={selectedId === 'welcome'}
         askAiPressed={askAiIds.includes('welcome')}
@@ -215,7 +217,9 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         title={activity.goodbyeTitle}
         titlePlaceholder="Click to write the goodbye header"
         value={activity.goodbye}
+        minLength={MIN_QUESTION_LENGTH}
         maxLength={MAX_EXIT_LENGTH}
+        titleMaxLength={MAX_OPTION_LENGTH}
         placeholder="Click to write a goodbye message"
         selected={selectedId === 'goodbye'}
         askAiPressed={askAiIds.includes('goodbye')}

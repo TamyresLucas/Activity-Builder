@@ -35,14 +35,17 @@ interface Props {
   onMinutesChange?: (minutes: number) => void
   onTitleChange: (title: string) => void
   onChange: (value: string) => void
-  /** Most characters the paragraph may have; the editor shows a live count and refuses to save more. */
+  /** Fewest and most characters the paragraph may have; the editor refuses to save outside them and counts the characters only while it is too short or too long. */
+  minLength?: number
   maxLength?: number
+  /** Most characters the header may have. */
+  titleMaxLength?: number
   /** Underlines mistakes in the paragraph (off while a translation is shown). Default on. */
   proofread?: boolean
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, maxLength, proofread: proofreadOn = true }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true }: Props) {
   const { hovered, hoverProps } = useHover(id)
   const proofread = useProofread()
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
@@ -104,6 +107,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           aria-label={`${label} header`}
           value={title}
           placeholder={titlePlaceholder}
+          maxLength={titleMaxLength}
+          showLimits={titleMaxLength !== undefined}
           onValueChange={onTitleChange}
           textClassName="text-heading-h4"
           {...markProps(proofread, `${id}Title`, title, onTitleChange, proofreadOn)}
@@ -115,7 +120,9 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           aria-label={label}
           value={value}
           placeholder={placeholder}
+          minLength={minLength}
           maxLength={maxLength}
+          showLimits={minLength !== undefined || maxLength !== undefined}
           onValueChange={onChange}
           textClassName="whitespace-pre-line"
           {...bodyProps}

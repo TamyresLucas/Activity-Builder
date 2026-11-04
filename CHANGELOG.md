@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The welcome and goodbye paragraphs have a minimum of 20 characters (their maximums stay 500 and 800) and their headers a maximum of 250, with the character count shown only when out of range.
 - The question label's character count in the edit panel shows only when it is over the maximum. The design-system counters follow in PR 134 (not released yet).
 - The AI's clarifying question about what was brought no longer says "about this survey", so it reads for any document or list of questions.
 - The research method pick no longer says "Each one comes with a template of questions."
