@@ -129,6 +129,8 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   /** The AI wrote the audience profile (the researcher gave none): the chat tags it Inferred. */
   let audienceWritten = false
   let wrote: BriefField[] = []
+  /** The AI wrote the learning objectives while reading the document (whatever its own inferred list says): the researcher is asked to pick them. */
+  let objectivesFromAi = false
   /** A model could not answer this turn: the others are not tried (it is the same service), the rules carry on. */
   let aiFailed = false
   /** Everything said while the AI asked clarifying questions: what the goal, the audience and the objectives are written from when there are no questions to write them from. */
@@ -182,7 +184,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
     // the ones drafted. For what they brought (questions or a file) and for a description the AI asked about first (clarifying questions).
     let suggested = previous?.suggested
-    if ((!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives'))) {
+    if ((!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
       // What the AI wrote counts as drafted, whatever its own inferred list says.
       const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
       if (objectivesWrote) {
@@ -410,6 +412,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         const doc = await ai.fromDocument(file.text !== undefined ? file : { name: file.name, type: file.type, text: briefSource(draft, text) }, first.note, { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives })
         const wroteObjectives = (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (doc.objectives?.length ?? 0) >= MIN_OBJECTIVES
         const by = writtenBy(doc.inferred, missing, wroteObjectives, !draft.audience.trim(), !!doc.audience.trim())
+        if (wroteObjectives) objectivesFromAi = true
         if (by.audienceWritten) audienceWritten = true
         if (by.any) inferredBrief = true
         wrote = [...new Set([...wrote, ...by.wrote])]

@@ -48,7 +48,9 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
 export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, improved, inferredType, onKeepType, onChangeType }: Props) {
-  const type = confirmed.researchType
+  // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
+  const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
+  const type = confirmed.researchType ?? aiType
   // The questions are Inferred when the AI improved what the researcher brought, or wrote them (the researcher began with none); a thumbs up keeps them, a thumbs down says what to change.
   const questionsInferred = proposal.questions.length > 0 && (!!improved || proposal.questions.some((q) => q.byAssistant)) && !kept.includes('questions')
   const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
@@ -73,7 +75,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
             title="Setup"
             className={WRAP_HEADER}
             // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
-            badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
+            badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : aiType ? <InferredTag /> : undefined}
             description={
               <span className="flex flex-col gap-4">
                 {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}

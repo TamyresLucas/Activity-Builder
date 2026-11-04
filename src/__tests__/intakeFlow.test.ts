@@ -216,6 +216,14 @@ describe('nothing that states a goal', () => {
     expect(proposal.questions.map((q) => q.kind)).toEqual(['open-end', 'select-one'])
   })
 
+  it('Improve it asks for the objectives the AI wrote from a text document, whatever the model’s inferred list says', async () => {
+    const ai = noAi()
+    ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [], inferred: ['audience' as const] }))
+    const { proposal, log } = await chat([{ text: '', file: doc('1. Why did you subscribe?\n2. Which of the following mattered most?\n- Price\n- Variety') }], 'review', ai)
+    expect(log[0].asked).toBe('objectives')
+    expect(proposal.objectives).toBeUndefined()
+    expect(proposal.suggested?.objectives).toHaveLength(2)
+  })
   it('Manual keeps the goal and audience the text states, whatever the AI finds in the document', async () => {
     const ai = noAi()
     ai.full = vi.fn(async () => ({ name: 'n', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
