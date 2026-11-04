@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- **Deployed** deploy-2026-11-04: 648e7e3 to https://activity-builder-blush.vercel.app, 28 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.33.0 to 0.34.0: character counts on question titles, option labels, captions and the goal, audience, welcome and goodbye fields now show only when the text is too short or too long; it also brings the new DataTable component.
 - The welcome and goodbye paragraphs have a minimum of 20 characters (and maximums of 4,000 instead of 500 and 800) and their headers a maximum of 250, with the character count shown only when out of range. Claude doc needs update (the Error checks tab still says 500 and 800).
 - The question label's character count in the edit panel shows only when it is over the maximum. The design-system counters follow in PR 134 (not released yet).
