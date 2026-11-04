@@ -5,10 +5,9 @@ import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
 import { QUESTION_KIND_LABELS } from '../types'
 
-/** One question as the Study Plan shows it: its type, its wording, its answers, and under a rule what the AI moderator is told to listen for (Inferred when the AI wrote it). */
+/** One question as the Study Plan shows it: its type, its wording, and its answers. */
 function PlanQuestion({ q }: { q: ProposedQuestion }) {
   const answers = answersOf(q)
-  const inferredContext = !!q.context && !q.stated?.includes('aiContext')
   return (
     <div className="flex flex-col rounded-lg border border-border bg-surface">
       <div className="flex flex-col gap-4 p-4">
@@ -43,20 +42,6 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
               ))}
             </ul>
           )
-        )}
-      </div>
-      <div className="flex min-h-12 flex-col justify-center gap-1 border-t border-border px-4 py-2">
-        {q.context ? (
-          <>
-            {inferredContext && (
-              <span className="flex">
-                <Badge type="secondary">Inferred</Badge>
-              </span>
-            )}
-            <p className="text-body-small text-card-foreground">{q.context}</p>
-          </>
-        ) : (
-          <p className="text-ui-caption text-muted-foreground">No added context</p>
         )}
       </div>
     </div>
