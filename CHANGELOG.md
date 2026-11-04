@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The AI's clarifying question about what was brought no longer says "about this survey", so it reads for any document or list of questions.
 - The research method pick no longer says "Each one comes with a template of questions."
 - Keep as is: the AI infers the research goal first and the study plan shows once it has one; the learning objectives the document does not state are asked as checkboxes (one or more) or typed. Claude doc updated.
 - Questions or a file that read like a survey are no longer met with "I set up AI Interviews. Would you like one?": the AI asks what is missing, with choices to pick or type your own. Claude doc updated.

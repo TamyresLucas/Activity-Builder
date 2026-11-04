@@ -85,7 +85,10 @@ export function briefWithTurn(brief: string, asked: string | undefined, text: st
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Told to the model with what the researcher brought, so a list of questions is read as the material of an AI Interview, not as a request for a survey. */
-const BROUGHT_NOTE = 'The researcher brought questions or a file to run as an AI Interview. Judge whether, with them, you can write the goal, the audience and the objectives; ask about what is missing.'
+const BROUGHT_NOTE = 'The researcher brought questions or a file to run as an AI Interview. Judge whether, with them, you can write the goal, the audience and the objectives; ask about what is missing. Never name the kind of document they brought (survey, questionnaire, list, file) in what you ask or in the choices.'
+
+/** What the model may still tack on to a question about what was brought (" about this survey"): the question must read for any document or list of questions. */
+const withoutDocumentName = (text: string) => text.replace(/\s+(?:about|in|from|of|for)\s+(?:this|the|your|that)\s+(?:survey|questionnaire|document|file|list(?: of questions)?|form|study)\b(?=\s*[?.!]?$)/i, '')
 
 /** The most questions the AI asks about a message that says too little before it drafts from what it has. */
 const MAX_CLARIFY_ROUNDS = 3
@@ -253,7 +256,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       briefText = briefContext?.trim() || said
       return null
     }
-    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: next.question, choices: next.choices } }
+    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Thanks. I need a bit more context to get started.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
     // The goal the rules read from a too-short message is dropped: it is written again from everything said once the AI has enough.
     return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
   }
