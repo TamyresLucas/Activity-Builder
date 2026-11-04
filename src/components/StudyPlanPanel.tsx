@@ -31,6 +31,9 @@ interface Props {
   onChangeType?: () => void
 }
 
+/** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
+const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
+
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex flex-col gap-1">
     <span className="text-ui-label text-surface-foreground">{label}</span>
@@ -54,30 +57,37 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-4">
-          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
-          <ObjectivesTopicCard objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
+          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
+          <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
           <TopicCard
             icon={<ListNumbers size={24} aria-hidden />}
             title="Questions"
+            className={WRAP_HEADER}
             description={
               proposal.questions.length ? (
                 // Spans, not a list: the card's description is a paragraph.
-                <span className="flex flex-col gap-1">
-                  {proposal.questions.map((q, i) => (
-                    <span key={`${i}-${q.text}`} className="flex flex-col">
-                      <span>
-                        {i + 1}. {q.text}
-                      </span>
-                      {/* A choice question's options, or a rating's points with the labels at its ends, as bullets. */}
-                      {answersOf(q).map((a, j) => (
-                        <span key={j} className="flex gap-2 pl-5">
-                          <span aria-hidden>•</span>
-                          <span>{a}</span>
+                <span className="flex flex-col gap-3">
+                  <span className="grid grid-cols-2 gap-2">
+                    <StatCard label="Open-ends" value={open} />
+                    <StatCard label="Close-ends" value={proposal.questions.length - open} />
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    {proposal.questions.map((q, i) => (
+                      <span key={`${i}-${q.text}`} className="flex flex-col">
+                        <span>
+                          {i + 1}. {q.text}
                         </span>
-                      ))}
-                    </span>
-                  ))}
+                        {/* A choice question's options, or a rating's points with the labels at its ends, as bullets. */}
+                        {answersOf(q).map((a, j) => (
+                          <span key={j} className="flex gap-2 pl-5">
+                            <span aria-hidden>•</span>
+                            <span>{a}</span>
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </span>
                 </span>
               ) : (
                 <span className="text-muted-foreground">None yet: they are drafted from the research method when the study is built, or ask the AI for them now.</span>
@@ -86,22 +96,15 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-            <AudienceTopicCard text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
+          <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
           <TopicCard
             icon={<Gear size={24} aria-hidden />}
             title="Setup"
-            // The column is narrow: the header wraps, so the Inferred tag and its thumbs go under the title instead of being cut off.
-            className="[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2"
+            className={WRAP_HEADER}
             // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
             badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
             description={
               <span className="flex flex-col gap-4">
-                {proposal.questions.length > 0 && (
-                  <span className="grid grid-cols-2 gap-2">
-                    <StatCard label="Open-ends" value={open} />
-                    <StatCard label="Close-ends" value={proposal.questions.length - open} />
-                  </span>
-                )}
                 {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
                 {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
                 {confirmed.language && (

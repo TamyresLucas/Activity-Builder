@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The Study Plan card headers wrap when narrow so the title, Inferred tag and thumbs are never cut off, and the Open-ends and Close-ends counts now sit inside the Questions card.
 - Choosing Improve it now shows the Study Plan and waits for Build study, instead of building the study straight after the research method.
 - The Study Plan shows the Audience Profile in the side column, above the Setup card.
 - Claude doc updated, synced from Braintrust: chat-assistant (big changes proposed first, product rules and facts, attached file, research-partner voice), intake-agent (question count and mix, researchers' questions kept, attached documents), intake-conversation (attached document never asked for again), research-type-ranking (strongFit false on a tie, new reason example) and research-type-choice (new reason field); models unchanged; the code-dependent rows are flagged for review
