@@ -4,7 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
-- A Study Plan question card shows its type name while hovered, and its options and rating labels use the support text style.
+- A Study Plan question card shows its type name as a tooltip while hovered, and its options and rating labels use the support text style.
 - The Study Plan question cards show the type icon and the wording on one line in the base text style, as questions do in the outline.
 - A question that wraps over two lines in what the researcher pastes or attaches is read as one question, not split into two cards in the Study Plan.
 - The Study Plan shows each question as its own card, as in the design review: its type, wording, answers or rating boxes; the card collapses and carries the question count.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Badge, Button, QuestionTypeIcon, StatCard } from '@discuss-ds/ui'
+import { Badge, Button, QuestionTypeIcon, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown } from '@phosphor-icons/react'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
@@ -9,48 +9,51 @@ import { iconType, QUESTION_KIND_LABELS } from '../types'
 function PlanQuestion({ q }: { q: ProposedQuestion }) {
   const answers = answersOf(q)
   return (
-    <div className="group/question flex flex-col rounded-lg border border-border bg-surface">
-      <div className="flex flex-col gap-4 p-4">
-        {/* The type's icon and the wording in one line, as a question is in the outline; the type's name is its tooltip and its label for a screen reader. */}
-        <p className="flex items-start gap-2 text-body-base text-card-foreground">
-          <span className="flex h-7 shrink-0 items-center text-muted-foreground" title={QUESTION_KIND_LABELS[q.kind]}>
-            <QuestionTypeIcon type={iconType(q.kind)} size={16} aria-hidden />
-            <span className="sr-only">{QUESTION_KIND_LABELS[q.kind]}: </span>
-          </span>
-          <span className="min-w-0 flex-1">{q.text}</span>
-          {/* The type's name appears while the pointer is over the card (or focus is in it); it is always there for a screen reader, so nothing moves. */}
-          <span aria-hidden className="flex h-7 shrink-0 items-center opacity-0 transition-opacity group-hover/question:opacity-100 group-focus-within/question:opacity-100">
-            <Badge type="primary">{QUESTION_KIND_LABELS[q.kind]}</Badge>
-          </span>
-        </p>
-        {q.kind === 'rating' && q.scale ? (
-          // The points of the scale as boxes, with the labels at its ends under them.
-          <div className="flex flex-col gap-2">
-            <ul className="flex flex-wrap gap-2">
-              {Array.from({ length: q.scale.max }, (_, i) => (
-                <li key={i} className="rounded-sm border border-border px-2.5 py-1.5 text-ui-label text-secondary-muted-foreground">
-                  {i + 1}
-                </li>
-              ))}
-            </ul>
-            {(q.scale.lowLabel || q.scale.highLabel) && (
-              <p className="flex justify-between gap-4 text-body-small text-secondary-muted-foreground">
-                <span>{q.scale.lowLabel}</span>
-                <span className="text-right">{q.scale.highLabel}</span>
-              </p>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className="flex flex-col rounded-lg border border-border bg-surface">
+          <div className="flex flex-col gap-4 p-4">
+            {/* The type's icon and the wording in one line, as a question is in the outline; the type's name is the card's tooltip on hover and a label for a screen reader. */}
+            <p className="flex items-start gap-2 text-body-base text-card-foreground">
+              <span className="flex h-7 shrink-0 items-center text-muted-foreground">
+                <QuestionTypeIcon type={iconType(q.kind)} size={16} aria-hidden />
+                <span className="sr-only">{QUESTION_KIND_LABELS[q.kind]}: </span>
+              </span>
+              <span className="min-w-0 flex-1">{q.text}</span>
+            </p>
+            {q.kind === 'rating' && q.scale ? (
+              // The points of the scale as boxes, with the labels at its ends under them.
+              <div className="flex flex-col gap-2">
+                <ul className="flex flex-wrap gap-2">
+                  {Array.from({ length: q.scale.max }, (_, i) => (
+                    <li key={i} className="rounded-sm border border-border px-2.5 py-1.5 text-ui-label text-secondary-muted-foreground">
+                      {i + 1}
+                    </li>
+                  ))}
+                </ul>
+                {(q.scale.lowLabel || q.scale.highLabel) && (
+                  <p className="flex justify-between gap-4 text-body-small text-secondary-muted-foreground">
+                    <span>{q.scale.lowLabel}</span>
+                    <span className="text-right">{q.scale.highLabel}</span>
+                  </p>
+                )}
+              </div>
+            ) : (
+              answers.length > 0 && (
+                <ul className="list-disc ps-6 text-body-small text-secondary-muted-foreground">
+                  {answers.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              )
             )}
           </div>
-        ) : (
-          answers.length > 0 && (
-            <ul className="list-disc ps-6 text-body-small text-secondary-muted-foreground">
-              {answers.map((a, i) => (
-                <li key={i}>{a}</li>
-              ))}
-            </ul>
-          )
-        )}
-      </div>
-    </div>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="top" align="start">
+        {QUESTION_KIND_LABELS[q.kind]}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
