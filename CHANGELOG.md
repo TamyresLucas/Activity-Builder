@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- Questions or a file that read like a survey are no longer met with "I set up AI Interviews. Would you like one?": the AI asks what is missing, with choices to pick or type your own. Claude doc updated.
 - The AI now asks for clarification also when the first message comes with questions or a file, when what was brought is not enough to draft from. Claude doc updated.
 - The Study Plan's questions card is titled Question list.
 - The gap between the Study Plan question cards is 8px.

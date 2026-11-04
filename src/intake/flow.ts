@@ -84,6 +84,9 @@ export function briefWithTurn(brief: string, asked: string | undefined, text: st
 /** Words compared without case, punctuation or spacing. */
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** Told to the model with what the researcher brought, so a list of questions is read as the material of an AI Interview, not as a request for a survey. */
+const BROUGHT_NOTE = 'The researcher brought questions or a file to run as an AI Interview. Judge whether, with them, you can write the goal, the audience and the objectives; ask about what is missing.'
+
 /** The most questions the AI asks about a message that says too little before it drafts from what it has. */
 const MAX_CLARIFY_ROUNDS = 3
 
@@ -198,15 +201,23 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   const clarifyTurn = async (d: Draft, said: string, rounds: number): Promise<FlowResult | null> => {
     if (!ai.clarify || aiFailed) return null
     usedAi.push('clarify')
+    // Questions or a file were brought: they are what the AI Interview is built from, so the model is told that, and a "this is another format" verdict (a question list can read as a survey) is not
+    // taken for a reason to stop; only "unrelated" is (user, 2026-11-04). What is missing is asked with choices, as for any message.
+    const brought = !!file || d.questions.length > 0
     let next: Awaited<ReturnType<NonNullable<IntakeAi['clarify']>>>
     try {
-      next = await ai.clarify(said, rounds)
+      next = await ai.clarify(brought ? `${BROUGHT_NOTE}\n${said}` : said, rounds)
+      // The model still read it as another format: its redirect is not a clarifying question. Asked once more with the format stated; if it persists, what was brought is taken as enough.
+      if (brought && next.format === 'other_format') {
+        next = await ai.clarify(`${BROUGHT_NOTE} The format is an AI Interview (set "format" to "ai_interview").\n${said}`, rounds)
+        if (next.format === 'other_format') next = { enough: true }
+      }
     } catch {
       aiFailed = true
       return null
     }
     // Another format, or not research: the chat says so and stops. It is not one of the clarifying questions, and the next message starts over (see `advanceCore`).
-    if (next.format === 'other_format' || next.format === 'unrelated') {
+    if (next.format === 'unrelated' || (next.format === 'other_format' && !brought)) {
       const ask: Ask = { kind: 'unsupported', intro: '', clarification: { question: next.question ?? UNSUPPORTED_FORMAT_MESSAGE } }
       return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
     }

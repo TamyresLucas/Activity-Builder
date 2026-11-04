@@ -495,6 +495,13 @@ describe('a message that says too little: the AI asks before it drafts anything 
     expect(withFile.clarify).toHaveBeenCalledTimes(1)
     expect(r.pending?.kind).toBe('clarify')
   })
+  it('questions or a file are not stopped as "another format": the AI asks what is missing, with choices', async () => {
+    const ai = withClarify([{ format: 'other_format', enough: false, question: 'I set up AI Interviews. Would you like one?' } as never, { enough: false, question: 'Who should take part?', choices: [{ label: 'Students', description: 'Enrolled this term' }] }])
+    const r = await advanceIntake({ text: '1. Why did you subscribe?\n2. What would make you stay?', file: null, previous: null, pending: null, mode: 'review', context: '1. Why did you subscribe?\n2. What would make you stay?' }, ai)
+    expect(r.pending?.kind).not.toBe('unsupported')
+    expect(vi.mocked(ai.clarify!).mock.calls[0][0]).toContain('brought questions or a file')
+    expect(r.pending?.clarification.question).toBe('Who should take part?')
+  })
   it('a goal that is complete keeps the researcher’s words: the AI is consulted once and says it is enough', async () => {
     const ai = withClarify([{ enough: true }])
     const { proposal, log } = await talk([GOAL], 'as-written', ai)
