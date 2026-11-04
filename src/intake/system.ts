@@ -551,6 +551,9 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
   return { ...draft, questions: draft.questions.map((q, i) => (i === at ? { ...q, options } : q)) }
 }
 
+/** The choice that rejects the learning objectives on offer: the AI then proposes different ones. */
+export const NONE_OF_THE_ABOVE = 'None of the above'
+
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
 export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES ? [] : (['objectives'] as const))]
 

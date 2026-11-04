@@ -156,6 +156,19 @@ describe('nothing that states a goal', () => {
     expect(proposal.objectives).toHaveLength(2)
   })
 
+  it('Keep as is: "None of the above" makes the AI propose different objectives, offered the same way', async () => {
+    const ai = noAi()
+    ai.full = vi.fn(async () => ({ name: '', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
+    ai.fromDocument = vi
+      .fn()
+      .mockResolvedValueOnce({ name: 'n', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [] })
+      .mockResolvedValueOnce({ name: 'n', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Compare subscribers with people who left.', 'Explore what would make them recommend the service.'], links: [] })
+    const { proposal, log } = await chat([{ text: '', file: doc('1. Why did you subscribe?') }, { text: 'None of the above' }, { text: 'Compare subscribers with people who left.\nExplore what would make them recommend the service.' }], 'as-written', ai)
+    expect(log.map((l) => l.asked)).toEqual(['objectives', 'objectives', undefined])
+    expect(vi.mocked(ai.fromDocument).mock.calls[1][1]).toContain('Understand why subscribers stay.')
+    expect(proposal.objectives).toHaveLength(2)
+  })
+
   it('Keep as is: the objectives are offered as several choices to pick from', async () => {
     const ai = noAi()
     ai.full = vi.fn(async () => ({ name: '', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)

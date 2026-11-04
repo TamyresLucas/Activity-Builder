@@ -4,7 +4,7 @@ import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
-import { emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -83,6 +83,13 @@ export function briefWithTurn(brief: string, asked: string | undefined, text: st
  */
 /** Words compared without case, punctuation or spacing. */
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** The question that offers drafted learning objectives as checkboxes (one or more), or the researcher's own typed; "None of the above" asks for different ones. */
+const objectivesAsk = (objectives: string[], intro = 'I inferred your research goal from what you brought.'): Ask => ({
+  kind: 'objectives',
+  intro,
+  clarification: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: objectives.map((label) => ({ label })) },
+})
 
 /** Told to the model with what the researcher brought, so a list of questions is read as the material of an AI Interview, not as a request for a survey. */
 const BROUGHT_NOTE = 'The researcher brought questions or a file to run as an AI Interview. Judge whether, with them, you can write the goal, the audience and the objectives; ask about what is missing. Never name the kind of document they brought (survey, questionnaire, list, file) in what you ask or in the choices.'
@@ -186,9 +193,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       }
     }
     let ask = nextAsk(d, mode, pending?.kind)
-    if (ask && suggested?.objectives?.length && ask.kind === 'objectives') {
-      ask = { ...ask, intro: 'I inferred your research goal from what you brought.', clarification: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: suggested.objectives.map((label) => ({ label })) } }
-    }
+    if (ask && suggested?.objectives?.length && ask.kind === 'objectives') ask = { ...ask, ...objectivesAsk(suggested.objectives) }
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
     if (!ask && mode === 'review') {
@@ -269,6 +274,25 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // Enough: draft from everything said. If no model can, the rules read what they can and the chat asks for the rest.
     const read = readMessage(said).draft
     return marked(await finish(aiFailed ? { ...draftOf(previous), goal: read.goal, audience: read.audience, objectives: read.objectives } : draftOf(previous)), previous)
+  }
+
+  // "None of the above" on the learning objectives offered: the AI proposes different ones (the same read, told which were not right), and they are offered the same way.
+  if (previous && pending?.kind === 'objectives' && previous.suggested?.objectives?.length && !file && norm(text) === norm(NONE_OF_THE_ABOVE)) {
+    usedAi.push('document')
+    const d = draftOf(previous)
+    const rejected = previous.suggested.objectives
+    try {
+      const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, briefContext?.trim() || context?.trim() || text) }, `None of these learning objectives were right for the researcher, so propose different ones, about other aspects of the research goal:\n${rejected.map((o) => `- ${o}`).join('\n')}`, { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '' })
+      const fresh = (read.objectives ?? []).filter((o) => !rejected.some((r) => norm(r) === norm(o)))
+      if (fresh.length >= MIN_OBJECTIVES) {
+        const ask = objectivesAsk(fresh, 'Here are different learning objectives.')
+        return marked({ proposal: { ...replyFor(d, ask), suggested: { objectives: fresh, links: [] }, aiBriefTried: true }, pending: ask, usedAi }, previous)
+      }
+    } catch {
+      // No model answers: the researcher types their own.
+    }
+    const again: Ask = { kind: 'objectives', intro: 'I couldn’t suggest other learning objectives right now.', clarification: { question: 'What do you want to learn? Type your learning objectives, one per line.' } }
+    return marked({ proposal: replyFor(d, again), pending: again, usedAi }, previous)
   }
 
   // The researcher answered something the system asked.

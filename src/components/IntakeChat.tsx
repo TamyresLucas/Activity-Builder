@@ -20,6 +20,7 @@ import { StudyPlanPanel } from './StudyPlanPanel'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
+import { NONE_OF_THE_ABOVE } from '../intake/system'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking } from '../ai/useIntake'
@@ -28,7 +29,7 @@ import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
 import { BUILD_IT_AS_IS, IMPROVE_IT, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import type { ResearchMethod } from '../types'
+import { MIN_OBJECTIVES, type ResearchMethod } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -185,7 +186,12 @@ function MultiChoices({ question, choices, disabled, onSend }: { question: strin
           onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
-      <ChatOption title="Use the selected" description="Or type your own below, one per line." disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))} />
+      {/* With nothing ticked this row rejects the list (the AI proposes different objectives); with some ticked it sends them. */}
+      {picked.length ? (
+        <ChatOption title="Use the selected" description="Or type your own below, one per line." disabled={disabled} onClick={() => onSend(picked.join('\n'))} />
+      ) : (
+        <ChatOption title={NONE_OF_THE_ABOVE} description="I’ll suggest different learning objectives. Or type your own below, one per line." disabled={disabled} onClick={() => onSend(NONE_OF_THE_ABOVE)} />
+      )}
     </ChatChoices>
   )
 }
@@ -267,8 +273,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   })
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
-  // The plan is shown once the research goal is inferred (or given), and stays while the chat asks what is left, for example which learning objectives to keep.
-  const showBrief = !!proposal && !!proposal.goal.trim() && (agentPlan || (mode !== 'review' || !!method))
+  // The plan is shown once the goal is inferred (or given) and the learning objectives are chosen or written: while the chat still asks which to keep, it is not shown (user, 2026-11-04).
+  const showBrief = !!proposal && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES && (agentPlan || (mode !== 'review' || !!method))
 
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
