@@ -9,7 +9,7 @@ import { iconType, QUESTION_KIND_LABELS } from '../types'
 function PlanQuestion({ q }: { q: ProposedQuestion }) {
   const answers = answersOf(q)
   return (
-    <div className="flex flex-col rounded-lg border border-border bg-surface">
+    <div className="group/question flex flex-col rounded-lg border border-border bg-surface">
       <div className="flex flex-col gap-4 p-4">
         {/* The type's icon and the wording in one line, as a question is in the outline; the type's name is its tooltip and its label for a screen reader. */}
         <p className="flex items-start gap-2 text-body-base text-card-foreground">
@@ -18,19 +18,23 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
             <span className="sr-only">{QUESTION_KIND_LABELS[q.kind]}: </span>
           </span>
           <span className="min-w-0 flex-1">{q.text}</span>
+          {/* The type's name appears while the pointer is over the card (or focus is in it); it is always there for a screen reader, so nothing moves. */}
+          <span aria-hidden className="flex h-7 shrink-0 items-center opacity-0 transition-opacity group-hover/question:opacity-100 group-focus-within/question:opacity-100">
+            <Badge type="primary">{QUESTION_KIND_LABELS[q.kind]}</Badge>
+          </span>
         </p>
         {q.kind === 'rating' && q.scale ? (
           // The points of the scale as boxes, with the labels at its ends under them.
           <div className="flex flex-col gap-2">
             <ul className="flex flex-wrap gap-2">
               {Array.from({ length: q.scale.max }, (_, i) => (
-                <li key={i} className="rounded-sm border border-border px-2.5 py-1.5 text-ui-label text-card-foreground">
+                <li key={i} className="rounded-sm border border-border px-2.5 py-1.5 text-ui-label text-secondary-muted-foreground">
                   {i + 1}
                 </li>
               ))}
             </ul>
             {(q.scale.lowLabel || q.scale.highLabel) && (
-              <p className="flex justify-between gap-4 text-body-small text-muted-foreground">
+              <p className="flex justify-between gap-4 text-body-small text-secondary-muted-foreground">
                 <span>{q.scale.lowLabel}</span>
                 <span className="text-right">{q.scale.highLabel}</span>
               </p>
@@ -38,7 +42,7 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
           </div>
         ) : (
           answers.length > 0 && (
-            <ul className="list-disc ps-6 text-body-base text-card-foreground">
+            <ul className="list-disc ps-6 text-body-small text-secondary-muted-foreground">
               {answers.map((a, i) => (
                 <li key={i}>{a}</li>
               ))}
