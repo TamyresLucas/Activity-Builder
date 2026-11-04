@@ -121,8 +121,11 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
     <span ref={cardBox} className="relative inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
       {improved?.length ? (
         // The tag itself opens what the AI changed: the original, why, and a way back (the same white card a highlighted text opens).
-        <button type="button" aria-expanded={card} aria-label="Inferred: see what the AI improved" className="cursor-pointer rounded-full focus-visible:outline-2" onMouseEnter={showCard} onMouseLeave={hideCard} onFocus={showCard} onClick={showCard}>
-          <Badge type="secondary">Inferred</Badge>
+        <button type="button" aria-expanded={card} aria-label="Inferred: see what the AI improved" className="group/tag cursor-pointer rounded-full focus-visible:outline-2" onMouseEnter={showCard} onMouseLeave={hideCard} onFocus={showCard} onClick={showCard}>
+          {/* The badge takes the design system's hover colours while the pointer is over it and while its card is open. */}
+          <Badge type="secondary" className="group-hover/tag:bg-accent-soft group-hover/tag:bg-none group-hover/tag:text-accent-soft-foreground group-aria-expanded/tag:bg-accent-soft group-aria-expanded/tag:bg-none group-aria-expanded/tag:text-accent-soft-foreground">
+            Inferred
+          </Badge>
         </button>
       ) : (
         <Badge type="secondary">Inferred</Badge>
