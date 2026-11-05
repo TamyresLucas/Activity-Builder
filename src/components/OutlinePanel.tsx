@@ -3,9 +3,11 @@ import { DndContext, DragOverlay, PointerSensor, closestCenter, useSensor, useSe
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, QuestionNavItem, SearchBar } from '@discuss-ds/ui'
+import { Badge, Button, QuestionNavItem, SearchBar, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
+import { canApply, notesFor, targetLabel } from '../quality/optimize'
+import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
 import { iconType, type Activity } from '../types'
 
@@ -17,6 +19,9 @@ interface Props {
   onAddQuestion: () => void
   /** A translation is being edited: rows can't be reordered and questions can't be added. */
   locked?: boolean
+  /** The suggested improvements waiting in the study: apply the ones named (all when none are), or drop one. */
+  onApplySuggestions: (ids?: string[]) => void
+  onDismissSuggestion: (id: string) => void
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -29,10 +34,28 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
   )
 }
 
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked }: Props) {
+/**
+ * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
+ * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
+ */
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion }: Props) {
+  const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
+  const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
   const { hoveredId, setHoveredId } = useHoverState()
-  const { report } = useQuality()
+  const { report, readOnly, applyAll } = useQuality()
+  const notes = notesFor(activity, report)
+  const applicable = notes.all.filter(canApply)
+  /** Every note that can be applied, card by card (the same as each card's own Apply all), then the suggested improvements; Undo takes each back. */
+  const applyEverything = async () => {
+    setApplyingAll(true)
+    try {
+      for (const target of [...new Set(applicable.filter((n) => n.kind === 'finding').map((n) => n.target))]) await applyAll(target)
+      if (applicable.some((n) => n.kind === 'suggestion')) onApplySuggestions()
+    } finally {
+      setApplyingAll(false)
+    }
+  }
   const hoverHandlers = (id: string) => ({ onMouseEnter: () => setHoveredId(id), onMouseLeave: () => setHoveredId(null) })
   const [dragId, setDragId] = useState<string | null>(null)
   // A short drag distance keeps a plain click on a row from starting a drag.
@@ -82,15 +105,42 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   )
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline">
+    <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline and Optimize">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-body-section text-surface-foreground">Outline</h2>
-        {!locked && (
-          <Button variant="outline" onClick={() => onAddQuestion()}>
-            <Plus size={16} aria-hidden /> Add Question
-          </Button>
-        )}
+        <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
+          <TabNavigation aria-label="Left panel">
+            <TabItem value="outline">Outline</TabItem>
+            <TabItem value="optimize">
+              <span className="flex items-center gap-1.5">
+                Optimize
+                {notes.all.length > 0 && <Badge type="count">{notes.all.length}</Badge>}
+              </span>
+            </TabItem>
+          </TabNavigation>
+        </Tabs>
+        {tab === 'outline'
+          ? !locked && (
+              <Button variant="outline" onClick={() => onAddQuestion()}>
+                <Plus size={16} aria-hidden /> Add Question
+              </Button>
+            )
+          : !readOnly &&
+            applicable.length > 1 && (
+              <Button variant="outline" disabled={applyingAll} aria-busy={applyingAll} onClick={() => void applyEverything()}>
+                {applyingAll ? 'Applying…' : 'Apply all'}
+              </Button>
+            )}
       </div>
+      {tab === 'optimize' ? (
+        <OptimizePanel
+          list={notes}
+          label={(target) => targetLabel(activity, target)}
+          onSelect={onSelect}
+          onApplySuggestion={(id) => onApplySuggestions([id])}
+          onDismissSuggestion={onDismissSuggestion}
+        />
+      ) : (
+        <>
       <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
         {activity.consentForm && messageRow('consent', 'Consent form')}
@@ -109,6 +159,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         {messageRow('goodbye', 'Goodbye message')}
         {visible.length === 0 && <li className="px-1 text-sm text-muted-foreground">No questions match “{query}”.</li>}
       </ul>
+        </>
+      )}
     </aside>
   )
 }

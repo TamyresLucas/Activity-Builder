@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- The left bar has an Optimize tab beside Outline: every note on the study (built-in checks, AI notes and suggested improvements) in one list, Must fix first and then by question, with a card beside the list that shows the change and applies or dismisses it; the header button becomes Apply all there when more than one note can be applied. The notes on the canvas are unchanged.
 - **Deployed** deploy-2026-11-05-2: 8b35231 to https://activity-builder-blush.vercel.app, 2 commits since deploy-2026-11-05 (the New study cards and Create from scratch)
 - New study now opens on three cards: Create from scratch (a study name and a research method, then a blank study in the builder), Import a study (coming soon) and AI-guided setup (the chat as before).
 - **Deployed** deploy-2026-11-05: 6a78d52 to https://activity-builder-blush.vercel.app, 4 commits since deploy-2026-11-04-8 (the Daily sync tab, the Study Plan layout, and batch 1 of the Nov 5 meeting)

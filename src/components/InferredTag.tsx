@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { TextDiff } from './TextDiff'
 import { AskAiInput, Badge, Button } from '@discuss-ds/ui'
 import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 
@@ -157,9 +158,7 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
                 {/* What the researcher wrote is struck through in red; a label is only there to tell two fields apart. */}
                 {improved.length > 1 && i.label && <p className="text-ui-label text-surface-foreground first-letter:uppercase">{i.label}</p>}
                 {/* The same look as a highlighted text's card: what the researcher wrote struck through in red, what the AI wrote in orchid. */}
-                <p className="min-w-0 break-words whitespace-pre-line text-body-base">
-                  <s className="text-destructive-foreground">{i.original}</s> <span className="font-semibold text-accent-foreground">{i.improved}</span>
-                </p>
+                <TextDiff before={i.original} after={i.improved} />
                 <p className="min-w-0 break-words text-body-small text-secondary-muted-foreground">{i.reason}</p>
               </div>
             ))}

@@ -996,6 +996,8 @@ export default function App() {
                 onSelect={scrollTo}
                 onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                 onAddQuestion={addQuestion}
+                onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
+                onDismissSuggestion={(id) => dispatch({ type: 'DISMISS_SUGGESTIONS', ids: [id] })}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}

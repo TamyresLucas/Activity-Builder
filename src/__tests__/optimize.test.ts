@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { blankQuestion, seedActivity } from '../data/seed'
+import { evaluate } from '../quality/evaluate'
+import { canApply, notesFor, targetLabel } from '../quality/optimize'
+import { activityReducer } from '../state/activityReducer'
+import type { Activity } from '../types'
+
+const study = (): Activity => ({
+  ...seedActivity(),
+  dismissed: undefined,
+  questions: [
+    { ...blankQuestion('open-end'), id: 'a', text: 'What do you like about the app?' },
+    // A choice question with one option is a Must fix.
+    { ...blankQuestion('select-one'), id: 'b', text: 'Which plan do you use?', options: ['Basic'] },
+    { ...blankQuestion('open-end'), id: 'c', text: 'Do you like it and would you recommend it?' },
+  ],
+  suggestedChanges: [{ id: 's1', key: 'q:c:text', label: 'Question 3', original: 'Do you like it and would you recommend it?', improved: 'What do you like most about it?', reason: 'Asks one thing.', size: 'major' }],
+})
+
+describe('the Optimize tab', () => {
+  it('lists Must fix first, then the notes by what they are about in study order, with the suggestions waiting', () => {
+    const a = study()
+    const list = notesFor(a, evaluate(a))
+    expect(list.mustFix.length).toBeGreaterThan(0)
+    expect(list.mustFix.every((n) => n.kind === 'finding' && n.finding.severity === 'blocking')).toBe(true)
+    // The groups follow the study: question 1 before question 3, the study-level cards after the questions.
+    const order = list.groups.map((g) => g.target)
+    const qa = order.indexOf('a')
+    const qc = order.indexOf('c')
+    if (qa >= 0 && qc >= 0) expect(qa).toBeLessThan(qc)
+    const goal = order.indexOf('goal')
+    if (goal >= 0 && qc >= 0) expect(qc).toBeLessThan(goal)
+    // The suggested improvement is listed under its question, with its before and after.
+    const s = list.all.find((n) => n.kind === 'suggestion')
+    expect(s).toMatchObject({ target: 'c', before: 'Do you like it and would you recommend it?', after: 'What do you like most about it?' })
+    expect(list.groups.find((g) => g.target === 'c')?.label).toBe('Question 3')
+    // Everything is listed once.
+    expect(list.all.length).toBe(evaluate(a).findings.length + 1)
+  })
+
+  it('leaves out dismissed notes, and names the study-level targets', () => {
+    const a = study()
+    const first = evaluate(a).findings.find((f) => f.severity !== 'blocking')!
+    const dismissed = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_FINDING', key: first.key }).activity
+    expect(notesFor(dismissed, evaluate(dismissed)).all.some((n) => n.id === first.key)).toBe(false)
+    expect(targetLabel(a, 'welcome')).toBe('Welcome screen')
+    expect(targetLabel(a, 'goal')).toBe('Research goal')
+  })
+
+  it('counts a note about the interview as a whole as Dismiss only', () => {
+    const a = study()
+    const list = notesFor(a, evaluate(a))
+    for (const n of list.all) expect(canApply(n)).toBe(n.kind === 'suggestion' || n.finding.target !== 'interview')
+  })
+})
+
+describe('dismissing one suggestion', () => {
+  it('drops only that one, and the list goes when none is left', () => {
+    const a: Activity = { ...study(), suggestedChanges: [...study().suggestedChanges!, { id: 's2', key: 'goal', label: 'Research goal', original: 'x', improved: 'y', reason: 'r', size: 'minor' }] }
+    const one = activityReducer({ activity: a, past: [] }, { type: 'DISMISS_SUGGESTIONS', ids: ['s1'] }).activity
+    expect(one.suggestedChanges?.map((c) => c.id)).toEqual(['s2'])
+    const none = activityReducer({ activity: one, past: [] }, { type: 'DISMISS_SUGGESTIONS', ids: ['s2'] }).activity
+    expect(none.suggestedChanges).toBeUndefined()
+    expect(activityReducer({ activity: a, past: [] }, { type: 'DISMISS_SUGGESTIONS' }).activity.suggestedChanges).toBeUndefined()
+  })
+})

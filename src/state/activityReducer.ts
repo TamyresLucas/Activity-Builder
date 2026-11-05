@@ -31,7 +31,8 @@ export type ActivityAction =
   /** The researcher answered the suggested improvements: the ones named (`ids`; all when not given) are applied, the rest are dropped. */
   | { type: 'APPLY_SUGGESTIONS'; ids?: string[] }
   /** The researcher keeps what they wrote: the suggested improvements are dropped. */
-  | { type: 'DISMISS_SUGGESTIONS' }
+  /** Drops the suggested improvements named (all of them when `ids` is not given), leaving the study as it is. */
+  | { type: 'DISMISS_SUGGESTIONS'; ids?: string[] }
   /** Replaces the whole activity (switching activities); clears undo history. */
   | { type: 'LOAD_ACTIVITY'; activity: Activity }
   /** Puts an earlier version of this activity back (the chat's restore on a request the researcher sent); the version it replaces is kept for Undo. */
@@ -209,7 +210,13 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     // Combining removes a question: that can be undone.
     return applied.length ? { activity: touch(activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : { ...state, activity: { ...state.activity, suggestedChanges: undefined } }
   }
-  if (action.type === 'DISMISS_SUGGESTIONS') return state.activity.suggestedChanges ? { ...state, activity: { ...state.activity, suggestedChanges: undefined } } : state
+  if (action.type === 'DISMISS_SUGGESTIONS') {
+    const all = state.activity.suggestedChanges
+    if (!all) return state
+    // One suggestion dismissed from the Optimize tab leaves the others waiting (2026-11-05).
+    const left = action.ids ? all.filter((c) => !action.ids!.includes(c.id)) : []
+    return { ...state, activity: { ...state.activity, suggestedChanges: left.length ? left : undefined } }
+  }
   if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
   if (action.type === 'RESTORE_ACTIVITY') return action.activity.id === state.activity.id ? { activity: touch(action.activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : state
   const applied = applyAction(state.activity, action)
