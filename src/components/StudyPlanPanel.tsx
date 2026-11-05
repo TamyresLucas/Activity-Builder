@@ -1,4 +1,4 @@
-import { Button, TopicCard } from '@discuss-ds/ui'
+import { Button, Tooltip, TooltipContent, TooltipTrigger, TopicCard } from '@discuss-ds/ui'
 import { Gear, Target } from '@phosphor-icons/react'
 import { PlanQuestionsCard } from './PlanQuestionsCard'
 import { AudienceTopicCard } from './AudienceTopicCard'
@@ -80,7 +80,23 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
             description={
               <span className="flex flex-col gap-4">
                 {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
-                {type && <Field label="Research Method">{researchTypeInfo(type).label}</Field>}
+                {type && (
+                  <Field label="Research Method">
+                    {/* What the method is, on hover or focus, for a researcher who doesn't know the one the AI picked (Tamy, 2026-11-05). */}
+                    {researchTypeInfo(type).description ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-4">
+                            {researchTypeInfo(type).label}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-80">{researchTypeInfo(type).description}</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      researchTypeInfo(type).label
+                    )}
+                  </Field>
+                )}
                 {confirmed.language && (
                   <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
                 )}

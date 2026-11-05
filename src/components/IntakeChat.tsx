@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import {
   AIMiniAvatar,
+  Badge,
   Button,
   ChatChoices,
   ChatInput,
@@ -12,12 +13,13 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } from '../intake/improvements'
+import { TextDiff } from './TextDiff'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { NONE_OF_THE_ABOVE } from '../intake/system'
@@ -64,6 +66,29 @@ interface Props {
   onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
+}
+
+/**
+ * The design system's list of options above the chat box, with a caret in its header that hides the options and shows them again (Tamy, 2026-11-05): a long list can take most of the screen,
+ * and the researcher may want to read the conversation above it. The question stays in view.
+ */
+function Choices({ title, children, ...rest }: ComponentProps<typeof ChatChoices>) {
+  const [open, setOpen] = useState(true)
+  return (
+    <ChatChoices
+      {...rest}
+      title={
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0">{title}</span>
+          <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide the options' : 'Show the options'} onClick={() => setOpen((v) => !v)}>
+            {open ? <CaretDown size={16} aria-hidden /> : <CaretUp size={16} aria-hidden />}
+          </Button>
+        </span>
+      }
+    >
+      {open ? children : null}
+    </ChatChoices>
+  )
 }
 
 /**
@@ -140,7 +165,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     // define a new one. Picking one confirms it, like the method.
     if (defining)
       return (
-        <ChatChoices title="Define a new research method">
+        <Choices title="Define a new research method">
           <div className="flex flex-col gap-3 p-3">
             <Input aria-label="Research method name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
             <Textarea aria-label="What the research method is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
@@ -153,25 +178,25 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
               </Button>
             </div>
           </div>
-        </ChatChoices>
+        </Choices>
       )
     const info = (id: ResearchTypeId) => listed.find((t) => t.id === id)!
     // Outside a clear fit the researcher sees one recommendation and three alternatives, and opens the full list only by choice (decided 2026-11-04). The reason is the AI's, for the first method it ranked.
     const reason = ranking && ranking !== 'failed' && ranking.order[0] === tiers.recommended ? ranking.reason : undefined
     if (!showAll)
       return (
-        <ChatChoices title={tiers.recommended ? 'This is the research method I would recommend for your study. Pick it or another, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
+        <Choices title={tiers.recommended ? 'This is the research method I would recommend for your study. Pick it or another, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
           {tiers.recommended && <ChatOption title={info(tiers.recommended).label} description={`Recommended. ${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()} onClick={() => choose(tiers.recommended!)} />}
           {tiers.alternatives.map((id) => (
             <ChatOption key={id} title={info(id).label} description={info(id).description} onClick={() => choose(id)} />
           ))}
           <ChatOption title={SHOW_ALL_METHODS} description="See every research method for this study." onClick={() => setShowAll(true)} />
           <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
-        </ChatChoices>
+        </Choices>
       )
     // The list scrolls under its header: the question stays in view.
     return (
-      <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study.">
+      <Choices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study.">
         {listed.map((t) => (
           <ChatOption
             key={t.id}
@@ -182,13 +207,13 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
         <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
-      </ChatChoices>
+      </Choices>
     )
   }
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (
-      <ChatChoices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the language to translate from' : 'Please confirm the language to translate from, to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
+      <Choices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the language to translate from' : 'Please confirm the language to translate from, to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
         {LANGUAGES.map((l) => (
           <ChatOption
             key={l.value}
@@ -202,7 +227,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
             }}
           />
         ))}
-      </ChatChoices>
+      </Choices>
     )
   }
   return null
@@ -217,7 +242,7 @@ function MultiChoices({ question, choices, disabled, onSend }: { question: strin
   const [picked, setPicked] = useState<string[]>(() => choices.map((c) => c.label))
   const all = picked.length === choices.length
   return (
-    <ChatChoices title={question}>
+    <Choices title={question}>
       <ChatOption kind="checkbox" title="Select all" disabled={disabled} checked={all} onCheckedChange={(on) => setPicked(on ? choices.map((c) => c.label) : [])} />
       {choices.map((c) => (
         <ChatOption
@@ -232,7 +257,7 @@ function MultiChoices({ question, choices, disabled, onSend }: { question: strin
       ))}
       <ChatOption title="Use the selected" description={picked.length ? 'Or type your own below, one per line.' : 'Tick at least one, or type your own below, one per line.'} disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))} />
       <ChatOption title={NONE_OF_THE_ABOVE} description="I’ll suggest different learning objectives." disabled={disabled} onClick={() => onSend(NONE_OF_THE_ABOVE)} />
-    </ChatChoices>
+    </Choices>
   )
 }
 
@@ -354,7 +379,31 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </div>
             ) : (
               <div key={m.id} className="flex flex-col gap-4">
-                {(m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>}
+                {m.changes?.length ? (
+                  // The suggested improvements: one card each, numbered as the researcher can name them ("only 1 and 3"), with the change struck and bold and why (Tamy, 2026-11-05).
+                  <>
+                    <p className="text-body-base text-surface-foreground">{suggestionsIntro(m.changes.length)}</p>
+                    <ol className="flex flex-col gap-2">
+                      {m.changes.map((c, i) => (
+                        <li key={c.id}>
+                          <TopicCard
+                            title={`${i + 1}. ${c.label}`}
+                            badge={c.size === 'minor' ? <Badge type="secondary">Small fix</Badge> : undefined}
+                            description={
+                              <span className="flex flex-col gap-1">
+                                <TextDiff before={c.original} after={c.improved} />
+                                <span className="text-body-small text-secondary-muted-foreground">{c.reason}</span>
+                              </span>
+                            }
+                          />
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="text-body-base text-surface-foreground">{suggestionsOutro(m.changes.length)}</p>
+                  </>
+                ) : (
+                  (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
+                )}
                 {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
                 {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">
@@ -435,21 +484,21 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           choices={
             working ? undefined : modeAsk ? (
-              <ChatChoices title="How should I treat what you brought?">
+              <Choices title="How should I treat what you brought?">
                 <ChatOption title={IMPROVE_IT} description="Fixes the wording and fills in what is missing, and tells you what it changed." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
                 <ChatOption title={BUILD_IT_AS_IS} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
-              </ChatChoices>
+              </Choices>
             ) : link && !link.answered ? (
-              <ChatChoices title="Paste the link to the site or prototype, or skip it for now.">
+              <Choices title="Paste the link to the site or prototype, or skip it for now.">
                 <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
-              </ChatChoices>
+              </Choices>
             ) : improvement && !improvement.choice ? (
-              <ChatChoices title="Shall I build your study as written, or with these improvements?">
+              <Choices title="Shall I build your study as written, or with these improvements?">
                 <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
                 <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
-              </ChatChoices>
+              </Choices>
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} /> : <ChatChoices title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} /> : <Choices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption
@@ -460,12 +509,12 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode)}
                   />
                 ))}
-              </ChatChoices>
+              </Choices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
-              <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">
+              <Choices title="Review the study plan on the right, then build your study when you’re ready.">
                 <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
                 {!listMethods && assignedType && settings.researchType === assignedType && (
                   <ChatOption
@@ -475,7 +524,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     onClick={chooseAnother}
                   />
                 )}
-              </ChatChoices>
+              </Choices>
             ) : undefined
           }
         />

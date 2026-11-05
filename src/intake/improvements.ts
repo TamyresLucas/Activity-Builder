@@ -34,10 +34,14 @@ export function parseImprovementReply(text: string, count: number): ImprovementC
   return null
 }
 
-/** The suggested improvements as the AI says them, numbered, with the question that follows: nothing is built until the researcher answers. */
+/** The sentence before the suggested improvements, and the question after them (the chat shows the changes between them as cards). */
+export const suggestionsIntro = (n: number) => `I reviewed what you wrote and have ${n === 1 ? 'a suggestion' : `${n} suggestions`}:`
+export const suggestionsOutro = (n: number) => `Shall I build your study as written, or with ${n === 1 ? 'this improvement' : 'these improvements'}? You can also tell me which ones, for example “only 1 and 3”.`
+
+/** The suggested improvements as the AI says them, numbered, with the question that follows: nothing is built until the researcher answers. The text of the message (copied, and read by the AI as the conversation). */
 export function suggestionsText(changes: SuggestedChange[]): string {
   const lines = changes.map((c, i) => `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}\n   Now: ${c.original.replace(/\n/g, ' / ')}\n   Suggested: ${c.improved.replace(/\n/g, ' / ')}\n   ${c.reason}`)
-  return `I reviewed what you wrote and have ${changes.length === 1 ? 'a suggestion' : `${changes.length} suggestions`}:\n\n${lines.join('\n\n')}\n\nShall I build your study as written, or with ${changes.length === 1 ? 'this improvement' : 'these improvements'}? You can also tell me which ones, for example “only 1 and 3”.`
+  return `${suggestionsIntro(changes.length)}\n\n${lines.join('\n\n')}\n\n${suggestionsOutro(changes.length)}`
 }
 
 /** The ids of the improvements a choice keeps (all when it is `all`; none when as written). */

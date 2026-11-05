@@ -1002,8 +1002,10 @@ export default function App() {
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
             {!(rightPanel === 'chat' && (chatLayout !== 'sidebar' || (activityOpen && !hasSettings))) && (
-              <Button variant="secondary" size="icon" className="absolute right-4 bottom-4 size-12 rounded-full" aria-label="Open AI chat" onClick={openChat}>
+              // More visible than a grey icon (Zolin, 2026-11-05): a raised button with a shadow and its name; the outline style keeps the AI mark readable.
+              <Button variant="outline" className="absolute right-4 bottom-4 h-12 gap-2 rounded-full px-4 shadow-lg" aria-label="Open AI chat" onClick={openChat}>
                 <AIMiniAvatar />
+                Ask AI
               </Button>
             )}
 

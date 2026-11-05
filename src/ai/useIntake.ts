@@ -40,6 +40,8 @@ export interface IntakeMessage {
   conversation?: boolean
   /** What the chat says next when it moves on by itself (the research method step), shown in the same message rather than a second one. */
   followUp?: string
+  /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
+  changes?: SuggestedChange[]
 }
 
 /** The research method a message names ("make it self-paced"), if any. */
@@ -190,7 +192,7 @@ export function useIntake() {
     const next: ImprovementAsk = { prepared, changes: prepared.suggestedChanges ?? [] }
     improvementRef.current = next
     setImprovement(next)
-    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: suggestionsText(next.changes) }])
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: suggestionsText(next.changes), changes: next.changes }])
   }, [])
 
   /** The researcher's answer (an option, or their own words already read): it reads as their message, and the AI says what it will do. */
