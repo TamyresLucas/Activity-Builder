@@ -3,6 +3,7 @@ import { Button, Tag, ToastInline } from '@discuss-ds/ui'
 import { QuestionTypeIcon } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
 import { RecommendationRow } from './RecommendationRow'
+import { editActions } from '../quality/noteActions'
 import type { Finding, Impact } from '../quality/types'
 
 /** How a finding looks (the Persistent Message variants), by severity: Blocking red, Warning amber, Advisory the quiet grey. */
@@ -158,12 +159,12 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                       Dismiss
                     </Button>
                   )}
-                  {/* A question no learning objective covers can be linked to one instead of removed: the button opens the Learning objective field in its settings. */}
-                  {g.findings.every((f) => f.rule === 'QLT-5') && (
-                    <Button size="sm" variant="outline" onClick={() => edit({ ...g.findings[0], fix: 'objectives' })}>
-                      Link to objective
+                  {/* The other ways out (Link to objective, Write the question, Write it yourself) open the field to change by hand (`editActions`). */}
+                  {editActions(g.findings).map((a) => (
+                    <Button key={a.label} size="sm" variant="outline" onClick={() => edit({ ...g.findings[0], fix: a.fix })}>
+                      {a.label}
                     </Button>
-                  )}
+                  ))}
                   {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). A finding about the interview as a whole (its completion time) has no card to fix or rewording to apply: only Dismiss. */}
                   {g.findings.some((f) => f.target !== 'interview') && (
                     <Button

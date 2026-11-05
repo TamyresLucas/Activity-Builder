@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- A note shows every action it offers, on the canvas card and in Optimize: Link to objective beside Remove for a question not linked to an objective, Write the question beside Remove for a blank question, Write it yourself beside Add context; Optimize's completion-time note has Shorten the interview.
 - The type tag on a question card has a caret that opens the list of question types, so the type can be changed from the card as well as from the question's settings.
 - Optimize lists the notes about the interview as a whole, the research goal, the audience profile and the learning objectives first, above the welcome screen's; the tabs row keeps its height when Optimize has no Apply all.
 - The Errors and Quality cards moved from the Summary to the top of the Optimize tab, above its filter; the Summary shows Open-ends and Closed-ends cards, the number of open-ended and of other questions.

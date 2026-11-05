@@ -254,4 +254,5 @@ export function notesFor(activity: Activity, report: Report, typoList: OptimizeN
 }
 
 /** A note that can be applied as it is: a finding with a fix to run (not one about the interview as a whole, which can only be dismissed), a suggested improvement or a typo correction. */
-export const canApply = (n: OptimizeNote): boolean => n.kind !== 'finding' || n.finding.target !== 'interview'
+/** Whether the card has a main button: every note but those about the interview as a whole, except the completion time, whose button shortens the interview (Tamy, 2026-11-05). */
+export const canApply = (n: OptimizeNote): boolean => n.kind !== 'finding' || n.finding.target !== 'interview' || n.finding.rule === 'QLT-4'

@@ -4,6 +4,7 @@ import { Button } from '@discuss-ds/ui'
 import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { canApply, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
+import { editActions } from '../quality/noteActions'
 import { TextDiff } from './TextDiff'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
@@ -15,6 +16,7 @@ function actionLabel(n: OptimizeNote, busy: boolean): string {
   if (n.kind === 'typo') return 'Apply'
   if (n.kind === 'newQuestion') return busy ? 'Creating…' : 'Create'
   const f = n.finding
+  if (f.rule === 'QLT-4') return busy ? 'Shortening…' : 'Shorten the interview'
   if (f.rule === 'ERR-7') return busy ? 'Adding…' : 'Add context'
   if (f.rule === 'ERR-2' || f.rule === 'QLT-5') return busy ? 'Removing…' : 'Remove'
   if (COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) return busy ? 'Combining…' : 'Combine'
@@ -82,7 +84,7 @@ export function OptimizePanel({
   onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
   onDismissNew: (note: NewQuestionNote) => void
 }) {
-  const { readOnly, dismiss, fix } = useQuality()
+  const { readOnly, dismiss, fix, edit } = useQuality()
   /** `anchor` is the canvas card a rewording opens under, at that card's width (Tamy, 2026-11-05); without one the card opens beside the list. */
   const [open, setOpen] = useState<{ id: string; left: number; top: number; width?: number; anchor?: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -245,12 +247,27 @@ export function OptimizePanel({
               )}
               {note.kind === 'typo' && <p className="text-body-small text-secondary-muted-foreground">{note.mark.message}</p>}
               {!readOnly && (
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   {!(note.kind === 'finding' && note.finding.severity === 'blocking') && (
                     <Button size="sm" variant="ghost" onClick={() => drop(note)}>
                       Dismiss
                     </Button>
                   )}
+                  {/* Every other way out the note offers, as on the canvas card (`editActions`): it opens the field to change by hand. */}
+                  {note.kind === 'finding' &&
+                    editActions([note.finding]).map((a) => (
+                      <Button
+                        key={a.label}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          edit({ ...note.finding, fix: a.fix })
+                          setOpen(null)
+                        }}
+                      >
+                        {a.label}
+                      </Button>
+                    ))}
                   {canApply(note) && (
                     <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
                       {actionLabel(note, busy)}
