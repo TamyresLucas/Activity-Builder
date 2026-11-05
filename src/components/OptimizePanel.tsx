@@ -47,6 +47,9 @@ const rowTone: Record<Tone, { hover: string; open: string }> = {
 const CARD_WIDTH = 360
 const GAP = 8
 
+/** The canvas element of the card a note is about (the ids the left bar scrolls to), or null for a note about something with no card of its own (the goal, the audience…). */
+const cardOf = (target: string) => document.getElementById(['consent', 'welcome', 'goodbye'].includes(target) ? target : `question-${target}`)
+
 /**
  * The Optimize tab of the left bar (Tamy, 2026-11-05): every note on the study, one row each, Must fix first, then by question in study order. Clicking a row scrolls the canvas to what it is about
  * and opens a card beside the list: what the note says, the change it would make (struck before, bold after) and its buttons, the same actions as the note on the canvas card.
@@ -71,7 +74,8 @@ export function OptimizePanel({
   onDismissTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
 }) {
   const { readOnly, dismiss, fix } = useQuality()
-  const [open, setOpen] = useState<{ id: string; left: number; top: number } | null>(null)
+  /** `anchor` is the canvas card a rewording opens under, at that card's width (Tamy, 2026-11-05); without one the card opens beside the list. */
+  const [open, setOpen] = useState<{ id: string; left: number; top: number; width?: number; anchor?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const note = open ? notes.find((n) => n.id === open.id) : undefined
@@ -93,14 +97,40 @@ export function OptimizePanel({
     }
   }, [open])
 
+  // A card under its question follows it while the canvas scrolls (the jump to the question is smooth) and when the window changes size.
+  const anchor = open?.anchor
+  useEffect(() => {
+    if (!anchor) return
+    const follow = () => {
+      const el = document.getElementById(anchor)
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      setOpen((o) => (o && o.anchor === anchor ? { ...o, left: r.left, top: r.bottom + GAP, width: r.width } : o))
+    }
+    follow()
+    document.addEventListener('scroll', follow, true)
+    window.addEventListener('resize', follow)
+    return () => {
+      document.removeEventListener('scroll', follow, true)
+      window.removeEventListener('resize', follow)
+    }
+  }, [anchor])
+
   // A note that was applied or dismissed (or changed) is no longer in the list: its card is not drawn (`note` is undefined).
 
   const select = (n: OptimizeNote, row: HTMLElement) => {
     onSelect(n.target)
+    if (open?.id === n.id) return setOpen(null)
+    // A rewording opens right under the card it is about, as wide as that card.
+    const card = n.after !== undefined ? cardOf(n.target) : null
+    if (card) {
+      const c = card.getBoundingClientRect()
+      return setOpen({ id: n.id, left: c.left, top: c.bottom + GAP, width: c.width, anchor: card.id })
+    }
     const r = row.getBoundingClientRect()
     const left = Math.min(r.right + GAP, window.innerWidth - CARD_WIDTH - GAP)
     const top = Math.max(GAP, Math.min(r.top, window.innerHeight - 320))
-    setOpen((o) => (o?.id === n.id ? null : { id: n.id, left, top }))
+    setOpen({ id: n.id, left, top })
   }
 
   const apply = async (n: OptimizeNote) => {
@@ -161,7 +191,7 @@ export function OptimizePanel({
             ref={card}
             role="dialog"
             aria-label={note.title}
-            style={{ left: open.left, top: open.top, width: CARD_WIDTH }}
+            style={{ left: open.left, top: open.top, width: open.width ?? CARD_WIDTH }}
             className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
           >
             {/* The strip on top says what kind of note this is and where, in the colour of its icon (after Grammarly's, with our tokens). */}
