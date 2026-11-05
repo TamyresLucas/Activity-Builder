@@ -28,6 +28,7 @@ import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
 import { evaluate } from './quality/evaluate'
+import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { improveContent } from './ai/improve'
@@ -439,14 +440,14 @@ export default function App() {
    * Fix or Apply: the AI rewrites what the message is about so everything it says is resolved. If the AI can't (busy, rate limited, or the part isn't text), the ready
    * suggestion is applied, or (from a single click, not a batch) the field is opened to edit.
    */
-  const fixFindings = async (findings: Finding[], batch = false): Promise<FixOutcome> => {
+  const fixFindings = async (findings: Finding[], batch = false, index?: number): Promise<FixOutcome> => {
     let limited = false
     try {
       const result = await fixWithAI(latestActivity.current, findings)
       if (result) {
         if (result.kind === 'meta') dispatch({ type: 'UPDATE_META', updates: { [result.field]: result.value } })
         else if (result.kind === 'add-question') {
-          const add = { type: 'ADD_QUESTION', question: result.question } as const
+          const add = { type: 'ADD_QUESTION', question: result.question, ...(index !== undefined ? { index } : {}) } as const
           const before = latestActivity.current
           dispatch(add)
           // The AI's reading of the questions against the objectives still stands for the other topics: only the one this question was added for is done.
@@ -693,6 +694,15 @@ export default function App() {
   }
 
   // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
+  /** The questions the chat recommended that have not been added yet: listed in Optimize too, each at the place it would go. */
+  const chatRecommendations = chat.messages.flatMap((m) => (m.blocks ?? []).flatMap((b) => (b.type === 'recommendations' ? b.items.filter((i) => !i.added).map((item) => ({ messageId: m.id, item })) : [])))
+  /** Adds a recommended question at its place (from the Optimize tab): the chat's recommendation as it was written, or the note on the learning objectives, which adds the question it holds. */
+  const createNewQuestion = async (n: NewQuestionNote) => {
+    if (n.rec) return createRecommendation(n.rec.messageId, n.rec.item, n.index)
+    const f = n.finding
+    if (f) await request(requestLabel([f]), async () => void (await fixFindings([f], false, n.index)))
+  }
+
   /** New wording for a text the proofreader reads, by its key (`proofreadItems`): a typo fixed from the Optimize tab. */
   const fixText = (key: string, text: string) => {
     const [kind, id, index] = key.split(':')
@@ -853,12 +863,13 @@ export default function App() {
     if (otherNames.length) chat.say(`I applied the suggested rewording to question ${number} in ${defaultName} (the language it is translated from). The ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions are' : 'version is'} not changed yet: the new wording is translated when you switch to ${otherNames.length > 1 ? 'them' : 'it'}.`)
   }
 
-  const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => {
+  const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
     const question = blankQuestion(item.kind)
     const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple' || item.kind === 'ranking'
     // A question the AI wrote is Inferred end to end, and its moderator context is always filled.
     dispatch({
       type: 'ADD_QUESTION',
+      ...(index !== undefined ? { index } : {}),
       question: {
         ...question,
         text: item.text,
@@ -872,7 +883,7 @@ export default function App() {
       },
     })
     chat.markAdded(messageId, item.id)
-    if (otherNames.length) chat.say(`I added this as question ${activity.questions.length + 1} in ${defaultName} (the language it is translated from). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
+    if (otherNames.length) chat.say(`I added this as question ${(index ?? activity.questions.length) + 1} in ${defaultName} (the language it is translated from). It is added to the ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions' : 'version'} when you switch to ${otherNames.length > 1 ? 'them' : 'it'}: it is translated then.`)
   }
 
   // What the AI offers to do in a new chat, from what is open on the canvas (one option for all issues, one for all recommendations).
@@ -1010,6 +1021,8 @@ export default function App() {
                 onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
                 onDismissSuggestion={(id) => dispatch({ type: 'DISMISS_SUGGESTIONS', ids: [id] })}
                 onFixText={fixText}
+                recommendations={chatRecommendations}
+                onCreateQuestion={createNewQuestion}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}

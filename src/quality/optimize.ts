@@ -1,4 +1,5 @@
-import type { Activity, SuggestedChange } from '../types'
+import { objectivesOf, type Activity, type SuggestedChange } from '../types'
+import type { ChatBlock } from '../ai/useGeminiChat'
 import { oneFix, proofreadItems, replaceRange, type Mark } from '../proofread'
 import type { Finding, Report } from './types'
 
@@ -19,8 +20,38 @@ export type OptimizeNote =
       text?: { key: string; start: number; end: number }
     }
   | { kind: 'suggestion'; id: string; target: string; change: SuggestedChange; title: string; before: string; after: string }
+  /**
+   * A question the AI recommends adding (a learning objective no question covers; Tamy, 2026-11-05): `index` is where it would go, shown above the question now at that place (`scrollTo` is the
+   * canvas card to jump to, `anchor` the card the explanation opens under: the one just before the new question). It comes from a note on the learning objectives or from the chat's recommendations.
+   */
+  | {
+      kind: 'newQuestion'
+      id: string
+      /** `new:<id>`: its own target, so it sorts and filters by itself. */
+      target: string
+      index: number
+      /** The recommended question. */
+      text: string
+      /** The row's words: the question itself. */
+      title: string
+      /** Why it is recommended. */
+      headline: string
+      detail?: string
+      objectiveId?: string
+      scrollTo: string
+      anchor: string
+      finding?: Finding
+      rec?: ChatRecommendation
+    }
   /** A typo or grammar mistake the spell checker underlined (Tamy, 2026-11-05): `key` is the text it is in (see `proofreadItems`), `mark` where. */
   | { kind: 'typo'; id: string; target: string; key: string; mark: Mark; title: string; before: string; after: string }
+
+/** A question the chat recommended and the researcher has not added yet, with the message it is in. */
+export interface ChatRecommendation {
+  messageId: string
+  item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]
+}
+export type NewQuestionNote = Extract<OptimizeNote, { kind: 'newQuestion' }>
 
 export interface OptimizeGroup {
   target: string
@@ -55,6 +86,7 @@ export function targetOrder(activity: Pick<Activity, 'questions'>): string[] {
 
 /** What a target is called in the list: "Question 3", "Welcome screen". */
 export function targetLabel(activity: Pick<Activity, 'questions'>, target: string): string {
+  if (target.startsWith('new:')) return 'New question'
   const i = activity.questions.findIndex((q) => q.id === target)
   return i >= 0 ? `Question ${i + 1}` : (LABELS[target] ?? target)
 }
@@ -99,9 +131,9 @@ const partOfKey = (key: string): string => {
 }
 
 /** The typo notes: one per underlined mistake in the study's texts, with the checker's best correction. `marksFor` is the proofreader's (marks already bundled and without dismissed ones). */
-export function typoNotes(activity: Activity, marksFor: (key: string, text: string) => Mark[] | undefined): OptimizeNote[] {
+export function typoNotes(activity: Activity, marksFor: (key: string, text: string) => Mark[] | undefined): TypoNote[] {
   return proofreadItems(activity).flatMap(({ key, text }) =>
-    (marksFor(key, text) ?? []).flatMap((mark): OptimizeNote[] => {
+    (marksFor(key, text) ?? []).flatMap((mark): TypoNote[] => {
       const before = text.slice(mark.start, mark.end)
       const after = oneFix(before)?.[0] ?? mark.replacements[0]
       if (after === undefined || after === before) return []
@@ -164,9 +196,30 @@ export function applyEdits(text: string, edits: { start: number; end: number; te
     }, text)
 }
 
-export function notesFor(activity: Activity, report: Report, typoList: OptimizeNote[] = []): OptimizeList {
+/**
+ * Where the AI's recommended question for a learning objective goes: right after the last question linked to an earlier objective, else right before the first one linked to a later objective,
+ * else at the end of the questions (before the goodbye). The recommendation itself names no place, so this is the order of the objectives.
+ */
+export function newQuestionIndex(activity: Pick<Activity, 'questions' | 'learningObjectives'>, objectiveId?: string): number {
+  const objectives = objectivesOf(activity)
+  const k = objectives.findIndex((o) => o.id === objectiveId)
+  if (k < 0) return activity.questions.length
+  const linked = (ids: Set<string>) => activity.questions.flatMap((q, i) => (q.objectiveId && ids.has(q.objectiveId) ? [i] : []))
+  const before = linked(new Set(objectives.slice(0, k).map((o) => o.id)))
+  if (before.length) return Math.max(...before) + 1
+  const after = linked(new Set(objectives.slice(k + 1).map((o) => o.id)))
+  return after.length ? Math.min(...after) : activity.questions.length
+}
+
+function newQuestionNote(activity: Activity, n: { id: string; text: string; headline: string; detail?: string; objectiveId?: string; finding?: Finding; rec?: ChatRecommendation }): NewQuestionNote {
+  const index = newQuestionIndex(activity, n.objectiveId)
+  const questions = activity.questions
+  return { kind: 'newQuestion', ...n, target: `new:${n.id}`, index, title: n.text, scrollTo: questions[index]?.id ?? 'goodbye', anchor: index > 0 ? `question-${questions[index - 1].id}` : 'welcome' }
+}
+
+export function notesFor(activity: Activity, report: Report, typoList: OptimizeNote[] = [], recommendations: ChatRecommendation[] = []): OptimizeList {
   const typoIn = typoList.filter((n): n is TypoNote => n.kind === 'typo')
-  const findingNotes = report.findings.map((f): FindingNote => {
+  const findingNotes = report.findings.filter((f) => !f.addQuestion).map((f): FindingNote => {
     const after = afterOf(f)
     const before = after ? beforeOf(activity, f) : undefined
     return { kind: 'finding', id: f.key, target: f.target, finding: f, title: f.summary || f.headline, ...(after ? { after } : {}), ...(before ? { before } : {}) }
@@ -180,11 +233,17 @@ export function notesFor(activity: Activity, report: Report, typoList: OptimizeN
   }
   const notes: OptimizeNote[] = [
     ...folded.findings,
+    // The question the AI recommends for an objective no question covers: from the note on the objectives, else from the chat's recommendations that are still waiting.
+    ...report.findings.filter((f) => f.addQuestion).map((f): OptimizeNote => newQuestionNote(activity, { id: f.key, text: f.addQuestion!.text, headline: f.headline, detail: f.detail, objectiveId: f.related, finding: f })),
+    ...recommendations
+      .filter(({ item }) => !item.added && !(item.objectiveId && (activity.questions.some((q) => q.objectiveId === item.objectiveId) || report.findings.some((f) => f.addQuestion && f.related === item.objectiveId))))
+      .map(({ messageId, item }): OptimizeNote => newQuestionNote(activity, { id: `rec:${messageId}:${item.id}`, text: item.text, headline: item.note ?? 'The AI recommends adding this question.', objectiveId: item.objectiveId, rec: { messageId, item } })),
     ...(activity.suggestedChanges ?? []).map((c): OptimizeNote => ({ kind: 'suggestion', id: c.id, target: targetOfChange(c), change: c, title: c.reason || `Improve ${c.label.toLowerCase()}`, before: c.original, after: c.improved })),
     ...typos,
   ]
-  // A stable sort keeps the report's own order (errors first, then by impact) within one target.
-  const sorted = notes.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n.target) - rank(b.n.target) || a.i - b.i).map((x) => x.n)
+  // A new question sorts just above the question it would go before (or above the goodbye message, at the end); a stable sort keeps the report's own order within one target.
+  const noteRank = (n: OptimizeNote) => (n.kind === 'newQuestion' ? rank(activity.questions[n.index]?.id ?? 'goodbye') - 0.5 : rank(n.target))
+  const sorted = notes.map((n, i) => ({ n, i })).sort((a, b) => noteRank(a.n) - noteRank(b.n) || a.i - b.i).map((x) => x.n)
   const groups: OptimizeGroup[] = []
   for (const n of sorted) {
     const last = groups[groups.length - 1]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
-import { applyEdits, canApply, fixTypos, notesFor, targetLabel, typoNotes } from '../quality/optimize'
+import { applyEdits, canApply, fixTypos, newQuestionIndex, notesFor, targetLabel, typoNotes } from '../quality/optimize'
 import type { Mark } from '../proofread'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
@@ -129,5 +129,51 @@ describe('typos inside an AI rewording', () => {
     expect(applyEdits(text, [{ start: 0, end: 35, text: 'Which plan do you use today?' }])).toBe('Which plan do you use today?')
     // An edit that overlaps one already made is skipped.
     expect(applyEdits('abcdef', [{ start: 0, end: 4, text: 'X' }, { start: 2, end: 3, text: 'Y' }])).toBe('abYdef')
+  })
+})
+
+describe('recommended new questions in Optimize', () => {
+  const base: Activity = {
+    ...study(),
+    suggestedChanges: [],
+    learningObjectives: [
+      { id: 'o1', text: 'Understand why people subscribed.' },
+      { id: 'o2', text: 'Learn what makes them stay.' },
+      { id: 'o3', text: 'Find what would make them leave.' },
+    ],
+    questions: [
+      { ...blankQuestion('open-end'), id: 'a', text: 'Why did you subscribe?', objectiveId: 'o1' },
+      { ...blankQuestion('open-end'), id: 'b', text: 'What would make you leave?', objectiveId: 'o3' },
+    ],
+  }
+  const gap = (extra: Partial<Finding> = {}): Finding =>
+    ({ rule: 'QLT-OBJGAP', category: 'quality', impact: 'medium', severity: 'warning', target: 'objectives', summary: 'Missing topic.', headline: 'Nothing asks what makes them stay.', detail: 'Learning objective: Learn what makes them stay.', addQuestion: { text: 'What keeps you subscribed?' }, related: 'o2', fix: 'objectives', key: 'gap1', ...extra }) as Finding
+  const reportOf = (fs: Finding[]): Report => ({ findings: fs, dismissed: [], byTarget: { objectives: fs }, errors: 0 }) as unknown as Report
+
+  it('goes where the objectives put it: after the last question of an earlier objective, above the next one', () => {
+    expect(newQuestionIndex(base, 'o2')).toBe(1)
+    // The first objective with no question goes above the first question of a later one; the last goes after the others; with no questions linked it goes at the end.
+    expect(newQuestionIndex({ ...base, questions: [base.questions[1]] }, 'o1')).toBe(0)
+    expect(newQuestionIndex({ ...base, questions: [base.questions[0]] }, 'o3')).toBe(1)
+    expect(newQuestionIndex({ ...base, questions: base.questions.map((q) => ({ ...q, objectiveId: undefined })) }, 'o2')).toBe(2)
+  })
+
+  it('lists the note on the objectives as a new question above the question now at its place, with its own label', () => {
+    const list = notesFor(base, reportOf([gap()]))
+    const n = list.all.find((x) => x.kind === 'newQuestion')
+    expect(n).toMatchObject({ index: 1, text: 'What keeps you subscribed?', title: 'What keeps you subscribed?', scrollTo: 'b', anchor: 'question-a', target: 'new:gap1' })
+    expect(targetLabel(base, n!.target)).toBe('New question')
+    expect(list.all.some((x) => x.kind === 'finding')).toBe(false)
+    // It sorts between question 1's and question 2's notes.
+    const first = notesFor(base, reportOf([gap(), { ...gap(), rule: 'X', addQuestion: undefined, related: undefined, target: 'b', key: 'kb', summary: 'About b.' } as Finding, { ...gap(), rule: 'Y', addQuestion: undefined, related: undefined, target: 'a', key: 'ka', summary: 'About a.' } as Finding]))
+    expect(first.all.map((x) => x.target)).toEqual(['a', 'new:gap1', 'b'])
+  })
+
+  it('lists a chat recommendation too, unless the note already holds it, the objective has a question, or it was added', () => {
+    const rec = (id: string, objectiveId: string | undefined, added = false) => ({ messageId: 'm1', item: { id, text: `Q ${id}`, kind: 'open-end' as const, objectiveId, note: 'Not addressed yet.', added } })
+    const none = notesFor(base, reportOf([]), [], [rec('rec-0', 'o2'), rec('rec-1', 'o1'), rec('rec-2', 'o2', true)])
+    expect(none.all.map((n) => n.kind === 'newQuestion' && n.id)).toEqual(['rec:m1:rec-0'])
+    const held = notesFor(base, reportOf([gap()]), [], [rec('rec-0', 'o2')])
+    expect(held.all.filter((n) => n.kind === 'newQuestion')).toHaveLength(1)
   })
 })

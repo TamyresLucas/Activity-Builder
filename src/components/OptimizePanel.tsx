@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Button } from '@discuss-ds/ui'
 import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, type OptimizeNote } from '../quality/optimize'
+import { canApply, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { TextDiff } from './TextDiff'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
@@ -13,8 +13,8 @@ const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
 function actionLabel(n: OptimizeNote, busy: boolean): string {
   if (n.kind === 'suggestion') return busy ? 'Applying…' : 'Apply'
   if (n.kind === 'typo') return 'Fix'
+  if (n.kind === 'newQuestion') return busy ? 'Creating…' : 'Create'
   const f = n.finding
-  if (f.addQuestion) return busy ? 'Creating…' : 'Create'
   if (f.rule === 'ERR-7') return busy ? 'Adding…' : 'Add context'
   if (f.rule === 'ERR-2' || f.rule === 'QLT-5') return busy ? 'Removing…' : 'Remove'
   if (COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) return busy ? 'Combining…' : 'Combine'
@@ -23,7 +23,7 @@ function actionLabel(n: OptimizeNote, busy: boolean): string {
 }
 
 type Tone = 'error' | 'warning' | 'advisory' | 'suggestion'
-const toneOf = (n: OptimizeNote): Tone => (n.kind === 'suggestion' ? 'suggestion' : n.kind === 'typo' ? 'warning' : n.finding.severity === 'blocking' ? 'error' : n.finding.severity === 'warning' ? 'warning' : 'advisory')
+const toneOf = (n: OptimizeNote): Tone => (n.kind === 'suggestion' || n.kind === 'newQuestion' ? 'suggestion' : n.kind === 'typo' ? 'warning' : n.finding.severity === 'blocking' ? 'error' : n.finding.severity === 'warning' ? 'warning' : 'advisory')
 
 /**
  * A note's icon and row colours, copied from the Outline's question rows (the design system's QuestionNavItem; Tamy, 2026-11-05): a Must fix gets the exclamation circle in the destructive token and
@@ -38,7 +38,7 @@ function NoteIcon({ tone }: { tone: Tone }) {
 }
 /** The strip on top of the card: the soft fill of the note's tone; a suggested improvement takes the success colour. */
 const headerTone: Record<Tone, string> = { error: 'bg-destructive-soft', warning: 'bg-warning-soft', advisory: 'bg-accent-soft', suggestion: 'bg-success-soft' }
-const kindLabel = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory')
+const kindLabel = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.kind === 'newQuestion' ? 'New question' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory')
 const rowTone: Record<Tone, { hover: string; open: string }> = {
   error: { hover: 'hover:bg-destructive-soft focus-visible:border-destructive', open: 'border-destructive bg-destructive-soft' },
   warning: { hover: 'hover:bg-warning-soft focus-visible:border-warning-foreground', open: 'border-warning-foreground bg-warning-soft' },
@@ -65,6 +65,8 @@ export function OptimizePanel({
   onFixTypo,
   onDismissTypo,
   onApplyReworded,
+  onCreateQuestion,
+  onDismissNew,
 }: {
   /** The notes to show, in order (Must fix first); the left bar's dropdown has already filtered them. */
   notes: OptimizeNote[]
@@ -77,6 +79,9 @@ export function OptimizePanel({
   onDismissTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
   /** A rewording that has its typos folded in: its text is written in place of the words it replaces. */
   onApplyReworded: (note: Extract<OptimizeNote, { kind: 'finding' }>) => void
+  /** A recommended new question is added at its place; or the recommendation is dismissed. */
+  onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
+  onDismissNew: (note: NewQuestionNote) => void
 }) {
   const { readOnly, dismiss, fix } = useQuality()
   /** `anchor` is the canvas card a rewording opens under, at that card's width (Tamy, 2026-11-05); without one the card opens beside the list. */
@@ -124,10 +129,11 @@ export function OptimizePanel({
   // A note that was applied or dismissed (or changed) is no longer in the list: its card is not drawn (`note` is undefined).
 
   const select = (n: OptimizeNote, row: HTMLElement) => {
-    onSelect(n.target)
+    // A new question jumps to the question it would go above.
+    onSelect(n.kind === 'newQuestion' ? n.scrollTo : n.target)
     if (open?.id === n.id) return setOpen(null)
-    // A rewording opens right under the card it is about, as wide as that card.
-    const card = n.after !== undefined ? cardOf(n.target) : null
+    // A rewording opens right under the card it is about, as wide as that card; a new question right under the card before its place, where it would sit.
+    const card = n.kind === 'newQuestion' ? document.getElementById(n.anchor) : 'after' in n && n.after !== undefined ? cardOf(n.target) : null
     if (card) {
       const c = card.getBoundingClientRect()
       return setOpen({ id: n.id, left: c.left, top: c.bottom + GAP, width: c.width, anchor: card.id })
@@ -147,6 +153,16 @@ export function OptimizePanel({
       onFixTypo(n)
       return setOpen(null)
     }
+    if (n.kind === 'newQuestion') {
+      setBusy(true)
+      try {
+        await onCreateQuestion(n)
+      } finally {
+        setBusy(false)
+        setOpen(null)
+      }
+      return
+    }
     if (n.text) {
       onApplyReworded(n)
       return setOpen(null)
@@ -162,6 +178,7 @@ export function OptimizePanel({
   const drop = (n: OptimizeNote) => {
     if (n.kind === 'suggestion') onDismissSuggestion(n.id)
     else if (n.kind === 'typo') onDismissTypo(n)
+    else if (n.kind === 'newQuestion') onDismissNew(n)
     else dismiss(n.finding)
     setOpen(null)
   }
@@ -191,7 +208,7 @@ export function OptimizePanel({
 
   // One flat list, Must fix first and then in study order (Tamy, 2026-11-05): the dropdown under the tabs filters it by question or card.
   return (
-    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+    <div className="no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto">
       <ul className="flex flex-col gap-2">{notes.map((n) => row(n))}</ul>
       {open &&
         note &&
@@ -207,13 +224,20 @@ export function OptimizePanel({
             <div className={`flex items-center gap-2 px-4 py-2 text-ui-label text-surface-foreground ${headerTone[toneOf(note)]}`}>
               <NoteIcon tone={toneOf(note)} />
               <span className="min-w-0 flex-1 truncate">
-                {kindLabel(note)} <span className="font-normal text-secondary-muted-foreground">· {label(note.target)}</span>
+                {kindLabel(note)}{' '}
+                <span className="font-normal text-secondary-muted-foreground">· {note.kind === 'newQuestion' ? (note.scrollTo === 'goodbye' ? 'at the end' : `above Question ${note.index + 1}`) : label(note.target)}</span>
               </span>
             </div>
             <div className="flex flex-col gap-3 p-4">
-              <p className="text-ui-label text-surface-foreground">{note.title}</p>
-              {note.kind === 'finding' && note.finding.addQuestion && <TextDiff tone="success" before="" after={note.finding.addQuestion.text} />}
-              {note.after !== undefined && <TextDiff tone="success" before={note.before ?? ''} after={note.after} />}
+              <p className="text-ui-label text-surface-foreground">{note.kind === 'newQuestion' ? 'Add this question here' : note.title}</p>
+              {note.kind === 'newQuestion' && <TextDiff tone="success" before="" after={note.text} />}
+              {'after' in note && note.after !== undefined && <TextDiff tone="success" before={'before' in note ? (note.before ?? '') : ''} after={note.after} />}
+              {note.kind === 'newQuestion' && (
+                <p className="text-body-small text-secondary-muted-foreground">
+                  {note.headline}
+                  {note.detail ? ` ${note.detail}` : ''}
+                </p>
+              )}
               {note.kind === 'finding' && (
                 <p className="text-body-small text-secondary-muted-foreground">
                   {note.finding.headline}

@@ -16,3 +16,12 @@
 [role="dialog"][data-side] > div.flex.items-center.gap-3.justify-between {
   justify-content: flex-end;
 }
+
+/* Scrolls without showing a scrollbar (the left bar's lists; Tamy, 2026-11-05). */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

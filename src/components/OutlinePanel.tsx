@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { applyEdits, canApply, notesFor, targetLabel, targetOrder, typoNotes, type OptimizeNote } from '../quality/optimize'
+import { applyEdits, canApply, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
@@ -25,6 +25,9 @@ interface Props {
   onDismissSuggestion: (id: string) => void
   /** A text the proofreader reads (by its key, see `proofreadItems`) gets new wording: a typo was fixed from Optimize. */
   onFixText: (key: string, text: string) => void
+  /** The questions the chat recommended that are still waiting, and adding one (at its index) to the study. */
+  recommendations: ChatRecommendation[]
+  onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -41,15 +44,17 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
   const { hoveredId, setHoveredId } = useHoverState()
-  const { report, readOnly, applyAll } = useQuality()
+  const { report, readOnly, applyAll, dismiss } = useQuality()
+  // A recommendation from the chat the researcher dismissed here: it stays in the chat, it is not listed again.
+  const [hiddenRecs, setHiddenRecs] = useState<Set<string>>(new Set())
   const proofread = useProofread()
   // Typos are listed too (Tamy, 2026-11-05), but not in a translation being edited: the checker reads the written-in language only.
-  const notes = notesFor(activity, report, locked ? [] : typoNotes(activity, proofread.marksFor))
+  const notes = notesFor(activity, report, locked ? [] : typoNotes(activity, proofread.marksFor), locked ? [] : recommendations.filter((r) => !hiddenRecs.has(`rec:${r.messageId}:${r.item.id}`)))
   type Typo = Extract<OptimizeNote, { kind: 'typo' }>
   type Reworded = Extract<OptimizeNote, { kind: 'finding' }> & { text: { key: string; start: number; end: number }; after: string }
   const isReworded = (n: OptimizeNote): n is Reworded => n.kind === 'finding' && !!n.text && n.after !== undefined
@@ -65,9 +70,12 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const rewordEdit = (n: Reworded) => ({ ...n.text, text: n.after })
   // The dropdown under the tabs filters the Optimize list by what a note is about; a card that has no notes left falls back to All.
   const [filter, setFilter] = useState('all')
-  const order = targetOrder(activity)
-  const rank = (t: string) => (order.indexOf(t) < 0 ? order.length : order.indexOf(t))
-  const targets = [...new Set(notes.all.map((n) => n.target))].sort((a, b) => rank(a) - rank(b))
+  const targets = [...new Set(notes.all.map((n) => n.target))]
+  /** A new question is named by where it goes, since several can wait. */
+  const filterLabel = (t: string) => {
+    const n = notes.all.find((x) => x.target === t)
+    return n?.kind === 'newQuestion' ? (n.index < activity.questions.length ? `New question before Question ${n.index + 1}` : 'New question at the end') : targetLabel(activity, t)
+  }
   const activeFilter = targets.includes(filter) ? filter : 'all'
   const shown = activeFilter === 'all' ? notes.all : notes.all.filter((n) => n.target === activeFilter)
   const applicable = shown.filter(canApply)
@@ -81,6 +89,12 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       editTexts([...reworded.map(rewordEdit), ...typos.map(typoEdit)])
       // The other fixes read the notes that are left from the updated study.
       if (reworded.length) await new Promise((resolve) => setTimeout(resolve, 300))
+      // New questions go in from the last place to the first, so the places still to come do not move.
+      const created = applicable.filter((n): n is NewQuestionNote => n.kind === 'newQuestion').sort((a, b) => b.index - a.index)
+      for (const n of created) {
+        await onCreateQuestion(n)
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      }
       const done = new Set(reworded.map((n) => n.id))
       for (const target of [...new Set(applicable.filter((n) => n.kind === 'finding' && !done.has(n.id)).map((n) => n.target))]) await applyAll(target)
       if (applicable.some((n) => n.kind === 'suggestion')) onApplySuggestions()
@@ -172,7 +186,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             <SelectItem value="all">All questions and cards</SelectItem>
             {targets.map((t) => (
               <SelectItem key={t} value={t}>
-                {targetLabel(activity, t)}
+                {filterLabel(t)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -187,12 +201,14 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
           onDismissSuggestion={onDismissSuggestion}
           onFixTypo={(n) => editTexts([typoEdit(n)])}
           onApplyReworded={(n) => isReworded(n) && editTexts([rewordEdit(n)])}
+          onCreateQuestion={onCreateQuestion}
+          onDismissNew={(n) => (n.finding ? dismiss(n.finding) : setHiddenRecs((h) => new Set(h).add(n.id)))}
           onDismissTypo={(n) => proofread.dismiss(n.key, n.before)}
         />
       ) : (
         <>
       <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
-      <ul className="flex flex-col gap-2 overflow-y-auto">
+      <ul className="no-scrollbar flex flex-col gap-2 overflow-y-auto">
         {activity.consentForm && messageRow('consent', 'Consent form')}
         {messageRow('welcome', 'Welcome screen')}
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDragId(null)}>
