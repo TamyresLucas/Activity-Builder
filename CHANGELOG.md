@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-05
+
+- The Claude doc has a Daily sync tab with one brief per weekday for the Tamy and Zolin alignment (what went live, what to decide, what to agree on, and an Outcome for each item), starting with Nov 5; docs/workflows.md says how each day's brief is made. Claude doc updated.
+
 ## 2026-11-04
 
 - **Deployed** deploy-2026-11-04-8: b4e5e50 to https://activity-builder-blush.vercel.app, 3 commits since deploy-2026-11-04-7 (Batch E: three rounds and the as-written lock, rules first, the writing model per call; touches api/chat.ts, shipped as one batch with the two app-only commits of the same request)
