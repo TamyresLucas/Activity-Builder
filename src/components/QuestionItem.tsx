@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -135,7 +135,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         meta={
           <>
             {/* The type, readable without opening the question's settings (feedback, 2026-11-05); the number of probes is at the bottom of the card. Changing them stays in the settings. */}
-            <Tag variant="default">{METHODS[method].labels[question.kind] ?? QUESTION_KIND_LABELS[question.kind]}</Tag>
+            {/* The same icon and name as the Question type selector in the question's settings (Tamy, 2026-11-05). */}
+            <Tag variant="default">
+              <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
+              {METHODS[method].labels[question.kind] ?? QUESTION_KIND_LABELS[question.kind]}
+            </Tag>
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
