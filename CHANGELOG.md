@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- Prompt welcome-goodbye-review edited in Braintrust: the welcome paragraph limit is 2,000 characters (it said 500; the goodbye stays 800), as decided with Zolin; the as_written field is no longer expected from new-activity-intake, so its false warning is gone. Claude doc updated.
 - Optimize also lists the questions the AI recommends adding (from the learning objectives or the chat), each labelled New question above the question it would go before, with Create adding it at that place; the left bar's lists scroll without a visible scrollbar.
 - A selected warning row in Optimize takes its border in the same colour as its icon.
 - In Optimize, a typo inside the words an AI rewording replaces is already fixed in that rewording and has no row of its own; Apply writes the corrected text.
