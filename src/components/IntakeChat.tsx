@@ -21,6 +21,7 @@ import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, type ImprovementChoice } fro
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { NONE_OF_THE_ABOVE } from '../intake/system'
+import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
 import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking } from '../ai/useIntake'
@@ -69,7 +70,7 @@ interface Props {
  * After the data collection mode is chosen and before the builder opens, the AI asks for the research method, picked from the templates, and for the language to translate from only when what the
  * researcher wrote or attached is in more than one (see `settingsSteps`). The language otherwise is the one found in their messages or document, and the recording follows from the research method.
  */
-function SettingsChoices({ method, proposal, mode, ranking, list = false, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** List the methods even when the AI set one (the researcher asked to choose another). */ list?: boolean; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, ranking, list = false, typed, onTyped, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** List the methods even when the AI set one (the researcher asked to choose another). */ list?: boolean; /** What the researcher typed at the research method step and the rules read as a skip or a request to pick (`readMethodReply`). */ typed?: { kind: MethodReply; said: string } | null; /** The typed reply was handled. */ onTyped?: () => void; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
   const baseSteps = settingsSteps(method, proposal, mode)
@@ -101,18 +102,42 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, onPart
     nextStep === 'language' ? 'Thanks. I found more than one language in what you wrote: which should the study translate from?' : 'Thanks, that’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
+  const choose = (id: ResearchTypeId, said = researchTypeInfo(id).label, picked = false) => {
+    setResearchType(id)
+    onPartial({ researchType: id })
+    // What they picked reads as a message they sent; when the chat picked for them it says which.
+    onAnswer(said, `${picked ? `I picked ${researchTypeInfo(id).label} as the research method. ` : ''}${replyFor(stepsFor(id)[step + 1])}`)
+    if (stepsFor(id).length === 1) onConfirm({ language, researchType: id })
+    else setStep(step + 1)
+  }
+  /** Leaves the research method open: Custom, a general open-ended interview, to be picked later in Settings. */
+  const skip = (said = SKIP_METHOD) => {
+    setResearchType('unknown')
+    onPartial({ researchType: 'unknown' })
+    onAnswer(said, `${SKIP_REPLY}${steps[step + 1] === 'language' ? ' I also found more than one language in what you wrote: which should the study translate from?' : ''}`)
+    if (steps.length === 1) onConfirm({ language, researchType: 'unknown' })
+    else setStep(step + 1)
+  }
+  // Every method of the chosen data collection mode, the most relevant to what was said first (by the AI, or by rules when no model answers).
+  const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
+  const tiers = methodTiers(listed.map((t) => t.id), ranked)
+  const [showAll, setShowAll] = useState(list)
+  // A reply typed at this step: skip leaves the method open, pick takes the top-ranked one (rules, no model).
+  const answeredTyped = useRef(false)
+  useEffect(() => {
+    if (!typed || answeredTyped.current || steps[step] !== 'researchType' || researchType) return
+    answeredTyped.current = true
+    if (typed.kind === 'skip') skip(typed.said)
+    else if (tiers.recommended) choose(tiers.recommended, typed.said, true)
+    else onAnswer(typed.said, NO_PICK_REPLY)
+    onTyped?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per typed reply
+  }, [typed])
+
   if (assigned) return null
   if (steps[step] === 'researchType') {
     // The research type is mandatory: pick one, or Custom. Every type is available for every method, the most relevant to what was said so far first (by the AI), and the researcher can
     // define a new one. Picking one confirms it, like the method.
-    const choose = (id: ResearchTypeId, skipped = false) => {
-      setResearchType(id)
-      onPartial({ researchType: id })
-      // What they picked reads as a message they sent; skipping the step says nothing.
-      if (!skipped) onAnswer(researchTypeInfo(id).label, replyFor(stepsFor(id)[step + 1]))
-      if (stepsFor(id).length === 1) onConfirm({ language, researchType: id })
-      else setStep(step + 1)
-    }
     if (defining)
       return (
         <ChatChoices title="Define a new research method">
@@ -130,8 +155,20 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, onPart
           </div>
         </ChatChoices>
       )
-    // Every method of the chosen data collection mode is listed, the most relevant to what was said first (by the AI, or by rules when no model answers), then Define a new type and Custom.
-    const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
+    const info = (id: ResearchTypeId) => listed.find((t) => t.id === id)!
+    // Outside a clear fit the researcher sees one recommendation and three alternatives, and opens the full list only by choice (decided 2026-11-04). The reason is the AI's, for the first method it ranked.
+    const reason = ranking && ranking !== 'failed' && ranking.order[0] === tiers.recommended ? ranking.reason : undefined
+    if (!showAll)
+      return (
+        <ChatChoices title={tiers.recommended ? 'This is the research method I would recommend for your study. Pick it or another, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
+          {tiers.recommended && <ChatOption title={info(tiers.recommended).label} description={`Recommended. ${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()} onClick={() => choose(tiers.recommended!)} />}
+          {tiers.alternatives.map((id) => (
+            <ChatOption key={id} title={info(id).label} description={info(id).description} onClick={() => choose(id)} />
+          ))}
+          <ChatOption title={SHOW_ALL_METHODS} description="See every research method for this study." onClick={() => setShowAll(true)} />
+          <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
+        </ChatChoices>
+      )
     // The list scrolls under its header: the question stays in view.
     return (
       <ChatChoices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study.">
@@ -144,6 +181,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, onPart
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
+        <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
       </ChatChoices>
     )
   }
@@ -226,12 +264,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   // The Manual / Auto switch is hidden for now (2026-11-02): every message is sent in the mode the chat started with.
   const pickedMode = mode
   const picker = useRef<HTMLInputElement>(null)
-  const send = (text: string) => {
-    if ((!text.trim() && !file) || status !== 'idle') return
-    onSend(text, file, pickedMode)
-    setDraft('')
-    setFile(null)
-  }
+  /** A reply typed at the research method step that the rules read (skip, or you pick): the step answers it. */
+  const [typed, setTyped] = useState<{ kind: MethodReply; said: string } | null>(null)
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
@@ -271,6 +305,21 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       },
     })
   })
+  /** The research method step is on screen, waiting for the researcher. */
+  const awaitingMethod = !!proposal && !!method && !working && !settings && !pending && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && settingsSteps(method, proposal, mode)[0] === 'researchType' && !confirmed.researchType
+  const send = (text: string) => {
+    if ((!text.trim() && !file) || status !== 'idle') return
+    // At the research method step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
+    const reply = awaitingMethod && !file ? readMethodReply(text) : null
+    if (reply) {
+      setTyped({ kind: reply, said: text.trim() })
+      setDraft('')
+      return
+    }
+    onSend(text, file, pickedMode)
+    setDraft('')
+    setFile(null)
+  }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
   // The plan is shown once the goal is inferred (or given) and the learning objectives are chosen or written: while the chat still asks which to keep, it is not shown (user, 2026-11-04).
@@ -410,7 +459,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ))}
               </ChatChoices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
-              <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
+              <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
               <ChatChoices title="Review the study plan on the right, then build your study when you’re ready.">

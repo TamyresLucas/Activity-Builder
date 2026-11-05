@@ -402,7 +402,8 @@ export async function rankResearchTypesWithAI(brief: string, method?: ResearchMe
   const order = (Array.isArray(raw.order) ? raw.order : []).filter((id): id is ResearchTypeId => isResearchTypeId(id) && id !== 'unknown' && (!method || fitsMode(id, method)))
   // A method that plainly is the study is set without asking (user, 2026-11-03); the researcher can still pick another.
   const reason = typeof raw.reason === 'string' && raw.reason.trim() ? raw.reason.trim() : undefined
-  return { order, ...(raw.strongFit === true && order[0] ? { assign: order[0], ...(reason ? { reason } : {}) } : {}) }
+  // The reason is kept whenever the first method has one: it is the one-line recommendation shown with it (the saved prompt asks for it with a strong fit; asking every time waits on a prompt edit).
+  return { order, ...(raw.strongFit === true && order[0] ? { assign: order[0] } : {}), ...(reason && order[0] ? { reason } : {}) }
 }
 
 /** Auto mode: the AI reads the brief (goal and questions) and names the research type, or "unknown". Throws when no model can answer (rules then stand in). */

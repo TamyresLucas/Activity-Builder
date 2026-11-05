@@ -26,7 +26,10 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: true, reason: 'You want to know how satisfied customers are. ' })
     expect((await rankResearchTypesWithAI(brief)).reason).toBe('You want to know how satisfied customers are.')
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: false, reason: 'x' })
-    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['churn-exit-interviews'] })
+    // Without a strong fit nothing is set, but the reason of the first method is kept: it is shown with the Recommended method.
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['churn-exit-interviews'], reason: 'x' })
+    vi.mocked(askJson).mockResolvedValue({ order: [], strongFit: false, reason: 'x' })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: 'yes' })
     expect((await rankResearchTypesWithAI(brief)).assign).toBeUndefined()
     vi.mocked(askJson).mockResolvedValue({ order: ['nonsense'], strongFit: true })
