@@ -120,6 +120,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
     <QuestionNavItem
       questionType={iconType(item.kind)}
       error={(report.byTarget[item.id] ?? []).some((f) => f.severity === 'blocking')}
+      warning={(report.byTarget[item.id] ?? []).some((f) => f.severity === 'warning')}
       selected={item.id === selectedId}
       hovered={item.id === hoveredId}
       {...hoverHandlers(item.id)}
