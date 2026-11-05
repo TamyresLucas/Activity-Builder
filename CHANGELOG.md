@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- **Deployed** deploy-2026-11-05-10: 1c606b4 to https://activity-builder-blush.vercel.app, 11 commits since deploy-2026-11-05-9 (Kirsten's guided setup feedback and the card, Optimize and Summary follow-ups)
 - A note shows every action it offers, on the canvas card and in Optimize: Link to objective beside Remove for a question not linked to an objective, Write the question beside Remove for a blank question, Write it yourself beside Add context; Optimize's completion-time note has Shorten the interview.
 - The type tag on a question card has a caret that opens the list of question types, so the type can be changed from the card as well as from the question's settings.
 - Optimize lists the notes about the interview as a whole, the research goal, the audience profile and the learning objectives first, above the welcome screen's; the tabs row keeps its height when Optimize has no Apply all.
