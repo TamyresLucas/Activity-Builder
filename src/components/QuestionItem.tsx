@@ -134,9 +134,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         }
         meta={
           <>
-            {/* The type and, where the AI moderator probes it, how many probes: readable without opening the question's settings (feedback, 2026-11-05). Changing them stays in the settings. */}
+            {/* The type, readable without opening the question's settings (feedback, 2026-11-05); the number of probes is at the bottom of the card. Changing them stays in the settings. */}
             <Tag variant="default">{METHODS[method].labels[question.kind] ?? QUESTION_KIND_LABELS[question.kind]}</Tag>
-            {hasFollowUps(method, question.kind) && <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
@@ -195,6 +194,12 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
           locked={locked}
         />
+        {/* Where the AI moderator probes the question, how many probes: at the bottom of the card, on the left (Tamy, 2026-11-05). */}
+        {hasFollowUps(method, question.kind) && (
+          <div className="flex justify-start">
+            <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>
+          </div>
+        )}
       </QuestionEditorCard>
       {!overlay && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
