@@ -14,8 +14,8 @@ import { problemsWith, promptFingerprint } from '../src/ai/promptChecks'
  *       every prompt: its saved model, and whether its text is the code's, was edited in Braintrust, or is missing
  *   PROMPT_ACTION=show PROMPT_SLUG=wording-review pnpm exec vitest run scripts/braintrust-prompt.test.ts
  *       the saved text, model and reasoning effort of one prompt, its version (BASE: pass it to `set`) and who saved it when it was saved through this script (the text goes to PROMPT_OUT when that is set)
- *   PROMPT_ACTION=set PROMPT_SLUG=wording-review PROMPT_FILE=/path/new.txt PROMPT_BASE=<version from show> PROMPT_NOTE="why" [PROMPT_BY=Tamy] [PROMPT_MODEL=gpt-6.1-terra] [PROMPT_EFFORT=low] pnpm exec vitest run scripts/braintrust-prompt.test.ts
- *       saves a new version of the prompt (the text from the file; the model and effort given, else the ones it already has) with who saved it and why (PROMPT_BY, default "Claude for Tamy"; PROMPT_NOTE). An older version stays in Braintrust's history.
+ *   PROMPT_ACTION=set PROMPT_SLUG=wording-review PROMPT_FILE=/path/new.txt PROMPT_BASE=<version from show> PROMPT_NOTE="why" [PROMPT_BY=Tamy] [PROMPT_MODEL=gpt-6.1-terra] [PROMPT_EFFORT=low] [PROMPT_WRITING_MODEL=gpt-6.1-terra PROMPT_WRITING_EFFORT=low] pnpm exec vitest run scripts/braintrust-prompt.test.ts
+ *       saves a new version of the prompt (the text from the file; the model and effort given, else the ones it already has; the writing model of its metadata, used for calls that write plan content, is kept or set with PROMPT_WRITING_MODEL and PROMPT_WRITING_EFFORT) with who saved it and why (PROMPT_BY, default "Claude for Tamy"; PROMPT_NOTE). An older version stays in Braintrust's history.
  *
  * `set` refuses a text that uses a value the code does not give (the code fills in only the values its template has), and a model or effort left as it was is not changed. It also refuses when
  * the prompt was saved by someone else since the version you read (PROMPT_BASE no longer the latest): read it again with `show` and merge their change. PROMPT_BASE=latest skips that check, only when asked for.
@@ -65,7 +65,7 @@ describe.skipIf(!action)('prompts in Braintrust', () => {
 
     if (action === 'show') {
       expect(saved, `${slug} is not in Braintrust`).toBeTruthy()
-      console.log(`${slug}: model ${saved!.model ?? '(none)'}, reasoning ${saved!.reasoningEffort ?? '(none)'}, values: ${varsOf(saved!.template).join(', ') || '(none)'}`)
+      console.log(`${slug}: model ${saved!.model ?? '(none)'}, reasoning ${saved!.reasoningEffort ?? '(none)'}${saved!.writingModel ? `, writing model ${saved!.writingModel} (${saved!.writingEffort ?? 'no effort'})` : ''}, values: ${varsOf(saved!.template).join(', ') || '(none)'}`)
       console.log(`version (PROMPT_BASE for set): ${version}, saved ${created ?? '?'}, ${noted ? `by ${noted}` : 'saved in Braintrust, not through this script (Zolin, who edits there; Tamy saves only through this script)'}`)
       for (const problem of problemsWith(entry!.template, saved!.template, entry!.alsoReads)) console.log(`WARNING: ${problem}`)
       if (env.PROMPT_OUT) {
@@ -91,6 +91,9 @@ describe.skipIf(!action)('prompts in Braintrust', () => {
     expect(stripped, 'braces left in the text: Braintrust would read them as its own tags (only {{{value}}} and {{#section}} are used)').not.toMatch(/\{\{|\}\}/)
     const model = env.PROMPT_MODEL?.trim() || saved?.model
     const effort = env.PROMPT_EFFORT?.trim() || saved?.reasoningEffort
+    // The writing model of the prompt (metadata `writing_model` and `writing_effort`, for calls that write plan content) is kept through a save, or set with PROMPT_WRITING_MODEL and PROMPT_WRITING_EFFORT.
+    const writingModel = env.PROMPT_WRITING_MODEL?.trim() || saved?.writingModel
+    const writingEffort = writingModel ? env.PROMPT_WRITING_EFFORT?.trim() || saved?.writingEffort : undefined
     const { id: projectId } = (await call('POST', '/v1/project', { name: project })) as { id: string }
     await call('POST', '/v1/prompt', {
       project_id: projectId,
@@ -99,7 +102,7 @@ describe.skipIf(!action)('prompts in Braintrust', () => {
       description: entry!.description,
       function_type: 'llm',
       tags: ['activity-builder'],
-      metadata: { edited_by: env.PROMPT_BY?.trim() || 'Claude for Tamy', note: env.PROMPT_NOTE?.trim() || null, edited_at: new Date().toISOString().slice(0, 10), fingerprint: promptFingerprint({ template: template!, model, reasoningEffort: effort }) },
+      metadata: { edited_by: env.PROMPT_BY?.trim() || 'Claude for Tamy', note: env.PROMPT_NOTE?.trim() || null, edited_at: new Date().toISOString().slice(0, 10), fingerprint: promptFingerprint({ template: template!, model, reasoningEffort: effort }), ...(writingModel ? { writing_model: writingModel, ...(writingEffort ? { writing_effort: writingEffort } : {}) } : {}) },
       prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: template }] }, options: { ...(model ? { model } : {}), params: { ...(effort ? { reasoning_effort: effort } : {}) } } },
     })
     const back = await read(slug)

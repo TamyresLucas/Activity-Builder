@@ -1,6 +1,6 @@
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
-import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, type AgentState } from '../intake/agent'
+import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
@@ -38,16 +38,16 @@ export interface AgentReply {
   text?: string
   functionCalls?: FunctionCall[]
 }
-export type AskAgent = (contents: Content[], mode: IntakeMode) => Promise<AgentReply>
+export type AskAgent = (contents: Content[], mode: IntakeMode, writes?: boolean) => Promise<AgentReply>
 
 /** One model call of the intake agent. Throws when no model answers. */
-export const askIntakeAgent: AskAgent = async (contents, mode) => {
+export const askIntakeAgent: AskAgent = async (contents, mode, writes = false) => {
   try {
     const vars = intakeAgentVars(mode)
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents, systemInstruction: render(INTAKE_AGENT_TEMPLATE, vars).trimEnd(), functionDeclarations: AGENT_TOOLS, tier: 'writing', prompt: { slug: 'intake-agent', vars } }),
+      body: JSON.stringify({ contents, systemInstruction: render(INTAKE_AGENT_TEMPLATE, vars).trimEnd(), functionDeclarations: AGENT_TOOLS, tier: 'writing', prompt: { slug: 'intake-agent', vars }, ...(writes ? { writes: true } : {}) }),
     })
     const reply = (await response.json().catch(() => ({}))) as AgentReply & { error?: string }
     if (!response.ok) throw aiError(reply)
@@ -112,6 +112,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   }
   let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written' }
   const size = history.length
+  // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
+  const writes = turnWrites(turn.text, draft, turn.mode)
   const lead = [
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
@@ -124,7 +126,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let answer: AgentReply
     try {
-      answer = await ask(withAttachedFiles(history, turn.files), turn.mode)
+      answer = await ask(withAttachedFiles(history, turn.files), turn.mode, writes)
     } catch (err) {
       if (round === 0) {
         history.length = size

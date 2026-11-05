@@ -11,6 +11,8 @@ The 22 prompts, their slugs and the values each takes (`{{{value}}}` and `{{#sec
 
 The tool is `scripts/braintrust-prompt.test.ts` (a vitest file that does nothing unless `PROMPT_ACTION` is set), run with `pnpm exec vitest run scripts/braintrust-prompt.test.ts`.
 
+**A writing model per prompt (decided 2026-11-04):** a prompt's metadata may hold `writing_model` and `writing_effort`; the server uses them instead of the saved model for a call the app marks as writing plan content (today only `intake-agent`: its turns that write the goal, objectives or questions, see `turnWrites` in `src/intake/agent.ts`), so the saved model can be the cheaper default. `set` keeps them through a save; `PROMPT_WRITING_MODEL` and `PROMPT_WRITING_EFFORT` set them, `show` prints them. Without them every call runs on the saved model, as before.
+
 ## 1. Find the prompt and see where things stand
 
 - Which prompt? Match the request to a slug in `promptRegistry.ts` (its `description` says where it is used). A rule that appears in several prompts (for example the spelling rule, the card header rule, the character limits) lives inside each of them: change each one that has it. Read them with `show` and search the text.

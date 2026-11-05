@@ -240,6 +240,17 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
   }
 }
 
+/**
+ * Whether a turn writes plan content (the goal, the learning objectives or questions), so it is asked on the prompt's writing model rather than its cheaper default (decided 2026-11-04; the models
+ * are saved in Braintrust, in the prompt's metadata as `writing_model` and `writing_effort`, never in code). It does when the plan still lacks the goal or the objectives, when the researcher is
+ * improving what they brought, or when they ask for questions to be drafted; answering a question, setting a scale or an option, or a small edit does not.
+ */
+export function turnWrites(text: string, draft: Draft, mode: IntakeMode): boolean {
+  if (mode === 'review') return true
+  if (planGaps(draft).some((g) => g.includes('goal') || g.includes('objectives'))) return true
+  return /\b(draft|write|suggest|propose|come up with|generate|brainstorm|give me|add)\b[^.?!]{0,40}\bquestions?\b/i.test(text)
+}
+
 /** The instruction for whether the assistant may change the researcher's wording. */
 export const improveFor = (mode: IntakeMode) => mode === 'review'
 

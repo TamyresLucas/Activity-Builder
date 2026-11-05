@@ -34,6 +34,8 @@ interface ChatRequest {
   tier: Tier
   /** The prompt as managed in Braintrust: its slug and the values to fill in. `systemInstruction` is the text in the code, used when Braintrust has no such prompt. */
   prompt?: { slug: string; vars: Record<string, unknown>; suffix: string }
+  /** The call writes plan content (the goal, objectives or questions): it uses the prompt's writing model when one is saved in its metadata (see server/braintrust.ts). */
+  writes?: boolean
   /** The models tried for this request, in order (for the log in Braintrust). */
   trace?: Attempt[]
   /** Whether the instructions are the prompt saved in Braintrust (else the text in the code). */
@@ -51,12 +53,12 @@ function managedRequest(input: unknown): ChatRequest['prompt'] {
 
 function parse(input: unknown): ChatRequest | null {
   if (typeof input !== 'object' || input === null) return null
-  const { contents, systemInstruction, functionDeclarations, json, tier, prompt } = input as Record<string, unknown>
+  const { contents, systemInstruction, functionDeclarations, json, tier, prompt, writes } = input as Record<string, unknown>
   if (!Array.isArray(contents) || contents.length === 0 || contents.length > MAX_CONTENTS) return null
   if (typeof systemInstruction !== 'string' || systemInstruction.length > MAX_INSTRUCTION_CHARS) return null
   if (!Array.isArray(functionDeclarations) || functionDeclarations.length > MAX_TOOLS) return null
   if (JSON.stringify(input).length > MAX_BODY_CHARS) return null
-  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light', prompt: managedRequest(prompt) }
+  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light', prompt: managedRequest(prompt), ...(writes === true ? { writes: true } : {}) }
 }
 
 /**
@@ -96,7 +98,7 @@ async function respond(request: ChatRequest | null, braintrust?: BraintrustConfi
     request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
     request.fromBraintrust = true
   }
-  const provider = braintrustFor(braintrust, request.tier, managed)
+  const provider = braintrustFor(braintrust, request.tier, managed, request.writes)
   // A prompt with no model saved in Braintrust (and no model for its class) cannot be answered.
   if (!provider) return { status: 503, body: { error: 'not_configured' } }
   const outcome = await askFallbacks(request, [provider])

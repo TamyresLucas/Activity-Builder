@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Content } from '@google/genai'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { MAX_ROUNDS, runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
-import { MAX_AGENT_ASKS, planGaps, runAgentTool, type AgentState } from '../intake/agent'
+import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
 import { emptyDraft } from '../intake/system'
@@ -96,6 +96,30 @@ describe('questions the researcher wants built as written', () => {
   it('are not locked when the researcher chose Improve it', () => {
     const s: AgentState = { ...locked(), locked: false }
     expect(runAgentTool(s, 'update_question', { number: 3, text: 'What, if anything, would you change?' }).result.ok).toBe(true)
+  })
+})
+
+describe('which turns write plan content', () => {
+  const ready = runAgentTool(runAgentTool(start(), 'update_plan', PLAN).state, 'add_questions', { questions: [{ text: 'How satisfied are you with delivery?', kind: 'rating' }], written_by: 'researcher' }).state.draft
+  it('do while the goal or the objectives are missing, when improving, or when questions are asked for', () => {
+    expect(turnWrites('Why do people cancel?', emptyDraft(), 'as-written')).toBe(true)
+    expect(turnWrites('Fix the wording', ready, 'review')).toBe(true)
+    expect(turnWrites('Can you draft 3 questions for this?', ready, 'as-written')).toBe(true)
+    expect(turnWrites('suggest a few questions about delivery', ready, 'as-written')).toBe(true)
+  })
+  it('do not when the plan is complete and the researcher answers, sets a detail or edits a little', () => {
+    expect(turnWrites('5 points, 1 = Poor, 5 = Great', ready, 'as-written')).toBe(false)
+    expect(turnWrites('Make the audience US adults only', ready, 'as-written')).toBe(false)
+    expect(turnWrites('What is a learning objective?', ready, 'as-written')).toBe(false)
+  })
+  it('is what the assistant call is told, once for every round of the turn', async () => {
+    const asks: (boolean | undefined)[] = []
+    const ask: AskAgent = vi.fn(async (_c, _m, writes) => {
+      asks.push(writes)
+      return asks.length === 1 ? call('update_plan', { name: 'x' }) : say('Done.')
+    })
+    await runIntakeAgent({ text: 'Why do people cancel?', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel?' }, [], ask)
+    expect(asks).toEqual([true, true])
   })
 })
 

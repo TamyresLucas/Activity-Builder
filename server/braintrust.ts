@@ -50,11 +50,16 @@ export function braintrustFromEnv(env: Record<string, string | undefined>): Brai
   }
 }
 
-/** The provider for one request: the model saved with the prompt, else the model of its class; none when there is neither. */
-export function braintrustFor(config: BraintrustConfig, tier: Tier, managed?: ManagedPrompt | null): FallbackConfig | undefined {
-  const model = managed?.model || config.models[tier]
+/**
+ * The provider for one request: the model saved with the prompt, else the model of its class; none when there is neither. A call that writes plan content (`writes`) uses the model saved in the
+ * prompt's metadata for that (`writing_model`, with its `writing_effort`) when there is one, so a prompt can answer on a cheaper model by default and on the stronger one only where it writes.
+ */
+export function braintrustFor(config: BraintrustConfig, tier: Tier, managed?: ManagedPrompt | null, writes = false): FallbackConfig | undefined {
+  const writing = writes && managed?.writingModel ? managed.writingModel : undefined
+  const model = writing || managed?.model || config.models[tier]
   if (!model) return undefined
-  const reasoningEffort = managed?.reasoningEffort || config.reasoning[tier]
+  // The writing model brings its own effort: the default model's effort is not carried over to it.
+  const reasoningEffort = (writing ? managed?.writingEffort : managed?.reasoningEffort) || config.reasoning[tier]
   return {
     apiKey: config.apiKey,
     baseUrl: config.baseUrl,

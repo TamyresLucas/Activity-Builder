@@ -29,6 +29,18 @@ describe('Braintrust config', () => {
     expect(braintrustFor(config, 'writing', { template: 't', model: 'saved-model', temperature: 0.3, reasoningEffort: 'low' })).toMatchObject({ models: ['saved-model'], reasoningEffort: 'low', temperature: 0.3 })
   })
 
+  it('uses the writing model saved in the prompt\'s metadata only for a call that writes, with its own effort', () => {
+    const config = braintrustFromEnv(env)!
+    const managed = { template: 't', model: 'cheap', reasoningEffort: 'none', writingModel: 'strong', writingEffort: 'low' }
+    expect(braintrustFor(config, 'writing', managed)).toMatchObject({ models: ['cheap'] })
+    expect(braintrustFor(config, 'writing', managed)).not.toHaveProperty('reasoningEffort', 'low')
+    expect(braintrustFor(config, 'writing', managed, true)).toMatchObject({ models: ['strong'], reasoningEffort: 'low' })
+    // Without a writing model in the metadata nothing changes, whatever the call.
+    expect(braintrustFor(config, 'writing', { template: 't', model: 'cheap', reasoningEffort: 'none' }, true)).toMatchObject({ models: ['cheap'], reasoningEffort: 'none' })
+    // A writing model without its effort does not borrow the default model's.
+    expect(braintrustFor(config, 'writing', { template: 't', model: 'cheap', reasoningEffort: 'high', writingModel: 'strong' }, true)).toMatchObject({ models: ['strong'], reasoningEffort: 'medium' })
+  })
+
   it('ignores a reasoning effort it does not know', () => {
     expect(braintrustFromEnv({ ...env, BRAINTRUST_REASONING_LIGHT: 'huge' })?.reasoning.light).toBeUndefined()
   })
@@ -37,6 +49,9 @@ describe('Braintrust config', () => {
 describe('a prompt saved in Braintrust', () => {
   it('is read from the answer of the API: its system text, model and settings', () => {
     expect(managedFromResponse(JSON.parse(JSON.stringify({ objects: [{ prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }] }, options: { model: 'm', params: { temperature: 0, reasoning_effort: 'low' } } } }] })))).toEqual({ template: 'S', model: 'm', temperature: 0, reasoningEffort: 'low' })
+    expect(managedFromResponse({ objects: [{ metadata: { writing_model: ' gpt-6.1-terra ', writing_effort: 'low', edited_by: 'Zolin' }, prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: 'S' }] }, options: { model: 'gpt-6-luna' } } }] })).toEqual({ template: 'S', model: 'gpt-6-luna', writingModel: 'gpt-6.1-terra', writingEffort: 'low' })
+    // The effort goes with its model: alone it means nothing.
+    expect(managedFromResponse({ objects: [{ metadata: { writing_effort: 'low' }, prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: 'S' }] } } }] })).toEqual({ template: 'S' })
     expect(managedFromResponse({ objects: [] })).toBeNull()
     expect(managedFromResponse({ objects: [{ prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: [{ type: 'text', text: 'A' }, { type: 'text', text: 'B' }] }] } } }] })?.template).toBe('AB')
   })
@@ -53,6 +68,19 @@ describe('a prompt saved in Braintrust', () => {
     expect(sent.temperature).toBe(0.2)
     expect(sent.messages[0]).toEqual({ role: 'system', content: 'Saved: open-end, rating and more. [hints]' })
     expect(urls(f)[1]).toBe('https://api.braintrust.dev/v1/proxy/chat/completions')
+  })
+
+  it('asks the writing model of its metadata for a call that writes, and the default model for one that does not', async () => {
+    const withWriting = () => ({ ok: true, status: 200, json: async () => ({ objects: [{ metadata: { writing_model: 'strong-model', writing_effort: 'low' }, prompt_data: { prompt: { type: 'chat', messages: [{ role: 'system', content: 'S' }] }, options: { model: 'cheap-model', params: { reasoning_effort: 'none' } } } }] }) }) as Response
+    const f = vi.fn(async (url: string) => (String(url).includes('/v1/prompt') ? withWriting() : answer()))
+    vi.stubGlobal('fetch', f)
+    const config = braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' })
+    await handleChat(body({ prompt: { slug: 'agent', vars: {} } }), config)
+    await handleChat(body({ prompt: { slug: 'agent', vars: {} }, writes: true }), config)
+    expect(parsed(f, 1).model).toBe('cheap-model')
+    expect(parsed(f, 1).reasoning_effort).toBe('none')
+    expect(parsed(f, 2).model).toBe('strong-model')
+    expect(parsed(f, 2).reasoning_effort).toBe('low')
   })
 
   it('is read once a minute, not on every request', async () => {

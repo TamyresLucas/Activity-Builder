@@ -7,6 +7,9 @@ export interface ManagedPrompt {
   model?: string
   temperature?: number
   reasoningEffort?: string
+  /** The model (and its reasoning effort) for a call that writes plan content, set in the prompt's metadata as `writing_model` and `writing_effort`: a prompt can run on a cheaper model by default (decided 2026-11-04). */
+  writingModel?: string
+  writingEffort?: string
 }
 
 const TTL_MS = 60_000
@@ -21,14 +24,19 @@ const textOf = (content: unknown): string =>
 
 /** Reads the saved prompt's system text and settings from a Braintrust API answer: `{ objects: [{ prompt_data }] }`. */
 export function managedFromResponse(json: unknown): ManagedPrompt | null {
+  const object = (json as { objects?: { metadata?: Record<string, unknown> | null }[] })?.objects?.[0]
   const prompt = (json as { objects?: { prompt_data?: { prompt?: { messages?: { role?: string; content?: unknown }[]; content?: unknown }; options?: { model?: unknown; params?: Record<string, unknown> } } }[] })?.objects?.[0]?.prompt_data
   if (!prompt?.prompt) return null
   const system = prompt.prompt.messages?.find((m) => m.role === 'system')
   const template = textOf(system ? system.content : prompt.prompt.content)
   if (!template.trim()) return null
   const params = prompt.options?.params ?? {}
+  const meta = object?.metadata ?? {}
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
   return {
     template,
+    ...(text(meta.writing_model) ? { writingModel: text(meta.writing_model) } : {}),
+    ...(text(meta.writing_model) && text(meta.writing_effort) ? { writingEffort: text(meta.writing_effort) } : {}),
     ...(typeof prompt.options?.model === 'string' && prompt.options.model ? { model: prompt.options.model } : {}),
     ...(typeof params.temperature === 'number' ? { temperature: params.temperature } : {}),
     ...(typeof params.reasoning_effort === 'string' ? { reasoningEffort: params.reasoning_effort } : {}),
