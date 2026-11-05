@@ -123,6 +123,19 @@ describe('which turns write plan content', () => {
   })
 })
 
+describe('a platform question in the New study chat', () => {
+  it('is looked up with check_platform, and the plan is left as it was', async () => {
+    const check = vi.fn(async () => ({ status: 'not_supported' as const, answer: 'There is no skip logic.' }))
+    const history: Content[] = []
+    const ask = scripted(call('check_platform', { question: 'Is there skip logic?' }), say('There is no skip logic, so every participant gets every question.'))
+    const { proposal } = await runIntakeAgent({ text: 'Can I skip questions for some people?', previous: null, pending: null, mode: 'as-written', source: 'x' }, history, ask, check)
+    expect(check).toHaveBeenCalledWith('Is there skip logic?')
+    expect(JSON.stringify(history)).toContain('There is no skip logic.')
+    expect(proposal.intro).toBe('There is no skip logic, so every participant gets every question.')
+    expect(proposal.goal).toBe('')
+  })
+})
+
 describe('the rounds of a turn', () => {
   it('stop at the cap, keeping what was done and saying so in the reply', async () => {
     expect(MAX_ROUNDS).toBe(3)

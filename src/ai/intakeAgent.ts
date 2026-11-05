@@ -6,6 +6,7 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { withAttachedFiles, type AttachedFile } from './attachedFile'
+import { checkPlatform, type CheckPlatform } from './platformFacts'
 
 /**
  * The intake agent (phase 2 of a more conversational intake, user 2026-11-03): every typed turn of the New study chat, after the guardrails, goes to one assistant with tools that change the
@@ -92,7 +93,7 @@ function pushUser(history: Content[], parts: Part[]) {
  * One turn of the intake agent: the researcher's message, then up to three rounds of tool calls on the plan, then its reply. `history` is the conversation with the model, kept by the caller
  * across turns and changed in place. Throws, with the history as it was, when no model answers the first call (the rules flow then takes the turn); a later failure keeps what was done.
  */
-export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent): Promise<{ proposal: Proposal; pending: Ask | null }> {
+export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent, check: CheckPlatform = checkPlatform): Promise<{ proposal: Proposal; pending: Ask | null }> {
   let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
   let seeded = false
   if (turn.seed && !draft.questions.length) {
@@ -141,7 +142,13 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     if (!calls.length) break
     const responses: Part[] = []
     for (const call of calls) {
-      const ran = runAgentTool(state, call.name ?? '', (call.args ?? {}) as Record<string, unknown>)
+      const args = (call.args ?? {}) as Record<string, unknown>
+      // A platform question is asked of platform-facts; it changes nothing in the plan.
+      if (call.name === 'check_platform') {
+        responses.push({ functionResponse: { name: call.name, response: await check(typeof args.question === 'string' ? args.question : '') } })
+        continue
+      }
+      const ran = runAgentTool(state, call.name ?? '', args)
       state = ran.state
       responses.push({ functionResponse: { name: call.name ?? '', response: ran.result } })
     }

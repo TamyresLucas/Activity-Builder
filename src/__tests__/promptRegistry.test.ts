@@ -59,6 +59,7 @@ describe('the prompt registry', () => {
       'questions-from-type': ['kinds', 'target_count'],
       'chat-quality-review': ['method', 'max_recommendations', 'kinds'],
       'translation-fallback': ['from_name', 'to_name'],
+      'platform-facts': [],
     }
     for (const p of PROMPTS) expect(promptVars(p).sort(), p.slug).toEqual((known[p.slug] ?? []).slice().sort())
   })

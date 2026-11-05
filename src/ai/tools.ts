@@ -1,3 +1,4 @@
+import { CHECK_PLATFORM_TOOL } from './platformFacts'
 import { backgroundLine } from '../background'
 import { Type, type FunctionDeclaration } from '@google/genai'
 import { render } from '../../server/template'
@@ -120,6 +121,8 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
       },
     },
   },
+  // A platform question is looked up, never answered from memory (2026-11-05): run by the chat loop, which awaits the lookup.
+  CHECK_PLATFORM_TOOL,
   ]
 }
 

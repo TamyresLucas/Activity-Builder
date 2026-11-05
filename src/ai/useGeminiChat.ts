@@ -10,6 +10,7 @@ import { reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
 import { withAttachedFiles, withFile } from './attachedFile'
+import { checkPlatform } from './platformFacts'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
@@ -188,12 +189,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
             break
           }
           setStatus('executing')
-          history.current.push({
-            role: 'user',
-            parts: calls.map((c) => ({
-              functionResponse: { name: c.name ?? '', response: run(c.name ?? '', (c.args ?? {}) as Record<string, unknown>) },
-            })),
-          })
+          // A platform question is asked of platform-facts (it changes nothing); every other tool changes the study at once.
+          const parts = []
+          for (const c of calls) {
+            const args = (c.args ?? {}) as Record<string, unknown>
+            const response = c.name === 'check_platform' ? await checkPlatform(typeof args.question === 'string' ? args.question : '') : run(c.name ?? '', args)
+            parts.push({ functionResponse: { name: c.name ?? '', response } })
+          }
+          history.current.push({ role: 'user', parts })
           setStatus('thinking')
           if (round === MAX_TOOL_ROUNDS - 1) push('ai', 'I made the changes above.')
         }

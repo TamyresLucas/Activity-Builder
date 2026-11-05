@@ -3,6 +3,7 @@ import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
 import { kindOf, withoutAnswers, type Draft } from './system'
+import { CHECK_PLATFORM_TOOL } from '../ai/platformFacts'
 
 /**
  * The intake agent's tools (phase 2 of a more conversational intake, user 2026-11-03): the New study chat is a conversation with an assistant that fills the study plan beside it in any order,
@@ -79,6 +80,8 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
       required: ['question'],
     },
   },
+  // A platform question is looked up, never answered from memory (2026-11-05): run in `runIntakeAgent`, which awaits the lookup.
+  CHECK_PLATFORM_TOOL,
 ]
 
 /** What the plan still misses before the chat can go on to the research method, in words the assistant reads. Empty when it is ready. */
