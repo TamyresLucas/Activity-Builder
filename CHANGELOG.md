@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- **Deployed** deploy-2026-11-05-7: f9eea79 to https://activity-builder-blush.vercel.app, 13 commits since deploy-2026-11-05-6 (the Optimize tab's flat list, filter, card, typos and new questions, the scrollbar, and the prompt follow-ups)
 - Prompts improve-content and chat-assistant edited in Braintrust, following Zolin's size definition: dropping or replacing an unsupported answer option and adding the second learning objective are minor changes (what an option means, and objectives beyond two, stay major), and chat-assistant undoes the last change on request with undo_last_change. Claude doc updated.
 - Test fix: the prompt check test expects new-activity-intake to read only the inferred field (the previous commit left it expecting as_written).
 - Prompt welcome-goodbye-review edited in Braintrust: the welcome paragraph limit is 2,000 characters (it said 500; the goodbye stays 800), as decided with Zolin; the as_written field is no longer expected from new-activity-intake, so its false warning is gone. Claude doc updated.
