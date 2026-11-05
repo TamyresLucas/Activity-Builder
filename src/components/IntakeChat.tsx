@@ -380,6 +380,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   // The plan is shown once the goal is inferred (or given) and the learning objectives are chosen or written: while the chat still asks which to keep, it is not shown (user, 2026-11-04).
   const showBrief = !!proposal && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES && (agentPlan || (mode !== 'review' || !!method))
 
+  // Everything is collected and nothing else is being asked: the Study Plan's Build study button is shown (the same moment the chat shows where it is).
+  const readyToBuild = !working && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && !pending && !!proposal && !!method && !!settings && showBrief && !improvement && status === 'idle'
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
@@ -537,28 +539,22 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
-              // Build study is a primary button, not an option row (feedback, 2026-11-05: it did not read as the thing to click).
-              <Choices title="Review the study plan on the right, then build your study when you’re ready.">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-                  <p className="text-ui-caption text-secondary-muted-foreground">Creates the study from this plan and opens it in the builder, where you edit the questions.</p>
-                  <div className="flex gap-2">
-                    {!listMethods && assignedType && settings.researchType === assignedType && (
-                      <Button type="button" variant="outline" disabled={status !== 'idle' || building} onClick={chooseAnother} title={`Instead of ${researchTypeInfo(assignedType).label}.`}>
-                        Choose a different research method
-                      </Button>
-                    )}
-                    <Button type="button" disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)}>
-                      Build study
+              // Build study is the primary button right of Cancel in the Study Plan (Tamy, 2026-11-05); the chat says where it is and keeps the other way out.
+              <Choices title="Review the study plan on the right, then click Build study when you’re ready.">
+                {!listMethods && assignedType && settings.researchType === assignedType && (
+                  <div className="flex justify-end px-6 py-4">
+                    <Button type="button" variant="outline" disabled={status !== 'idle' || building} onClick={chooseAnother} title={`Instead of ${researchTypeInfo(assignedType).label}.`}>
+                      Choose a different research method
                     </Button>
                   </div>
-                </div>
+                )}
               </Choices>
             ) : undefined
           }
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
     </main>
   )
 }

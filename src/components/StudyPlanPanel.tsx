@@ -24,6 +24,8 @@ interface Props {
   building: boolean
   /** Drops the unfinished plan and returns to the initial intake screen. */
   onCancel: () => void
+  /** Builds the study; set once everything is collected (the button sits right of Cancel, Tamy 2026-11-05). */
+  onBuild?: () => void
   /** The researcher asked the AI to improve what they brought (Improve it): the questions are tagged Inferred, as they are when the assistant wrote them. */
   improved?: boolean
   /** The research method the AI set itself (it plainly fits), until the researcher keeps it or chooses another: marked Inferred in Setup. */
@@ -47,7 +49,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
  * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, improved, inferredType, onKeepType, onChangeType }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, onKeepType, onChangeType }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
   const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
   const type = confirmed.researchType ?? aiType
@@ -112,6 +114,11 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
         <Button variant="ghost" disabled={building} onClick={onCancel}>
           Cancel
         </Button>
+        {onBuild && (
+          <Button disabled={building} onClick={onBuild}>
+            Build study
+          </Button>
+        )}
       </footer>
     </aside>
   )
