@@ -83,7 +83,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Stretches to the height of the section, which is never shorter than the controls beside it.
         className="items-stretch"
         number={index + 1}
-        questionType={iconType(question.kind)}
+        // No type icon in the "Question N" tag: the grip is shown there all the time instead of only on hover (Tamy, 2026-11-05); the type and its icon are the tag beside it.
         title={question.text}
         titleMarks={titleProps.marks}
         onTitleMarkApply={titleProps.onMarkApply}
@@ -163,7 +163,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         titleMinLength={MIN_QUESTION_LENGTH}
         // Past the recommended length the text drops to the 16px regular style; the recommendation itself is a message under the card.
         titleRecommendedMax={RECOMMENDED_QUESTION_LENGTH}
-        dragHandleProps={dragHandleProps}
+        // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}

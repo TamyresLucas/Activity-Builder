@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- The Question N tag on a card shows the drag grip all the time in place of the type icon (the type and its icon are the tag beside it).
 - A question card's type tag shows the type's icon and the same name as the Question type selector.
 - A question card's number of probes sits at the bottom of the card, on the left; the type stays in the header.
 - The learning objectives question is one short line ("Keep the learning objectives you want, or type your own."), and Build study moved to the Study Plan, right of Cancel; the chat says to click it there.
