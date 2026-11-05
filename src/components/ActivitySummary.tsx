@@ -344,6 +344,25 @@ function QualityStat({ activity }: { activity: Activity }) {
   )
 }
 
+/** The Errors and Quality cards, at the top of the Optimize tab above its filter (Tamy, 2026-11-05; they were in the Summary). */
+export function HealthStats({ activity }: { activity: Activity }) {
+  const quality = useQuality()
+  const { report } = quality
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <CountStat
+        label="Errors"
+        count={report.errors}
+        variant="destructive"
+        why={report.errors === 1 ? 'One error stops this study from launching. Fix it first.' : `${report.errors} errors stop this study from launching. Fix them first.`}
+        // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
+        card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Apply the fix' : 'Apply all fixes', busyLabel: 'Applying…', run: () => quality.fixAllErrors() }}
+      />
+      <QualityStat activity={activity} />
+    </div>
+  )
+}
+
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
@@ -400,16 +419,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
             why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `Expected completion time is an estimate, not a measurement, and it includes the probes: the larger of every probe asked and 1.5 minutes per open-ended question, plus 2 minutes for the introduction and goodbye. Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
+        {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
         <div className="grid grid-cols-2 gap-3">
-          <CountStat
-            label="Errors"
-            count={report.errors}
-            variant="destructive"
-            why={report.errors === 1 ? 'One error stops this study from launching. Fix it first.' : `${report.errors} errors stop this study from launching. Fix them first.`}
-            // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
-            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Apply the fix' : 'Apply all fixes', busyLabel: 'Applying…', run: () => quality.fixAllErrors() }}
-          />
-          <QualityStat activity={activity} />
+          <StatCard variant="default" label="Open-ends" value={activity.questions.filter((q) => q.kind === 'open-end').length} />
+          <StatCard variant="default" label="Closed-ends" value={activity.questions.filter((q) => q.kind !== 'open-end').length} />
         </div>
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
         {listedActivity.length > 0 && (

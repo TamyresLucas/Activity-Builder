@@ -10,6 +10,7 @@ import { applyEdits, canApply, notesFor, targetLabel, typoNotes, type ChatRecomm
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
+import { HealthStats } from './ActivitySummary'
 import { iconType, type Activity } from '../types'
 
 interface Props {
@@ -179,6 +180,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
               </Button>
             )}
       </div>
+      {tab === 'optimize' && <HealthStats activity={activity} />}
       {tab === 'optimize' && notes.all.length > 0 && (
         <Select value={activeFilter} onValueChange={setFilter}>
           <SelectTrigger aria-label="Show notes for">
