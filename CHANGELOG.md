@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- A selected warning row in Optimize takes its border in the same colour as its icon.
 - In Optimize, a typo inside the words an AI rewording replaces is already fixed in that rewording and has no row of its own; Apply writes the corrected text.
 - In Optimize an error shows the exclamation circle in the error colour and a warning the exclamation triangle in the warning colour (they were both triangles).
 - Optimize lists the notes in the order of the questions on the canvas, not by severity; the canvas no longer highlights the words of an AI rewording or shows its card on hover (only typo underlines stay), so a rewording is shown only from the Optimize tab.

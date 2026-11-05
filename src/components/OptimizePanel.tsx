@@ -41,7 +41,7 @@ const headerTone: Record<Tone, string> = { error: 'bg-destructive-soft', warning
 const kindLabel = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory')
 const rowTone: Record<Tone, { hover: string; open: string }> = {
   error: { hover: 'hover:bg-destructive-soft focus-visible:border-destructive', open: 'border-destructive bg-destructive-soft' },
-  warning: { hover: 'hover:bg-warning-soft focus-visible:border-input-accent', open: 'border-input-accent bg-warning-soft' },
+  warning: { hover: 'hover:bg-warning-soft focus-visible:border-warning-foreground', open: 'border-warning-foreground bg-warning-soft' },
   advisory: { hover: 'hover:bg-accent-soft focus-visible:border-input-accent', open: 'border-input-accent bg-accent-soft' },
   suggestion: { hover: 'hover:bg-accent-soft focus-visible:border-input-accent', open: 'border-input-accent bg-accent-soft' },
 }
