@@ -160,7 +160,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             <TabItem value="optimize">
               <span className="flex items-center gap-1.5">
                 Optimize
-                {notes.all.length > 0 && <Badge type="count">{notes.all.length}</Badge>}
+                {/* The destructive tokens the DS uses for its red tags and cards (Tamy, 2026-11-05). */}
+                {notes.all.length > 0 && <Badge type="count" className="border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground">{notes.all.length}</Badge>}
               </span>
             </TabItem>
           </TabNavigation>

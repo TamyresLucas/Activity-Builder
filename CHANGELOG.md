@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- The number on the Optimize tab uses the destructive colour tokens (the soft red fill, border and text the design system uses for red tags and cards).
 - **Deployed** deploy-2026-11-05-8: bf58a44 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-11-05-7 (the design-system update; shipped alone because it touches package.json)
 - Adopted @discuss-ds/ui 0.34.0 to 0.35.0: the Outline marks a question with an error by the exclamation circle in the error colour and one with a warning by the exclamation triangle in the warning colour (hover fill and selected border follow), the same icons as in Optimize.
 - **Deployed** deploy-2026-11-05-7: f9eea79 to https://activity-builder-blush.vercel.app, 13 commits since deploy-2026-11-05-6 (the Optimize tab's flat list, filter, card, typos and new questions, the scrollbar, and the prompt follow-ups)
