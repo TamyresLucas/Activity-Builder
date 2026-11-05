@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@discuss-ds/ui'
+import { Info, Sparkle, Warning } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import type { OptimizeList, OptimizeNote } from '../quality/optimize'
+import { canApply, type OptimizeList, type OptimizeNote } from '../quality/optimize'
 import { TextDiff } from './TextDiff'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
@@ -11,6 +12,7 @@ const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
 /** What the card's main button says for a note, the same words as the note on the canvas card. */
 function actionLabel(n: OptimizeNote, busy: boolean): string {
   if (n.kind === 'suggestion') return busy ? 'Applying…' : 'Apply'
+  if (n.kind === 'typo') return 'Fix'
   const f = n.finding
   if (f.addQuestion) return busy ? 'Creating…' : 'Create'
   if (f.rule === 'ERR-7') return busy ? 'Adding…' : 'Add context'
@@ -20,8 +22,24 @@ function actionLabel(n: OptimizeNote, busy: boolean): string {
   return busy ? 'Applying…' : 'Apply'
 }
 
-/** The colour of a note's dot: red Must fix, amber Warning, grey Advisory, orchid a suggested improvement. */
-const dotOf = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'bg-accent-foreground' : n.finding.severity === 'blocking' ? 'bg-destructive-foreground' : n.finding.severity === 'warning' ? 'bg-warning-foreground' : 'bg-muted-foreground')
+type Tone = 'error' | 'warning' | 'advisory' | 'suggestion'
+const toneOf = (n: OptimizeNote): Tone => (n.kind === 'suggestion' ? 'suggestion' : n.kind === 'typo' ? 'warning' : n.finding.severity === 'blocking' ? 'error' : n.finding.severity === 'warning' ? 'warning' : 'advisory')
+
+/**
+ * A note's icon and row colours, copied from the Outline's question rows (the design system's QuestionNavItem; Tamy, 2026-11-05): a Must fix gets its warning triangle in the destructive token and
+ * the destructive hover; a warning or a typo the same triangle in the warning token; an advisory note an info mark in the muted token; a suggested improvement the AI sparkle in the accent token.
+ */
+function NoteIcon({ tone }: { tone: Tone }) {
+  if (tone === 'suggestion') return <Sparkle size={16} aria-hidden className="text-accent-foreground" />
+  if (tone === 'advisory') return <Info size={16} aria-hidden className="text-muted-foreground" />
+  return <Warning size={16} aria-hidden className={tone === 'error' ? 'text-destructive-foreground' : 'text-warning-foreground'} />
+}
+const rowTone: Record<Tone, { hover: string; open: string }> = {
+  error: { hover: 'hover:bg-destructive-soft focus-visible:border-destructive', open: 'border-destructive bg-destructive-soft' },
+  warning: { hover: 'hover:bg-warning-soft focus-visible:border-input-accent', open: 'border-input-accent bg-warning-soft' },
+  advisory: { hover: 'hover:bg-accent-soft focus-visible:border-input-accent', open: 'border-input-accent bg-accent-soft' },
+  suggestion: { hover: 'hover:bg-accent-soft focus-visible:border-input-accent', open: 'border-input-accent bg-accent-soft' },
+}
 
 const CARD_WIDTH = 360
 const GAP = 8
@@ -30,7 +48,24 @@ const GAP = 8
  * The Optimize tab of the left bar (Tamy, 2026-11-05): every note on the study, one row each, Must fix first, then by question in study order. Clicking a row scrolls the canvas to what it is about
  * and opens a card beside the list: what the note says, the change it would make (struck before, bold after) and its buttons, the same actions as the note on the canvas card.
  */
-export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDismissSuggestion }: { list: OptimizeList; label: (target: string) => string; onSelect: (target: string) => void; onApplySuggestion: (id: string) => void; onDismissSuggestion: (id: string) => void }) {
+export function OptimizePanel({
+  list,
+  label,
+  onSelect,
+  onApplySuggestion,
+  onDismissSuggestion,
+  onFixTypo,
+  onDismissTypo,
+}: {
+  list: OptimizeList
+  label: (target: string) => string
+  onSelect: (target: string) => void
+  onApplySuggestion: (id: string) => void
+  onDismissSuggestion: (id: string) => void
+  /** A typo note's correction, made in its text; or the word left as it is (not underlined again). */
+  onFixTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
+  onDismissTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
+}) {
   const { readOnly, dismiss, fix } = useQuality()
   const [open, setOpen] = useState<{ id: string; left: number; top: number } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -69,6 +104,10 @@ export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDism
       onApplySuggestion(n.id)
       return setOpen(null)
     }
+    if (n.kind === 'typo') {
+      onFixTypo(n)
+      return setOpen(null)
+    }
     setBusy(true)
     try {
       await fix([n.finding])
@@ -79,6 +118,7 @@ export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDism
   }
   const drop = (n: OptimizeNote) => {
     if (n.kind === 'suggestion') onDismissSuggestion(n.id)
+    else if (n.kind === 'typo') onDismissTypo(n)
     else dismiss(n.finding)
     setOpen(null)
   }
@@ -90,9 +130,11 @@ export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDism
         data-optimize-row
         aria-expanded={open?.id === n.id}
         onClick={(e) => select(n, e.currentTarget)}
-        className={`flex w-full items-start gap-2 rounded-sm border px-2 py-2 text-left text-sm text-card-foreground transition-colors hover:bg-accent-soft focus-visible:border-input-accent focus-visible:outline-none ${open?.id === n.id ? 'border-input-accent bg-accent-soft' : 'border-border'}`}
+        className={`flex w-full items-start gap-2 rounded-sm border bg-surface p-2 text-left text-body-small text-surface-foreground transition-colors focus-visible:outline-none ${rowTone[toneOf(n)].hover} ${open?.id === n.id ? rowTone[toneOf(n)].open : 'border-border'}`}
       >
-        <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${dotOf(n)}`} />
+        <span aria-hidden className="flex size-4 shrink-0 items-center justify-center pt-0.5">
+          <NoteIcon tone={toneOf(n)} />
+        </span>
         <span className="min-w-0 flex-1 break-words">
           {where && <span className="text-secondary-muted-foreground">{where} · </span>}
           {n.title}
@@ -143,6 +185,7 @@ export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDism
                 {note.finding.detail ? ` ${note.finding.detail}` : ''}
               </p>
             )}
+            {note.kind === 'typo' && <p className="text-body-small text-surface-foreground">{note.mark.message}</p>}
             {note.kind === 'finding' && note.finding.addQuestion && <TextDiff before="" after={note.finding.addQuestion.text} />}
             {note.after !== undefined && <TextDiff before={note.before ?? ''} after={note.after} />}
             {!readOnly && (
@@ -152,7 +195,7 @@ export function OptimizePanel({ list, label, onSelect, onApplySuggestion, onDism
                     Dismiss
                   </Button>
                 )}
-                {(note.kind === 'suggestion' || note.finding.target !== 'interview') && (
+                {canApply(note) && (
                   <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
                     {actionLabel(note, busy)}
                   </Button>

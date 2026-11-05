@@ -1,4 +1,5 @@
 import type { Activity, SuggestedChange } from '../types'
+import { oneFix, proofreadItems, replaceRange, type Mark } from '../proofread'
 import type { Finding, Report } from './types'
 
 /**
@@ -8,6 +9,8 @@ import type { Finding, Report } from './types'
 export type OptimizeNote =
   | { kind: 'finding'; id: string; target: string; finding: Finding; title: string; before?: string; after?: string }
   | { kind: 'suggestion'; id: string; target: string; change: SuggestedChange; title: string; before: string; after: string }
+  /** A typo or grammar mistake the spell checker underlined (Tamy, 2026-11-05): `key` is the text it is in (see `proofreadItems`), `mark` where. */
+  | { kind: 'typo'; id: string; target: string; key: string; mark: Mark; title: string; before: string; after: string }
 
 export interface OptimizeGroup {
   target: string
@@ -69,7 +72,40 @@ const targetOfChange = (c: SuggestedChange): string => {
   return kind === 'q' || kind === 'combine' ? first : c.key
 }
 
-export function notesFor(activity: Activity, report: Report): OptimizeList {
+/** What a proofread text is about: a question's text, Context for AI and options are about the question; a message's title about the message. */
+export const targetOfKey = (key: string): string => {
+  const [kind, id] = key.split(':')
+  if (kind === 'q' || kind === 'c' || kind === 'o') return id
+  return key === 'welcomeTitle' ? 'welcome' : key === 'goodbyeTitle' ? 'goodbye' : key
+}
+
+/** Where in a question a proofread text is, for the note's title: its options and its Context for AI are named. */
+const partOfKey = (key: string): string => {
+  const [kind, , index] = key.split(':')
+  if (kind === 'o') return ` in option ${Number(index) + 1}`
+  if (kind === 'c') return ' in Context for AI'
+  if (key.endsWith('Title')) return ' in the header'
+  return ''
+}
+
+/** The typo notes: one per underlined mistake in the study's texts, with the checker's best correction. `marksFor` is the proofreader's (marks already bundled and without dismissed ones). */
+export function typoNotes(activity: Activity, marksFor: (key: string, text: string) => Mark[] | undefined): OptimizeNote[] {
+  return proofreadItems(activity).flatMap(({ key, text }) =>
+    (marksFor(key, text) ?? []).flatMap((mark): OptimizeNote[] => {
+      const before = text.slice(mark.start, mark.end)
+      const after = oneFix(before)?.[0] ?? mark.replacements[0]
+      if (after === undefined || after === before) return []
+      return [{ kind: 'typo', id: `typo:${key}:${mark.start}:${before}`, target: targetOfKey(key), key, mark, title: `${mark.label ?? 'Possible typo'}${partOfKey(key)}: “${before.trim()}”`, before, after }]
+    }),
+  )
+}
+
+/** A text with every one of these typo corrections made (from the end, so the earlier positions still hold). */
+export function fixTypos(text: string, notes: { mark: Mark; after: string }[]): string {
+  return [...notes].sort((a, b) => b.mark.start - a.mark.start).reduce((t, n) => replaceRange(t, n.mark.start, n.mark.end, n.after), text)
+}
+
+export function notesFor(activity: Activity, report: Report, typos: OptimizeNote[] = []): OptimizeList {
   const order = targetOrder(activity)
   const rank = (t: string) => {
     const i = order.indexOf(t)
@@ -82,6 +118,7 @@ export function notesFor(activity: Activity, report: Report): OptimizeList {
       return { kind: 'finding', id: f.key, target: f.target, finding: f, title: f.summary || f.headline, ...(after ? { after } : {}), ...(before ? { before } : {}) }
     }),
     ...(activity.suggestedChanges ?? []).map((c): OptimizeNote => ({ kind: 'suggestion', id: c.id, target: targetOfChange(c), change: c, title: c.reason || `Improve ${c.label.toLowerCase()}`, before: c.original, after: c.improved })),
+    ...typos,
   ]
   // A stable sort keeps the report's own order (errors first, then by impact) within one target.
   const sorted = notes.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n.target) - rank(b.n.target) || a.i - b.i).map((x) => x.n)
@@ -96,5 +133,5 @@ export function notesFor(activity: Activity, report: Report): OptimizeList {
   return { mustFix, groups, all: [...mustFix, ...groups.flatMap((g) => g.notes)] }
 }
 
-/** A note that can be applied as it is: a finding with a fix to run (not one about the interview as a whole, which can only be dismissed) or a suggested improvement. */
-export const canApply = (n: OptimizeNote): boolean => n.kind === 'suggestion' || n.finding.target !== 'interview'
+/** A note that can be applied as it is: a finding with a fix to run (not one about the interview as a whole, which can only be dismissed), a suggested improvement or a typo correction. */
+export const canApply = (n: OptimizeNote): boolean => n.kind !== 'finding' || n.finding.target !== 'interview'

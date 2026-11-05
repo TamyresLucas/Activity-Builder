@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
-import { canApply, notesFor, targetLabel } from '../quality/optimize'
+import { canApply, fixTypos, notesFor, targetLabel, typoNotes } from '../quality/optimize'
+import type { Mark } from '../proofread'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
 
@@ -50,7 +51,7 @@ describe('the Optimize tab', () => {
   it('counts a note about the interview as a whole as Dismiss only', () => {
     const a = study()
     const list = notesFor(a, evaluate(a))
-    for (const n of list.all) expect(canApply(n)).toBe(n.kind === 'suggestion' || n.finding.target !== 'interview')
+    for (const n of list.all) expect(canApply(n)).toBe(n.kind !== 'finding' || n.finding.target !== 'interview')
   })
 })
 
@@ -62,5 +63,35 @@ describe('dismissing one suggestion', () => {
     const none = activityReducer({ activity: one, past: [] }, { type: 'DISMISS_SUGGESTIONS', ids: ['s2'] }).activity
     expect(none.suggestedChanges).toBeUndefined()
     expect(activityReducer({ activity: a, past: [] }, { type: 'DISMISS_SUGGESTIONS' }).activity.suggestedChanges).toBeUndefined()
+  })
+})
+
+describe('typos in the Optimize tab', () => {
+  const typoStudy = (): Activity => ({ ...study(), questions: [{ ...blankQuestion('select-one'), id: 'a', text: 'Wich plan do you use today?', options: ['Basic', 'Premuim'] }], suggestedChanges: [] })
+  // A stand-in for the proofreader: "Wich" in the question, "Premuim" in its second option.
+  const marksFor = (key: string, text: string): Mark[] => {
+    if (key === 'q:a') return [{ start: 0, end: 4, message: 'Possible spelling mistake found.', replacements: ['Which', 'Wish'] }]
+    if (key === 'o:a:1') return [{ start: 0, end: 7, message: 'Possible spelling mistake found.', replacements: ['Premium'] }]
+    return text ? [] : []
+  }
+
+  it('lists each underlined mistake with its best correction, under the question it is in', () => {
+    const a = typoStudy()
+    const typos = typoNotes(a, marksFor)
+    expect(typos.map((t) => [t.target, t.title, t.before, t.after])).toEqual([
+      ['a', 'Possible typo: “Wich”', 'Wich', 'Which'],
+      ['a', 'Possible typo in option 2: “Premuim”', 'Premuim', 'Premium'],
+    ])
+    const list = notesFor(a, evaluate(a), typos)
+    expect(list.groups.find((g) => g.target === 'a')?.notes.filter((n) => n.kind === 'typo')).toHaveLength(2)
+    expect(typos.every(canApply)).toBe(true)
+  })
+
+  it('fixes several mistakes in one text from the end, so each lands where it was found', () => {
+    const marks = [
+      { mark: { start: 0, end: 4, message: '', replacements: [] }, after: 'Which' },
+      { mark: { start: 10, end: 12, message: '', replacements: [] }, after: 'did' },
+    ]
+    expect(fixTypos('Wich plan do you use?', marks)).toBe('Which plan did you use?')
   })
 })

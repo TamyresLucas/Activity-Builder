@@ -6,7 +6,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, notesFor, targetLabel } from '../quality/optimize'
+import { canApply, fixTypos, notesFor, targetLabel, typoNotes, type OptimizeNote } from '../quality/optimize'
+import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
 import { iconType, type Activity } from '../types'
@@ -22,6 +23,8 @@ interface Props {
   /** The suggested improvements waiting in the study: apply the ones named (all when none are), or drop one. */
   onApplySuggestions: (ids?: string[]) => void
   onDismissSuggestion: (id: string) => void
+  /** A text the proofreader reads (by its key, see `proofreadItems`) gets new wording: a typo was fixed from Optimize. */
+  onFixText: (key: string, text: string) => void
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -38,18 +41,31 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
   const { hoveredId, setHoveredId } = useHoverState()
   const { report, readOnly, applyAll } = useQuality()
-  const notes = notesFor(activity, report)
+  const proofread = useProofread()
+  // Typos are listed too (Tamy, 2026-11-05), but not in a translation being edited: the checker reads the written-in language only.
+  const notes = notesFor(activity, report, locked ? [] : typoNotes(activity, proofread.marksFor))
+  type Typo = Extract<OptimizeNote, { kind: 'typo' }>
+  /** Fixes these typos, each text once with all of its corrections (later positions first, so earlier ones still hold). */
+  const fixTyposIn = (typos: Typo[]) => {
+    const texts = new Map(proofreadItems(activity).map((i) => [i.key, i.text]))
+    for (const key of [...new Set(typos.map((t) => t.key))]) {
+      const text = texts.get(key)
+      if (text !== undefined) onFixText(key, fixTypos(text, typos.filter((t) => t.key === key)))
+    }
+  }
   const applicable = notes.all.filter(canApply)
   /** Every note that can be applied, card by card (the same as each card's own Apply all), then the suggested improvements; Undo takes each back. */
   const applyEverything = async () => {
     setApplyingAll(true)
     try {
+      // Typos first: their positions are in the text as it is now, before any other fix rewrites it.
+      fixTyposIn(applicable.filter((n): n is Typo => n.kind === 'typo'))
       for (const target of [...new Set(applicable.filter((n) => n.kind === 'finding').map((n) => n.target))]) await applyAll(target)
       if (applicable.some((n) => n.kind === 'suggestion')) onApplySuggestions()
     } finally {
@@ -138,6 +154,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
           onSelect={onSelect}
           onApplySuggestion={(id) => onApplySuggestions([id])}
           onDismissSuggestion={onDismissSuggestion}
+          onFixTypo={(n) => fixTyposIn([n])}
+          onDismissTypo={(n) => proofread.dismiss(n.key, n.before)}
         />
       ) : (
         <>

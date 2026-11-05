@@ -693,6 +693,17 @@ export default function App() {
   }
 
   // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
+  /** New wording for a text the proofreader reads, by its key (`proofreadItems`): a typo fixed from the Optimize tab. */
+  const fixText = (key: string, text: string) => {
+    const [kind, id, index] = key.split(':')
+    if (kind === 'q') dispatch({ type: 'UPDATE_QUESTION', id, updates: { text } })
+    else if (kind === 'c') dispatch({ type: 'UPDATE_QUESTION', id, updates: { aiContext: text } })
+    else if (kind === 'o') {
+      const q = activity.questions.find((x) => x.id === id)
+      if (q) dispatch({ type: 'UPDATE_QUESTION', id, updates: { options: q.options.map((o, i) => (i === Number(index) ? text : o)) } })
+    } else if (key === 'goal' || key === 'welcome' || key === 'goodbye' || key === 'welcomeTitle' || key === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [key]: text } })
+  }
+
   const addQuestion = (index?: number) => {
     const question = blankQuestion('select-multiple')
     dispatch({ type: 'ADD_QUESTION', question, index })
@@ -998,6 +1009,7 @@ export default function App() {
                 onAddQuestion={addQuestion}
                 onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
                 onDismissSuggestion={(id) => dispatch({ type: 'DISMISS_SUGGESTIONS', ids: [id] })}
+                onFixText={fixText}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
