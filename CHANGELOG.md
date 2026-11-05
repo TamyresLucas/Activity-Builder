@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- Every icon button on the question and message cards (Duplicate, Delete, Preview, Ask AI, Move up, Move down, Add a question below) has a tooltip; the eye is back as Preview question (coming soon); the question, welcome and goodbye cards show the pointer, since a click opens their settings.
 - The Question N tag on a card shows the drag grip all the time in place of the type icon (the type and its icon are the tag beside it).
 - A question card's type tag shows the type's icon and the same name as the Question type selector.
 - A question card's number of probes sits at the bottom of the card, on the left; the type stays in the header.

@@ -1,4 +1,5 @@
 import { Eye, Plus } from '@phosphor-icons/react'
+import { IconTip } from './IconTip'
 import { MinutesEdit } from './MinutesEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -65,7 +66,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       id={id}
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
-      className="group/ask relative pr-10"
+      // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
+      className="group/ask relative cursor-pointer pr-10"
       onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
@@ -87,16 +89,18 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Preview ${label.toLowerCase()}`}
-            onClick={onPreview}
-            className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100"
-          >
-            <Eye size={16} aria-hidden />
-          </Button>
+          <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
+              onClick={onPreview}
+              className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100"
+            >
+              <Eye size={16} aria-hidden />
+            </Button>
+          </IconTip>
         </div>
         {/* The header is the same editable text the question cards use for their question. */}
         <InlineEdit
@@ -147,14 +151,17 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         )}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-        <AskAiToggle
-          type="action"
-          pressed={askAiPressed}
-          onPressedChange={onToggleAskAi}
-          onClick={(e) => e.stopPropagation()}
-          className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-        />
+        <IconTip label={`Ask AI about the ${label.toLowerCase()}`}>
+          <AskAiToggle
+            type="action"
+            pressed={askAiPressed}
+            onPressedChange={onToggleAskAi}
+            onClick={(e) => e.stopPropagation()}
+            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+          />
+        </IconTip>
         {onAddBelow && (
+          <IconTip label="Add a question below">
           <Button
             type="button"
             variant="ghost"
@@ -168,6 +175,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           >
             <Plus size={16} aria-hidden />
           </Button>
+          </IconTip>
         )}
       </div>
     </section>

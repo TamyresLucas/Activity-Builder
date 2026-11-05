@@ -1,7 +1,8 @@
 import type { ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, Copy, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
+import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList, WorstTag } from './FeedbackList'
@@ -73,7 +74,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       // At least as tall as the controls beside it (Ask AI, move up and down, add below: 152px), so they never spill out of a short card.
       data-hovered={hovered && !overlay ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
-      className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : ''}`}
+      // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
+      className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation()
         onSelect(question.id)
@@ -107,30 +109,39 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             </>
           ) : undefined
         }
-        // Duplicate and delete only: the design system's default row also has an eye ("Preview question") that does nothing yet and read as show or hide (feedback, 2026-11-05).
-        // A question deleted by mistake comes back with the Undo on the toast that follows.
+        // Duplicate, delete and preview, each with a tooltip (Tamy, 2026-11-05). Preview does nothing yet (the Preview button is off for the first release), so its tooltip says so;
+        // it was briefly removed because it read as show or hide. A question deleted by mistake comes back with the Undo on the toast that follows.
         actions={
-          locked ? (
-            <span />
-          ) : (
-            <>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
-                <Copy size={16} aria-hidden />
+          <>
+            {!locked && (
+              <>
+                <IconTip label="Duplicate question">
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
+                    <Copy size={16} aria-hidden />
+                  </Button>
+                </IconTip>
+                <IconTip label="Delete question">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon-sm"
+                    aria-label={`Delete question ${index + 1}`}
+                    onClick={() => {
+                      dispatch({ type: 'DELETE_QUESTION', id: question.id })
+                      if (active) onSelect(null)
+                    }}
+                  >
+                    <Trash size={16} aria-hidden />
+                  </Button>
+                </IconTip>
+              </>
+            )}
+            <IconTip label="Preview question (coming soon)">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
+                <Eye size={16} aria-hidden />
               </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="icon-sm"
-                aria-label={`Delete question ${index + 1}`}
-                onClick={() => {
-                  dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                  if (active) onSelect(null)
-                }}
-              >
-                <Trash size={16} aria-hidden />
-              </Button>
-            </>
-          )
+            </IconTip>
+          </>
         }
         meta={
           <>
@@ -208,13 +219,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       </QuestionEditorCard>
       {!overlay && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-          <AskAiToggle
-            type="action"
-            pressed={askAiPressed}
-            onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
-            onClick={(e) => e.stopPropagation()}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-          />
+          <IconTip label="Ask AI about this question">
+            <AskAiToggle
+              type="action"
+              pressed={askAiPressed}
+              onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
+              onClick={(e) => e.stopPropagation()}
+              className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+            />
+          </IconTip>
           {/* Move the question up or down one place; the pair sits at the column's vertical centre. */}
           {!locked && (
             <div className="flex flex-col gap-2">
@@ -222,8 +235,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 const disabled = direction === -1 ? index === 0 : index === count - 1
                 const Arrow = direction === -1 ? ArrowUp : ArrowDown
                 return (
+                  <IconTip key={direction} label={direction === -1 ? 'Move up' : 'Move down'}>
                   <Button
-                    key={direction}
                     type="button"
                     variant="ghost"
                     size="icon-sm"
@@ -238,11 +251,13 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                   >
                     <Arrow size={16} aria-hidden />
                   </Button>
+                  </IconTip>
                 )
               })}
             </div>
           )}
           {!locked && (
+          <IconTip label="Add a question below">
           <Button
             type="button"
             variant="ghost"
@@ -256,6 +271,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           >
             <Plus size={16} aria-hidden />
           </Button>
+          </IconTip>
           )}
         </div>
       )}
