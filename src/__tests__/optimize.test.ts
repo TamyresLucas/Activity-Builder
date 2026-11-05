@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
-import { canApply, fixTypos, notesFor, targetLabel, typoNotes } from '../quality/optimize'
+import { applyEdits, canApply, fixTypos, notesFor, targetLabel, typoNotes } from '../quality/optimize'
 import type { Mark } from '../proofread'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
+import type { Finding, Report } from '../quality/types'
 
 const study = (): Activity => ({
   ...seedActivity(),
@@ -99,5 +100,34 @@ describe('typos in the Optimize tab', () => {
       { mark: { start: 10, end: 12, message: '', replacements: [] }, after: 'did' },
     ]
     expect(fixTypos('Wich plan do you use?', marks)).toBe('Which plan did you use?')
+  })
+})
+
+describe('typos inside an AI rewording', () => {
+  const a: Activity = { ...study(), questions: [{ ...blankQuestion('open-end'), id: 'a', text: 'Wich plan do you use today and why?' }], suggestedChanges: [] }
+  const finding = (extra: Partial<Finding> = {}): Finding =>
+    ({ rule: 'QLT-FOCUS', category: 'quality', impact: 'medium', severity: 'warning', target: 'a', summary: 'One job per question.', headline: 'Asks two things.', fix: 'text', key: 'k1', inline: { text: 'Wich plan do you use today and why?', replacement: 'Wich plan do you use today?', primary: true }, ...extra }) as Finding
+  const report = (f: Finding): Report => ({ findings: [f], dismissed: [], byTarget: { a: [f] }, errors: 0 }) as unknown as Report
+  const marksFor = (key: string): Mark[] => (key === 'q:a' ? [{ start: 0, end: 4, message: 'Possible spelling mistake found.', replacements: ['Which'] }] : [])
+
+  it('shows the rewording with its typo already fixed, and lists no separate typo', () => {
+    const list = notesFor(a, report(finding()), typoNotes(a, marksFor))
+    expect(list.all).toHaveLength(1)
+    const n = list.all[0]
+    expect(n).toMatchObject({ kind: 'finding', before: 'Wich plan do you use today and why?', after: 'Which plan do you use today?', text: { key: 'q:a', start: 0, end: 35 } })
+  })
+
+  it('leaves the typo as its own note when the rewording runs its own fix, or covers other words', () => {
+    const own = notesFor(a, report(finding({ inline: { text: 'Wich plan do you use today and why?', replacement: 'Which plan?', fixOnApply: true } })), typoNotes(a, marksFor))
+    expect(own.all.map((n) => n.kind).sort()).toEqual(['finding', 'typo'])
+    const elsewhere = notesFor(a, report(finding({ inline: { text: 'today and why?', replacement: 'today?' } })), typoNotes(a, marksFor))
+    expect(elsewhere.all.map((n) => n.kind).sort()).toEqual(['finding', 'typo'])
+  })
+
+  it('writes the folded rewording where its words are, together with other edits', () => {
+    const text = 'Wich plan do you use today and why?'
+    expect(applyEdits(text, [{ start: 0, end: 35, text: 'Which plan do you use today?' }])).toBe('Which plan do you use today?')
+    // An edit that overlaps one already made is skipped.
+    expect(applyEdits('abcdef', [{ start: 0, end: 4, text: 'X' }, { start: 2, end: 3, text: 'Y' }])).toBe('abYdef')
   })
 })

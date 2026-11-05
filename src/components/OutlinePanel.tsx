@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, fixTypos, notesFor, targetLabel, targetOrder, typoNotes, type OptimizeNote } from '../quality/optimize'
+import { applyEdits, canApply, notesFor, targetLabel, targetOrder, typoNotes, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
@@ -51,14 +51,18 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   // Typos are listed too (Tamy, 2026-11-05), but not in a translation being edited: the checker reads the written-in language only.
   const notes = notesFor(activity, report, locked ? [] : typoNotes(activity, proofread.marksFor))
   type Typo = Extract<OptimizeNote, { kind: 'typo' }>
-  /** Fixes these typos, each text once with all of its corrections (later positions first, so earlier ones still hold). */
-  const fixTyposIn = (typos: Typo[]) => {
+  type Reworded = Extract<OptimizeNote, { kind: 'finding' }> & { text: { key: string; start: number; end: number }; after: string }
+  const isReworded = (n: OptimizeNote): n is Reworded => n.kind === 'finding' && !!n.text && n.after !== undefined
+  /** Makes these edits (a typo's correction, or a rewording that has its typos folded in), each text once, later positions first. */
+  const editTexts = (edits: { key: string; start: number; end: number; text: string }[]) => {
     const texts = new Map(proofreadItems(activity).map((i) => [i.key, i.text]))
-    for (const key of [...new Set(typos.map((t) => t.key))]) {
+    for (const key of [...new Set(edits.map((e) => e.key))]) {
       const text = texts.get(key)
-      if (text !== undefined) onFixText(key, fixTypos(text, typos.filter((t) => t.key === key)))
+      if (text !== undefined) onFixText(key, applyEdits(text, edits.filter((e) => e.key === key)))
     }
   }
+  const typoEdit = (t: Typo) => ({ key: t.key, start: t.mark.start, end: t.mark.end, text: t.after })
+  const rewordEdit = (n: Reworded) => ({ ...n.text, text: n.after })
   // The dropdown under the tabs filters the Optimize list by what a note is about; a card that has no notes left falls back to All.
   const [filter, setFilter] = useState('all')
   const order = targetOrder(activity)
@@ -71,9 +75,14 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const applyEverything = async () => {
     setApplyingAll(true)
     try {
-      // Typos first: their positions are in the text as it is now, before any other fix rewrites it.
-      fixTyposIn(applicable.filter((n): n is Typo => n.kind === 'typo'))
-      for (const target of [...new Set(applicable.filter((n) => n.kind === 'finding').map((n) => n.target))]) await applyAll(target)
+      // Typos and the rewordings that carry their typos first: their positions are in the text as it is now, before any other fix rewrites it.
+      const typos = applicable.filter((n): n is Typo => n.kind === 'typo')
+      const reworded = applicable.filter(isReworded)
+      editTexts([...reworded.map(rewordEdit), ...typos.map(typoEdit)])
+      // The other fixes read the notes that are left from the updated study.
+      if (reworded.length) await new Promise((resolve) => setTimeout(resolve, 300))
+      const done = new Set(reworded.map((n) => n.id))
+      for (const target of [...new Set(applicable.filter((n) => n.kind === 'finding' && !done.has(n.id)).map((n) => n.target))]) await applyAll(target)
       if (applicable.some((n) => n.kind === 'suggestion')) onApplySuggestions()
     } finally {
       setApplyingAll(false)
@@ -176,7 +185,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
           onSelect={onSelect}
           onApplySuggestion={(id) => onApplySuggestions([id])}
           onDismissSuggestion={onDismissSuggestion}
-          onFixTypo={(n) => fixTyposIn([n])}
+          onFixTypo={(n) => editTexts([typoEdit(n)])}
+          onApplyReworded={(n) => isReworded(n) && editTexts([rewordEdit(n)])}
           onDismissTypo={(n) => proofread.dismiss(n.key, n.before)}
         />
       ) : (

@@ -7,7 +7,17 @@ import type { Finding, Report } from './types'
  * order the study reads (not by severity). They are the notes the cards hold, in one list; a rewording is shown only from here, never on hover over the words.
  */
 export type OptimizeNote =
-  | { kind: 'finding'; id: string; target: string; finding: Finding; title: string; before?: string; after?: string }
+  | {
+      kind: 'finding'
+      id: string
+      target: string
+      finding: Finding
+      title: string
+      before?: string
+      after?: string
+      /** Set when typos in the words this rewording replaces were folded into `after` (Tamy, 2026-11-05): where in which text, so Apply writes `after` there itself. */
+      text?: { key: string; start: number; end: number }
+    }
   | { kind: 'suggestion'; id: string; target: string; change: SuggestedChange; title: string; before: string; after: string }
   /** A typo or grammar mistake the spell checker underlined (Tamy, 2026-11-05): `key` is the text it is in (see `proofreadItems`), `mark` where. */
   | { kind: 'typo'; id: string; target: string; key: string; mark: Mark; title: string; before: string; after: string }
@@ -105,18 +115,71 @@ export function fixTypos(text: string, notes: { mark: Mark; after: string }[]): 
   return [...notes].sort((a, b) => b.mark.start - a.mark.start).reduce((t, n) => replaceRange(t, n.mark.start, n.mark.end, n.after), text)
 }
 
-export function notesFor(activity: Activity, report: Report, typos: OptimizeNote[] = []): OptimizeList {
+type TypoNote = Extract<OptimizeNote, { kind: 'typo' }>
+type FindingNote = Extract<OptimizeNote, { kind: 'finding' }>
+
+/**
+ * A typo inside the words an AI rewording replaces is corrected in the rewording itself, so the card shows the text with its typos already fixed and the typo has no row of its own (Tamy,
+ * 2026-11-05). A rewording that runs its own fix when applied (it splits a question) is left alone, and so is one that overlaps another folded one. A typo whose word the rewording
+ * rewrote away needs no correction in it, but it is covered all the same. Returns the findings with `text` set where something was folded in, and the typos left over.
+ */
+export function foldTypos(activity: Activity, findings: FindingNote[], typos: TypoNote[]): { findings: FindingNote[]; typos: TypoNote[] } {
+  if (!typos.length) return { findings, typos }
+  const items = proofreadItems(activity)
+  const used = new Map<string, [number, number][]>()
+  const folded = new Set<string>()
+  const out = findings.map((n): FindingNote => {
+    if (n.after === undefined || !n.before || n.finding.inline?.fixOnApply) return n
+    for (const { key, text } of items) {
+      if (targetOfKey(key) !== n.target) continue
+      const start = text.indexOf(n.before)
+      if (start < 0) continue
+      const end = start + n.before.length
+      if ((used.get(key) ?? []).some(([s, e]) => start < e && s < end)) return n
+      const inside = typos.filter((t) => t.key === key && t.mark.start >= start && t.mark.end <= end && !folded.has(t.id))
+      if (!inside.length) return n
+      let after = n.after
+      for (const t of inside) {
+        const at = after.indexOf(t.before)
+        if (at >= 0) after = after.slice(0, at) + t.after + after.slice(at + t.before.length)
+        folded.add(t.id)
+      }
+      used.set(key, [...(used.get(key) ?? []), [start, end]])
+      return { ...n, after, text: { key, start, end } }
+    }
+    return n
+  })
+  return { findings: out, typos: typos.filter((t) => !folded.has(t.id)) }
+}
+
+/** A text with these edits made, later ones first so the earlier positions hold; an edit that overlaps one already made is skipped. */
+export function applyEdits(text: string, edits: { start: number; end: number; text: string }[]): string {
+  let limit = Infinity
+  return [...edits]
+    .sort((a, b) => b.start - a.start)
+    .reduce((acc, e) => {
+      if (e.end > limit) return acc
+      limit = e.start
+      return replaceRange(acc, e.start, e.end, e.text)
+    }, text)
+}
+
+export function notesFor(activity: Activity, report: Report, typoList: OptimizeNote[] = []): OptimizeList {
+  const typoIn = typoList.filter((n): n is TypoNote => n.kind === 'typo')
+  const findingNotes = report.findings.map((f): FindingNote => {
+    const after = afterOf(f)
+    const before = after ? beforeOf(activity, f) : undefined
+    return { kind: 'finding', id: f.key, target: f.target, finding: f, title: f.summary || f.headline, ...(after ? { after } : {}), ...(before ? { before } : {}) }
+  })
+  const folded = foldTypos(activity, findingNotes, typoIn)
+  const typos = folded.typos
   const order = targetOrder(activity)
   const rank = (t: string) => {
     const i = order.indexOf(t)
     return i < 0 ? order.length : i
   }
   const notes: OptimizeNote[] = [
-    ...report.findings.map((f): OptimizeNote => {
-      const after = afterOf(f)
-      const before = after ? beforeOf(activity, f) : undefined
-      return { kind: 'finding', id: f.key, target: f.target, finding: f, title: f.summary || f.headline, ...(after ? { after } : {}), ...(before ? { before } : {}) }
-    }),
+    ...folded.findings,
     ...(activity.suggestedChanges ?? []).map((c): OptimizeNote => ({ kind: 'suggestion', id: c.id, target: targetOfChange(c), change: c, title: c.reason || `Improve ${c.label.toLowerCase()}`, before: c.original, after: c.improved })),
     ...typos,
   ]

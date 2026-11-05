@@ -64,6 +64,7 @@ export function OptimizePanel({
   onDismissSuggestion,
   onFixTypo,
   onDismissTypo,
+  onApplyReworded,
 }: {
   /** The notes to show, in order (Must fix first); the left bar's dropdown has already filtered them. */
   notes: OptimizeNote[]
@@ -74,6 +75,8 @@ export function OptimizePanel({
   /** A typo note's correction, made in its text; or the word left as it is (not underlined again). */
   onFixTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
   onDismissTypo: (note: Extract<OptimizeNote, { kind: 'typo' }>) => void
+  /** A rewording that has its typos folded in: its text is written in place of the words it replaces. */
+  onApplyReworded: (note: Extract<OptimizeNote, { kind: 'finding' }>) => void
 }) {
   const { readOnly, dismiss, fix } = useQuality()
   /** `anchor` is the canvas card a rewording opens under, at that card's width (Tamy, 2026-11-05); without one the card opens beside the list. */
@@ -142,6 +145,10 @@ export function OptimizePanel({
     }
     if (n.kind === 'typo') {
       onFixTypo(n)
+      return setOpen(null)
+    }
+    if (n.text) {
+      onApplyReworded(n)
       return setOpen(null)
     }
     setBusy(true)
