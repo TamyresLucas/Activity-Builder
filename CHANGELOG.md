@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- The buttons on every Optimize card sit at its right edge, Dismiss then the main button.
 - In Optimize, a rewording opens right below the card it is about, as wide as that card, and follows it while the canvas scrolls; other notes still open beside the list.
 - The Optimize card is redesigned after Grammarly's: a coloured strip with the note's icon, kind and where it is, then the title, the change with the old words struck in grey and the new ones highlighted in the success colour, the explanation, and the main button with Dismiss beside it.
 - The Optimize list is one flat list with no headings per question or card (Must fix first, each row says where it is), and a dropdown under the tabs filters it by question or card; Apply all applies what the filter shows.

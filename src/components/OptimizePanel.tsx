@@ -213,15 +213,15 @@ export function OptimizePanel({
               )}
               {note.kind === 'typo' && <p className="text-body-small text-secondary-muted-foreground">{note.mark.message}</p>}
               {!readOnly && (
-                <div className="flex items-center gap-2">
-                  {canApply(note) && (
-                    <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
-                      {actionLabel(note, busy)}
-                    </Button>
-                  )}
+                <div className="flex items-center justify-end gap-2">
                   {!(note.kind === 'finding' && note.finding.severity === 'blocking') && (
                     <Button size="sm" variant="ghost" onClick={() => drop(note)}>
                       Dismiss
+                    </Button>
+                  )}
+                  {canApply(note) && (
+                    <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
+                      {actionLabel(note, busy)}
                     </Button>
                   )}
                 </div>
