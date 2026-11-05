@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- Prompts intake-agent and chat-assistant edited in Braintrust: a question about what the platform can do beyond their short facts now goes to check_platform, whose answer they pass on (they say they can't confirm only when it can't); model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-05-4: bc2e5f8 to https://activity-builder-blush.vercel.app, 2 commits since deploy-2026-11-05-3 (chat polish and the check_platform tool)
 - The New study chat and the builder chat can look up what AI Interviews support: a check_platform tool asks the platform-facts prompt the researcher's question and passes its answer on, or says it can't confirm when no model answers. Claude doc updated.
 - The New study chat's option lists can be collapsed from their header; the suggested improvements before building show as cards with the change struck and bold; the research method in the Study Plan explains itself on hover; and the button that opens the chat is raised and says Ask AI.
