@@ -28,6 +28,8 @@ const questionProps = {
   scale_high: { type: Type.STRING, description: 'Rating only: what the highest point means.' },
 }
 
+const APPROVED = { type: Type.BOOLEAN, description: 'True only when the researcher asked for this change in their latest message. Never set it on your own.' }
+
 export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
     name: 'update_plan',
@@ -57,13 +59,13 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
   },
   {
     name: 'update_question',
-    description: 'Change a question in the plan. Give only the fields that change.',
-    parameters: { type: Type.OBJECT, properties: { number: { type: Type.INTEGER, description: '1-based question number.' }, ...questionProps }, required: ['number'] },
+    description: 'Change a question in the plan. Give only the fields that change. A question the researcher wrote and asked to build as written only takes details (scale, answer options, single or multiple choice); to change its wording or type, show the change in your reply and call again with approved true once they ask for it.',
+    parameters: { type: Type.OBJECT, properties: { number: { type: Type.INTEGER, description: '1-based question number.' }, ...questionProps, approved: APPROVED }, required: ['number'] },
   },
   {
     name: 'remove_questions',
-    description: 'Remove questions from the plan.',
-    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers.' } }, required: ['numbers'] },
+    description: 'Remove questions from the plan. Questions the researcher wrote and asked to build as written are removed only when they ask for it (approved true).',
+    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers.' }, approved: APPROVED }, required: ['numbers'] },
   },
   {
     name: 'ask_researcher',
@@ -111,9 +113,14 @@ export interface AgentState {
   draft: Draft
   ask: Clarification | null
   asked: number
+  /** The researcher chose to build their questions as written (decided 2026-11-04): the text, order and presence of the questions they wrote are theirs, and only their details (scale, options, choice type) change without their say-so. */
+  locked?: boolean
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+/** The question is the researcher's own (not one the assistant wrote) and the plan is locked: it takes details only. */
+const lockedQuestion = (state: AgentState, q: Draft['questions'][number]) => !!state.locked && !q.byAssistant
+const SAME_CHOICE = (a: QuestionKind, b: QuestionKind) => a === b || (a !== 'ranking' && b !== 'ranking' && CHOICE_KINDS.includes(a) && CHOICE_KINDS.includes(b))
 const isKind = (v: unknown): v is QuestionKind => typeof v === 'string' && AGENT_KINDS.includes(v as QuestionKind)
 
 function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][number]): Draft['questions'][number] | string {
@@ -195,6 +202,13 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
     case 'update_question': {
       const i = typeof args.number === 'number' ? args.number - 1 : -1
       if (!d.questions[i]) return refuse(`there is no question ${String(args.number)}`)
+      // A question the researcher wrote, built as written: only its details change. A new wording or another type is shown to them first, and made when they ask (approved).
+      if (lockedQuestion(state, d.questions[i]) && args.approved !== true) {
+        const base = d.questions[i]
+        const rewords = !!str(args.text) && str(args.text) !== base.text
+        const retypes = isKind(args.kind) && !SAME_CHOICE(args.kind, base.kind)
+        if (rewords || retypes) return refuse(`question ${i + 1} is the researcher's own and is being built as written: only its scale, answer options or single or multiple choice can change. Show the change you would make in your reply as a suggestion, and make it only when the researcher asks for it, by calling again with approved true.`)
+      }
       const changed = questionFrom(args, d.questions[i])
       if (typeof changed === 'string') return refuse(changed)
       // New wording the assistant wrote is tagged as its own when the study is built.
@@ -207,6 +221,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
     case 'remove_questions': {
       const drop = new Set((Array.isArray(args.numbers) ? args.numbers : []).filter((n): n is number => typeof n === 'number').map((n) => n - 1))
       if (![...drop].some((i) => d.questions[i])) return refuse('none of those questions exist')
+      const theirs = [...drop].filter((i) => d.questions[i] && lockedQuestion(state, d.questions[i]))
+      if (theirs.length && args.approved !== true) return refuse(`question${theirs.length > 1 ? 's' : ''} ${theirs.map((i) => i + 1).join(', ')} ${theirs.length > 1 ? 'are' : 'is'} the researcher's own and being built as written: say in your reply that you would remove ${theirs.length > 1 ? 'them' : 'it'}, and do it only when the researcher asks for it, by calling again with approved true.`)
       return done({ ...state, draft: { ...d, questions: d.questions.filter((_, i) => !drop.has(i)) } })
     }
     case 'ask_researcher': {

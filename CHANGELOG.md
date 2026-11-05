@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- The study plan assistant takes at most three model rounds per typed turn (it was six) and, when you chose Build it as written, can no longer reword, retype or remove your questions on its own: it shows the change in its reply and makes it when you ask; their scale, options and single or multiple choice still fill in. Claude doc updated (Study plan assistant, Code changes for Tamy).
 - **Deployed** deploy-2026-11-04-7: e053a77 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-11-04-6 (attached files stay with the study and go with every assistant turn; shipped alone because it touches src/state)
 - The files you attach in the New study chat now stay with the study: the study plan assistant, the conversation reply and the builder chat assistant get all of them (a second upload is added alongside the first, up to 20,000 characters in all) on every turn, so you can refer to a document long after attaching it; a file attached in the builder chat is kept the same way, and a file can be removed on the Background context card. Claude doc updated (Chat assistant, Study plan assistant, Conversation (intake), Code changes for Tamy).
 - **Deployed** deploy-2026-11-04-6: dbb6c08 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-11-04-5 (the research method step: skip, a recommended method with three alternatives, typed skip / you pick)

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Content } from '@google/genai'
 import { buildActivity, type Proposal } from '../ai/intake'
-import { runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
+import { MAX_ROUNDS, runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
 import { MAX_AGENT_ASKS, planGaps, runAgentTool, type AgentState } from '../intake/agent'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
@@ -56,6 +56,58 @@ describe('the tools of the intake agent', () => {
     expect(s.ask?.choices).toHaveLength(2)
     const fourth = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: 'One more?' })
     expect(fourth.result.error).toMatch(/write the plan now/)
+  })
+})
+
+describe('questions the researcher wants built as written', () => {
+  const locked = (): AgentState => ({ ...runAgentTool({ draft: emptyDraft(), ask: null, asked: 0, locked: true }, 'add_questions', { questions: [{ text: 'How satisfied are you with delivery?', kind: 'rating' }, { text: 'Which plan do you use?', kind: 'select-one' }, { text: 'What would you change?', kind: 'open-end' }], written_by: 'researcher' }).state })
+
+  it('take details (scale, options, single or multiple choice) and nothing else', () => {
+    let s = locked()
+    s = runAgentTool(s, 'update_question', { number: 1, scale_points: 5, scale_low: 'Very dissatisfied', scale_high: 'Very satisfied' }).state
+    expect(s.draft.questions[0].scale?.max).toBe(5)
+    s = runAgentTool(s, 'update_question', { number: 2, options: ['Basic', 'Plus'] }).state
+    s = runAgentTool(s, 'update_question', { number: 2, kind: 'select-multiple' }).state
+    expect(s.draft.questions[1]).toMatchObject({ kind: 'select-multiple', options: ['Basic', 'Plus'], text: 'Which plan do you use?' })
+  })
+
+  it('refuse a new wording, another type or a removal, change nothing, and say how to ask for approval', () => {
+    const s = locked()
+    for (const [name, args] of [['update_question', { number: 3, text: 'What, if anything, would you change?' }], ['update_question', { number: 3, kind: 'rating' }], ['remove_questions', { numbers: [3] }]] as const) {
+      const r = runAgentTool(s, name, args)
+      expect(r.result.ok, name).toBe(false)
+      expect(String(r.result.error)).toMatch(/approved true/)
+      expect(r.state).toBe(s)
+    }
+  })
+
+  it('are changed or removed once the researcher asked (approved), and the questions the assistant wrote are free', () => {
+    let s = locked()
+    s = runAgentTool(s, 'update_question', { number: 3, text: 'What, if anything, would you change?', approved: true }).state
+    expect(s.draft.questions[2].text).toBe('What, if anything, would you change?')
+    s = runAgentTool(s, 'add_questions', { questions: [{ text: 'Tell me about your last order.', kind: 'open-end' }], written_by: 'assistant' }).state
+    s = runAgentTool(s, 'update_question', { number: 4, text: 'Tell me about your most recent order.' }).state
+    expect(s.draft.questions[3].text).toBe('Tell me about your most recent order.')
+    s = runAgentTool(s, 'remove_questions', { numbers: [4] }).state
+    expect(s.draft.questions).toHaveLength(3)
+    expect(runAgentTool(s, 'remove_questions', { numbers: [3], approved: true }).state.draft.questions).toHaveLength(2)
+  })
+
+  it('are not locked when the researcher chose Improve it', () => {
+    const s: AgentState = { ...locked(), locked: false }
+    expect(runAgentTool(s, 'update_question', { number: 3, text: 'What, if anything, would you change?' }).result.ok).toBe(true)
+  })
+})
+
+describe('the rounds of a turn', () => {
+  it('stop at the cap, keeping what was done and saying so in the reply', async () => {
+    expect(MAX_ROUNDS).toBe(3)
+    const ask: AskAgent = vi.fn(async () => call('update_plan', { name: 'A study' }))
+    const { proposal } = await runIntakeAgent({ text: 'Help me', previous: null, pending: null, mode: 'as-written', source: 'Help me' }, [], ask)
+    expect(ask).toHaveBeenCalledTimes(3)
+    expect(proposal.name).toBe('A study')
+    expect(proposal.incomplete).toBe(true)
+    expect(proposal.intro).toBe('I updated the study plan.')
   })
 })
 

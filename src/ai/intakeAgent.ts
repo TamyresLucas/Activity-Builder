@@ -59,7 +59,8 @@ export const askIntakeAgent: AskAgent = async (contents, mode) => {
   }
 }
 
-const MAX_ROUNDS = 6
+/** The most model rounds a typed turn takes (decided 2026-11-04, from up to six): then the reply says what is done. */
+export const MAX_ROUNDS = 3
 const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '')
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
@@ -88,7 +89,7 @@ function pushUser(history: Content[], parts: Part[]) {
 }
 
 /**
- * One turn of the intake agent: the researcher's message, then up to six rounds of tool calls on the plan, then its reply. `history` is the conversation with the model, kept by the caller
+ * One turn of the intake agent: the researcher's message, then up to three rounds of tool calls on the plan, then its reply. `history` is the conversation with the model, kept by the caller
  * across turns and changed in place. Throws, with the history as it was, when no model answers the first call (the rules flow then takes the turn); a later failure keeps what was done.
  */
 export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent): Promise<{ proposal: Proposal; pending: Ask | null }> {
@@ -109,7 +110,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     seeded = read.questions.length > 0
   }
-  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0 }
+  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written' }
   const size = history.length
   const lead = [
     `The plan now:\n${planForAgent(draft)}`,
