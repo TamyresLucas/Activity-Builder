@@ -17,6 +17,7 @@ import { improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applySuggestions } from './suggestions'
+import { blankActivity } from './blankActivity'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -823,6 +824,15 @@ export default function App() {
     void chat.announce(created, `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}`, intake.mode)
   }
 
+  /** Create from scratch (the New study screen's first card, 2026-11-05): a blank study with the name and research method given opens in the builder. */
+  const createBlank = (name: string, researchType: ResearchTypeId) => {
+    addActivity(blankActivity(name, researchType, activity.projectName))
+    setCreating(false)
+    setSelectedId(null)
+    setAskAiIds([])
+    intake.reset()
+  }
+
   // The AI's rewording is only used when the researcher presses Apply.
   const applySuggestion = (messageId: string, number: number) => {
     const question = activity.questions[number - 1]
@@ -948,7 +958,7 @@ export default function App() {
           {creating && <UsageNotice />}
           {creating ? (
             intake.messages.length === 0 ? (
-              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} />
+              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onCreateBlank={createBlank} />
             ) : (
               <IntakeChat
                 messages={intake.messages}

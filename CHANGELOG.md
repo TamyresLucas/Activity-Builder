@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- New study now opens on three cards: Create from scratch (a study name and a research method, then a blank study in the builder), Import a study (coming soon) and AI-guided setup (the chat as before).
 - **Deployed** deploy-2026-11-05: 6a78d52 to https://activity-builder-blush.vercel.app, 4 commits since deploy-2026-11-04-8 (the Daily sync tab, the Study Plan layout, and batch 1 of the Nov 5 meeting)
 - From the Nov 5 Design alignment meeting: Customer Satisfaction is a research method again (Zolin kept it); the welcome screen may be up to 2,000 characters and the goodbye up to 800, and "Welcome message" is now "Welcome screen"; the learning objectives come all ticked with Select all, Use the selected and None of the above always shown, and a question that reads as a check of the objectives from the goal; the status says "Checking what I need to know..." while the AI decides what to ask; a document or questions that don't say what the study is for get the goal question with choices (intake-clarify asked once more); after Improve it the suggestions are applied before landing and can be reverted from the Inferred tag; every clickable element shows the pointer. Claude doc updated (New activity (intake), AI flows, Daily sync, Code changes for Tamy).
 - The Study Plan shows the Learning Objectives under the Research Goal (in the side column, above the Audience Profile), and the Question list no longer has a collapse button.
