@@ -154,7 +154,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
 
   return (
     <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline and Optimize">
-      <div className="flex items-center justify-between gap-2">
+      {/* As tall as its button (Add Question or Apply all) even when Optimize has no Apply all, so the list below never jumps when switching tabs (Tamy, 2026-11-05). */}
+      <div className="flex min-h-10 items-center justify-between gap-2">
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
           <TabNavigation aria-label="Left panel">
             <TabItem value="outline">Outline</TabItem>

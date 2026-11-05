@@ -5,7 +5,7 @@ import type { Finding, Report } from './types'
 
 /**
  * The notes the Optimize tab of the left bar lists (Tamy, 2026-11-05): every open finding (built-in checks and AI notes) and every suggested improvement still waiting, one row each, in the
- * order the study reads (not by severity). They are the notes the cards hold, in one list; a rewording is shown only from here, never on hover over the words.
+ * order the study reads, after the study-level notes (not by severity). They are the notes the cards hold, in one list; a rewording is shown only from here, never on hover over the words.
  */
 export type OptimizeNote =
   | {
@@ -66,8 +66,8 @@ export interface OptimizeList {
   all: OptimizeNote[]
 }
 
-/** The study-level targets, in the order they come after the questions (the Summary's cards). */
-const AFTER_QUESTIONS = ['goodbye', 'goal', 'audience', 'objectives', 'background', 'interview']
+/** The study-level targets (the interview as a whole and the Summary's cards), listed before the interview's content (Tamy, 2026-11-05: they were after the goodbye). */
+const STUDY_LEVEL = ['interview', 'goal', 'audience', 'objectives', 'background']
 const LABELS: Record<string, string> = {
   consent: 'Consent form',
   welcome: 'Welcome screen',
@@ -79,9 +79,9 @@ const LABELS: Record<string, string> = {
   interview: 'The interview',
 }
 
-/** The targets in the order the study reads: the consent form, the welcome, the questions, the goodbye, then the Summary's cards. */
+/** The targets in order: the study-level notes first (the interview, the research goal, the audience profile, the learning objectives, the background), then the study as it reads: the consent form, the welcome, the questions, the goodbye. */
 export function targetOrder(activity: Pick<Activity, 'questions'>): string[] {
-  return ['consent', 'welcome', ...activity.questions.map((q) => q.id), ...AFTER_QUESTIONS]
+  return [...STUDY_LEVEL, 'consent', 'welcome', ...activity.questions.map((q) => q.id), 'goodbye']
 }
 
 /** What a target is called in the list: "Question 3", "Welcome screen". */

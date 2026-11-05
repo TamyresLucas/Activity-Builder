@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- Optimize lists the notes about the interview as a whole, the research goal, the audience profile and the learning objectives first, above the welcome screen's; the tabs row keeps its height when Optimize has no Apply all.
 - The Errors and Quality cards moved from the Summary to the top of the Optimize tab, above its filter; the Summary shows Open-ends and Closed-ends cards, the number of open-ended and of other questions.
 - Question types read Open end and Select multiple (were Open ended response and Select all that apply); a question card no longer shows the Must fix tag: with a Blocking note its Question N tag takes the destructive tag colours and shows the error icon, with the drag grip back on hover.
 - Every icon button on the question and message cards (Duplicate, Delete, Preview, Ask AI, Move up, Move down, Add a question below) has a tooltip; the eye is back as Preview question (coming soon); the question, welcome and goodbye cards show the pointer, since a click opens their settings.
