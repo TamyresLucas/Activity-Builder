@@ -3,10 +3,10 @@ import { DndContext, DragOverlay, PointerSensor, closestCenter, useSensor, useSe
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Badge, Button, QuestionNavItem, SearchBar, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
+import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, fixTypos, notesFor, targetLabel, typoNotes, type OptimizeNote } from '../quality/optimize'
+import { canApply, fixTypos, notesFor, targetLabel, targetOrder, typoNotes, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
@@ -59,7 +59,14 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       if (text !== undefined) onFixText(key, fixTypos(text, typos.filter((t) => t.key === key)))
     }
   }
-  const applicable = notes.all.filter(canApply)
+  // The dropdown under the tabs filters the Optimize list by what a note is about; a card that has no notes left falls back to All.
+  const [filter, setFilter] = useState('all')
+  const order = targetOrder(activity)
+  const rank = (t: string) => (order.indexOf(t) < 0 ? order.length : order.indexOf(t))
+  const targets = [...new Set(notes.all.map((n) => n.target))].sort((a, b) => rank(a) - rank(b))
+  const activeFilter = targets.includes(filter) ? filter : 'all'
+  const shown = activeFilter === 'all' ? notes.all : notes.all.filter((n) => n.target === activeFilter)
+  const applicable = shown.filter(canApply)
   /** Every note that can be applied, card by card (the same as each card's own Apply all), then the suggested improvements; Undo takes each back. */
   const applyEverything = async () => {
     setApplyingAll(true)
@@ -147,9 +154,24 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
               </Button>
             )}
       </div>
+      {tab === 'optimize' && notes.all.length > 0 && (
+        <Select value={activeFilter} onValueChange={setFilter}>
+          <SelectTrigger aria-label="Show notes for">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All questions and cards</SelectItem>
+            {targets.map((t) => (
+              <SelectItem key={t} value={t}>
+                {targetLabel(activity, t)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       {tab === 'optimize' ? (
         <OptimizePanel
-          list={notes}
+          notes={shown}
           label={(target) => targetLabel(activity, target)}
           onSelect={onSelect}
           onApplySuggestion={(id) => onApplySuggestions([id])}

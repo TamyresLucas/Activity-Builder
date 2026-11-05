@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Button } from '@discuss-ds/ui'
 import { Info, Sparkle, Warning } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, type OptimizeList, type OptimizeNote } from '../quality/optimize'
+import { canApply, type OptimizeNote } from '../quality/optimize'
 import { TextDiff } from './TextDiff'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
@@ -49,7 +49,7 @@ const GAP = 8
  * and opens a card beside the list: what the note says, the change it would make (struck before, bold after) and its buttons, the same actions as the note on the canvas card.
  */
 export function OptimizePanel({
-  list,
+  notes,
   label,
   onSelect,
   onApplySuggestion,
@@ -57,7 +57,8 @@ export function OptimizePanel({
   onFixTypo,
   onDismissTypo,
 }: {
-  list: OptimizeList
+  /** The notes to show, in order (Must fix first); the left bar's dropdown has already filtered them. */
+  notes: OptimizeNote[]
   label: (target: string) => string
   onSelect: (target: string) => void
   onApplySuggestion: (id: string) => void
@@ -70,7 +71,7 @@ export function OptimizePanel({
   const [open, setOpen] = useState<{ id: string; left: number; top: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const card = useRef<HTMLDivElement>(null)
-  const note = open ? list.all.find((n) => n.id === open.id) : undefined
+  const note = open ? notes.find((n) => n.id === open.id) : undefined
 
   // The card closes on a click outside it (or on another row, which opens its own) and on Escape.
   useEffect(() => {
@@ -123,7 +124,7 @@ export function OptimizePanel({
     setOpen(null)
   }
 
-  const row = (n: OptimizeNote, where?: string) => (
+  const row = (n: OptimizeNote) => (
     <li key={n.id}>
       <button
         type="button"
@@ -136,32 +137,20 @@ export function OptimizePanel({
           <NoteIcon tone={toneOf(n)} />
         </span>
         <span className="min-w-0 flex-1 break-words">
-          {where && <span className="text-secondary-muted-foreground">{where} · </span>}
+          <span className="text-secondary-muted-foreground">{label(n.target)} · </span>
           {n.title}
         </span>
       </button>
     </li>
   )
 
-  if (!list.all.length)
+  if (!notes.length)
     return <p className="px-1 text-sm text-muted-foreground">No notes. Run quality check on the Summary for the AI review.</p>
 
+  // One flat list, Must fix first and then in study order (Tamy, 2026-11-05): the dropdown under the tabs filters it by question or card.
   return (
     <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-      {list.mustFix.length > 0 && (
-        <section className="flex flex-col gap-2" aria-label="Must fix">
-          <h3 className="text-ui-label text-destructive-foreground">Must fix</h3>
-          <ul className="flex flex-col gap-2">
-            {list.mustFix.map((n) => row(n, label(n.target)))}
-          </ul>
-        </section>
-      )}
-      {list.groups.map((g) => (
-        <section key={g.target} className="flex flex-col gap-2" aria-label={g.label}>
-          <h3 className="text-ui-label text-surface-foreground">{g.label}</h3>
-          <ul className="flex flex-col gap-2">{g.notes.map((n) => row(n))}</ul>
-        </section>
-      ))}
+      <ul className="flex flex-col gap-2">{notes.map((n) => row(n))}</ul>
       {open &&
         note &&
         createPortal(
