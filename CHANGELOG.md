@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-04
 
+- **Deployed** deploy-2026-11-04-6: dbb6c08 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-11-04-5 (the research method step: skip, a recommended method with three alternatives, typed skip / you pick)
 - The research method step of Manual gets a way out and fewer options: "Not sure, skip for now" leaves the method as Custom (a general open-ended interview, to pick later in Settings); outside a clear fit it shows the first ranked method as Recommended with the AI's reason, the next three, Show all methods and the skip, and the full list only on request; typed "skip", "don't know", "not sure" skip and "you pick", "whatever you suggest" take the top-ranked method, read by rules with no model call. Claude doc updated (Research type ranking, Priority rows 15 and 16, Code changes for Tamy).
 - **Deployed** deploy-2026-11-04-5: 10f6d56 to https://activity-builder-blush.vercel.app, 1 commit since deploy-2026-11-04-4 (Customer Satisfaction removed as a research method)
 - Customer Satisfaction is no longer a research method (it is not one of the 17 study types): a satisfaction study gets the ranked list or Custom, the AI no longer sets a method for it on its own, and a study saved with it loads as Custom; the ranking prompt's fallback example is now gym members leaving, as in Braintrust. Claude doc updated (Research type ranking, Open decisions, Code changes for Tamy).
