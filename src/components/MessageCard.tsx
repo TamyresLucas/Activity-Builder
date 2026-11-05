@@ -4,7 +4,7 @@ import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
-import { shownOnText, withInlineMarks } from '../quality/inline'
+import { shownOnText } from '../quality/inline'
 import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
@@ -59,7 +59,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
   const listed = findings.filter((f) => !onText.has(f))
   const units = !proofreadOn || quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.part === 'body' }])
-  const bodyProps = onText.size ? withInlineMarks(markProps(proofread, id, value, onChange, proofreadOn), value, findings, (f) => f.part === 'body', quality.dismiss) : markProps(proofread, id, value, onChange, proofreadOn)
+  const bodyProps = markProps(proofread, id, value, onChange, proofreadOn)
   return (
     <section
       id={id}

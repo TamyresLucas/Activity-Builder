@@ -3,8 +3,8 @@ import { oneFix, proofreadItems, replaceRange, type Mark } from '../proofread'
 import type { Finding, Report } from './types'
 
 /**
- * The notes the Optimize tab of the left bar lists (Tamy, 2026-11-05): every open finding (built-in checks and AI notes) and every suggested improvement still waiting, one row each, Must fix
- * (Blocking) first, then the rest by what they are about in the order the study reads. The canvas is unchanged: these are the same notes the cards show, in one list.
+ * The notes the Optimize tab of the left bar lists (Tamy, 2026-11-05): every open finding (built-in checks and AI notes) and every suggested improvement still waiting, one row each, in the
+ * order the study reads (not by severity). They are the notes the cards hold, in one list; a rewording is shown only from here, never on hover over the words.
  */
 export type OptimizeNote =
   | { kind: 'finding'; id: string; target: string; finding: Finding; title: string; before?: string; after?: string }
@@ -19,9 +19,9 @@ export interface OptimizeGroup {
 }
 
 export interface OptimizeList {
-  mustFix: OptimizeNote[]
+  /** The notes grouped by what they are about, in study order (the order of `all`; the left bar shows the flat list). */
   groups: OptimizeGroup[]
-  /** All the notes, Must fix first, in the order shown. */
+  /** All the notes in the order shown: the order the study reads, not by severity (Tamy, 2026-11-05). */
   all: OptimizeNote[]
 }
 
@@ -122,15 +122,13 @@ export function notesFor(activity: Activity, report: Report, typos: OptimizeNote
   ]
   // A stable sort keeps the report's own order (errors first, then by impact) within one target.
   const sorted = notes.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n.target) - rank(b.n.target) || a.i - b.i).map((x) => x.n)
-  const isMustFix = (n: OptimizeNote) => n.kind === 'finding' && n.finding.severity === 'blocking'
-  const mustFix = sorted.filter(isMustFix)
   const groups: OptimizeGroup[] = []
-  for (const n of sorted.filter((x) => !isMustFix(x))) {
+  for (const n of sorted) {
     const last = groups[groups.length - 1]
     if (last?.target === n.target) last.notes.push(n)
     else groups.push({ target: n.target, label: targetLabel(activity, n.target), notes: [n] })
   }
-  return { mustFix, groups, all: [...mustFix, ...groups.flatMap((g) => g.notes)] }
+  return { groups, all: sorted }
 }
 
 /** A note that can be applied as it is: a finding with a fix to run (not one about the interview as a whole, which can only be dismissed), a suggested improvement or a typo correction. */

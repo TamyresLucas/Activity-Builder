@@ -7,7 +7,7 @@ import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList, WorstTag } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
-import { inlineFindings, withInlineMarks } from '../quality/inline'
+import { inlineFindings } from '../quality/inline'
 import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { useHover } from '../hover'
 import { markProps, useProofread } from '../proofread'
@@ -58,7 +58,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const proofread = useProofread()
   // Typos, repeated punctuation, placeholders and sentence case are underlined in the saved text; Apply writes the correction, Dismiss keeps the word from being marked again.
   const spellProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
-  const titleProps = locked ? spellProps : withInlineMarks(spellProps, question.text, findings, (f) => f.option === undefined, quality.dismiss, quality.fix)
+  const titleProps = spellProps
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   // What the AI improved in Auto mode, while the text is still the AI's: the tag opens the researcher's original with the reason.
   const { improvements, revert, keep, reject } = useImprovements()

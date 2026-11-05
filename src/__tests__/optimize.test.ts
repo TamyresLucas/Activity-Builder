@@ -19,11 +19,17 @@ const study = (): Activity => ({
 })
 
 describe('the Optimize tab', () => {
-  it('lists Must fix first, then the notes by what they are about in study order, with the suggestions waiting', () => {
+  it('lists the notes by what they are about in study order, not by severity, with the suggestions waiting', () => {
     const a = study()
     const list = notesFor(a, evaluate(a))
-    expect(list.mustFix.length).toBeGreaterThan(0)
-    expect(list.mustFix.every((n) => n.kind === 'finding' && n.finding.severity === 'blocking')).toBe(true)
+    // A Must fix does not jump the queue: question 2's blocker comes after question 1's notes and before question 3's.
+    const at = (target: string) => list.all.findIndex((n) => n.target === target)
+    const blocker = list.all.findIndex((n) => n.kind === 'finding' && n.finding.severity === 'blocking' && n.target === 'b')
+    expect(blocker).toBeGreaterThan(-1)
+    if (at('a') >= 0) expect(at('a')).toBeLessThan(blocker)
+    expect(blocker).toBeLessThan(at('c'))
+    const ranks = list.all.map((n) => ['consent', 'welcome', 'a', 'b', 'c', 'goodbye', 'goal', 'audience', 'objectives', 'background', 'interview'].indexOf(n.target)).filter((r) => r >= 0)
+    expect(ranks).toEqual([...ranks].sort((x, y) => x - y))
     // The groups follow the study: question 1 before question 3, the study-level cards after the questions.
     const order = list.groups.map((g) => g.target)
     const qa = order.indexOf('a')

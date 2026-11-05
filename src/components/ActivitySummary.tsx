@@ -9,7 +9,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { FeedbackList } from './FeedbackList'
-import { shownOnText, withInlineMarks } from '../quality/inline'
+import { shownOnText } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
 import { InferredTag } from './InferredTag'
@@ -61,7 +61,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
   const listed = findings.filter((f) => !onText.has(f))
   const units = quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.fix === target }])
-  const textProps = onText.size ? withInlineMarks(markProps(proofread, proofreadKey, value, onChange), value, findings, (f) => f.fix === target, quality.dismiss) : markProps(proofread, proofreadKey, value, onChange)
+  const textProps = markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
       className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}

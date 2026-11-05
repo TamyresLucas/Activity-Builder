@@ -7,8 +7,6 @@ import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, Ques
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
-import { useQuality } from '../../quality/QualityContext'
-import { withInlineMarks } from '../../quality/inline'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
@@ -28,13 +26,7 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
   const proofread = useProofread()
   const { kind, options } = question
   // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
-  const quality = useQuality()
-  const findings = quality.report.byTarget[question.id] ?? []
-  // A recommendation about specific words of an option is a warning underline on them, with its card.
-  const markFor = (i: number) => {
-    const spell = markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
-    return locked ? spell : withInlineMarks(spell, options[i], findings, (f) => f.option === i, quality.dismiss)
-  }
+  const markFor = (i: number) => markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
 
   if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} videoMinutes={videoMinutesOf(question)} />
 
@@ -194,7 +186,7 @@ const newOptionId = () => `option-${nextOptionId++}`
  * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
-function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps> | ReturnType<typeof withInlineMarks> }) {
+function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps> }) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [stored, setStored] = useState<string[]>(() => options.map(newOptionId))
   // Options changed from outside (another panel, the AI): give any rows that no longer line up fresh ids.
