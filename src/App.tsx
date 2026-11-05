@@ -1,7 +1,7 @@
 import { useWidePopups } from './components/useWidePopups'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AIMiniAvatar, Button, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Toast, ToastAction, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -41,7 +41,8 @@ import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
 import { planShorten } from './shorten'
 import { canPopulate, populateFromType } from './ai/populate'
 import { researchTypeInfo } from './researchTypes'
-import { describeChange } from './ai/changeSummary'
+import { changeHeadline, describeChange } from './ai/changeSummary'
+import { METHODS } from './methods'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
@@ -96,7 +97,10 @@ export default function App() {
   const [edited, setEdited] = useState<ReadonlySet<string>>(new Set())
   const dispatch = useCallback(
     (action: Parameters<typeof dispatchEdit>[0]) => {
-      if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined) setEdited((s) => new Set(s).add(action.id))
+      if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined) {
+        setEdited((s) => new Set(s).add(action.id))
+        setFresh((f) => (f === action.id ? null : f))
+      }
       // In Auto, a question the researcher adds and writes is improved once when its text is first saved; the questions the study already had (and those the AI wrote) are left to the checks.
       const seen = (seenQuestions.current[latestActivity.current.id] ??= new Set(latestActivity.current.questions.map((q) => q.id)))
       if (action.type === 'UPDATE_QUESTION' && action.updates.text !== undefined && latestActivity.current.handling === 'review' && !seen.has(action.id) && action.updates.text.trim().length >= MIN_QUESTION_LENGTH) {
@@ -311,7 +315,12 @@ export default function App() {
   }
 
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
-  const report = useMemo(() => evaluate(activity, edited), [activity, edited])
+  // The question just added with Add question, until its text is saved or another card is selected: its notes wait (it would open with errors before anything is written).
+  const [fresh, setFresh] = useState<string | null>(null)
+  useEffect(() => {
+    if (fresh && selectedId !== fresh) setFresh(null)
+  }, [fresh, selectedId])
+  const report = useMemo(() => evaluate(activity, edited, fresh), [activity, edited, fresh])
   // The latest activity and report, for work that spans several changes (fixing every message one after the other).
   const latestActivity = useRef(activity)
   latestActivity.current = activity
@@ -505,7 +514,7 @@ export default function App() {
    * change or remove others), and the reply says what was done and what is left for the researcher.
    */
   const fixAll = (kind: 'issues' | 'recommendations') =>
-    chat.act(kind === 'issues' ? 'Fix all issues' : 'Incorporate all recommendations', async () => {
+    chat.act(kind === 'issues' ? 'Apply all fixes' : 'Apply all recommendations', async () => {
       const tried = new Set<string>()
       let done = 0
       let stopped = false
@@ -605,10 +614,33 @@ export default function App() {
         await work()
         // Let the changes land before they are read back.
         await new Promise((resolve) => window.setTimeout(resolve, 300))
+        announceChange(before)
         return describeChange(before, latestActivity.current)
       },
       before,
     )
+  }
+  /**
+   * After a change the researcher asked for by clicking (Fix, Apply, Remove, Combine, Apply all, deleting a question), a toast names what changed with Undo, which puts back the version
+   * from before it (Kirsten Nantz's guided setup feedback, 2026-11-05: what an Apply changed was not visible, and a question deleted by mistake had no way back).
+   */
+  const [notice, setNotice] = useState<{ n: number; title: string; before: Activity } | null>(null)
+  const announceChange = (before: Activity) => {
+    const title = changeHeadline(before, latestActivity.current)
+    if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
+  }
+  // Deleting a question from its card is announced with Undo too (the delete button sits next to Duplicate, so it is easy to hit by mistake).
+  const canvasDispatch = (action: ActivityAction) => {
+    if (action.type !== 'DELETE_QUESTION') return viewDispatch(action)
+    const before = latestActivity.current
+    viewDispatch(action)
+    window.setTimeout(() => announceChange(before), 50)
+  }
+  const undoNotice = () => {
+    if (!notice || notice.before.id !== latestActivity.current.id) return
+    dispatch({ type: 'RESTORE_ACTIVITY', activity: notice.before })
+    setEdited(new Set())
+    setNotice(null)
   }
   /** Puts back the version before a request: the activity as the message saved it (the version it replaces stays in Undo). */
   const restoreVersion = (messageId: string) => {
@@ -619,7 +651,7 @@ export default function App() {
     chat.say(`I restored the version from before “${message.text}”.`)
   }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Fix all${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' ? ' on the audience profile' : target === 'objectives' ? ' on the learning objectives' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Fix all errors', fixAllErrors), edit: editFinding }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Apply all${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' ? ' on the audience profile' : target === 'objectives' ? ' on the learning objectives' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Apply all fixes', fixAllErrors), edit: editFinding, goTo: scrollTo }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
@@ -715,8 +747,10 @@ export default function App() {
   }
 
   const addQuestion = (index?: number) => {
-    const question = blankQuestion('select-multiple')
+    // An AI interview is a conversation, so a new question starts open-ended (it was a checkbox question, which opened with blank options and their errors).
+    const question = blankQuestion(METHODS[latestActivity.current.method].kinds[0])
     dispatch({ type: 'ADD_QUESTION', question, index })
+    setFresh(question.id)
     setSelectedId(question.id)
     setPendingScroll(question.id)
   }
@@ -900,8 +934,8 @@ export default function App() {
   const starters = locked
     ? []
     : [
-        ...(issueCount ? [{ title: 'Fix all issues', description: `${issueCount} to fix before launch`, onClick: () => void fixAll('issues') }] : []),
-        ...(recommendationCount ? [{ title: 'Incorporate all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
+        ...(issueCount ? [{ title: 'Apply all fixes', description: `${issueCount} to fix before launch`, onClick: () => void fixAll('issues') }] : []),
+        ...(recommendationCount ? [{ title: 'Apply all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
         ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
       ]
   const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
@@ -1044,7 +1078,7 @@ export default function App() {
                   locked={locked}
                   selectedId={selectedId}
                   onSelect={select}
-                  dispatch={viewDispatch}
+                  dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
                   onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
@@ -1117,6 +1151,21 @@ export default function App() {
           )}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
+        {notice && (
+          <Toast
+            key={notice.n}
+            variant="success"
+            duration={8000}
+            title={notice.title}
+            closeLabel="Close"
+            onOpenChange={(open) => !open && setNotice(null)}
+            action={
+              <ToastAction altText="Undo this change" onClick={undoNotice}>
+                Undo
+              </ToastAction>
+            }
+          />
+        )}
         <ToastViewport />
         </TranslationSyncContext.Provider>
         </ProofreadContext.Provider>

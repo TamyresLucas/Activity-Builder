@@ -256,9 +256,35 @@ function MultiChoices({ question, choices, disabled, onSend }: { question: strin
           onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
-      <ChatOption title="Use the selected" description={picked.length ? 'Or type your own below, one per line.' : 'Tick at least one, or type your own below, one per line.'} disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))} />
-      <ChatOption title={NONE_OF_THE_ABOVE} description="I’ll suggest different learning objectives." disabled={disabled} onClick={() => onSend(NONE_OF_THE_ABOVE)} />
+      {/* Real buttons, not option rows: "Use the selected" drawn as one more row did not read as the way to send the ticks (feedback, 2026-11-05). */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <p className="text-ui-caption text-secondary-muted-foreground">{picked.length ? 'Or type your own below, one per line.' : 'Tick at least one, or type your own below, one per line.'}</p>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => onSend(NONE_OF_THE_ABOVE)}>
+            {NONE_OF_THE_ABOVE}
+          </Button>
+          <Button type="button" disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))}>
+            Use the selected
+          </Button>
+        </div>
+      </div>
     </Choices>
+  )
+}
+
+/** Past this, a message of the researcher's (a pasted brief) starts collapsed to its first lines, with Show all (feedback, 2026-11-05: the long pasted brief filled the chat). */
+const LONG_MESSAGE = 600
+
+function LongText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  if (text.length <= LONG_MESSAGE) return <>{text}</>
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <span className={open ? 'whitespace-pre-wrap' : 'line-clamp-6 whitespace-pre-wrap'}>{text}</span>
+      <Button type="button" variant="link" size="sm" className="h-auto p-0" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? 'Show less' : 'Show all'}
+      </Button>
+    </span>
   )
 }
 
@@ -375,7 +401,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     </Timestamp>
                   }
                 >
-                  {m.text}
+                  <LongText text={m.text} />
                 </UserMessageBubble>
               </div>
             ) : (
@@ -511,16 +537,21 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
               // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
+              // Build study is a primary button, not an option row (feedback, 2026-11-05: it did not read as the thing to click).
               <Choices title="Review the study plan on the right, then build your study when you’re ready.">
-                <ChatOption title="Build study" description="Creates the study from this plan and opens it in the builder." disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)} />
-                {!listMethods && assignedType && settings.researchType === assignedType && (
-                  <ChatOption
-                    title="Choose a different research method"
-                    description={`Instead of ${researchTypeInfo(assignedType).label}.`}
-                    disabled={status !== 'idle' || building}
-                    onClick={chooseAnother}
-                  />
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+                  <p className="text-ui-caption text-secondary-muted-foreground">Creates the study from this plan and opens it in the builder, where you edit the questions.</p>
+                  <div className="flex gap-2">
+                    {!listMethods && assignedType && settings.researchType === assignedType && (
+                      <Button type="button" variant="outline" disabled={status !== 'idle' || building} onClick={chooseAnother} title={`Instead of ${researchTypeInfo(assignedType).label}.`}>
+                        Choose a different research method
+                      </Button>
+                    )}
+                    <Button type="button" disabled={status !== 'idle' || building} onClick={() => onConfirmSettings(settings)}>
+                      Build study
+                    </Button>
+                  </div>
+                </div>
               </Choices>
             ) : undefined
           }

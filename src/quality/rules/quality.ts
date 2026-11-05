@@ -259,7 +259,7 @@ const objectiveToSplit: Rule = ({ activity }) => {
 /**
  * QLT-5: the AI found the question is outside what the study sets out to learn (medium): when it read the study against the learning objectives and found the question serves none of them
  * (a question the researcher linked to an objective is not reported), or, from the wording review, that it addresses neither the goal nor the audience profile. The recommendation is to remove it:
- * "Remove out-of-scope question." with one short reason, Dismiss to keep it, and Remove. Questions that fit get no message.
+ * "Not linked to a learning objective." with one short reason, Dismiss to keep it, Link to objective and Remove. Questions that fit get no message.
  */
 const outOfScope: Rule = ({ activity }) => {
   const review = activity.coverageReview?.key === coverageKey(activity) ? activity.coverageReview : undefined
@@ -268,7 +268,8 @@ const outOfScope: Rule = ({ activity }) => {
     if (!q.text.trim() || isDemographic(q.text)) return []
     const reading = !q.objectiveId ? review?.assignments?.find((a) => a.questionId === q.id && a.objectiveId === null)?.note : undefined
     const note = reading ?? q.scopeNote
-    return note ? [finding({ rule: 'QLT-5', summary: 'Remove out-of-scope question.', category: 'quality', impact: 'medium', target: q.id, headline: note, fix: 'text', about: note })] : []
+    // Says why it is flagged (it serves no learning objective) and what the two ways out are; the card offers Link to objective beside Remove (feedback, 2026-11-05: what linking does was unclear).
+    return note ? [finding({ rule: 'QLT-5', summary: 'Not linked to a learning objective.', category: 'quality', impact: 'medium', target: q.id, headline: `${note.replace(/[.\s]*$/, '.')} ${/\bremove\b/i.test(note) ? 'You can also link it to the objective it serves.' : 'Link it to the objective it serves, or remove it.'}`, fix: 'text', about: note })] : []
   })
 }
 

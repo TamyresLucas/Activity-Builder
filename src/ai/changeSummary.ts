@@ -5,6 +5,18 @@ import type { Activity, Question } from '../types'
  * removed, added, reworded or given other options, and the parts of the brief and the messages that were rewritten. Numbers are the questions' places in the earlier version.
  */
 export function describeChange(before: Activity, after: Activity): string {
+  const sentence = changeSentence(before, after)
+  if (!sentence) return 'Nothing needed changing.'
+  return `Done. I ${sentence}. You can restore the version from before this with the button on my request above.`
+}
+
+/** The same changes as one short line for the toast that offers Undo ("Reworded question 4."), or null when nothing changed. */
+export function changeHeadline(before: Activity, after: Activity): string | null {
+  const sentence = changeSentence(before, after)
+  return sentence ? `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.` : null
+}
+
+function changeSentence(before: Activity, after: Activity): string | null {
   const list = (nums: number[]) => (nums.length === 1 ? `${nums[0]}` : `${nums.slice(0, -1).join(', ')} and ${nums[nums.length - 1]}`)
   const byId = new Map(after.questions.map((q) => [q.id, q]))
   const placeOf = (q: Question) => before.questions.indexOf(q) + 1
@@ -29,7 +41,6 @@ export function describeChange(before: Activity, after: Activity): string {
   if (before.goodbyeTitle !== after.goodbyeTitle || before.goodbye !== after.goodbye) parts.push('rewrote the goodbye message')
   const links = after.questions.filter((q) => before.questions.find((b) => b.id === q.id && !b.objectiveId && q.objectiveId)).length
   if (links) parts.push(`linked ${links} question${links > 1 ? 's' : ''} to a learning objective`)
-  if (!parts.length) return 'Nothing needed changing.'
-  const sentence = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
-  return `Done. I ${sentence}. You can restore the version from before this with the button on my request above.`
+  if (!parts.length) return null
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }

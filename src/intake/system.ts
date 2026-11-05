@@ -410,7 +410,7 @@ export function readMessage(fullText: string): FirstMessage {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Gaps: what to ask next
 
-export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'questions' | 'clarify' | 'unsupported' | 'format' | 'language' | 'country'
+export type AskKind = 'goal' | 'audience' | 'objectives' | 'scale' | 'options' | 'perspective' | 'questions' | 'clarify' | 'unsupported' | 'format' | 'language' | 'country'
 
 export interface Ask {
   kind: AskKind
@@ -429,6 +429,26 @@ const needsScale = (q: ProposedQuestion) => q.kind === 'rating' && !q.scale
 const needsOptions = (q: ProposedQuestion) => CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2
 
 const list = (ns: number[]) => (ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`)
+
+/**
+ * A question written as a note about respondents ("How long have they been thinking about it?"): it says they, them or their and never you. Built as written it would be read to the
+ * respondent like that, so the chat offers to ask it as "you" (Kirsten Nantz's feedback, 2026-11-05: she expected Build it as written to do this, and the assistant refused).
+ */
+export const talksAboutRespondents = (q: ProposedQuestion) => !q.keepPerson && /\b(?:they|them|their|theirs|themselves|they['’](?:re|ve|d|ll))\b/i.test(q.text) && !/\b(?:you|your|yours|yourself|you['’](?:re|ve|d|ll))\b/i.test(q.text)
+
+const YOU_FOR: Record<string, string> = { they: 'you', them: 'you', their: 'your', theirs: 'yours', themselves: 'yourself' }
+/** The question asked to the respondent: they, them, their, theirs, themselves (and they're, they've, they'd, they'll) become you, your, yours, yourself, keeping a capital letter. */
+export function askedAsYou(text: string): string {
+  return text.replace(/\b(they|them|their|theirs|themselves)(['’](?:re|ve|d|ll))?\b/gi, (_word: string, base: string, tail: string | undefined) => {
+    const you = YOU_FOR[base.toLowerCase()]
+    const cased = base[0] === base[0].toUpperCase() ? you.charAt(0).toUpperCase() + you.slice(1) : you
+    return cased + (tail ?? '')
+  })
+}
+
+/** The answers to the offer, as the chat's buttons send them. */
+export const ASK_AS_YOU = 'Ask them as “you”'
+export const KEEP_AS_THEY = 'Keep my wording'
 
 /** What the AI would say about a gap in how questions are answered: asked in the system's own words. */
 const FORMAT_INTRO = 'I read your questions and need a detail about how one of them is answered before I draft the research goal.'
@@ -459,6 +479,23 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
         questions: [choice],
         clarification: { question: `Question ${choice + 1} asks respondents to choose or rank, but I can’t find the answer options. What are they? Type them separated by commas or on separate lines.` },
       }
+    // The wording stays the researcher's: questions that talk about respondents as "they" are only offered as "you", never changed unasked.
+    const third = draft.questions.flatMap((q, i) => (talksAboutRespondents(q) ? [i] : []))
+    if (third.length) {
+      const one = third.length === 1
+      return {
+        kind: 'perspective',
+        intro: 'I kept your questions word for word.',
+        questions: third,
+        clarification: {
+          question: `${list(third.map((i) => i + 1))} ${one ? 'talks' : 'talk'} about respondents as “they”, and the AI moderator reads ${one ? 'it' : 'them'} to the respondent as written. Should I ask ${one ? 'it' : 'them'} as “you”?`,
+          choices: [
+            { label: ASK_AS_YOU, description: `For example “${askedAsYou(draft.questions[third[0]].text)}”` },
+            { label: KEEP_AS_THEY, description: 'Leave the wording exactly as you wrote it.' },
+          ],
+        },
+      }
+    }
   }
   // Auto mode never asks for input while there is something to build from: the AI infers the goal and the audience, and suggests the questions when there are none. It asks
   // only when nothing usable was given at all, once, so the chat never loops on it.
@@ -544,6 +581,13 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
       ...draft,
       questions: draft.questions.map((q) => (needsScale(q) ? { ...q, scale: { max: stated.max, lowLabel: stated.lowLabel ?? defaultScale(q.text, stated.max).lowLabel, highLabel: stated.highLabel ?? defaultScale(q.text, stated.max).highLabel } } : q)),
     }
+  }
+  if (ask.kind === 'perspective') {
+    const picked = ask.questions ?? []
+    const yes = answer === ASK_AS_YOU || /^(?:yes|yeah|yep|sure|ok(?:ay)?|please|do it|go ahead|change (?:them|it)|ask (?:them|it) as|use (?:“|")?you)\b/i.test(answer)
+    const keep = answer === KEEP_AS_THEY || /^(?:no|nope|keep|leave|don['’]?t|as (?:i )?wr[io]te)\b/i.test(answer)
+    if (yes === keep) return null
+    return { ...draft, questions: draft.questions.map((q, i) => (!picked.includes(i) ? q : yes ? { ...q, text: askedAsYou(q.text) } : { ...q, keepPerson: true })) }
   }
   const options = parseOptionList(answer)
   const at = ask.questions?.[0]

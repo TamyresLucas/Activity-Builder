@@ -57,7 +57,7 @@ const ISSUE_SUMMARY: Record<string, string> = {
   body: 'Problems with the message.',
   text: 'Problems with the question.',
   options: 'Problems with the answer options.',
-  context: 'Problems with the Context for AI.',
+  context: 'Problems with this question’s Context for AI (in its settings).',
 }
 /** A recommendation is framed as something to improve; an issue as something that is wrong. */
 const RECOMMENDATION_SUMMARY: Record<string, string> = {
@@ -65,7 +65,7 @@ const RECOMMENDATION_SUMMARY: Record<string, string> = {
   body: 'Improve message wording.',
   text: 'Improve question wording.',
   options: 'Improve answer options.',
-  context: 'Improve the Context for AI.',
+  context: 'Improve this question’s Context for AI (in its settings).',
 }
 const summaryOf = (g: Group) => {
   if (g.findings.length === 1) return g.findings[0].summary
@@ -94,7 +94,7 @@ export const groupByComponent = (findings: Finding[]): Group[] => {
 
 /** The open findings on a card, one Persistent Message per component: what is wrong in the exact words and why it matters, with Dismiss (never on an error) and Fix. */
 export function FeedbackList({ findings }: { findings: Finding[] }) {
-  const { readOnly, dismiss, fix } = useQuality()
+  const { readOnly, dismiss, fix, edit } = useQuality()
   const [all, setAll] = useState(false)
   // The message the AI is working on (it takes a few seconds).
   const [busy, setBusy] = useState<string | null>(null)
@@ -158,6 +158,12 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                       Dismiss
                     </Button>
                   )}
+                  {/* A question no learning objective covers can be linked to one instead of removed: the button opens the Learning objective field in its settings. */}
+                  {g.findings.every((f) => f.rule === 'QLT-5') && (
+                    <Button size="sm" variant="outline" onClick={() => edit({ ...g.findings[0], fix: 'objectives' })}>
+                      Link to objective
+                    </Button>
+                  )}
                   {/* An error is fixed; a recommendation is applied (or, when there is no ready rewording, edited). A finding about the interview as a whole (its completion time) has no card to fix or rewording to apply: only Dismiss. */}
                   {g.findings.some((f) => f.target !== 'interview') && (
                     <Button
@@ -170,7 +176,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
-                      {g.findings.every((f) => f.rule === 'ERR-7') ? (busy === g.key ? 'Adding…' : 'Add context') : g.findings.every((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? (g.variant === 'destructive' ? 'Fixing…' : 'Applying…') : g.variant === 'destructive' ? 'Fix' : 'Apply'}
+                      {g.findings.every((f) => f.rule === 'ERR-7') ? (busy === g.key ? 'Adding…' : 'Add context') : g.findings.every((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? 'Applying…' : 'Apply'}
                     </Button>
                   )}
                 </div>

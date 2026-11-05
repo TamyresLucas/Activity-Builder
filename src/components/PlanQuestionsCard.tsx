@@ -1,4 +1,5 @@
-import { Badge, QuestionTypeIcon, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { useState } from 'react'
+import { Badge, Button, QuestionTypeIcon, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
 import { iconType, QUESTION_KIND_LABELS } from '../types'
@@ -56,10 +57,13 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
 }
 
 /**
- * The questions of the plan, as in the design review: a card titled Question list, with the question count or the Inferred tag, always open (no collapse button, user 2026-11-05), holding the open and closed counts and one card per
- * question. With none yet, they are drafted from the research method when the study is built.
+ * The questions of the plan, as in the design review: a card titled Question list, with the question count or the Inferred tag, holding the open and closed counts and, on request, one card
+ * per question. With none yet, they are drafted from the research method when the study is built.
+ * The list starts hidden behind "Show the questions" with a line saying they are edited in the builder (Tamy, 2026-11-05, from Kirsten Nantz's feedback: seeing every question here made her
+ * think she had to finish editing them before building). This replaces "always open" from earlier the same day.
  */
 export function PlanQuestionsCard({ title, questions, badge }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI improved or wrote the questions). */ badge?: React.ReactNode }) {
+  const [shown, setShown] = useState(false)
   const openEnds = questions.filter((q) => q.kind === 'open-end').length
   return (
     <section aria-label="Questions" className="flex flex-col rounded-2xl border border-border bg-surface">
@@ -74,11 +78,16 @@ export function PlanQuestionsCard({ title, questions, badge }: { title: string; 
           <>
             <div className="grid grid-cols-2 gap-2">
               <StatCard label="Open-ends" value={openEnds} />
-              <StatCard label="Close-ends" value={questions.length - openEnds} />
+              <StatCard label="Closed-ends" value={questions.length - openEnds} />
             </div>
-            {questions.map((q, i) => (
-              <PlanQuestion key={`${i}-${q.text}`} q={q} />
-            ))}
+            <p className="text-body-small text-muted-foreground">You’ll edit the questions in the builder once the study is built. To change them now, ask in the chat.</p>
+            <Button type="button" variant="ghost" size="sm" className="self-start" aria-expanded={shown} onClick={() => setShown((v) => !v)}>
+              {shown ? 'Hide the questions' : `Show the ${questions.length === 1 ? 'question' : `${questions.length} questions`}`}
+            </Button>
+            {shown &&
+              questions.map((q, i) => (
+                <PlanQuestion key={`${i}-${q.text}`} q={q} />
+              ))}
           </>
         ) : (
           <p className="text-body-small text-muted-foreground">None yet: they are drafted from the research method when the study is built, or ask the AI for them now.</p>

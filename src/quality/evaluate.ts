@@ -41,10 +41,12 @@ export function allFindings(activity: Activity): Finding[] {
 const staleMark = (f: Finding, edited: ReadonlySet<string>) =>
   !!f.inline && isInlineWording(f) && ((f.option === undefined && edited.has(f.target)) || (f.part === 'body' && edited.has(`${f.target}:body`)) || (f.fix === 'goal' && edited.has('goal')))
 
-export function evaluate(activity: Activity, edited?: ReadonlySet<string>): Report {
+export function evaluate(activity: Activity, edited?: ReadonlySet<string>, fresh?: string | null): Report {
   const skip = new Set(activity.dismissed ?? [])
   const all = allFindings(activity).filter((f) => !edited?.size || !staleMark(f, edited))
-  const findings = all.filter((f) => f.severity === 'blocking' || !skip.has(f.key))
+  // A question just added and not written yet shows no notes until its text is saved or the researcher moves on (it would start with "Question is blank."); it still holds launch.
+  const held = fresh ? all.filter((f) => f.target === fresh && f.severity === 'blocking').length : 0
+  const findings = all.filter((f) => f.target !== fresh && (f.severity === 'blocking' || !skip.has(f.key)))
   const dismissed = all.filter((f) => f.severity !== 'blocking' && skip.has(f.key))
   const byTarget: Record<string, Finding[]> = {}
   for (const f of findings) (byTarget[f.target] ??= []).push(f)
@@ -55,7 +57,7 @@ export function evaluate(activity: Activity, edited?: ReadonlySet<string>): Repo
   const errors = bySev.blocking
   const score = scoreOf(byTarget)
   const band = bandOf(score)
-  return { findings, dismissed, byTarget, errors, byImpact, score, band, message: BAND_MESSAGES[band], canLaunch: errors === 0, bySeverity: bySev }
+  return { findings, dismissed, byTarget, errors, byImpact, score, band, message: BAND_MESSAGES[band], canLaunch: errors + held === 0, bySeverity: bySev }
 }
 
 /** The rules about the activity as a whole, shown in the Summary: how big it is (its completion time QLT-4, too many open-ended questions QLT-11, the question limit ERR-12) and whether its method can do its research type (QLT-RTM). */

@@ -119,10 +119,10 @@ describe('a question that serves no objective is recommended for removal', () =>
     return { ...withQuestions, coverageReview: { key: coverageKey(withQuestions), gaps: [], assignments: [{ questionId: 'f', objectiveId: null, note: 'None of the learning objectives is about football.' }] } }
   }
 
-  it('says Remove out-of-scope question with the AI’s short reason, only while the question is unlinked', () => {
+  it('says the question is not linked to a learning objective, with the AI’s short reason, only while it is unlinked', () => {
     const a = unscoped()
     const f = allFindings(a).find((x) => x.rule === 'QLT-5')!
-    expect(f).toMatchObject({ target: 'f', summary: 'Remove out-of-scope question.', headline: 'None of the learning objectives is about football.' })
+    expect(f).toMatchObject({ target: 'f', summary: 'Not linked to a learning objective.', headline: 'None of the learning objectives is about football. Link it to the objective it serves, or remove it.' })
     const linked = { ...a, questions: a.questions.map((q) => (q.id === 'f' ? { ...q, objectiveId: 'o1' } : q)) }
     expect(allFindings(linked).some((x) => x.rule === 'QLT-5')).toBe(false)
   })

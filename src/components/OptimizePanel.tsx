@@ -12,13 +12,12 @@ const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
 /** What the card's main button says for a note, the same words as the note on the canvas card. */
 function actionLabel(n: OptimizeNote, busy: boolean): string {
   if (n.kind === 'suggestion') return busy ? 'Applying…' : 'Apply'
-  if (n.kind === 'typo') return 'Fix'
+  if (n.kind === 'typo') return 'Apply'
   if (n.kind === 'newQuestion') return busy ? 'Creating…' : 'Create'
   const f = n.finding
   if (f.rule === 'ERR-7') return busy ? 'Adding…' : 'Add context'
   if (f.rule === 'ERR-2' || f.rule === 'QLT-5') return busy ? 'Removing…' : 'Remove'
   if (COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) return busy ? 'Combining…' : 'Combine'
-  if (f.severity === 'blocking') return busy ? 'Fixing…' : 'Fix'
   return busy ? 'Applying…' : 'Apply'
 }
 

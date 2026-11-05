@@ -56,13 +56,15 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
   const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
-    <aside aria-label="Study plan" className="mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+    <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives, questions and settings at a glance.</p>
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-4 overflow-y-auto p-5">
-        <div className="flex flex-col gap-4">
+      {/* Two columns only when the panel is wide enough: on a narrower screen the second column was about 165px and cut off its cards' headers (feedback, 2026-11-05), so
+          the cards stack in one column, the research goal, objectives, audience and setup first and the questions after them. */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto p-5 @min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="order-last flex flex-col gap-4 @min-[760px]:order-none">
           {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
           <PlanQuestionsCard title="Question list" questions={proposal.questions} badge={questionsBadge} />
         </div>

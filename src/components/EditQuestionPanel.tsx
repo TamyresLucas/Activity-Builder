@@ -9,6 +9,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
@@ -65,9 +68,15 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
     <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-surface" aria-label={`Edit question ${number}`}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h2 className="text-base font-semibold">Edit Question {number}</h2>
-        <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
-          <X size={18} />
-        </Button>
+        {/* Closing the question's settings brings back the study's Summary, Settings and AI Moderator tabs (feedback, 2026-11-05: the way back to the summary was not obvious). */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Close and show the study summary" onClick={onClose}>
+              <X size={18} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Close and show the study summary</TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">

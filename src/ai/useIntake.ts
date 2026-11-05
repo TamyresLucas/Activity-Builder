@@ -13,6 +13,9 @@ import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
 import type { Content } from '@google/genai'
 import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+
+/** The text with its first letter in capitals (the rest as it is). */
+const startCapital = (text: string) => text.replace(/^(\s*)(\p{Ll})/u, (_m, space: string, letter: string) => space + letter.toUpperCase())
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
 
 /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
@@ -266,6 +269,11 @@ export function useIntake() {
         next.intro = AUTO_BRIEF_INTRO
         next.outro = AUTO_BRIEF_OUTRO
       }
+      // What was read from a brief or a document starts with a capital letter (feedback, 2026-11-05: objectives and summaries came out in lowercase).
+      next.goal = startCapital(next.goal)
+      next.audience = startCapital(next.audience)
+      if (next.objectives) next.objectives = next.objectives.map(startCapital)
+      if (next.suggested?.objectives) next.suggested = { ...next.suggested, objectives: next.suggested.objectives.map(startCapital) }
       proposalRef.current = next
       setProposal(next)
       const said = [next.intro, ...next.clarifications.map((c) => c.question)].filter(Boolean).join('\n\n')

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
@@ -188,10 +189,23 @@ function StatWithCard({ stat, card, content, align = 'right' }: { stat: ReactNod
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
+  const closing = useRef<number>(undefined)
+  // The card is drawn over the page at a fixed position (a portal), so the side panel never cuts it off (feedback, 2026-11-05): under the stat when it fits, else above it, never past the window.
+  const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; maxHeight: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!open || !box.current) return setPlace(null)
+    const r = box.current.getBoundingClientRect()
+    const width = 288
+    const left = Math.max(8, Math.min(align === 'right' ? r.right - width : r.left, window.innerWidth - width - 8))
+    const below = window.innerHeight - r.bottom - 16
+    const above = r.top - 16
+    setPlace(below >= 240 || below >= above ? { top: r.bottom + 8, left, maxHeight: below } : { bottom: window.innerHeight - r.top + 8, left, maxHeight: above })
+  }, [open, align])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !popup.current?.contains(e.target as Node) && setOpen(false)
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onDown)
     return () => {
@@ -199,35 +213,54 @@ function StatWithCard({ stat, card, content, align = 'right' }: { stat: ReactNod
       document.removeEventListener('pointerdown', onDown)
     }
   }, [open])
+  // Moving from the stat to the card (or back) keeps it open; leaving both closes it shortly after.
+  const show = () => {
+    window.clearTimeout(closing.current)
+    setOpen(true)
+  }
+  const hide = () => {
+    window.clearTimeout(closing.current)
+    closing.current = window.setTimeout(() => setOpen(false), 200)
+  }
   return (
-    <div ref={box} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)}>
+    <div ref={box} className="relative" onMouseEnter={show} onMouseLeave={hide} onFocus={show}>
       {stat}
-      {open && (
-        <div role="dialog" className={`absolute top-full z-40 pt-2 ${align === 'right' ? 'right-0' : 'left-0'}`}>
-          <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
-            {card && <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>}
-            {content}
-            {card && (
-              <div className="flex items-center justify-end gap-3">
-                <Button
-                  size="sm"
-                  disabled={busy}
-                  aria-busy={busy}
-                  onClick={() => {
-                    setBusy(true)
-                    void card.run().finally(() => {
-                      setBusy(false)
-                      setOpen(false)
-                    })
-                  }}
-                >
-                  {busy ? card.busyLabel : card.actionLabel}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {open &&
+        place &&
+        createPortal(
+          <div
+            ref={popup}
+            role="dialog"
+            className="fixed z-50"
+            style={{ top: place.top, bottom: place.bottom, left: place.left }}
+            onMouseEnter={show}
+            onMouseLeave={hide}
+          >
+            <div className="flex w-72 flex-col gap-3 overflow-y-auto rounded-md border border-border bg-surface p-4 text-left shadow-md" style={{ maxHeight: place.maxHeight }}>
+              {card && <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>}
+              {content}
+              {card && (
+                <div className="flex items-center justify-end gap-3">
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    aria-busy={busy}
+                    onClick={() => {
+                      setBusy(true)
+                      void card.run().finally(() => {
+                        setBusy(false)
+                        setOpen(false)
+                      })
+                    }}
+                  >
+                    {busy ? card.busyLabel : card.actionLabel}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
@@ -261,7 +294,7 @@ function CountStat({ label, count, variant, why, card }: { label: string; count:
 
 /** The quality shown as High, Medium or Low (the 0-100 score stays behind the scenes); hovering lists the open issues by impact and what the band means. */
 function QualityStat({ activity }: { activity: Activity }) {
-  const { report } = useQuality()
+  const { report, goTo } = useQuality()
   const { band, message } = report
   const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
   const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
@@ -284,12 +317,20 @@ function QualityStat({ activity }: { activity: Activity }) {
         <div className="flex flex-col gap-2 text-body-small text-surface-foreground">
           <p>{impacting.length === 0 ? 'Nothing lowers the score.' : message}</p>
           {impacting.length > 0 && (
-            <ul className="flex max-h-60 flex-col gap-1.5 overflow-y-auto">
+            <ul className="flex flex-col gap-1.5">
               {impacting.slice(0, SHOWN_ISSUES).map(({ f }) => (
                 <li key={f.key + f.target} className="flex gap-2">
                   <span aria-hidden>•</span>
                   <span className="min-w-0 flex-1">
-                    <span className="text-ui-label">{where(f.target)}: </span>
+                    {/* A question, the welcome screen or the goodbye message is a link that scrolls the canvas to it (feedback, 2026-11-05: "I'd love to be able to jump to it"). */}
+                    {activity.questions.some((q) => q.id === f.target) || f.target === 'welcome' || f.target === 'goodbye' ? (
+                      <button type="button" className="text-ui-label text-accent-foreground underline-offset-2 hover:underline focus-visible:underline" onClick={() => goTo(f.target)}>
+                        {where(f.target)}
+                      </button>
+                    ) : (
+                      <span className="text-ui-label">{where(f.target)}</span>
+                    )}
+                    <span className="text-ui-label">: </span>
                     {f.summary || f.headline}
                   </span>
                 </li>
@@ -356,7 +397,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
             tooLong={minutes > RECOMMENDED_MAX_MINUTES}
             // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
             card={timeNote ? { message: [timeNote.headline, timeNote.detail].filter(Boolean).join(' '), actionLabel: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
-            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `Expected completion time is an estimate, not a measurement: the larger of every probe asked and 1.5 minutes per open-ended question, plus 2 minutes for the introduction and goodbye. Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
+            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `Expected completion time is an estimate, not a measurement, and it includes the probes: the larger of every probe asked and 1.5 minutes per open-ended question, plus 2 minutes for the introduction and goodbye. Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -366,7 +407,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
             variant="destructive"
             why={report.errors === 1 ? 'One error stops this study from launching. Fix it first.' : `${report.errors} errors stop this study from launching. Fix them first.`}
             // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
-            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Fix the error' : 'Fix all errors', busyLabel: 'Fixing…', run: () => quality.fixAllErrors() }}
+            card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Apply the fix' : 'Apply all fixes', busyLabel: 'Applying…', run: () => quality.fixAllErrors() }}
           />
           <QualityStat activity={activity} />
         </div>
@@ -381,6 +422,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
             <Button variant="subtle" disabled={aiReview.busy} onClick={aiReview.onRun}>
               <Sparkle aria-hidden /> Run quality check
             </Button>
+            {/* How the button and the Quality stat relate was unclear (feedback, 2026-11-05). */}
+            <p className="text-ui-caption text-secondary-muted-foreground">The built-in checks update Quality as you edit. Run quality check has the AI read the whole study against the learning objectives and add its notes.</p>
             {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
           </div>
         )}

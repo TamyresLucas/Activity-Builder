@@ -85,7 +85,8 @@ export function StimulusSection({ stimulus, onChange }: Props) {
   return (
     <FileUploadZone
       title="Upload an image or a video"
-      hint="mp4, PNG and JPEG supported"
+      // Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type.
+      hint="mp4, PNG and JPEG. Respondents see it with this question, open-ended or closed."
       icon={<Image size={24} aria-hidden />}
       accept="video/mp4,image/png,image/jpeg"
       onFiles={([file]) => file && start(file)}

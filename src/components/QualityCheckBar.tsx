@@ -39,7 +39,7 @@ export function QualityCheckBar({ findings, units }: { findings: Finding[]; unit
           void applyAll(fixable[0].target).finally(() => setBusy(false))
         }}
       >
-        {busy ? 'Fixing…' : 'Fix all'}
+        {busy ? 'Applying…' : 'Apply all'}
       </Button>
     </div>
   )

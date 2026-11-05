@@ -156,7 +156,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     const formatAsk = nextAsk(d, mode, pending?.kind)
     let briefMissing: BriefField[] = []
     const needsBrief = (!d.goal.trim() || !d.audience.trim() && !d.audienceSelection || (d.objectives?.length ?? 0) < MIN_OBJECTIVES) && (d.questions.length || d.goal.trim() || briefText)
-    if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options') && !usedAi.includes('document') && !aiFailed && !tried) {
+    if (needsBrief && !(formatAsk?.kind === 'scale' || formatAsk?.kind === 'options' || formatAsk?.kind === 'perspective') && !usedAi.includes('document') && !aiFailed && !tried) {
       usedAi.push('document')
       if (d.questions.length) progress?.confirm(readConfirmation(d.questions.length, !!file))
       progress?.phase('drafting-goal')
@@ -460,7 +460,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
 
 
 /** The questions the rules ask themselves (the AI's own clarifying questions and the choice of objectives are answered through the AI). */
-const RULE_ASKS: Ask['kind'][] = ['goal', 'audience', 'objectives', 'scale', 'options', 'questions']
+const RULE_ASKS: Ask['kind'][] = ['goal', 'audience', 'objectives', 'scale', 'options', 'perspective', 'questions']
 
 /**
  * One turn of the New activity chat, behind the guardrails: before anything is read or drafted the rules check the file format, the language and the country (in that order, one problem at a time)

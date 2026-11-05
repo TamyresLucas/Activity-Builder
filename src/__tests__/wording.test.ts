@@ -137,7 +137,7 @@ describe('wording review', () => {
   it('shows a scope note only when the AI found the question out of scope, and drops it once the question is reworded', () => {
     const q = choice({ scopeNote: 'Reword or remove this question: it asks about football, which seems out of scope.' })
     const f = evaluate(withQ(q)).findings.find((x) => x.rule === 'QLT-5')
-    expect(f).toMatchObject({ impact: 'medium', category: 'quality', headline: q.scopeNote, target: 'c0' })
+    expect(f).toMatchObject({ impact: 'medium', category: 'quality', headline: `${q.scopeNote} You can also link it to the objective it serves.`, target: 'c0' })
     expect(evaluate(withQ(choice())).findings.some((x) => x.rule === 'QLT-5')).toBe(false)
     expect(normalizeWording({ scope: { note: 'Reword or remove it: off topic.' } }, q).scope?.note).toBe('Reword or remove it: off topic.')
     expect(normalizeWording({ scope: null }, q).scope).toBeUndefined()
@@ -148,7 +148,7 @@ describe('wording review', () => {
   it('shows a Context for AI recommendation (not about length), applies its rewrite, and clears it when the context is edited', () => {
     const q = { ...blankQuestion('open-end'), id: 'o0', text: 'What made you start using a meal kit subscription?', followUps: 2, aiContext: 'Understand why.', contextNote: 'Name what to listen for: ‘Understand why’ doesn’t say what a good answer holds.', contextSuggestion: 'Listen for the main trigger and a concrete example; if the answer is vague or lacks either, probe for it.' }
     const f = evaluate(withQ(q)).findings.find((x) => x.rule === 'QLT-CTX')
-    expect(f).toMatchObject({ impact: 'medium', fix: 'context', summary: 'Improve the Context for AI.' })
+    expect(f).toMatchObject({ impact: 'medium', fix: 'context', summary: 'Improve this question’s Context for AI (in its settings).' })
     expect(f?.suggestion).toMatchObject({ field: 'context', value: q.contextSuggestion })
     // A long context is not flagged for its length any more.
     const long = { ...q, contextNote: undefined, contextSuggestion: undefined, aiContext: 'Listen for the reason, ' + 'a very detailed and long explanation of what matters '.repeat(4) }

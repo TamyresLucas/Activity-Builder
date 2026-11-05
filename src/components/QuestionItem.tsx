@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, Eye, Plus, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard } from '@discuss-ds/ui'
+import { ArrowDown, ArrowUp, Copy, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -15,8 +15,8 @@ import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, RECOMMENDED_QUESTION_LENGTH, iconType, type Question } from '../types'
-import { METHODS } from '../methods'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, iconType, type Question } from '../types'
+import { METHODS, hasFollowUps } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -91,8 +91,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         hovered={hovered && !overlay}
-        titlePlaceholder={question.kind === 'select-multiple' ? 'This is a checkbox question type' : undefined}
-        titlePlaceholderTone="regular"
+        titlePlaceholder="Type your question"
+        titlePlaceholderTone="muted"
         note={
           outOfSync || cardFindings.length || units > 1 ? (
             <>
@@ -107,15 +107,36 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             </>
           ) : undefined
         }
+        // Duplicate and delete only: the design system's default row also has an eye ("Preview question") that does nothing yet and read as show or hide (feedback, 2026-11-05).
+        // A question deleted by mistake comes back with the Undo on the toast that follows.
         actions={
           locked ? (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Preview question">
-              <Eye size={16} aria-hidden />
-            </Button>
-          ) : undefined
+            <span />
+          ) : (
+            <>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
+                <Copy size={16} aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon-sm"
+                aria-label={`Delete question ${index + 1}`}
+                onClick={() => {
+                  dispatch({ type: 'DELETE_QUESTION', id: question.id })
+                  if (active) onSelect(null)
+                }}
+              >
+                <Trash size={16} aria-hidden />
+              </Button>
+            </>
+          )
         }
         meta={
           <>
+            {/* The type and, where the AI moderator probes it, how many probes: readable without opening the question's settings (feedback, 2026-11-05). Changing them stays in the settings. */}
+            <Tag variant="default">{METHODS[method].labels[question.kind] ?? QUESTION_KIND_LABELS[question.kind]}</Tag>
+            {hasFollowUps(method, question.kind) && <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
@@ -142,11 +163,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         dragHandleProps={dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
-        onDuplicate={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}
-        onDelete={() => {
-          dispatch({ type: 'DELETE_QUESTION', id: question.id })
-          if (active) onSelect(null)
-        }}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}
         onAdd={
           canAddChoice && choices < MAX_CHOICES
