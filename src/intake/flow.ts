@@ -27,8 +27,8 @@ export interface IntakeAi {
    */
   converse?: (text: string, details: { step: string; plan: string }) => Promise<ConverseResult>
   /**
-   * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails, when given. It throws when no model answers, and the rules flow below takes the turn. A message with a file
-   * still goes to the document reading below.
+   * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails that the rules do not read first (see `advanceIntake`), when given. It throws when no model answers, and the rules flow
+   * below takes the turn. A message with a file still goes to the document reading below.
    */
   agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
@@ -447,6 +447,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
 }
 
 
+/** The questions the rules ask themselves (the AI's own clarifying questions and the choice of objectives are answered through the AI). */
+const RULE_ASKS: Ask['kind'][] = ['goal', 'audience', 'objectives', 'scale', 'options', 'questions']
+
 /**
  * One turn of the New activity chat, behind the guardrails: before anything is read or drafted the rules check the file format, the language and the country (in that order, one problem at a time)
  * and, when the app cannot do what the researcher asked, say so and ask one question. The answer carries on from the turn that raised it; what was answered is remembered on the proposal
@@ -505,7 +508,12 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
   // The answer to the choice of learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
   const confirming = !!core.previous?.suggested && core.pending?.kind === 'objectives'
-  if (ai.agent && !file && !confirming) {
+  // Rules first (decided 2026-11-04, to cut the model calls of a turn): a reply the rules can read as the answer to a question they asked (the goal, the audience, a rating's scale, a choice's options,
+  // typed objectives) is read by them, and so is the first message of questions to build as written (the rules read the questions word for word and ask what is missing one thing at a time). The
+  // assistant takes what the rules cannot read: a question, ideas, doubt, a request in the researcher's own words.
+  const readable = !!core.previous && !!core.pending && RULE_ASKS.includes(core.pending.kind) && !!readReply(draftOf(core.previous), core.pending, text)
+  const asWritten = !!input.seed && input.mode === 'as-written'
+  if (ai.agent && !file && !confirming && !readable && !asWritten) {
     try {
       const turn = await ai.agent({ text, previous: core.previous, pending: core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed })
       result = { ...turn, usedAi: ['agent'] }

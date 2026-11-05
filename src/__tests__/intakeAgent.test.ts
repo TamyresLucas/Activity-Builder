@@ -238,6 +238,35 @@ describe('the flow with the agent', () => {
     expect(r.pending).toBeNull()
   })
 
+  it('rules first: the questions of a message built as written are read by the rules, and the assistant is not asked', async () => {
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
+      throw new Error('not called')
+    })
+    const r = await advanceIntake({ text: '1. How satisfied are you with delivery?\n2. What would you change?', file: null, previous: null, pending: null, mode: 'as-written', seed: true }, rulesAi(agent))
+    expect(agent).not.toHaveBeenCalled()
+    expect(r.usedAi).not.toContain('agent')
+    expect(r.proposal.questions.map((q) => q.text)).toEqual(['How satisfied are you with delivery?', 'What would you change?'])
+    expect(r.pending?.kind).toBe('scale')
+    // Improve it still goes to the assistant.
+    const improving = vi.fn<NonNullable<IntakeAi['agent']>>(async () => ({ proposal: { ...emptyDraft(), name: 'n', intro: 'Hi', outro: '', clarifications: [], agentAsked: 0, incomplete: true }, pending: null }))
+    await advanceIntake({ text: '1. How satisfied are you with delivery?', file: null, previous: null, pending: null, mode: 'review', seed: true }, rulesAi(improving))
+    expect(improving).toHaveBeenCalledOnce()
+  })
+
+  it('rules first: a reply the rules read as the answer to their own question (a scale) is theirs; anything else goes to the assistant', async () => {
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => ({ proposal: { ...emptyDraft(), name: 'n', intro: 'Ideas', outro: '', clarifications: [], agentAsked: 0, incomplete: true }, pending: null }))
+    const ai = rulesAi(agent)
+    const first = await advanceIntake({ text: '1. How satisfied are you with delivery?', file: null, previous: null, pending: null, mode: 'as-written', seed: true }, ai)
+    expect(first.pending?.kind).toBe('scale')
+    const answered = await advanceIntake({ text: '5 points, 1 = Very dissatisfied, 5 = Very satisfied', file: null, previous: first.proposal, pending: first.pending, mode: 'as-written' }, ai)
+    expect(agent).not.toHaveBeenCalled()
+    expect(answered.proposal.questions[0].scale?.max).toBe(5)
+    // A request in words the rules cannot read as the answer is the assistant's.
+    const talked = await advanceIntake({ text: 'Can you suggest what else to ask about delivery?', file: null, previous: first.proposal, pending: first.pending, mode: 'as-written' }, ai)
+    expect(agent).toHaveBeenCalledOnce()
+    expect(talked.usedAi).toEqual(['agent'])
+  })
+
   it('falls back to the rules when no model answers', async () => {
     const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
       throw new Error('busy')
