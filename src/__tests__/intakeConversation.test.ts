@@ -93,7 +93,7 @@ describe('intake-conversation and an attached file', () => {
   it('gets the file the researcher attached, as its own section after their message', async () => {
     const spy = vi.spyOn(await import('../ai/askJson'), 'askJson').mockResolvedValue({ intent: 'conversation', reply: 'The guide has 12 questions.' } as never)
     const { converseIntake } = await import('../ai/intake')
-    const read = await converseIntake('No, just analyze it', { step: 'improve or build as written', plan: '', conversation: '', file: { name: 'guide.docx', text: 'Q1. How did you find checkout?' } })
+    const read = await converseIntake('No, just analyze it', { step: 'improve or build as written', plan: '', conversation: '', files: [{ name: 'guide.docx', type: 'DOCX', text: 'Q1. How did you find checkout?' }] })
     expect(read).toEqual({ intent: 'conversation', reply: 'The guide has 12 questions.' })
     const parts = (spy.mock.calls[0][1] as { parts: { text: string }[] }[])[0].parts
     expect(parts[0].text).toContain('Their latest message:\nNo, just analyze it')

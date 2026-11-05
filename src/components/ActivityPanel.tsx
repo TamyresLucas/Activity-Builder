@@ -20,7 +20,7 @@ interface Props {
   onRejectBrief?: (field: BriefField, wanted: string) => void
   onConfirmBackground: () => void
   onRejectBackground: (wanted: string) => void
-  onBackgroundChange: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
+  onBackgroundChange: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'inferred'>>) => void
   onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
   onConfirmInferred?: (key: keyof ActivityOptions) => void
   onRejectInferred?: (key: keyof ActivityOptions, wanted: string) => void

@@ -60,6 +60,15 @@ describe('goodbye message', () => {
     expect(next.activity.goodbye).toBe('Bye!')
     expect(next.activity.welcome).toBe(s.activity.welcome)
   })
+
+  it('UPDATE_META keeps the files attached to the study, and an emptied list stays a list (so the creation chat\'s names do not come back)', () => {
+    const files = [{ name: 'guide.docx', type: 'DOCX', text: 'Q1.' }, { name: 'brief.pdf', type: 'PDF', text: 'Brief.' }]
+    const kept = activityReducer(fresh(), { type: 'UPDATE_META', updates: { attachedFiles: files } })
+    expect(kept.activity.attachedFiles).toEqual(files)
+    const removed = activityReducer(kept, { type: 'UPDATE_META', updates: { attachedFiles: files.filter((f) => f.name !== 'guide.docx') } })
+    expect(removed.activity.attachedFiles?.map((f) => f.name)).toEqual(['brief.pdf'])
+    expect(activityReducer(removed, { type: 'UPDATE_META', updates: { attachedFiles: [] } }).activity.attachedFiles).toEqual([])
+  })
 })
 
 describe('Gemini tool runner', () => {

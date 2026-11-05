@@ -1,11 +1,46 @@
-/** A file attached in the chat, as the prompts see it: its name and the text read from it. */
+import type { Content } from '@google/genai'
+
+/** A file the researcher attached, as the prompts see it: its name and the text read from it. */
 export interface AttachedFile {
   name: string
+  type: string
   text: string
 }
 
-/** The longest file text sent with a call (as research-type-ranking). */
+/** The longest text kept per file with the study, and the most sent to the prompts per call (as research-type-ranking). */
 export const ATTACHED_FILE_MAX = 20000
 
 /** The section the prompts know an attached file by (intake-agent, intake-conversation, chat-assistant). */
-export const attachedFileSection = (file: AttachedFile, max = ATTACHED_FILE_MAX) => `Attached file "${file.name}":\n${file.text.slice(0, max)}`
+export const attachedFileSection = (file: Pick<AttachedFile, 'name' | 'text'>, max = ATTACHED_FILE_MAX) => `Attached file "${file.name}":\n${file.text.slice(0, max)}`
+
+/**
+ * One section per attached file, within one budget for all of them (a second upload is added alongside the first, both named). A file that does not fit in what is left is cut there;
+ * with no budget left the files that follow are left out.
+ */
+export function attachedFileSections(files: Pick<AttachedFile, 'name' | 'text'>[] | undefined, max = ATTACHED_FILE_MAX): string[] {
+  const out: string[] = []
+  let left = max
+  for (const f of files ?? []) {
+    if (left <= 0) break
+    if (!f.text.trim()) continue
+    out.push(attachedFileSection(f, left))
+    left -= f.text.length
+  }
+  return out
+}
+
+/** The files with this one added alongside them: a file with the same name is replaced, and its text is kept up to the limit. A file with no readable text is not kept. */
+export function withFile(files: AttachedFile[] | undefined, file: { name: string; type: string; text?: string } | null | undefined): AttachedFile[] {
+  const rest = files ?? []
+  if (!file?.text?.trim()) return rest
+  return [...rest.filter((f) => f.name !== file.name), { name: file.name, type: file.type, text: file.text.slice(0, ATTACHED_FILE_MAX) }]
+}
+
+/** The history with the attached files put before its first user message: a copy, so the files are never stored in the history and repeated on every turn. */
+export function withAttachedFiles(history: Content[], files: Pick<AttachedFile, 'name' | 'text'>[] | undefined, max = ATTACHED_FILE_MAX): Content[] {
+  const sections = attachedFileSections(files, max)
+  if (!sections.length) return history
+  const at = history.findIndex((c) => c.role === 'user')
+  if (at < 0) return history
+  return history.map((c, i) => (i === at ? { ...c, parts: [{ text: `${sections.join('\n\n')}\n\n` }, ...(c.parts ?? [])] } : c))
+}

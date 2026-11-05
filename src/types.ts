@@ -306,6 +306,8 @@ export interface Activity {
   /** Background context the researcher typed for the whole study (the AI reads it as context for every question), and the documents they uploaded with it. */
   backgroundContext?: string
   backgroundFiles?: { name: string; type: string; text?: string }[]
+  /** The files attached in the chat that made the study or in its builder chat, with the text read from them (up to 20,000 characters each): the assistants get them as `Attached file` sections on every turn, so a document can be referred to long after it was attached. Not part of the background context, so a file is never sent twice. */
+  attachedFiles?: { name: string; type: string; text: string }[]
   /** The AI's recommendations for the welcome and goodbye messages. */
   messageReview?: MessageReview
   /** The AI's notes on the research goal and the audience profile. */

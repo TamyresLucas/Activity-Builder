@@ -54,7 +54,7 @@ interface Props {
   onConfirmBackground?: () => void
   onRejectBackground?: (wanted: string) => void
   /** The study-level background context changed: the text, the uploaded documents, or both. */
-  onBackgroundChange?: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'inferred'>>) => void
+  onBackgroundChange?: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'inferred'>>) => void
   /** Who the study addresses (the audience profile), a field of General below the research type. */
 }
 
@@ -389,7 +389,9 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
   const files = activity.backgroundFiles ?? []
   const text = activity.backgroundContext ?? ''
   // The files attached while the study was created are listed too (they were read then: only the ones added here can be removed).
-  const attached = [...new Map((activity.creationChat ?? []).flatMap((m) => (m.role === 'user' && m.file ? [[m.file.name, m.file] as const] : []))).values()].filter((f) => !files.some((u) => u.name === f.name))
+  // A study made from a chat with files keeps them (`attachedFiles`, which the assistants read on every turn): they can be removed here. An older study lists the names of the files from its creation chat.
+  const kept = activity.attachedFiles
+  const attached = kept !== undefined ? [] : [...new Map((activity.creationChat ?? []).flatMap((m) => (m.role === 'user' && m.file ? [[m.file.name, m.file] as const] : []))).values()].filter((f) => !files.some((u) => u.name === f.name))
   const add = async (picked: FileList | null) => {
     const read = await Promise.all(Array.from(picked ?? []).map(readIntakeFile))
     if (read.length) onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: [...files, ...read.map(({ name, type, text }) => ({ name, type, ...(text ? { text } : {}) }))] })
@@ -444,11 +446,14 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
           </>
         }
         footer={
-          attached.length > 0 || files.length > 0 ? (
+          attached.length > 0 || files.length > 0 || (kept?.length ?? 0) > 0 ? (
             <div className="flex flex-col gap-3">
             <ul className="grid grid-cols-2 gap-3" aria-label="Uploaded documents">
               {attached.map((f) => (
                 <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
+              ))}
+              {(kept ?? []).map((f) => (
+                <FileTile key={`kept-${f.name}`} name={f.name} type={f.type} preview={f.text.slice(0, 200)} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
               ))}
               {files.map((f, i) => (
                 <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} preview={f.text?.slice(0, 200)} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />

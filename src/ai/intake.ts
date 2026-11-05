@@ -7,7 +7,7 @@ import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
-import { attachedFileSection, type AttachedFile } from './attachedFile'
+import { attachedFileSections, type AttachedFile } from './attachedFile'
 import { blankQuestion, newId } from '../data/seed'
 import { addInferredProfile, audienceTextFor, cohortsOf } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
@@ -651,10 +651,10 @@ export type ConverseResult = { intent: 'answer'; message: string } | { intent: '
  * Whether the researcher's message answers the step the chat is on or talks to the assistant (a question, a request for ideas, brainstorming), and the reply when it talks. Throws when no model
  * answers (the chat then carries on by rules, as before).
  */
-export async function converseIntake(message: string, details: { step: string; plan: string; conversation: string; file?: AttachedFile | null }): Promise<ConverseResult> {
+export async function converseIntake(message: string, details: { step: string; plan: string; conversation: string; files?: AttachedFile[] }): Promise<ConverseResult> {
   const text = [`The step the chat is waiting on: ${details.step}`, `The study plan so far:\n${details.plan || '(nothing yet)'}`, `The recent conversation:\n${details.conversation || '(none)'}`, `Their latest message:\n${message}`].join('\n\n')
-  // The file the researcher attached is part of what they refer to ("analyze the doc"): the prompt answers from it and never asks for it again (Braintrust, 2026-11-04).
-  const file = details.file?.text.trim() ? [{ text: `\n\n${attachedFileSection(details.file, CONVERSE_FILE_MAX)}` }] : []
+  // The files the researcher attached are part of what they refer to ("analyze the doc"): the prompt answers from them and never asks for them again (Braintrust, 2026-11-04).
+  const file = attachedFileSections(details.files, CONVERSE_FILE_MAX).map((section) => ({ text: `\n\n${section}` }))
   const raw = await askJson<{ intent?: unknown; message?: unknown; reply?: unknown }>(CONVERSE_SYSTEM, [{ role: 'user', parts: [{ text: text.slice(0, 12000) }, ...file] }] as Content[], false, 'writing', { slug: 'intake-conversation' })
   const reply = typeof raw.reply === 'string' ? raw.reply.trim() : ''
   if (raw.intent === 'conversation' && reply) return { intent: 'conversation', reply }

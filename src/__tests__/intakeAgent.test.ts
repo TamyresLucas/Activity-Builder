@@ -119,19 +119,19 @@ describe('a turn of the intake agent', () => {
     expect(sent).toContain('2 questions in this message were read into the plan exactly as written')
   })
 
-  it('sends the attached file with every call, before the first message, without keeping it in the history', async () => {
+  it('sends the attached files with every call, before the first message, without keeping them in the history', async () => {
     const history: Content[] = []
     const seen: Content[][] = []
     const ask: AskAgent = vi.fn(async (contents) => {
       seen.push(contents)
-      return say('The guide covers checkout but not delivery.')
+      return say('Both documents cover checkout but not delivery.')
     })
-    const file = { name: 'guide.docx', text: 'Q1. How did you find checkout?' }
-    await runIntakeAgent({ text: 'Analyze this doc', previous: null, pending: null, mode: 'as-written', source: 'Analyze this doc', file }, history, ask)
-    await runIntakeAgent({ text: 'What is missing?', previous: null, pending: null, mode: 'as-written', source: 'What is missing?', file }, history, ask)
+    const files = [{ name: 'guide.docx', type: 'DOCX', text: 'Q1. How did you find checkout?' }, { name: 'brief.pdf', type: 'PDF', text: 'Brief: checkout drop-off.' }]
+    await runIntakeAgent({ text: 'Analyze these', previous: null, pending: null, mode: 'as-written', source: 'Analyze these', files }, history, ask)
+    await runIntakeAgent({ text: 'What is missing?', previous: null, pending: null, mode: 'as-written', source: 'What is missing?', files }, history, ask)
     for (const contents of seen) {
-      expect(contents[0].parts?.[0]?.text).toBe('Attached file "guide.docx":\nQ1. How did you find checkout?\n\n')
-      expect(JSON.stringify(contents).split('Attached file').length - 1).toBe(1)
+      expect(contents[0].parts?.[0]?.text).toBe('Attached file "guide.docx":\nQ1. How did you find checkout?\n\nAttached file "brief.pdf":\nBrief: checkout drop-off.\n\n')
+      expect(JSON.stringify(contents).split('Attached file').length - 1).toBe(2)
     }
     expect(JSON.stringify(history)).not.toContain('Attached file')
   })

@@ -9,7 +9,7 @@ import { readLinkReply } from '../intake/needs'
 import { MODE_QUESTION, asksMode, readModeReply, shouldAskMode } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
-import type { AttachedFile } from './attachedFile'
+import { withFile, type AttachedFile } from './attachedFile'
 import type { Content } from '@google/genai'
 import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
@@ -131,8 +131,9 @@ export function useIntake() {
   const priorPendingRef = useRef<Ask | null>(null)
   /** The intake agent's conversation with the model, kept across turns; `historyMark` is its length before the last turn, so "ask again" starts from the same place. */
   const agentHistory = useRef<Content[]>([])
-  /** The file attached in this chat (the latest, with the text read from it): the assistant and intake-conversation get it with every call, so they can answer from it and never ask for it again. */
-  const fileRef = useRef<AttachedFile | null>(null)
+  /** The files attached in this chat, with the text read from them (a second one is added alongside the first): the assistant and intake-conversation get them with every call, so they can answer from them and never ask for them again, and the study keeps them (`Activity.attachedFiles`). */
+  const filesRef = useRef<AttachedFile[]>([])
+  const [files, setFiles] = useState<AttachedFile[]>([])
   const historyMark = useRef(0)
   /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
   const methodsNote = () => {
@@ -147,8 +148,8 @@ export function useIntake() {
     fromDocument: inferFromDocument,
     options: proposeOptions,
     clarify: clarifyIntake,
-    converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), file: fileRef.current }),
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), file: fileRef.current }, agentHistory.current),
+    converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), files: filesRef.current }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -217,7 +218,7 @@ export function useIntake() {
     setError(null)
     try {
       const method = methodRef.current ? RESEARCH_METHOD_LABELS[methodRef.current] : null
-      const read = await converseIntake(text, { step, plan: planText(proposalRef.current, method), conversation: conversationText(messagesRef.current), file: fileRef.current })
+      const read = await converseIntake(text, { step, plan: planText(proposalRef.current, method), conversation: conversationText(messagesRef.current), files: filesRef.current })
       if (read.intent === 'answer') return { handled: false, text: read.message, read: true }
       // What they said is theirs and stays with what the brief is written from; the assistant's ideas count only when they take them up (the next message is resolved against them).
       sourceRef.current = { ...sourceRef.current, text: `${sourceRef.current.text}\n${text}` }
@@ -296,7 +297,10 @@ export function useIntake() {
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
-      if (file?.text?.trim()) fileRef.current = { name: file.name, text: file.text }
+      if (file?.text?.trim()) {
+        filesRef.current = withFile(filesRef.current, file)
+        setFiles(filesRef.current)
+      }
       // The first message waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules.
       const asking = modeAskRef.current
       if (asking && !held) {
@@ -468,7 +472,8 @@ export function useIntake() {
     sourceRef.current = { text: '', verifiable: true }
     briefRef.current = ''
     agentHistory.current = []
-    fileRef.current = null
+    filesRef.current = []
+    setFiles([])
     proposalRef.current = null
     last.current = null
     priorRef.current = null
@@ -478,5 +483,5 @@ export function useIntake() {
     setStatus('idle')
   }, [setMethod, setTypeRanking])
 
-  return { messages, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
+  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
 }

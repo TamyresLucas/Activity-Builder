@@ -811,7 +811,8 @@ export default function App() {
     const templated = fromTemplate && created.questions.length ? ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.` : ''
     const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)
     const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }
-    addActivity({ ...created, creationChat: toStored([...history, landed]) })
+    // The files attached in the New study chat stay with the study: the assistants get them on every turn, in the builder chat too (decided 2026-11-04).
+    addActivity({ ...created, ...(intake.files.length ? { attachedFiles: intake.files } : {}), creationChat: toStored([...history, landed]) })
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])

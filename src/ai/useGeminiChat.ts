@@ -9,6 +9,7 @@ import { allFindings } from '../quality/evaluate'
 import { reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
+import { withAttachedFiles, withFile } from './attachedFile'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
@@ -160,6 +161,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined }])
 
       setStatus('thinking')
+      // A file attached here is kept with the study next to the ones it was made from; every call carries all of them from that saved copy (once per call, never repeated in the history).
+      const files = withFile(activityRef.current.attachedFiles, file)
+      if (file?.text?.trim()) dispatch({ type: 'UPDATE_META', updates: { attachedFiles: files } })
       const history = { current: (histories.current[activeRef.current] ??= []) }
       let aiAnswered = false
       try {
@@ -168,14 +172,13 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           role: 'user',
           parts: [
             { text: `Current study:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}\n\n${MISSING_RULES[missing]}` },
-            ...(file?.text ? [{ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` }] : []),
             ...(file?.inline ? [{ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` }] : []),
             ...(file && !file.text && !file.inline ? [{ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` }] : []),
           ],
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const reply = await askGemini(history.current, activityRef.current.method, languagesRef.current)
+          const reply = await askGemini(withAttachedFiles(history.current, files), activityRef.current.method, languagesRef.current)
           aiAnswered = true
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
