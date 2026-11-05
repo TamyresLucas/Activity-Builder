@@ -96,7 +96,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-LONG': 'Shorten the question.',
   'QLT-AI': 'Improve question wording.',
   'QLT-5': 'Align with the research goal.',
-  'QLT-WEL': 'Complete the welcome message.',
+  'QLT-WEL': 'Complete the welcome screen.',
   'QLT-AUD': 'Describe the audience profile.',
   'QLT-BRIEF': 'Improve the research brief.',
   'QLT-L1': 'Two questions in one.',

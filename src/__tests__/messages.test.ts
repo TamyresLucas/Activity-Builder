@@ -3,7 +3,7 @@ import { goodbyeMessage, topicOf, welcomeMessage, welcomeSentence } from '../mes
 import { missingWelcomeItems } from '../quality/welcome'
 import { seedActivityFor, seedActivity, blankQuestion } from '../data/seed'
 import { RESEARCH_TYPES, type ResearchTypeInfo } from '../researchTypes'
-import { MAX_INTRODUCTION_LENGTH, type Activity } from '../types'
+import { WRITTEN_WELCOME_LENGTH, type Activity } from '../types'
 
 const GOAL = 'Understand why subscribers choose to remain subscribed to your meal kit service rather than switching to a competitor — and which factors most influence that decision.'
 
@@ -129,7 +129,7 @@ describe('the messages follow the research method', () => {
   it('gives way when the welcome would pass 500 characters: what they will do and the essentials stay', () => {
     const long = { goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.` }
     const body = welcomeMessage(typed('concept-testing', { ...long, options: { ...base.options, recordVideo: true } })).body
-    expect(body.length).toBeLessThanOrEqual(MAX_INTRODUCTION_LENGTH)
+    expect(body.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
     expect(body).toContain('You will see a few ideas')
     expect(body).toContain('Taking part is voluntary')
   })
@@ -149,7 +149,7 @@ describe('the messages follow the research method', () => {
     for (const t of RESEARCH_TYPES) {
       const screenQuestion = { ...blankQuestion('screen-recording'), id: 's', text: 'Show me.' }
       const body = welcomeMessage(typed(t.id, { ...long, questions: [screenQuestion], options: { ...base.options, recordVideo: true } })).body
-      expect(body.length, t.id).toBeLessThanOrEqual(MAX_INTRODUCTION_LENGTH)
+      expect(body.length, t.id).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
       // The essentials survive whatever is dropped to fit.
       expect(body, t.id).toContain('Taking part is voluntary')
       expect(body, t.id).toContain('confidential')

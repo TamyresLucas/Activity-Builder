@@ -12,9 +12,10 @@ describe('what the AI offers to write is clean and fits the field', () => {
   })
 
   it('does not offer a text over its field’s limit', () => {
-    expect(usable('welcome', 'x'.repeat(4000))).toHaveLength(4000)
-    expect(usable('welcome', 'x'.repeat(4001))).toBeUndefined()
-    expect(usable('goodbye', 'x'.repeat(4000))).toHaveLength(4000)
+    expect(usable('welcome', 'x'.repeat(2000))).toHaveLength(2000)
+    expect(usable('welcome', 'x'.repeat(2001))).toBeUndefined()
+    expect(usable('goodbye', 'x'.repeat(800))).toHaveLength(800)
+    expect(usable('goodbye', 'x'.repeat(801))).toBeUndefined()
     expect(usable('option', 'x'.repeat(251))).toBeUndefined()
   })
 

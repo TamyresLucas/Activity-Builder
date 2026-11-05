@@ -94,7 +94,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />
       <ul className="flex flex-col gap-2 overflow-y-auto">
         {activity.consentForm && messageRow('consent', 'Consent form')}
-        {messageRow('welcome', 'Welcome message')}
+        {messageRow('welcome', 'Welcome screen')}
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={visible.map((x) => x.id)} strategy={verticalListSortingStrategy}>
             {visible.map((item) => (

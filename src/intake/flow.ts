@@ -4,7 +4,7 @@ import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
-import { NONE_OF_THE_ABOVE, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -44,7 +44,8 @@ export interface FlowResult {
 }
 
 /** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
-export type IntakePhase = 'reading-document' | 'reading-questions' | 'drafting-goal'
+/** `clarifying`: the AI decides whether what was said is enough, or the one question to ask next (the status says so instead of "Drafting your research goal", Tamy 2026-11-05). */
+export type IntakePhase = 'reading-document' | 'reading-questions' | 'clarifying' | 'drafting-goal'
 export interface Progress {
   phase: (phase: IntakePhase) => void
   /** The questions were read and nothing needs clarifying: shown while the goal, audience and objectives are drafted (the status line), then opens the reply, so the researcher can see they were understood. */
@@ -88,7 +89,7 @@ const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').tri
 const objectivesAsk = (objectives: string[], intro = 'I inferred your research goal from what you brought.'): Ask => ({
   kind: 'objectives',
   intro,
-  clarification: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: objectives.map((label) => ({ label })) },
+  clarification: { question: OBJECTIVES_QUESTION, multiple: true, choices: objectives.map((label) => ({ label })) },
 })
 
 /** Told to the model with what the researcher brought, so a list of questions is read as the material of an AI Interview, not as a request for a survey. */
@@ -96,6 +97,9 @@ const BROUGHT_NOTE = 'The researcher brought questions or a file to run as an AI
 
 /** What the model may still tack on to a question about what was brought (" about this survey"): the question must read for any document or list of questions. */
 const withoutDocumentName = (text: string) => text.replace(/\s+(?:about|in|from|of|for)\s+(?:this|the|your|that)\s+(?:survey|questionnaire|document|file|list(?: of questions)?|form|study)\b(?=\s*[?.!]?$)/i, '')
+
+/** Told to the model when what was brought leaves the research goal open, so it asks what they want to learn, with choices. */
+const GOAL_NOT_STATED = 'What they brought does not say what they want to learn or why it matters: ask about that, offering likely answers as choices.'
 
 /** The most questions the AI asks about a message that says too little before it drafts from what it has. */
 const MAX_CLARIFY_ROUNDS = 3
@@ -197,6 +201,13 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     let ask = nextAsk(d, mode, pending?.kind)
     // Whichever the path (Improve it too, which otherwise asks nothing), the drafted objectives are what the researcher is asked about while there are none in the plan.
     if (suggested?.objectives?.length && (d.objectives?.length ?? 0) < MIN_OBJECTIVES && (!ask || ask.kind === 'objectives')) ask = { ...(ask ?? objectivesAsk(suggested.objectives)), ...objectivesAsk(suggested.objectives) }
+    // What was brought (a document, questions) doesn't say what the study is for: the goal is asked through the AI's clarifying question, with likely answers to pick from, instead of the bare
+    // "What are you trying to learn" (Tamy, 2026-11-05). The rounds are capped as for any clarifying question; with no model the plain question stays.
+    if (ask?.kind === 'goal' && (!!file || d.questions.length > 0 || !!briefText)) {
+      const said = [(context ?? text).trim(), GOAL_NOT_STATED].filter(Boolean).join('\n')
+      const asked = await clarifyTurn(d, said, pending?.kind === 'clarify' ? (pending.rounds ?? 1) : 0)
+      if (asked) return asked
+    }
     // Auto mode, with the goal and audience known: one call proposes the options that are missing, suited to this study and audience. With no model to answer (or a list it
     // can't use), the standard list for the question, or placeholders to edit, stand in.
     if (!ask && mode === 'review') {
@@ -239,6 +250,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
    */
   const clarifyTurn = async (d: Draft, said: string, rounds: number): Promise<FlowResult | null> => {
     if (!ai.clarify || aiFailed) return null
+    progress?.phase('clarifying')
     usedAi.push('clarify')
     // Questions or a file were brought: they are what the AI Interview is built from, so the model is told that, and a "this is another format" verdict (a question list can read as a survey) is not
     // taken for a reason to stop; only "unrelated" is (user, 2026-11-04). What is missing is asked with choices, as for any message.

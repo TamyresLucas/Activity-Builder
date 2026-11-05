@@ -1,7 +1,7 @@
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -163,7 +163,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     const offered = held?.objectives
     if (offered?.length && (state.draft.objectives?.length ?? 0) < MIN_OBJECTIVES && !state.ask && !!state.draft.goal.trim()) {
-      state = { ...state, ask: { question: 'What do you want to learn? Pick one or more, or type your own, one per line.', multiple: true, choices: offered.map((label) => ({ label })) } }
+      state = { ...state, ask: { question: OBJECTIVES_QUESTION, multiple: true, choices: offered.map((label) => ({ label })) } }
       pendingKind = 'objectives'
     }
     if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined

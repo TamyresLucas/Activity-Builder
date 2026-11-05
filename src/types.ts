@@ -350,9 +350,9 @@ export const MAX_CONTEXT_LENGTH = 2000
 export const MAX_FOLLOW_UPS = 5
 /** Probes a new open-ended or screen-recording question starts with, in the blank card and in the creation chat. */
 export const DEFAULT_FOLLOW_UPS = 2
-/** The welcome message (the introduction the AI speaks) and the exit (goodbye) message may be up to 4,000 characters, like a question (user, 2026-11-04; they were 500 and 800). */
-export const MAX_INTRODUCTION_LENGTH = 4000
-export const MAX_EXIT_LENGTH = 4000
+/** The welcome screen may be up to 2,000 characters and the exit (goodbye) message up to 800 (Tamy and Zolin, 2026-11-05; they were 4,000 from 2026-11-04, and 500 and 800 before). */
+export const MAX_INTRODUCTION_LENGTH = 2000
+export const MAX_EXIT_LENGTH = 800
 /** The length the welcome the app writes itself stays within: a spoken introduction is short, whatever the limit the researcher may type up to. */
 export const WRITTEN_WELCOME_LENGTH = 500
 /** The activity's name: 3 to 50 characters (spaces at the ends don't count). */

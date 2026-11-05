@@ -134,7 +134,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     // The welcome must still say everything the checks ask for.
     if (field === 'welcome' && missingWelcomeItems({ ...next, welcome: text }).length > missingWelcomeItems(next).length) continue
     const size = forced(field) ?? sizeOf(it.size)
-    if (holds(field, size)) hold(field, field === 'welcome' ? 'Welcome message' : 'Goodbye message', activity[field] ?? '', text, it.reason, size)
+    if (holds(field, size)) hold(field, field === 'welcome' ? 'Welcome screen' : 'Goodbye message', activity[field] ?? '', text, it.reason, size)
     else {
       next = { ...next, [field]: text }
       note(field, field, activity[field] ?? '', text, it.reason)

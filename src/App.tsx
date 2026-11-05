@@ -16,7 +16,7 @@ import { statedMinutes } from './intake/length'
 import { improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
-import { applySuggestions } from './suggestions'
+import { applyAndRecord, applySuggestions } from './suggestions'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -78,7 +78,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
     .filter(({ q }) => ids.includes(q.id))
   const label = ({ q, n }: { q: Question; n: number }) => `${n} (“${q.text}”)`
   const parts = [
-    ids.includes('welcome') ? 'the welcome message' : '',
+    ids.includes('welcome') ? 'the welcome screen' : '',
     picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',
     ids.includes('goodbye') ? 'the goodbye message' : '',
   ].filter(Boolean)
@@ -352,7 +352,7 @@ export default function App() {
     if (f.target === 'interview') return
     scrollTo(f.target)
     // A header finding opens the header; anything else the paragraph.
-    if (f.target === 'welcome') later(q(f.part === 'title' ? '#welcome button[aria-label^="Welcome Message header:"]' : '#welcome button[aria-label^="Welcome Message:"]'))
+    if (f.target === 'welcome') later(q(f.part === 'title' ? '#welcome button[aria-label^="Welcome Screen header:"]' : '#welcome button[aria-label^="Welcome Screen:"]'))
     else if (f.target === 'goodbye') later(q(f.part === 'title' ? '#goodbye button[aria-label^="Goodbye Message header:"]' : '#goodbye button[aria-label^="Goodbye Message:"]'))
     else if (f.fix === 'text') later(q(`#question-${f.target} button[aria-label^="Question title"]`))
     else if (f.fix === 'options') later(q(`#question-${f.target} input[aria-label="Option label"]`))
@@ -752,7 +752,8 @@ export default function App() {
             intake.askImprovements(prepared.created)
             return setBuilding(false)
           }
-          await buildFromIntake(confirmed, prepared)
+          // Improve it: what is held is applied (and recorded, so it can be reverted) before landing, so no suggestions wait in the builder (Tamy and Zolin, 2026-11-05).
+          await buildFromIntake(confirmed, intake.mode === 'review' ? { ...prepared, created: applyAndRecord(prepared.created) } : prepared)
         })(),
       2000,
     )

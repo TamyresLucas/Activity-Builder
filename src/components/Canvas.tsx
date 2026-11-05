@@ -122,7 +122,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
 
       <MessageCard
         id="welcome"
-        label="Welcome Message"
+        label="Welcome Screen"
         minutes={METHODS[activity.method].perQuestionTime ? activity.welcomeMinutes : undefined}
         onMinutesChange={(welcomeMinutes) => dispatch({ type: 'UPDATE_META', updates: { welcomeMinutes } })}
         title={activity.welcomeTitle}
@@ -131,7 +131,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
         minLength={MIN_QUESTION_LENGTH}
         maxLength={MAX_INTRODUCTION_LENGTH}
         titleMaxLength={MAX_OPTION_LENGTH}
-        placeholder="Click to write a welcome message"
+        placeholder="Click to write a welcome screen"
         selected={selectedId === 'welcome'}
         askAiPressed={askAiIds.includes('welcome')}
         onPreview={onPreview}

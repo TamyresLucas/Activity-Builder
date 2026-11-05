@@ -6,7 +6,7 @@ import { improveContent } from '../ai/improve'
 import { createToolRunner, serializeForChat } from '../ai/tools'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { activityReducer } from '../state/activityReducer'
-import { applySuggestions } from '../suggestions'
+import { applyAndRecord, applySuggestions } from '../suggestions'
 import type { Activity } from '../types'
 
 const study = (): Activity => ({
@@ -215,5 +215,32 @@ describe('who wrote it decides the size, over the model’s', () => {
     const out = await improveContent(study(), { record: ['q:a'], silent: [] })
     expect(out.questions[0].text).toBe('What do you like about the library?')
     expect(out.suggestedChanges?.[0].size).toBe('major')
+  })
+})
+
+describe('Improve it on landing', () => {
+  it('applies what is held and records it, so the Inferred tag can revert it; a combine is applied but not recorded', () => {
+    const held: Activity = {
+      ...study(),
+      suggestedChanges: [
+        { id: 's1', key: 'q:a:text', label: 'Question 1', original: 'What do you like about the library?', improved: 'What do you like most about the library?', reason: 'Clearer.', size: 'major' },
+        { id: 's2', key: 'combine:a:c', label: 'Questions 1 and 3', original: 'What do you like about the library?\nWhat are your favorite things about the library?', improved: 'What do you like most about the library?', reason: 'Same answer.', size: 'major' },
+      ],
+    }
+    const landed = applyAndRecord(held)
+    expect(landed.suggestedChanges).toBeUndefined()
+    expect(landed.questions.map((q) => q.id)).toEqual(['a', 'b'])
+    expect(landed.questions[0].text).toBe('What do you like most about the library?')
+    expect(Object.keys(landed.improvements ?? {}).some((k) => k.startsWith('combine:'))).toBe(false)
+    // Nothing held: the study lands as it is.
+    const plain = study()
+    expect(applyAndRecord(plain)).toBe(plain)
+  })
+
+  it('records a change it applies with the researcher\'s words', () => {
+    const held: Activity = { ...study(), suggestedChanges: [{ id: 's1', key: 'goal', label: 'Research goal', original: study().goal, improved: 'Understand how students use the new library, to decide what to improve first.', reason: 'Says why it matters.', size: 'major' }] }
+    const landed = applyAndRecord(held)
+    expect(landed.goal).toBe('Understand how students use the new library, to decide what to improve first.')
+    expect(landed.improvements?.goal).toEqual({ original: study().goal, improved: landed.goal, reason: 'Says why it matters.' })
   })
 })

@@ -347,11 +347,11 @@ const overLimit: Rule = ({ activity }) =>
       : [finding({ rule: 'ERR-12', category: 'error', target: q.id, headline: `This is question ${i + 1}. The maximum is ${MAX_QUESTIONS}.`, detail: 'Delete or merge questions.', fix: 'structure', about: String(i + 1) })],
   )
 
-/** ERR-19: the welcome message (the introduction the AI speaks) or the goodbye (exit) message is over 4,000 characters. */
+/** ERR-19: the welcome screen is over 2,000 characters or the goodbye (exit) message over 800 (decided 2026-11-05). */
 const messageTooLong: Rule = ({ activity }) =>
   (
     [
-      { target: 'welcome', label: 'The welcome message', text: activity.welcome ?? '', max: MAX_INTRODUCTION_LENGTH },
+      { target: 'welcome', label: 'The welcome screen', text: activity.welcome ?? '', max: MAX_INTRODUCTION_LENGTH },
       { target: 'goodbye', label: 'The goodbye message', text: activity.goodbye ?? '', max: MAX_EXIT_LENGTH },
     ] as const
   ).flatMap(({ target, label, text, max }) =>

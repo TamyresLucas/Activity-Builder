@@ -644,3 +644,27 @@ describe('the brief is written from the researcher’s turns with the clarifying
     expect(vi.mocked(ai.clarify!).mock.calls[1][0]).toBe('Find out what people think about our pricing.\nNot sure')
   })
 })
+
+describe('a document built as written that does not say what the study is for', () => {
+  it('asks the goal through the AI\'s clarifying question, with choices, not the bare question', async () => {
+    const questions = '1. How did you find the checkout page?\n2. What, if anything, slowed you down at checkout?'
+    const clarify = vi.fn<NonNullable<IntakeAi['clarify']>>()
+      // Asked first whether what was brought is enough: the model says yes, though no goal can be read from it.
+      .mockResolvedValueOnce({ enough: true })
+      // Asked again, told the goal is not stated: it asks with choices.
+      .mockResolvedValueOnce({ enough: false, question: 'What do you most want to learn about checkout?', choices: [{ label: 'Where people drop off' }, { label: 'What slows them down' }] })
+    const read = { name: 'Checkout', intro: '', outro: '', clarifications: [], settings: {}, goal: '', audience: '', questions: [{ text: 'How did you find the checkout page?', kind: 'open-end' as const }, { text: 'What, if anything, slowed you down at checkout?', kind: 'open-end' as const }] }
+    const ai: IntakeAi = { ...noAi(), full: vi.fn(async () => read), fromDocument: vi.fn(async () => ({ name: '', goal: '', audience: '' })), clarify }
+    const r = await advanceIntake({ text: '', file: doc(questions), previous: null, pending: null, mode: 'as-written', context: questions }, ai)
+    expect(clarify).toHaveBeenCalledTimes(2)
+    expect(String(clarify.mock.calls[1][0])).toContain('does not say what they want to learn')
+    expect(r.pending?.kind).toBe('clarify')
+    expect(r.pending?.clarification.choices?.map((c) => c.label)).toEqual(['Where people drop off', 'What slows them down'])
+  })
+
+  it('keeps the plain goal question when no model answers', async () => {
+    const questions = '1. How did you find the checkout page?\n2. What, if anything, slowed you down at checkout?'
+    const r = await advanceIntake({ text: '', file: doc(questions), previous: null, pending: null, mode: 'as-written', context: questions }, noAi())
+    expect(r.pending?.kind).toBe('goal')
+  })
+})

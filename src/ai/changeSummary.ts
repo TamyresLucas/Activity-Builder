@@ -25,7 +25,7 @@ export function describeChange(before: Activity, after: Activity): string {
   if (before.goal !== after.goal) parts.push('rewrote the research goal')
   if (before.audienceDescription !== after.audienceDescription) parts.push('changed the audience profile')
   if (JSON.stringify(before.learningObjectives) !== JSON.stringify(after.learningObjectives)) parts.push('updated the learning objectives')
-  if (before.welcomeTitle !== after.welcomeTitle || before.welcome !== after.welcome) parts.push('rewrote the welcome message')
+  if (before.welcomeTitle !== after.welcomeTitle || before.welcome !== after.welcome) parts.push('rewrote the welcome screen')
   if (before.goodbyeTitle !== after.goodbyeTitle || before.goodbye !== after.goodbye) parts.push('rewrote the goodbye message')
   const links = after.questions.filter((q) => before.questions.find((b) => b.id === q.id && !b.objectiveId && q.objectiveId)).length
   if (links) parts.push(`linked ${links} question${links > 1 ? 's' : ''} to a learning objective`)

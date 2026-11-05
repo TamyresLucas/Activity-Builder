@@ -33,7 +33,7 @@ const kindIn = (text: string): QuestionKind | undefined => {
 const FIELDS: { words: string; field: 'name' | 'goal' | 'audience_profile' | 'welcome_title' | 'welcome' | 'goodbye_title' | 'goodbye'; label: string }[] = [
   { words: 'welcome (?:message |card )?(?:title|header|heading)', field: 'welcome_title', label: 'welcome title' },
   { words: 'goodbye (?:message |card )?(?:title|header|heading)|thank[- ]you (?:title|header|heading)', field: 'goodbye_title', label: 'goodbye title' },
-  { words: 'welcome (?:message|paragraph|text|body|copy|description)|welcome', field: 'welcome', label: 'welcome message' },
+  { words: 'welcome (?:message|paragraph|text|body|copy|description)|welcome', field: 'welcome', label: 'welcome screen' },
   { words: 'goodbye (?:message|paragraph|text|body|copy)|goodbye|thank[- ]you message', field: 'goodbye', label: 'goodbye message' },
   { words: 'research goal|goal|objective', field: 'goal', label: 'research goal' },
   { words: 'target audience|audience profile|audience', field: 'audience_profile', label: 'audience profile' },

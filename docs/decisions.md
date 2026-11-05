@@ -2,6 +2,9 @@
 
 Why things are the way they are, newest first. One entry per decision: date, who asked, what, why. The rule itself lives in CLAUDE.md or the topic file it concerns; the changelog says what changed. Add an entry whenever a request settles a choice that someone might later question.
 
+## 2026-11-05
+- **Customer Satisfaction is kept as a research method** (Zolin, Design alignment meeting 2026-11-05: he had planned to drop it, then re-added it on purpose): it is back in `src/researchTypes.ts` and `src/messages.ts` with its template, phrases, keywords and settings, reversing the 2026-11-04 removal. The ranking prompt keeps the employee wellbeing and gym examples. Same day: welcome screen up to 2,000 characters and goodbye up to 800; translations are ignored for now (settings left as they are); no writing-model switch yet (UX first).
+
 ## 2026-11-04
 - **Customer Satisfaction is removed as a research method** (decided with Zolin 2026-11-04, Review: prompt changes 2026-11-03 tab, open question 6): it is not one of the 17 study types of the Research types page, so a satisfaction study gets the ranked list or a custom type, and research-type-ranking no longer sets a method for it through `strongFit`. Removed from `src/researchTypes.ts` (type, template, detection phrases, keywords, settings) and `src/messages.ts`; a saved study that held it becomes Custom when loaded (`restore`). The ranking prompt's examples are employee wellbeing and gym members leaving, in Braintrust and in the code's fallback copy.
 

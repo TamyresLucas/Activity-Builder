@@ -1,5 +1,12 @@
 @import "@discuss-ds/ui/styles.css";
 
+/* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
+@layer base {
+  button:not(:disabled), [role="button"], a[href], summary, label[for], select {
+    cursor: pointer;
+  }
+}
+
 /* While a text is being edited its highlights (the lines under typos and recommendations, which the design system keeps as plain lines in the editor) are hidden: they come back when editing ends. */
 [data-draft-marks="true"] {
   display: none;

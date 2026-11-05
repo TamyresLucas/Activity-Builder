@@ -56,3 +56,18 @@ export function applySuggestions(activity: Activity, ids?: string[]): { activity
   }
   return { activity: { ...next, suggestedChanges: undefined }, applied }
 }
+
+/**
+ * Improve it, on landing (Tamy and Zolin, 2026-11-05): the suggested improvements the study would otherwise land with are applied, so nothing waits for an answer when the researcher arrives, and each
+ * one is recorded with the researcher's words and the reason, so its Inferred tag can still show and revert it. A combine is applied but not recorded (it removes a question: Undo takes it back).
+ */
+export function applyAndRecord(activity: Activity): Activity {
+  if (!activity.suggestedChanges?.length) return activity
+  const { activity: next, applied } = applySuggestions(activity)
+  const improvements = { ...next.improvements }
+  for (const change of applied) {
+    if (change.key.startsWith('combine:')) continue
+    improvements[change.key] = { original: improvements[change.key]?.original ?? change.original, improved: change.improved, reason: change.reason }
+  }
+  return { ...next, improvements }
+}

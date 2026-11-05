@@ -65,8 +65,8 @@ describe('the list the step builds from the ranking', () => {
     expect(list.slice(0, 2).map((t) => t.id)).toEqual(['concept-testing', 'churn-exit-interviews'])
     expect(list[list.length - 1].id).toBe('unknown')
   })
-  it('the rules rank no method for the facilities satisfaction brief: Customer Satisfaction is not a research method (decided 2026-11-04)', () => {
-    expect(rankResearchTypes(brief)).toEqual([])
+  it('the rules rank Customer Satisfaction for the facilities brief (kept as a method, decided 2026-11-05)', () => {
+    expect(rankResearchTypes(brief)).toEqual(['customer-satisfaction'])
   })
 })
 

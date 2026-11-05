@@ -554,6 +554,9 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
 /** The choice that rejects the learning objectives on offer: the AI then proposes different ones. */
 export const NONE_OF_THE_ABOVE = 'None of the above'
 
+/** The question that offers the drafted learning objectives, all ticked to start with (Tamy and Zolin, 2026-11-05): the researcher unticks what they don't need, asks for others, or types their own. */
+export const OBJECTIVES_QUESTION = 'These are the learning objectives from your research goal. Keep them, untick any you don’t need, or type your own, one per line.'
+
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
 export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES ? [] : (['objectives'] as const))]
 

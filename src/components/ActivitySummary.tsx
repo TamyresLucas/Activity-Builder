@@ -270,7 +270,7 @@ function QualityStat({ activity }: { activity: Activity }) {
   const where = (target: string) => {
     const at = activity.questions.findIndex((q) => q.id === target)
     if (at >= 0) return `Question ${at + 1}`
-    return ({ welcome: 'Welcome message', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The study'
+    return ({ welcome: 'Welcome screen', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The study'
   }
   const impacting = report.findings
     .map((f) => ({ f, points: f.severity === 'blocking' ? ERROR_DEDUCTION : DEDUCTION[f.impact] }))
