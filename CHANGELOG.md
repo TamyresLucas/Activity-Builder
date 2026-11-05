@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- The Optimize card is redesigned after Grammarly's: a coloured strip with the note's icon, kind and where it is, then the title, the change with the old words struck in grey and the new ones highlighted in the success colour, the explanation, and the main button with Dismiss beside it.
 - The Optimize list is one flat list with no headings per question or card (Must fix first, each row says where it is), and a dropdown under the tabs filters it by question or card; Apply all applies what the filter shows.
 - **Deployed** deploy-2026-11-05-6: ed8b8f2 to https://activity-builder-blush.vercel.app, 2 commits since deploy-2026-11-05-5 (typos and severity icons in the Optimize tab)
 - The Optimize tab lists typos too, each with its correction to Fix or Dismiss (Apply all fixes them first), and its rows look like the Outline's question rows: a warning triangle in red for Must fix and amber for warnings and typos, an info mark for advisory notes and the AI sparkle for suggested improvements, in place of the coloured dots.

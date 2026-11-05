@@ -34,6 +34,9 @@ function NoteIcon({ tone }: { tone: Tone }) {
   if (tone === 'advisory') return <Info size={16} aria-hidden className="text-muted-foreground" />
   return <Warning size={16} aria-hidden className={tone === 'error' ? 'text-destructive-foreground' : 'text-warning-foreground'} />
 }
+/** The strip on top of the card: the soft fill of the note's tone; a suggested improvement takes the success colour. */
+const headerTone: Record<Tone, string> = { error: 'bg-destructive-soft', warning: 'bg-warning-soft', advisory: 'bg-accent-soft', suggestion: 'bg-success-soft' }
+const kindLabel = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory')
 const rowTone: Record<Tone, { hover: string; open: string }> = {
   error: { hover: 'hover:bg-destructive-soft focus-visible:border-destructive', open: 'border-destructive bg-destructive-soft' },
   warning: { hover: 'hover:bg-warning-soft focus-visible:border-input-accent', open: 'border-input-accent bg-warning-soft' },
@@ -159,38 +162,41 @@ export function OptimizePanel({
             role="dialog"
             aria-label={note.title}
             style={{ left: open.left, top: open.top, width: CARD_WIDTH }}
-            className="fixed z-50 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-lg"
+            className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
           >
-            <div className="flex flex-col gap-1">
-              <p className="text-ui-label text-surface-foreground">{note.title}</p>
-              <p className="text-body-small text-secondary-muted-foreground">
-                {label(note.target)}
-                {note.kind === 'finding' && note.finding.severity === 'blocking' ? ' · Must fix' : ''}
-              </p>
+            {/* The strip on top says what kind of note this is and where, in the colour of its icon (after Grammarly's, with our tokens). */}
+            <div className={`flex items-center gap-2 px-4 py-2 text-ui-label text-surface-foreground ${headerTone[toneOf(note)]}`}>
+              <NoteIcon tone={toneOf(note)} />
+              <span className="min-w-0 flex-1 truncate">
+                {kindLabel(note)} <span className="font-normal text-secondary-muted-foreground">· {label(note.target)}</span>
+              </span>
             </div>
-            {note.kind === 'finding' && (
-              <p className="text-body-small text-surface-foreground">
-                {note.finding.headline}
-                {note.finding.detail ? ` ${note.finding.detail}` : ''}
-              </p>
-            )}
-            {note.kind === 'typo' && <p className="text-body-small text-surface-foreground">{note.mark.message}</p>}
-            {note.kind === 'finding' && note.finding.addQuestion && <TextDiff before="" after={note.finding.addQuestion.text} />}
-            {note.after !== undefined && <TextDiff before={note.before ?? ''} after={note.after} />}
-            {!readOnly && (
-              <div className="flex justify-end gap-2">
-                {!(note.kind === 'finding' && note.finding.severity === 'blocking') && (
-                  <Button size="sm" variant="ghost" onClick={() => drop(note)}>
-                    Dismiss
-                  </Button>
-                )}
-                {canApply(note) && (
-                  <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
-                    {actionLabel(note, busy)}
-                  </Button>
-                )}
-              </div>
-            )}
+            <div className="flex flex-col gap-3 p-4">
+              <p className="text-ui-label text-surface-foreground">{note.title}</p>
+              {note.kind === 'finding' && note.finding.addQuestion && <TextDiff tone="success" before="" after={note.finding.addQuestion.text} />}
+              {note.after !== undefined && <TextDiff tone="success" before={note.before ?? ''} after={note.after} />}
+              {note.kind === 'finding' && (
+                <p className="text-body-small text-secondary-muted-foreground">
+                  {note.finding.headline}
+                  {note.finding.detail ? ` ${note.finding.detail}` : ''}
+                </p>
+              )}
+              {note.kind === 'typo' && <p className="text-body-small text-secondary-muted-foreground">{note.mark.message}</p>}
+              {!readOnly && (
+                <div className="flex items-center gap-2">
+                  {canApply(note) && (
+                    <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
+                      {actionLabel(note, busy)}
+                    </Button>
+                  )}
+                  {!(note.kind === 'finding' && note.finding.severity === 'blocking') && (
+                    <Button size="sm" variant="ghost" onClick={() => drop(note)}>
+                      Dismiss
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>,
           document.body,
         )}
