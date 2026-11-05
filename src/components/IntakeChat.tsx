@@ -13,7 +13,8 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
+import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
@@ -273,7 +274,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
 
 export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, onCancel, building }: Props) {
   const [draft, setDraft] = useState('')
-  const [rating, setRating] = useState<Record<string, 'up' | 'down' | undefined>>({})
+  const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
   // The data collection mode is not asked: the guided setup only builds AI-led interviews, and the assistant says so.
   const chosenMode = useRef(false)
@@ -429,18 +430,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, m.proposal.audience, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`)].join('\n') : m.text)}>
                     <Copy size={14} />
                   </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label="Good reply" aria-pressed={rating[m.id] === 'up'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'up' ? undefined : 'up' }))}>
-                    <ThumbsUp size={14} weight={rating[m.id] === 'up' ? 'fill' : 'regular'} />
-                  </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label="Bad reply" aria-pressed={rating[m.id] === 'down'} onClick={() => setRating((r) => ({ ...r, [m.id]: r[m.id] === 'down' ? undefined : 'down' }))}>
-                    <ThumbsDown size={14} weight={rating[m.id] === 'down' ? 'fill' : 'regular'} />
-                  </Button>
+                  {votes.buttons(m.id, m.logId)}
                   {m.proposal && m.id === messages[messages.length - 1]?.id && (
                     <Button variant="ghost" size="icon-sm" aria-label="Ask again" disabled={status !== 'idle' || building} onClick={onRegenerate}>
                       <ArrowClockwise size={14} />
                     </Button>
                   )}
                 </Timestamp>
+                {votes.panel(m.id, m.logId)}
               </div>
             ),
           )}

@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- A thumbs up or down on a reply in the New study chat or the builder chat is saved in Braintrust on the logged call that wrote it (user_rating 1 or 0); a thumbs down asks what went wrong, with reasons to pick and a box for more. Claude doc updated.
 - Prompts intake-agent and chat-assistant edited in Braintrust: a question about what the platform can do beyond their short facts now goes to check_platform, whose answer they pass on (they say they can't confirm only when it can't); model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-05-4: bc2e5f8 to https://activity-builder-blush.vercel.app, 2 commits since deploy-2026-11-05-3 (chat polish and the check_platform tool)
 - The New study chat and the builder chat can look up what AI Interviews support: a check_platform tool asks the platform-facts prompt the researcher's question and passes its answer on, or says it can't confirm when no model answers. Claude doc updated.

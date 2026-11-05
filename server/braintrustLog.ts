@@ -40,6 +40,8 @@ export function tokensFromOpenAi(json: unknown): Record<string, number> | undefi
 }
 
 export interface LogEntry {
+  /** The event's id, given back to the browser as `logId` so a thumbs up or down can be attached to it (`sendFeedback`). */
+  id?: string
   /** The Braintrust prompt slug the call was made for (none for a call with no managed prompt). */
   slug?: string
   tier: string
@@ -107,6 +109,7 @@ export function eventFor(entry: LogEntry) {
   const answered = entry.attempts.find((a) => a.ok)
   const output = ok ? { text: entry.body.text ?? '', functionCalls: entry.body.functionCalls ?? [] } : null
   return {
+    ...(entry.id ? { id: entry.id } : {}),
     input: { system: entry.system, messages: withoutFiles(entry.contents), tools: entry.tools },
     output,
     ...(ok ? {} : { error: String(entry.body.error ?? `HTTP ${entry.status}`) }),
@@ -140,5 +143,32 @@ export async function logCall(config: BraintrustConfig, entry: LogEntry, fetchIm
     if (!response.ok) console.error(`Braintrust log: insert HTTP ${response.status}`)
   } catch (err) {
     console.error('Braintrust log:', err instanceof Error ? err.name : 'error')
+  }
+}
+
+/** A researcher's vote on one reply: 1 for a thumbs up, 0 for a thumbs down, with the reasons they picked and their words. */
+export interface Vote {
+  id: string
+  rating: 0 | 1
+  comment?: string
+  metadata: Record<string, unknown>
+}
+
+/** Attaches the vote to the logged event (Braintrust's feedback endpoint, score `user_rating`). Resolves true when Braintrust took it. */
+export async function sendFeedback(config: BraintrustConfig, vote: Vote, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const id = await projectId(config, fetchImpl)
+    if (!id) return false
+    const response = await fetchImpl(`${config.apiUrl}/v1/project_logs/${id}/feedback`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+      body: JSON.stringify({ feedback: [{ id: vote.id, scores: { user_rating: vote.rating }, ...(vote.comment ? { comment: vote.comment } : {}), metadata: vote.metadata, source: 'external' }] }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    if (!response.ok) console.error(`Braintrust feedback: HTTP ${response.status}`)
+    return response.ok
+  } catch (err) {
+    console.error('Braintrust feedback:', err instanceof Error ? err.name : 'error')
+    return false
   }
 }

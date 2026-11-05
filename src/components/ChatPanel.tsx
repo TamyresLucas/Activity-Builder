@@ -26,6 +26,7 @@ import { CaretDown, Copy, Lightbulb, Minus, Plus, Target, Warning } from '@phosp
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
+import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
 import { iconType, type SuggestedChange } from '../types'
 import { AudienceTopicCard } from './AudienceTopicCard'
@@ -178,6 +179,7 @@ function Blocks({
 
 export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestions, messages, status, draft, onDraftChange, onSend, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
   const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
+  const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -315,6 +317,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestion
               actions={
                 <Timestamp time={time(m.at)} timePosition="after">
                   <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.text)}><Copy size={14} /></Button>
+                  {votes.buttons(m.id, m.logId)}
                 </Timestamp>
               }
             >
@@ -332,6 +335,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestion
                   <Blocks message={m} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} />
                 </div>
               )}
+              {votes.panel(m.id, m.logId) && <div className="mt-3">{votes.panel(m.id, m.logId)}</div>}
             </AIResponseContainer>
           ),
         )}

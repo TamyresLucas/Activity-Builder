@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Content, FunctionDeclaration } from '@google/genai'
 import { askFallbacks } from '../server/openrouter.js'
@@ -71,8 +72,11 @@ export async function handleChat(input: unknown, braintrust?: BraintrustConfig):
   request.trace = []
   const start = Date.now() / 1000
   const result = await respond(request, braintrust)
+  // The event's id goes back with an answer, so the researcher's thumbs up or down on it can be attached to it (api/feedback.ts).
+  const id = randomUUID()
   // The log is written before the function answers: the function may be stopped once it has.
   await logCall(braintrust, {
+    id,
     slug: request.prompt?.slug,
     tier: request.tier,
     json: request.json,
@@ -86,7 +90,7 @@ export async function handleChat(input: unknown, braintrust?: BraintrustConfig):
     start,
     end: Date.now() / 1000,
   })
-  return result
+  return result.status === 200 ? { ...result, body: { ...result.body, logId: id } } : result
 }
 
 async function respond(request: ChatRequest | null, braintrust?: BraintrustConfig): Promise<ChatResult> {

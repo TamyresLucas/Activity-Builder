@@ -1,3 +1,4 @@
+import { takeIntakeLogId } from './votes'
 import { useCallback, useRef, useState } from 'react'
 import { clarifyIntake, converseIntake, inferFromDocument, planText, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
 import { advanceIntake, briefWithTurn, type IntakeAi, type IntakePhase } from '../intake/flow'
@@ -42,6 +43,8 @@ export interface IntakeMessage {
   followUp?: string
   /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
   changes?: SuggestedChange[]
+  /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
+  logId?: string
 }
 
 /** The research method a message names ("make it self-paced"), if any. */
@@ -243,6 +246,7 @@ export function useIntake() {
       priorRef.current = previous
       historyMark.current = agentHistory.current.length
       priorPendingRef.current = pendingRef.current
+      takeIntakeLogId()
       const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
@@ -265,14 +269,15 @@ export function useIntake() {
       proposalRef.current = next
       setProposal(next)
       const said = [next.intro, ...next.clarifications.map((c) => c.question)].filter(Boolean).join('\n\n')
+      const logId = takeIntakeLogId()
       // The first clarifying question comes right after the assistant said what it will do with what was brought: one message, not two in a row (user, 2026-11-04).
       if (seed && pending?.kind === 'clarify' && next.agentAsked === undefined) {
         setMessages((m) => {
           const last = m[m.length - 1]
-          if (last?.role !== 'ai' || last.proposal) return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: said, proposal: next }]
-          return [...m.slice(0, -1), { ...last, text: `${last.text} ${said}`, proposal: { ...next, intro: `${last.text} ${next.intro}` } }]
+          if (last?.role !== 'ai' || last.proposal) return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: said, proposal: next, ...(logId ? { logId } : {}) }]
+          return [...m.slice(0, -1), { ...last, text: `${last.text} ${said}`, proposal: { ...next, intro: `${last.text} ${next.intro}` }, ...(logId ? { logId } : {}) }]
         })
-      } else push({ role: 'ai', text: said, proposal: next })
+      } else push({ role: 'ai', text: said, proposal: next, ...(logId ? { logId } : {}) })
     } catch (err) {
       console.error(err)
       setError(intakeErrorMessage(err))

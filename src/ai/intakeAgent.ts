@@ -1,3 +1,4 @@
+import { noteIntakeLogId } from './votes'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
@@ -50,8 +51,9 @@ export const askIntakeAgent: AskAgent = async (contents, mode, writes = false) =
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ contents, systemInstruction: render(INTAKE_AGENT_TEMPLATE, vars).trimEnd(), functionDeclarations: AGENT_TOOLS, tier: 'writing', prompt: { slug: 'intake-agent', vars }, ...(writes ? { writes: true } : {}) }),
     })
-    const reply = (await response.json().catch(() => ({}))) as AgentReply & { error?: string }
+    const reply = (await response.json().catch(() => ({}))) as AgentReply & { error?: string; logId?: string }
     if (!response.ok) throw aiError(reply)
+    noteIntakeLogId(reply.logId)
     noteAiResult()
     return reply
   } catch (err) {

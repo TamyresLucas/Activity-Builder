@@ -2,34 +2,40 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { handleChat } from './api/chat.ts'
+import { handleFeedback } from './api/feedback.ts'
 import { braintrustFromEnv, type BraintrustConfig } from './server/braintrust.ts'
 
-/** Serves POST /api/chat in `pnpm dev` the way the Vercel function does in production, with the Braintrust key read from .env.local. */
+/** Serves POST /api/chat and POST /api/feedback in `pnpm dev` the way the Vercel functions do in production, with the Braintrust key read from .env.local. */
 function devApi(braintrust?: BraintrustConfig): Plugin {
+  const routes: Record<string, (input: unknown) => Promise<{ status: number; body: unknown }>> = {
+    '/api/chat': (input) => handleChat(input, braintrust),
+    '/api/feedback': (input) => handleFeedback(input, braintrust),
+  }
   return {
     name: 'dev-api',
     configureServer(server) {
-      server.middlewares.use('/api/chat', (req, res) => {
-        const send = (status: number, body: unknown) => {
-          res.statusCode = status
-          res.setHeader('content-type', 'application/json')
-          res.end(JSON.stringify(body))
-        }
-        if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' })
-        let raw = ''
-        req.on('data', (chunk) => {
-          raw += chunk
-        })
-        req.on('end', () => {
-          let input: unknown
-          try {
-            input = JSON.parse(raw)
-          } catch {
-            return send(400, { error: 'bad_request' })
+      for (const [path, handle] of Object.entries(routes))
+        server.middlewares.use(path, (req, res) => {
+          const send = (status: number, body: unknown) => {
+            res.statusCode = status
+            res.setHeader('content-type', 'application/json')
+            res.end(JSON.stringify(body))
           }
-          void handleChat(input, braintrust).then((result) => send(result.status, result.body))
+          if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' })
+          let raw = ''
+          req.on('data', (chunk) => {
+            raw += chunk
+          })
+          req.on('end', () => {
+            let input: unknown
+            try {
+              input = JSON.parse(raw)
+            } catch {
+              return send(400, { error: 'bad_request' })
+            }
+            void handle(input).then((result) => send(result.status, result.body))
+          })
         })
-      })
     },
   }
 }

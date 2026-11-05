@@ -37,6 +37,8 @@ export interface ChatMessage {
   blocks?: ChatBlock[]
   /** A request the researcher made by clicking (Run quality check, Shorten the interview …): the activity as it was before it, so the researcher can restore that version from this message. */
   snapshot?: Activity
+  /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
+  logId?: string
 }
 
 const MAX_TOOL_ROUNDS = 6
@@ -47,6 +49,7 @@ interface ChatReply {
   text?: string
   functionCalls?: FunctionCall[]
   error?: string
+  logId?: string
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -152,8 +155,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   const languagesRef = useRef(languages)
   languagesRef.current = languages
 
-  const push = (role: ChatMessage['role'], text: string) =>
-    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date() }])
+  const push = (role: ChatMessage['role'], text: string, logId?: string) =>
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date(), ...(logId ? { logId } : {}) }])
 
   const send = useCallback(
     async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null) => {
@@ -185,7 +188,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           if (reply.content) history.current.push(reply.content)
 
           if (calls.length === 0) {
-            push('ai', reply.text?.trim() || 'Done.')
+            push('ai', reply.text?.trim() || 'Done.', reply.logId)
             break
           }
           setStatus('executing')
@@ -198,7 +201,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           }
           history.current.push({ role: 'user', parts })
           setStatus('thinking')
-          if (round === MAX_TOOL_ROUNDS - 1) push('ai', 'I made the changes above.')
+          if (round === MAX_TOOL_ROUNDS - 1) push('ai', 'I made the changes above.', reply.logId)
         }
       } catch (err) {
         console.error(err)
