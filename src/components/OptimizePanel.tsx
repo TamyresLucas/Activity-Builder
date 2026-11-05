@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@discuss-ds/ui'
-import { Info, Sparkle, Warning } from '@phosphor-icons/react'
+import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { canApply, type OptimizeNote } from '../quality/optimize'
 import { TextDiff } from './TextDiff'
@@ -26,13 +26,15 @@ type Tone = 'error' | 'warning' | 'advisory' | 'suggestion'
 const toneOf = (n: OptimizeNote): Tone => (n.kind === 'suggestion' ? 'suggestion' : n.kind === 'typo' ? 'warning' : n.finding.severity === 'blocking' ? 'error' : n.finding.severity === 'warning' ? 'warning' : 'advisory')
 
 /**
- * A note's icon and row colours, copied from the Outline's question rows (the design system's QuestionNavItem; Tamy, 2026-11-05): a Must fix gets its warning triangle in the destructive token and
- * the destructive hover; a warning or a typo the same triangle in the warning token; an advisory note an info mark in the muted token; a suggested improvement the AI sparkle in the accent token.
+ * A note's icon and row colours, copied from the Outline's question rows (the design system's QuestionNavItem; Tamy, 2026-11-05): a Must fix gets the exclamation circle in the destructive token and
+ * the destructive hover; a warning or a typo the exclamation triangle in the warning token; an advisory note an info mark in the muted token; a suggested improvement the AI sparkle in the accent token.
  */
 function NoteIcon({ tone }: { tone: Tone }) {
   if (tone === 'suggestion') return <Sparkle size={16} aria-hidden className="text-accent-foreground" />
   if (tone === 'advisory') return <Info size={16} aria-hidden className="text-muted-foreground" />
-  return <Warning size={16} aria-hidden className={tone === 'error' ? 'text-destructive-foreground' : 'text-warning-foreground'} />
+  // The same pairs as the design system's inline messages: an error is the exclamation circle, a warning the exclamation triangle.
+  if (tone === 'error') return <WarningCircle size={16} aria-hidden className="text-destructive-foreground" />
+  return <Warning size={16} aria-hidden className="text-warning-foreground" />
 }
 /** The strip on top of the card: the soft fill of the note's tone; a suggested improvement takes the success colour. */
 const headerTone: Record<Tone, string> = { error: 'bg-destructive-soft', warning: 'bg-warning-soft', advisory: 'bg-accent-soft', suggestion: 'bg-success-soft' }
