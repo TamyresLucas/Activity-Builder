@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-05
 
+- Claude doc updated, synced from Braintrust: chat-assistant (randomization fact), intake-agent (objectives only through update_plan, one thing per question, product facts and countries from chat-assistant) and research-type-ranking (reason every time a method is listed); text copies already matched, Decision rows flagged for review and three Sync log rows added.
 - The Claude doc has a Daily sync tab with one brief per weekday for the Tamy and Zolin alignment (what went live, what to decide, what to agree on, and an Outcome for each item), starting with Nov 5; docs/workflows.md says how each day's brief is made. Claude doc updated.
 
 ## 2026-11-04
