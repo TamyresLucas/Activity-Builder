@@ -5,7 +5,7 @@ import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
-import { FeedbackList, WorstTag } from './FeedbackList'
+import { FeedbackList } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { inlineFindings } from '../quality/inline'
@@ -48,6 +48,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const { hovered, hoverProps } = useHover(question.id)
   const quality = useQuality()
   const findings = quality.report.byTarget[question.id] ?? []
+  const blocked = worstOf(findings) === 'error'
   // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.
   const onText = locked ? new Set<(typeof findings)[number]>() : inlineFindings(findings, question)
   const cardFindings = findings.filter((f) => !onText.has(f))
@@ -166,7 +167,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 onRevert={() => revert(improvedKeys)}
               />
             )}
-            <WorstTag worst={worstOf(findings)} />
           </>
         }
         maxLength={MAX_QUESTION_LENGTH}
@@ -175,7 +175,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Past the recommended length the text drops to the 16px regular style; the recommendation itself is a message under the card.
         titleRecommendedMax={RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
-        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
+        // With a Blocking finding the tag takes the destructive tokens of the design system's tags and shows the error icon in place of the grip, which comes back on hover to drag
+        // (`.question-tag-error` in index.css); the Must fix tag is gone (Tamy, 2026-11-05).
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: blocked ? 'pl-1 bg-destructive-soft bg-none text-destructive-soft-foreground question-tag-error' : 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}

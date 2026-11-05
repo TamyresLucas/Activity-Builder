@@ -29,7 +29,7 @@ export interface MethodConfig {
 export const METHODS: Record<ResearchMethod, MethodConfig> = {
   'ai-interview': {
     kinds: ['open-end', 'screen-recording', 'rating', 'select-multiple', 'select-one'],
-    labels: { 'open-end': 'Open ended response', 'screen-recording': 'Screen recorded study', rating: 'Rate', 'select-multiple': 'Select all that apply', 'select-one': 'Select one' },
+    labels: { 'open-end': 'Open end', 'screen-recording': 'Screen recorded study', rating: 'Rate', 'select-multiple': 'Select multiple', 'select-one': 'Select one' },
     responseField: false,
     followUpKinds: ['open-end', 'screen-recording'],
     aiModerator: true,
@@ -47,7 +47,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
   },
   'self-paced': {
     kinds: ['open-end', 'upload-video', 'upload-photo', 'upload-document', 'select-multiple', 'select-one', 'rating', 'ranking'],
-    labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select all that apply', 'select-one': 'Select one', ranking: 'Rank' },
+    labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select multiple', 'select-one': 'Select one', ranking: 'Rank' },
     responseField: true,
     followUpKinds: [],
     aiModerator: false,

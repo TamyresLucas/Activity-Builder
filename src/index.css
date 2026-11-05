@@ -25,3 +25,20 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* A question with a Blocking finding: its "Question N" tag shows the error icon (the WarningCircle the Outline uses) where the grip is, and the grip comes back while the card or the tag is
+   hovered or focused, to drag it (Tamy, 2026-11-05). The colours are the tag's own destructive tokens, set on the element; the icon takes them through currentColor. */
+.question-tag-error::before {
+  content: "";
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.group\/editor:hover .question-tag-error::before,
+[data-hovered] .question-tag-error::before,
+.question-tag-error:hover::before,
+.question-tag-error:focus-visible::before {
+  display: none;
+}
