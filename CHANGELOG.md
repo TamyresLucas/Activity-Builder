@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- Removed the hover pop-up from the Expected completion time card in the Summary; it still turns yellow when the interview is too long, and "Shorten the interview" stays in the Optimize tab.
 
 - Prompt intake-clarify edited in Braintrust: it now gives a `reason` (what it noticed and why the focus, purpose or audience stayed unclear), which the chat shows before "Before I draft your study plan, I need a bit more context to get started."; model gpt-6-luna, effort low; Claude doc updated.
 - The New study chat's message box points at the options when a question has some ("Select one of the options above or describe the focus of your new study" for a focus question, otherwise "…or type your own answer").

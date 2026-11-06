@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { useState, type ReactNode } from 'react'
+import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
@@ -172,111 +171,6 @@ const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
 const ErrorIcon = <WarningCircle size={20} className="text-destructive-foreground" aria-hidden />
 
-/** What a stat's card offers: the reason and the button that has the AI fix it. */
-interface StatFix {
-  message: string
-  actionLabel: string
-  busyLabel: string
-  run: () => Promise<void>
-}
-
-/**
- * A stat with the same white card a highlighted text opens, shown on hover or focus (and closed by Escape, an outside click or the pointer leaving): just the rationale and the button that
- * has the AI fix what it describes.
- */
-function StatWithCard({ stat, card, content, align = 'right' }: { stat: ReactNode; card?: StatFix; /** Instead of a reason with a button: any content, no action (the Quality stat's list). */ content?: ReactNode; align?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const popup = useRef<HTMLDivElement>(null)
-  const closing = useRef<number>(undefined)
-  // The card is drawn over the page at a fixed position (a portal), so the side panel never cuts it off (feedback, 2026-11-05): under the stat when it fits, else above it, never past the window.
-  const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; maxHeight: number } | null>(null)
-  useLayoutEffect(() => {
-    if (!open || !box.current) return setPlace(null)
-    const r = box.current.getBoundingClientRect()
-    const width = 288
-    const left = Math.max(8, Math.min(align === 'right' ? r.right - width : r.left, window.innerWidth - width - 8))
-    const below = window.innerHeight - r.bottom - 16
-    const above = r.top - 16
-    setPlace(below >= 240 || below >= above ? { top: r.bottom + 8, left, maxHeight: below } : { bottom: window.innerHeight - r.top + 8, left, maxHeight: above })
-  }, [open, align])
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !popup.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onDown)
-    }
-  }, [open])
-  // Moving from the stat to the card (or back) keeps it open; leaving both closes it shortly after.
-  const show = () => {
-    window.clearTimeout(closing.current)
-    setOpen(true)
-  }
-  const hide = () => {
-    window.clearTimeout(closing.current)
-    closing.current = window.setTimeout(() => setOpen(false), 200)
-  }
-  return (
-    <div ref={box} className="relative" onMouseEnter={show} onMouseLeave={hide} onFocus={show}>
-      {stat}
-      {open &&
-        place &&
-        createPortal(
-          <div
-            ref={popup}
-            role="dialog"
-            className="fixed z-50"
-            style={{ top: place.top, bottom: place.bottom, left: place.left }}
-            onMouseEnter={show}
-            onMouseLeave={hide}
-          >
-            <div className="flex w-72 flex-col gap-3 overflow-y-auto rounded-md border border-border bg-surface p-4 text-left shadow-md" style={{ maxHeight: place.maxHeight }}>
-              {card && <p className="min-w-0 break-words text-body-small text-surface-foreground">{card.message}</p>}
-              {content}
-              {card && (
-                <div className="flex items-center justify-end gap-3">
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    aria-busy={busy}
-                    onClick={() => {
-                      setBusy(true)
-                      void card.run().finally(() => {
-                        setBusy(false)
-                        setOpen(false)
-                      })
-                    }}
-                  >
-                    {busy ? card.busyLabel : card.actionLabel}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
-    </div>
-  )
-}
-
-/** A stat that warns when it is too high: the yellow card explains why on hover or focus; with a `card` the explanation is the highlight's card with the button that fixes it. */
-function LimitStat({ label, value, tooLong, why, card, always }: { label: string; value: string | number; tooLong: boolean; why: string; card?: StatFix; /** The explanation is on hover or focus even when the number is within the limit. */ always?: boolean }) {
-  const stat = <StatCard variant={tooLong ? 'warning' : 'default'} label={label} value={value} icon={tooLong ? WarnIcon : undefined} tabIndex={tooLong || always ? 0 : undefined} />
-  if (!tooLong && !always) return stat
-  if (card) return <StatWithCard stat={stat} card={card} />
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{stat}</TooltipTrigger>
-      <TooltipContent>{why}</TooltipContent>
-    </Tooltip>
-  )
-}
-
 /** A count of things to look at: a green "All good" when there are none, otherwise the count in the given state. No pop up on hover (Tamy, 2026-11-06). */
 function CountStat({ label, count, variant }: { label: string; count: number; variant: 'warning' | 'destructive' }) {
   if (count === 0) return <StatCard variant="success" label={label} value="All good" icon={GoodIcon} />
@@ -332,7 +226,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
   const minutes = estimateMinutes(activity)
   const quality = useQuality()
   const { report } = quality
-  const timeNote = report.findings.find((f) => f.rule === 'QLT-4')
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
   return (
     <div className="flex flex-col gap-6">
@@ -361,15 +254,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         <div className="grid grid-cols-2 gap-3">
           {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
           <StatCard variant="default" label="Questions" value={activity.questions.length} />
-          <LimitStat
-            label="Expected completion time"
-            always
-            value={`${minutes} minutes`}
-            tooLong={minutes > RECOMMENDED_MAX_MINUTES}
-            // When the interview is too long its recommendation is this tooltip, not a card under the numbers.
-            card={timeNote ? { message: [timeNote.headline, timeNote.detail].filter(Boolean).join(' '), actionLabel: 'Shorten the interview', busyLabel: 'Shortening…', run: () => quality.fix([timeNote]) } : undefined}
-            why={timeNote ? [timeNote.headline, timeNote.detail].filter(Boolean).join(' ') : `Expected completion time is an estimate, not a measurement, and it includes the probes: the larger of every probe asked and 1.5 minutes per open-ended question, plus 2 minutes for the introduction and goodbye. Past ${RECOMMENDED_MAX_MINUTES} minutes more respondents drop out and answers get less careful. Aim for ${RECOMMENDED_MAX_MINUTES} or less.`}
-          />
+          {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
+          <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Expected completion time" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
         </div>
         {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
         <div className="grid grid-cols-2 gap-3">
