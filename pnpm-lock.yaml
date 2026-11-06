@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@discuss-ds/tokens':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.0
+        version: 0.4.0
       '@discuss-ds/ui':
-        specifier: ^0.35.0
-        version: 0.35.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.36.0
+        version: 0.36.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -99,11 +99,11 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@discuss-ds/tokens@0.3.0':
-    resolution: {integrity: sha512-GDGov0WS/O54IEiCuPOC4sxkHQrCF1muhfbH9+3QNuIoEU8HDjyXekuIDEZiycJTiJkZjewo7sdTvNmGKF/W5A==}
+  '@discuss-ds/tokens@0.4.0':
+    resolution: {integrity: sha512-7TxhQ824n43CucDt0+XOghDfyyArQ6rvJgz0SnW/FQHb2blm0VBY4C3DQ2Lu374gK7vK2d2MOgO8OIWgo0wlTg==}
 
-  '@discuss-ds/ui@0.35.0':
-    resolution: {integrity: sha512-7cxX22Ak3WUi+MSCD/5VPXW9wk6kn1CrY6WX9Y1Mm7VGVd0wpUoqLTQGZlMjKJMkae8lShvB7AMliXXkzcottw==}
+  '@discuss-ds/ui@0.36.0':
+    resolution: {integrity: sha512-9esmQYk08w/G37ZR+7zRUth9jdEuHIlp76IbBmX/B2QuP/NX0kjiDknYrqM5BpvACjk8loORyW2c9YNDA/Vg9g==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2300,11 +2300,11 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@discuss-ds/tokens@0.3.0': {}
+  '@discuss-ds/tokens@0.4.0': {}
 
-  '@discuss-ds/ui@0.35.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/ui@0.36.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@discuss-ds/tokens': 0.3.0
+      '@discuss-ds/tokens': 0.4.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-table': 9.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-virtual': 3.14.26(react-dom@19.3.0(react@19.3.0))(react@19.3.0)

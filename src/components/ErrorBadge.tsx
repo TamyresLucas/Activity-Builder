@@ -9,7 +9,7 @@ export function ErrorBadge({ count, number, target }: { count: number; number: n
   const word = count === 1 ? 'error' : 'errors'
   return (
     <button type="button" aria-label={`${count} ${word} on question ${number}: show in Optimize`} className="group cursor-pointer rounded-sm" onClick={() => quality.showNotes(target)}>
-      <Tag variant="destructive" className="group-hover:bg-linear-to-r group-hover:from-overlay-dark-5 group-hover:to-overlay-dark-5">
+      <Tag variant="destructive" className="group-hover:bg-linear-to-r group-hover:from-overlay-destructive-20 group-hover:to-overlay-destructive-20">
         {count} {word}
       </Tag>
     </button>
