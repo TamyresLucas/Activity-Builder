@@ -14,6 +14,7 @@ const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
 function actionLabel(n: OptimizeNote, busy: boolean): string {
   if (n.kind === 'suggestion') return busy ? 'Applying…' : 'Apply'
   if (n.kind === 'typo') return 'Apply'
+  if (n.kind === 'finding' && n.group) return busy ? 'Fixing…' : 'Fix'
   if (n.kind === 'newQuestion') return busy ? 'Creating…' : 'Create'
   const f = n.finding
   if (f.rule === 'QLT-4') return busy ? 'Shortening…' : 'Shorten the interview'
@@ -185,7 +186,7 @@ export function OptimizePanel({
     }
     setBusy(true)
     try {
-      await fix([n.finding])
+      await fix(n.group ?? [n.finding])
     } finally {
       setBusy(false)
       setOpen(null)
@@ -255,7 +256,16 @@ export function OptimizePanel({
                   {note.detail ? ` ${note.detail}` : ''}
                 </p>
               )}
-              {note.kind === 'finding' && (
+              {note.kind === 'finding' && note.group && (
+                <ul className="flex list-disc flex-col gap-1 pl-4 text-body-small text-secondary-muted-foreground">
+                  {note.group.map((f) => (
+                    <li key={f.key}>
+                      <span className="text-ui-label text-surface-foreground">{f.summary}</span> {f.headline}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {note.kind === 'finding' && !note.group && (
                 <p className="text-body-small text-secondary-muted-foreground">
                   {note.finding.headline}
                   {note.finding.detail ? ` ${note.finding.detail}` : ''}
@@ -271,7 +281,7 @@ export function OptimizePanel({
                   )}
                   {/* Every other way out the note offers, as on the canvas card (`editActions`): it opens the field to change by hand. */}
                   {note.kind === 'finding' &&
-                    editActions([note.finding]).map((a) => (
+                    editActions(note.group ?? [note.finding]).map((a) => (
                       <Button
                         key={a.label}
                         size="sm"

@@ -13,6 +13,8 @@ export type OptimizeNote =
       id: string
       target: string
       finding: Finding
+      /** Set when a card has more than one error (Must fix): they are one note that summarizes them all (Tamy, 2026-11-06); `finding` is the first. Fixing it fixes every one. */
+      group?: Finding[]
       title: string
       before?: string
       after?: string
@@ -217,6 +219,20 @@ function newQuestionNote(activity: Activity, n: { id: string; text: string; head
   return { kind: 'newQuestion', ...n, target: `new:${n.id}`, index, title: n.text, scrollTo: questions[index]?.id ?? 'goodbye', anchor: index > 0 ? `question-${questions[index - 1].id}` : 'welcome' }
 }
 
+/** A card with more than one error (Must fix) gets one note that summarizes them, in the place of its first (Tamy, 2026-11-06); every other kind of note stays one each. */
+function groupErrors(notes: FindingNote[]): FindingNote[] {
+  const errors = (n: FindingNote) => n.finding.severity === 'blocking' && !n.text
+  const byTarget = new Map<string, FindingNote[]>()
+  for (const n of notes) if (errors(n)) byTarget.set(n.target, [...(byTarget.get(n.target) ?? []), n])
+  return notes.flatMap((n): FindingNote[] => {
+    const all = byTarget.get(n.target)
+    if (!errors(n) || !all || all.length < 2) return [n]
+    if (all[0] !== n) return []
+    const group = all.map((x) => x.finding)
+    return [{ kind: 'finding', id: `errors:${n.target}`, target: n.target, finding: n.finding, group, title: `${group.length} errors` }]
+  })
+}
+
 export function notesFor(activity: Activity, report: Report, typoList: OptimizeNote[] = [], recommendations: ChatRecommendation[] = []): OptimizeList {
   const typoIn = typoList.filter((n): n is TypoNote => n.kind === 'typo')
   const findingNotes = report.findings.filter((f) => !f.addQuestion).map((f): FindingNote => {
@@ -224,7 +240,7 @@ export function notesFor(activity: Activity, report: Report, typoList: OptimizeN
     const before = after ? beforeOf(activity, f) : undefined
     return { kind: 'finding', id: f.key, target: f.target, finding: f, title: f.summary || f.headline, ...(after ? { after } : {}), ...(before ? { before } : {}) }
   })
-  const folded = foldTypos(activity, findingNotes, typoIn)
+  const folded = foldTypos(activity, groupErrors(findingNotes), typoIn)
   const typos = folded.typos
   const order = targetOrder(activity)
   const rank = (t: string) => {
