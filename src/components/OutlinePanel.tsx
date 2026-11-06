@@ -4,7 +4,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
+import { ChatCircleDots, CheckCircle, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
@@ -174,7 +174,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
           : !readOnly &&
             applicable.length > 1 && (
               <Button variant="outline" disabled={applyingAll} aria-busy={applyingAll} onClick={() => void applyEverything()}>
-                {applyingAll ? 'Applying…' : 'Apply all'}
+                <CheckCircle size={16} aria-hidden /> {applyingAll ? 'Applying…' : 'Apply all'}
               </Button>
             )}
       </div>
