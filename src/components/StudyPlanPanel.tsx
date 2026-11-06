@@ -37,13 +37,6 @@ interface Props {
 /** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
 const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-1">
-    <span className="text-ui-label text-surface-foreground">{label}</span>
-    <span className="text-body-base text-surface-foreground">{children}</span>
-  </div>
-)
-
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
@@ -73,17 +66,17 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
-          {/* The Research method card (Tamy, 2026-11-06; it replaces Setup): what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
+          {/* The Research method card (Tamy, 2026-11-06; it replaces Setup), titled with the method's name: what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
           {type && type !== 'unknown' && (
             <TopicCard
               icon={<Flask size={24} aria-hidden />}
-              title="Research method"
+              title={researchTypeInfo(type).label}
               className={WRAP_HEADER}
               // Inferred when the AI chose the method rather than the researcher.
               badge={type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : aiType ? <InferredTag /> : undefined}
               description={
                 <span className="flex flex-col gap-4">
-                  <Field label={researchTypeInfo(type).label}>{researchTypeInfo(type).description ?? 'A study you defined.'}</Field>
+                  <span className="text-body-base text-surface-foreground">{researchTypeInfo(type).description ?? 'A study you defined.'}</span>
                   {method && methodSettingLines(type, method).length > 0 && (
                     <div className="flex flex-col gap-1">
                       <span className="text-ui-label text-surface-foreground">Settings it sets automatically</span>

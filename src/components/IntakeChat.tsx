@@ -542,18 +542,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </Choices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
-            ) : proposal && method && settings && showBrief && !improvement && !(link && !link.answered) ? (
-              // Everything is collected: building the study is an option like the others, with the instruction that leads to it in the header.
-              // Build study is the primary button right of Cancel in the Study Plan (Tamy, 2026-11-05); the chat says where it is and keeps the other way out.
-              <Choices title="Review the study plan on the right, then click Build study when you’re ready.">
-                {!listMethods && assignedType && settings.researchType === assignedType && (
-                  <div className="flex justify-end px-6 py-4">
-                    <Button type="button" variant="outline" disabled={status !== 'idle' || building} onClick={chooseAnother} title={`Instead of ${researchTypeInfo(assignedType).label}.`}>
-                      Choose a different research method
-                    </Button>
-                  </div>
-                )}
-              </Choices>
             ) : undefined
           }
         />
