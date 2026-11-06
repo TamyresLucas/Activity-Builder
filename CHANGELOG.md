@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-06
 
+- The New study cards' hover border is the design system's accent (orchid 500) instead of the primary purple.
 - The New study cards show a drop shadow on hover.
 - The New study card "Import a study" is now called "Import from project".
 - The three ways to create a study show each card's icon above its heading.

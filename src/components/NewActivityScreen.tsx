@@ -26,7 +26,7 @@ function StartCard({ icon, title, description, disabled, onSelect }: { icon: Rea
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
       // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column.
-      className={`[&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer transition-shadow hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary'}`}
+      className={`[&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer transition-shadow hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary'}`}
       onClick={choose}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
