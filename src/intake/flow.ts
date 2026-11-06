@@ -145,9 +145,10 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     const drafted = previous?.suggested
     if (drafted?.objectives && drafted.links && d.objectives?.length && d.questions.some((q) => !q.objective)) {
       // The picked ones are read as a list (a closing full stop is dropped), so they are compared without it.
+      // A link the model numbered past the drafted list points at nothing: that question keeps no objective instead of failing the whole turn.
       const same = (t: string) => t.replace(/[.;]+$/, '').trim().toLowerCase()
       const picked = d.objectives.map(same)
-      d = { ...d, questions: d.questions.map((q, i) => { const from = drafted.links![i]; const at = from ? picked.indexOf(same(drafted.objectives![from - 1])) : -1; return q.objective || at < 0 ? q : { ...q, objective: at + 1 } }) }
+      d = { ...d, questions: d.questions.map((q, i) => { const from = drafted.links![i]; const target = from ? drafted.objectives![from - 1] : undefined; const at = target ? picked.indexOf(same(target)) : -1; return q.objective || at < 0 ? q : { ...q, objective: at + 1 } }) }
     }
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
     // uses it for), to be confirmed. If no model can, the chat asks for what is still missing.

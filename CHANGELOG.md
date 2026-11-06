@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- Fixed the New study chat failing with "I couldn't reach the AI service" after the learning objectives step: a question linked to an objective number past the drafted list crashed the turn; that question now simply keeps no objective.
 - Prompts intake-agent and intake-clarify edited in Braintrust: the question is as short as possible without losing information and never lists the choices (the buttons already show them), so a question like "Which area do you most want to understand: A, B or C?" becomes "Which area matters most to you?"; models unchanged (gpt-6.1-terra low, gpt-6-luna low); Claude doc updated.
 - Added a back arrow icon to the "Back to the ways to start" button in the New study chat.
 - **Deployed** deploy-2026-11-06-2: be4fef6 to https://activity-builder-blush.vercel.app, 38 commits since deploy-2026-11-06
