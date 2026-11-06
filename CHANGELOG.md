@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-06
+
+- Claude doc updated, synced from Braintrust: platform-facts (saved by Zolin, v2, gpt-6-luna) recorded as a baseline; its Platform facts tab already matched, and a Sync log row was added.
+
 ## 2026-11-05
 
 - **Deployed** deploy-2026-11-05-10: 1c606b4 to https://activity-builder-blush.vercel.app, 11 commits since deploy-2026-11-05-9 (Kirsten's guided setup feedback and the card, Optimize and Summary follow-ups)
