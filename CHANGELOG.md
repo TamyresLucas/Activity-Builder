@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-06
 
+- The New study card "Import a study" is now called "Import from a project".
 - The three ways to create a study show each card's icon above its heading.
 - Optimize's Apply all button has a check-circle icon.
 - The question type tag on the card only shows the type again, with no dropdown; the type is changed in the question's settings.
