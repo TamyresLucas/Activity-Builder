@@ -60,6 +60,15 @@ export function supportedCountryIn(answer: string): string | undefined {
   return t.split(' ').length <= 4 ? SUPPORTED_ALIASES[t] : undefined
 }
 
+/** The choice that keeps a country the project is not set up for: "Add Canada to the project". */
+export const addCountryLabel = (name: string) => `Add ${name} to the project`
+
+/** The country an answer adds to the project ("Add Canada to the project", or "Add Canada"), or undefined. */
+export function addedCountryIn(answer: string, names: string[]): string | undefined {
+  const t = answer.trim().toLowerCase()
+  return names.find((n) => t === addCountryLabel(n).toLowerCase() || t === `add ${n.toLowerCase()}`)
+}
+
 /** The text with each of these countries replaced by the chosen one. */
 export const replaceCountries = (text: string, names: string[], to: string): string => names.reduce((t, name) => t.replace(new RegExp(`(?<![\\p{L}\\p{N}.])${escapeRe(name)}(?![\\p{L}\\p{N}])`, 'gu'), to), text)
 
@@ -102,7 +111,7 @@ export async function unsupportedLanguage(text: string): Promise<{ name: string;
 
 /** What the researcher chose that the guardrails remember, so nothing is asked twice: the country the unsupported ones became, and the language to write in. */
 export interface GuardMemory {
-  country?: { to: string; from: string[] }
+  country?: { to: string; from: string[]; /** Countries the researcher added to the project: kept as written and never asked about again. */ kept?: string[] }
   language?: string
 }
 
@@ -160,15 +169,16 @@ export async function guardAsk(material: { text: string; file: IntakeFile | null
         clarification: { question: 'Which should I use?', choices: LANGUAGES.map((l) => ({ label: l.value === 'es-ES' ? 'Spanish' : l.label })) },
       }
   }
-  const names = unsupportedCountries(`${text}\n${file?.text ?? ''}`)
+  const names = unsupportedCountries(`${text}\n${file?.text ?? ''}`).filter((n) => !memory.country?.kept?.includes(n))
   if (names.length)
     return {
       kind: 'country',
       resume: { ...resume, names },
       intro: `Your audience is in ${list(names)}, but this project is set up for ${supportedList()}.`,
       clarification: {
-        question: SUPPORTED_COUNTRIES.length === 1 ? `Should I use ${supportedList()} instead?` : 'Which of these should I use?',
-        choices: SUPPORTED_COUNTRIES.map((label): NonNullable<Clarification['choices']>[number] => ({ label })),
+        // Never one option (Tamy, 2026-11-06): the project's markets, then adding the country the researcher named to the project.
+        question: 'Which of these should I use?',
+        choices: [...SUPPORTED_COUNTRIES, ...names.map(addCountryLabel)].map((label): NonNullable<Clarification['choices']>[number] => ({ label })),
       },
     }
   return null

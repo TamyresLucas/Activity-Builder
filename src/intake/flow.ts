@@ -3,7 +3,7 @@ import { UNSUPPORTED_FORMAT_MESSAGE, planText, type Clarification, type Converse
 import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
-import { guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
+import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
@@ -484,15 +484,17 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
       // A new message (or file) in place of the one that could not be read.
       resumeFrom = { previous: r.previous, pending: r.pending }
     } else {
-      const chosen = pending.kind === 'country' ? supportedCountryIn(text) : supportedLanguageIn(text)
+      // "Add Canada to the project": the country the researcher named is kept as written, and not asked about again.
+      const added = pending.kind === 'country' ? addedCountryIn(text, r.names ?? []) : undefined
+      const chosen = added ?? (pending.kind === 'country' ? supportedCountryIn(text) : supportedLanguageIn(text))
       if (!chosen) {
         // Not one of the choices: the same question again, once more plainly.
         const again = { ...pending, intro: pending.kind === 'country' ? `This project is set up for ${supportedEither()}.` : `I can only write studies in ${languageEither()} right now.` }
         return stopped(again, r.previous)
       }
       if (pending.kind === 'country') {
-        const from = r.names ?? []
-        memory = { ...memory, country: { to: chosen, from: [...(memory.country?.from ?? []), ...from] } }
+        const from = added ? [] : (r.names ?? [])
+        memory = { ...memory, country: { to: added ? (memory.country?.to ?? chosen) : chosen, from: [...(memory.country?.from ?? []), ...from], ...(added || memory.country?.kept ? { kept: [...(memory.country?.kept ?? []), ...(added ? [added] : [])] } : {}) } }
         text = replaceCountries(r.text, from, chosen)
         file = r.file && r.file.text ? { ...r.file, text: replaceCountries(r.file.text, from, chosen) } : r.file
         context = r.context === undefined ? undefined : replaceCountries(r.context, from, chosen)

@@ -98,8 +98,8 @@ for (const mode of ['as-written', 'review'] as const) {
       const { proposal, log } = await chat([{ text: BRAZIL }, { text: 'United States' }], mode, ai)
       expect(log[0].asked).toBe('country')
       expect(log[0].intro).toBe('Your audience is in Brazil, but this project is set up for the United States.')
-      expect(log[0].question).toBe('Should I use the United States instead?')
-      expect(log[0].choices).toEqual(['United States'])
+      expect(log[0].question).toBe('Which of these should I use?')
+      expect(log[0].choices).toEqual(['United States', 'Add Brazil to the project'])
       expect(log[0].used).toEqual([])
       expect(log[1].asked).not.toBe('country')
       // The study is read as if the researcher had written Canada.
@@ -113,7 +113,13 @@ for (const mode of ['as-written', 'review'] as const) {
       const { log } = await chat([{ text: BRAZIL }, { text: 'Brazil' }], mode)
       expect(log[1].asked).toBe('country')
       expect(log[1].intro).toBe('This project is set up for the United States.')
-      expect(log[1].choices).toEqual(['United States'])
+      expect(log[1].choices).toEqual(['United States', 'Add Brazil to the project'])
+    })
+
+    it('keeps the named country as written when it is added to the project, and does not ask again', async () => {
+      const { proposal, log } = await chat([{ text: BRAZIL }, { text: 'Add Brazil to the project' }, { text: 'Also people in Brazil' }], mode)
+      expect(log.map((l) => l.asked === 'country')).toEqual([true, false, false])
+      expect(proposal.goal).toContain('Brazil')
     })
 
     it('does not ask about the same country twice: a later mention is replaced without a question', async () => {
