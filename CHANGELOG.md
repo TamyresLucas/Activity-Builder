@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- **Deployed** deploy-2026-11-06-2: be4fef6 to https://activity-builder-blush.vercel.app, 38 commits since deploy-2026-11-06
 - Adopted @discuss-ds/ui 0.35.0 to 0.36.0 and @discuss-ds/tokens 0.3.0 to 0.4.0: a new overlay (destructive text coral at 20%) for hovering components with the destructive soft background; the error badge on question cards uses it on hover.
 - The error badge on a question card takes the design system's dark overlay on hover.
 - The question type badge shows the default cursor, not the hand, since it is no longer clickable.
