@@ -1,8 +1,9 @@
-import type { ComponentPropsWithRef } from 'react'
+import { type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
+import { ErrorBadge } from './ErrorBadge'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
@@ -45,7 +46,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const { hovered, hoverProps } = useHover(question.id)
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
-  const errors = findings.filter((f) => f.severity === 'blocking').length
+  const errors = findings.filter((f) => f.severity === 'blocking')
   const kindLabel = (k: QuestionKind) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
@@ -140,12 +141,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
               {kindLabel(question.kind)}
             </Tag>
-            {/* The number of errors (Must fix) on this question; a click opens the first in Optimize (Tamy, 2026-11-06). Only errors, not the other kinds of note. */}
-            {errors > 0 && (
-              <button type="button" aria-label={`${errors} ${errors === 1 ? 'error' : 'errors'} on question ${index + 1}: show in Optimize`} className="cursor-pointer rounded-full" onClick={() => quality.showNotes(question.id)}>
-                <Tag variant="destructive">{errors} {errors === 1 ? 'error' : 'errors'}</Tag>
-              </button>
-            )}
+            {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); hover for the summary with Fix and Learn more. */}
+            {errors.length > 0 && <ErrorBadge errors={errors} number={index + 1} target={question.id} />}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
