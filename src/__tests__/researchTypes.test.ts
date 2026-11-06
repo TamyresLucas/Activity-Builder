@@ -436,6 +436,10 @@ describe('Auto names the research method once the data collection mode is chosen
     expect(await chooseResearchType(noQuestions, 'ai-interview', async () => ({ type: 'concept-testing' as const, reason: 'You want reactions to a new idea' }))).toEqual({ type: 'concept-testing', reason: 'You want reactions to a new idea' })
     expect(await chooseResearchType(noQuestions, 'ai-interview', async () => ({ type: 'unknown' as const, reason: 'x' }))).toEqual({ type: 'unknown' })
     expect(ask.mock.calls[0][0]).toContain('Checkout study')
+    // A Not sure the first message was read with is not a named method: the AI is asked again, and a type it names now counts.
+    const again = vi.fn(async () => 'usability-testing' as const)
+    expect(await chooseResearchType({ ...noQuestions, researchType: 'unknown' }, 'ai-interview', again)).toEqual({ type: 'usability-testing' })
+    expect(again).toHaveBeenCalled()
     expect(ask.mock.calls[0][1]).toBe('ai-interview')
   })
   it('does not ask again when the AI already named one while it read the first message', async () => {

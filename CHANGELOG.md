@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- When the AI cannot tell which research method fits (Improve it), the chat now asks, showing the methods that work with the data collection mode; only Skip leaves the Research method card out of the Study Plan. Claude doc updated.
 - The Study Plan in the New study chat now appears only once the Build study button does (it stays after that), and the Inferred tag on the Research method card has its thumbs up and down again.
 - The Research method card is titled with the method's name, and the chat no longer shows the "Review the study plan on the right, then click Build study" box (nor its "Choose a different research method" button; the Inferred thumbs down on the card does that).
 - Study Plan in the New study chat: the questions are always shown (no Show/Hide button); the Setup card is now a Research method card (what the method is about and the settings it sets automatically) that appears once a method is chosen or inferred; the plan is shown only once the Build study button appears.

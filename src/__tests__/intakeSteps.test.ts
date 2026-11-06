@@ -24,5 +24,8 @@ describe('settingsSteps', () => {
   it('asks nothing in Auto mode: the project’s settings fill in what was not said', () => {
     expect(settingsSteps('ai-interview', proposal(), 'review')).toEqual([])
     expect(settingsSteps('self-paced', proposal({}, { languageConflict: true }), 'review')).toEqual([])
+    // When the AI could not tell which method fits (Not sure), Improve it asks for it, with every method that works with the mode; the researcher can skip.
+    expect(settingsSteps('ai-interview', proposal({}, { researchType: 'unknown' }), 'review')).toEqual(['researchType'])
+    expect(settingsSteps('ai-interview', proposal({}, { researchType: 'concept-testing' }), 'review')).toEqual([])
   })
 })

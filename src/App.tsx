@@ -862,7 +862,7 @@ export default function App() {
         : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.audienceSelection ? { audienceSelection: m.proposal!.audienceSelection } : {}), ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
     )
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
-    if (settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
+    if (intake.mode !== 'review' && settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
     // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
     // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
     const source = attached ? 'the content of your attached file' : 'your message'

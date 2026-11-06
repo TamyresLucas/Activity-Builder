@@ -416,11 +416,14 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.
     let setWhy = ''
+    // Improve it could not tell which method fits (Not sure): the chat asks instead, with every method that works with the mode.
+    let asksType = false
     if (modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
         const { type, reason } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
         // Improve it sets the method without asking: the chat says which and why, since it shapes the questions (Review 2026-11-03, decided 2026-11-04).
+        asksType = type === 'unknown'
         if (reason) setWhy = `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(type).label} as the research method. `
         const next = { ...proposalRef.current, researchType: type }
         proposalRef.current = next
@@ -430,7 +433,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
       }
     }
     // Manual asks the research method next, always: the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
-    if (modeRef.current !== 'review' && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
+    if ((modeRef.current !== 'review' || asksType) && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
       setStatus('thinking')
       try {
         setTypeRanking(await rankResearchTypesWithAI(briefOf(proposalRef.current), picked))

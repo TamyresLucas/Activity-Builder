@@ -15,7 +15,7 @@ export async function chooseResearchType(
 ): Promise<{ type: ResearchTypeId; reason?: string }> {
   const brief = briefOf(proposal)
   // A method named while the first message was read counts only when it is offered with this data collection mode.
-  let named: ResearchTypeId | undefined = proposal.researchType && fitsMode(proposal.researchType, method) ? proposal.researchType : undefined
+  let named: ResearchTypeId | undefined = proposal.researchType && proposal.researchType !== 'unknown' && fitsMode(proposal.researchType, method) ? proposal.researchType : undefined
   let reason: string | undefined
   if (!named) {
     try {

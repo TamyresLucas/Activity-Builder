@@ -495,7 +495,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   if (confirmed) {
     options.language = confirmed.language
     if (confirmed.recordVideo !== undefined) options.recordVideo = confirmed.recordVideo
-    for (const key of settingsSteps(method, proposal, mode).length ? (['language', 'recordVideo'] as const) : []) {
+    for (const key of mode !== 'review' && settingsSteps(method, proposal, mode).length ? (['language', 'recordVideo'] as const) : []) {
       const at = inferredOptions.indexOf(key)
       if (at >= 0) inferredOptions.splice(at, 1)
     }
