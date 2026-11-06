@@ -185,7 +185,7 @@ const badProbes: Rule = ({ activity, config }) => {
   })
 }
 
-const OTHER_SPECIFY = /\bplease specify\b|\bother\b\s*[(,:\-–—]?\s*(?:please\s*)?specify\b|\bother\b\s*:\s*_{2,}/i
+export const OTHER_SPECIFY = /\bplease specify\b|\bother\b\s*[(,:\-–—]?\s*(?:please\s*)?specify\b|\bother\b\s*:\s*_{2,}/i
 
 /** ERR-9: an "Other, please specify" option on a closed question. */
 const otherSpecify: Rule = ({ activity }) =>
@@ -199,7 +199,7 @@ const otherSpecify: Rule = ({ activity }) =>
           category: 'error',
           target: q.id,
           headline: `${quote(o)} isn’t supported on closed questions. Add the missing options instead.`,
-          detail: 'List the likely options, add “None of these”, or make it open-ended.',
+          detail: 'Change it to “None of the above”.',
           fix: 'options',
           about: o,
         }),

@@ -11,6 +11,7 @@ import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
+import { OTHER_SPECIFY } from '../quality/rules/errors'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from '../methods'
 import { shortenByRules } from '../shorten'
 import { researchTypeLine } from '../researchTypes'
@@ -71,6 +72,15 @@ export function localFix(activity: Activity, findings: Finding[]): FixResult | n
       return true
     })
     return kept.length >= 2 && kept.length < question.options.length ? { kind: 'question-options', questionId: question.id, value: kept } : null
+  }
+  // "Other, please specify" on a closed question: its only fix is "None of the above" in its place (Tamy, 2026-11-06), or just dropped when the question already has a "None of…" option. When the blank-option error is in the same group, the blanks go too.
+  if (findings.every((f) => f.rule === 'ERR-9' || f.rule === 'ERR-5') && findings.some((f) => f.rule === 'ERR-9')) {
+    const question = activity.questions.find((q) => q.id === f0.target)
+    if (!question || findings.some((f) => f.target !== f0.target)) return null
+    const hasNone = question.options.some((o) => /^\s*none of\b/i.test(o))
+    const dropBlanks = findings.some((f) => f.rule === 'ERR-5')
+    const value = question.options.flatMap((o) => (OTHER_SPECIFY.test(o) ? (hasNone ? [] : ['None of the above']) : dropBlanks && !o.trim() ? [] : [o]))
+    return value.length >= 2 ? { kind: 'question-options', questionId: question.id, value } : null
   }
   const suggestion = f0.suggestion
   // A note on the research goal or the audience profile that came with its rewrite: that rewrite is applied as it is, with no second AI call.

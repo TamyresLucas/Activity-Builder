@@ -204,4 +204,17 @@ describe('splitting a question that asks two', () => {
     await fixWithAI(a, findingsOf(a, 'q1', 'QLT-L1'))
     expect(ask).toHaveBeenCalledTimes(1)
   })
+
+  it('turns "Other, please specify" into "None of the above" with no AI call, and drops blanks that are in the same group', async () => {
+    const a = activityWith(q({ id: 'c1', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'Taste', 'Other, please specify'] }))
+    ask.mockReset()
+    expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-9'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste', 'None of the above'] })
+    const b = activityWith(q({ id: 'c2', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', '', 'Taste', 'Other, please specify'] }))
+    const both = [...findingsOf(b, 'c2', 'ERR-5'), ...findingsOf(b, 'c2', 'ERR-9')]
+    expect(both.length).toBeGreaterThan(1)
+    expect(await fixWithAI(b, both)).toEqual({ kind: 'question-options', questionId: 'c2', value: ['Price', 'Taste', 'None of the above'] })
+    const c = activityWith(q({ id: 'c3', kind: 'select-one', text: 'Which of these matters most to you?', options: ['Price', 'None of these', 'Other, please specify'] }))
+    expect(await fixWithAI(c, findingsOf(c, 'c3', 'ERR-9'))).toEqual({ kind: 'question-options', questionId: 'c3', value: ['Price', 'None of these'] })
+    expect(ask).not.toHaveBeenCalled()
+  })
 })

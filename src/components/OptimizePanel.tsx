@@ -242,12 +242,21 @@ export function OptimizePanel({
             <div className={`flex items-center gap-2 px-4 py-2 text-ui-label text-surface-foreground ${headerTone[toneOf(note)]}`}>
               <NoteIcon tone={toneOf(note)} />
               <span className="min-w-0 flex-1 truncate">
-                {kindLabel(note)}{' '}
-                <span className="font-normal text-secondary-muted-foreground">· {note.kind === 'newQuestion' ? (note.scrollTo === 'goodbye' ? 'at the end' : `above Question ${note.index + 1}`) : label(note.target)}</span>
+                {/* A group of errors has the words of its row in the list ("Question 3 · 2 errors"; Tamy, 2026-11-06). */}
+                {note.kind === 'finding' && note.group ? (
+                  <>
+                    {label(note.target)} <span className="font-normal text-secondary-muted-foreground">· {note.title}</span>
+                  </>
+                ) : (
+                  <>
+                    {kindLabel(note)}{' '}
+                    <span className="font-normal text-secondary-muted-foreground">· {note.kind === 'newQuestion' ? (note.scrollTo === 'goodbye' ? 'at the end' : `above Question ${note.index + 1}`) : label(note.target)}</span>
+                  </>
+                )}
               </span>
             </div>
             <div className="flex flex-col gap-3 p-4">
-              <p className="text-ui-label text-surface-foreground">{note.kind === 'newQuestion' ? 'Add this question here' : note.title}</p>
+              {!(note.kind === 'finding' && note.group) && <p className="text-ui-label text-surface-foreground">{note.kind === 'newQuestion' ? 'Add this question here' : note.title}</p>}
               {note.kind === 'newQuestion' && <TextDiff tone="success" before="" after={note.text} />}
               {'after' in note && note.after !== undefined && <TextDiff tone="success" before={'before' in note ? (note.before ?? '') : ''} after={note.after} />}
               {note.kind === 'newQuestion' && (
