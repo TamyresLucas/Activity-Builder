@@ -35,6 +35,8 @@ export function ErrorBadge({ errors, number, target }: { errors: Finding[]; numb
     window.clearTimeout(closing.current)
     closing.current = window.setTimeout(() => setOpen(false), 150)
   }
+  // A blank question that has no other error: the one thing to do is remove it, so the button says so and there is nothing more to learn (Tamy, 2026-11-06).
+  const onlyBlank = errors.length === 1 && errors[0].rule === 'ERR-2'
   const word = errors.length === 1 ? 'error' : 'errors'
   const learnMore = () => {
     setOpen(false)
@@ -59,9 +61,11 @@ export function ErrorBadge({ errors, number, target }: { errors: Finding[]; numb
                 {errors.length > 4 && <li>and {errors.length - 4} more</li>}
               </ul>
               <div className="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" onClick={learnMore}>
-                  Learn more
-                </Button>
+                {!onlyBlank && (
+                  <Button size="sm" variant="outline" onClick={learnMore}>
+                    Learn more
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   disabled={busy || quality.readOnly}
@@ -74,7 +78,7 @@ export function ErrorBadge({ errors, number, target }: { errors: Finding[]; numb
                     })
                   }}
                 >
-                  {busy ? 'Fixing…' : 'Fix'}
+                  {onlyBlank ? (busy ? 'Removing…' : 'Remove') : busy ? 'Fixing…' : 'Fix'}
                 </Button>
               </div>
             </div>

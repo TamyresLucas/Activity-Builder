@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- On the error badge's hover card, a blank question with no other error offers Remove and no Learn more.
 - A question with errors shows a red badge reading "1 error", "10 errors" beside its type tag (errors only); hovering it shows a short summary of the errors with Fix and Learn more, and clicking it (or Learn more) opens that question's note in the Optimize tab. The "Question N" tag is back to a plain drag handle with no error state.
 - Removed the AI notes and the Quality check bar from the research goal, audience profile, learning objectives, consent, welcome and goodbye cards too (notes are only in the Optimize tab); docs updated, Claude doc needs update.
 - Removed the AI notes and the Quality check bar from the question cards: notes are now handled only in the Optimize tab.
