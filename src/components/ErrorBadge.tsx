@@ -35,7 +35,8 @@ export function ErrorBadge({ errors, number, target }: { errors: Finding[]; numb
     window.clearTimeout(closing.current)
     closing.current = window.setTimeout(() => setOpen(false), 150)
   }
-  // A blank question that has no other error: the one thing to do is remove it, so the button says so and there is nothing more to learn (Tamy, 2026-11-06).
+  // One error: plain text and no Learn more, the card already says all there is (Tamy, 2026-11-06). A blank question's only button is Remove.
+  const single = errors.length === 1
   const onlyBlank = errors.length === 1 && errors[0].rule === 'ERR-2'
   const word = errors.length === 1 ? 'error' : 'errors'
   const learnMore = () => {
@@ -54,14 +55,18 @@ export function ErrorBadge({ errors, number, target }: { errors: Finding[]; numb
         createPortal(
           <div ref={popup} role="dialog" aria-label={`Errors on question ${number}`} className="fixed z-50" style={{ top: place.top, left: place.left }} onMouseEnter={show} onMouseLeave={hide}>
             <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
-              <ul className="flex list-disc flex-col gap-1 pl-4 text-body-small text-surface-foreground">
-                {errors.slice(0, 4).map((f) => (
-                  <li key={f.key}>{f.summary}</li>
-                ))}
-                {errors.length > 4 && <li>and {errors.length - 4} more</li>}
-              </ul>
+              {single ? (
+                <p className="text-body-small text-surface-foreground">{errors[0].summary}</p>
+              ) : (
+                <ul className="flex list-disc flex-col gap-1 pl-4 text-body-small text-surface-foreground">
+                  {errors.slice(0, 4).map((f) => (
+                    <li key={f.key}>{f.summary}</li>
+                  ))}
+                  {errors.length > 4 && <li>and {errors.length - 4} more</li>}
+                </ul>
+              )}
               <div className="flex items-center justify-end gap-2">
-                {!onlyBlank && (
+                {!single && (
                   <Button size="sm" variant="outline" onClick={learnMore}>
                     Learn more
                   </Button>
