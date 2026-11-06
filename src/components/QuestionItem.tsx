@@ -53,7 +53,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const kindLabel = (k: QuestionKind) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]
   // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.
   const onText = locked ? new Set<(typeof findings)[number]>() : inlineFindings(findings, question)
-  const cardFindings = findings.filter((f) => !onText.has(f))
+  // A blank question's note is only in the Optimize tab, not on the card (Tamy, 2026-11-06).
+  const cardFindings = findings.filter((f) => !onText.has(f) && f.rule !== 'ERR-2')
   const units = locked ? findings.length : noteUnits(cardFindings, findings, [{ text: question.text, pick: (f) => f.option === undefined }, ...question.options.map((o, i) => ({ text: o, pick: (f: (typeof findings)[number]) => f.option === i }))])
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
