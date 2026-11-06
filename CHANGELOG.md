@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-06
 
+- Removed the tooltip from the Run quality check button. Claude doc needs update.
 - Run quality check moved from the Summary to the Optimize tab, under the Errors and Quality cards. Claude doc needs update.
 - The text under Run quality check is now the button's tooltip, without the sentence about built-in checks. Claude doc needs update.
 - Optimize's filter now picks a type of note (Must fix, Recommendation, Advisory, Suggested improvement, New question, Possible typo) instead of a question or card. Claude doc needs update.

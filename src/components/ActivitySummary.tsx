@@ -345,21 +345,14 @@ function QualityStat({ activity }: { activity: Activity }) {
 }
 
 /** The Errors and Quality cards, at the top of the Optimize tab above its filter (Tamy, 2026-11-05; they were in the Summary). */
-/** The Run quality check button, with its explanation as a tooltip (Tamy, 2026-11-06) and the notice when no model answered. It sits in the Optimize tab under the Errors and Quality cards. The span keeps the tooltip working while the button is disabled. */
+/** The Run quality check button and the notice when no model answered. It sits in the Optimize tab under the Errors and Quality cards (Tamy, 2026-11-06); it has no tooltip. */
 export function RunQualityCheck({ aiReview }: { aiReview: AiReviewControls }) {
   const aiNotice = useAiNotice()
   return (
     <div className="flex flex-col gap-3">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="flex">
-            <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
-              <Sparkle aria-hidden /> Run quality check
-            </Button>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>Run quality check has the AI read the whole study against the learning objectives and add its notes.</TooltipContent>
-      </Tooltip>
+      <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
+        <Sparkle aria-hidden /> Run quality check
+      </Button>
       {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
     </div>
   )
