@@ -29,6 +29,8 @@ interface Props {
   improved?: boolean
   /** The research method the AI set itself (it plainly fits), until the researcher keeps it or chooses another: marked Inferred in Setup. */
   inferredType?: ResearchTypeId
+  /** The researcher kept the method (thumbs up): it is no longer marked Inferred. */
+  typeKept?: boolean
   onKeepType?: () => void
   /** Thumbs down on the method the AI set: the chat lists the methods again. */
   onChangeType?: () => void
@@ -40,7 +42,7 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, onKeepType, onChangeType }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, typeKept, onKeepType, onChangeType }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
   const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
   const type = confirmed.researchType ?? aiType
@@ -73,7 +75,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
               title={researchTypeInfo(type).label}
               className={WRAP_HEADER}
               // Inferred when the AI chose the method rather than the researcher.
-              badge={type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : aiType ? <InferredTag /> : undefined}
+              badge={type === inferredType || (aiType && !typeKept) ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
               description={
                 <span className="flex flex-col gap-4">
                   <span className="text-body-base text-surface-foreground">{researchTypeInfo(type).description ?? 'A study you defined.'}</span>

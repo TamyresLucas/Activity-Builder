@@ -380,13 +380,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
-  // The plan is shown once the goal is inferred (or given) and the learning objectives are chosen or written: while the chat still asks which to keep, it is not shown (user, 2026-11-04).
-  // With no questions yet (the researcher began without any), the plan waits until the research method is decided: picked, skipped (Not sure) or set by the AI (Tamy, 2026-11-06).
-  const methodDecided = !!confirmed.researchType || (!!method && !!proposal?.researchType)
-  const showBrief = !!proposal && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES && (agentPlan || (mode !== 'review' || !!method)) && (proposal.questions.length > 0 || methodDecided)
-
-  // Everything is collected and nothing else is being asked: the Study Plan's Build study button is shown (the same moment the chat shows where it is).
-  const readyToBuild = !working && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && !pending && !!proposal && !!method && !!settings && showBrief && !improvement && status === 'idle'
+  // The plan is shown once the Build study button is (everything collected and nothing left to ask; Tamy, 2026-11-06), and stays after that, also while the chat works on a change the researcher asked for.
+  const planBase = !!proposal && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES && (agentPlan || (mode !== 'review' || !!method))
+  const canBuild = !working && !modeAsk && !(link && !link.answered) && !pending && !!proposal && !!method && !!settings && !improvement && status === 'idle'
+  const [planSeen, setPlanSeen] = useState(false)
+  if (planBase && canBuild && !planSeen) setPlanSeen(true)
+  if (!proposal && planSeen) setPlanSeen(false)
+  const showBrief = planBase && (planSeen || canBuild)
+  const readyToBuild = canBuild && showBrief
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
@@ -547,7 +548,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} inferredType={!listMethods && !keptType ? assignedType : undefined} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} inferredType={!listMethods && !keptType ? assignedType : undefined} typeKept={keptType} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
     </main>
   )
 }

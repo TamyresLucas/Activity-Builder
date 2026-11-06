@@ -3,8 +3,9 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- The Study Plan in the New study chat now appears only once the Build study button does (it stays after that), and the Inferred tag on the Research method card has its thumbs up and down again.
 - The Research method card is titled with the method's name, and the chat no longer shows the "Review the study plan on the right, then click Build study" box (nor its "Choose a different research method" button; the Inferred thumbs down on the card does that).
-- Study Plan in the New study chat: the questions are always shown (no Show/Hide button); the Setup card is now a Research method card (what the method is about and the settings it sets automatically) that appears once a method is chosen or inferred; with no questions, the plan waits until the research method is picked, skipped or inferred.
+- Study Plan in the New study chat: the questions are always shown (no Show/Hide button); the Setup card is now a Research method card (what the method is about and the settings it sets automatically) that appears once a method is chosen or inferred; the plan is shown only once the Build study button appears.
 - Fixed the New study chat failing with "I couldn't reach the AI service" after the learning objectives step: a question linked to an objective number past the drafted list crashed the turn; that question now simply keeps no objective.
 - Prompts intake-agent and intake-clarify edited in Braintrust: the question is as short as possible without losing information and never lists the choices (the buttons already show them), so a question like "Which area do you most want to understand: A, B or C?" becomes "Which area matters most to you?"; models unchanged (gpt-6.1-terra low, gpt-6-luna low); Claude doc updated.
 - Added a back arrow icon to the "Back to the ways to start" button in the New study chat.
