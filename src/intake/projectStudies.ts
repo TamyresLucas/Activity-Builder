@@ -32,6 +32,6 @@ export function studiesNote(project: string, studies: { name: string; goal: stri
   return [
     `The researcher has other studies in the project "${project}":`,
     ...studies.map((s) => `- ${s.name}: ${s.goal}`),
-    `If the researcher has not said what to study (for example they only ask for help figuring it out) and you ask for the topic or focus, offer up to 4 choices drawn from these studies with ask_researcher (short topics taken from the studies above, never invented), and begin the question with "Based on your other studies in ${project}:" so it is clear where the options come from. Otherwise do not mention these studies unless they ask.`,
+    `If the researcher has not said what to study (for example they only ask for help figuring it out) and you ask for the topic or focus, ask the plain question "Which is the focus of your research?" with ask_researcher and offer up to 4 choices inferred from these studies (short topics taken from the studies above, never invented). Say where the choices come from in your reply, which leads into the question, for example "Based on your other studies in ${project}, here are some directions." Never put that in the question itself. Otherwise do not mention these studies unless they ask.`,
   ].join('\n')
 }
