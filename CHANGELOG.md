@@ -3,10 +3,10 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- Removed the hover pop-up from the error badge on question cards; clicking the badge still opens the question's note in Optimize.
 - The Optimize card for a group of errors has the same header as its row ("Question 3 · 2 errors") with no repeated title; the fix for "Other, please specify" on a closed question is now to turn it into "None of the above" (blank options in the same group are dropped too), with no AI call; the note now says so ("… isn’t supported on closed questions. Change it to “None of the above”.").
 - In Optimize, a card with more than one error is one row ("Question 3 · 2 errors") whose card lists them and has one Fix; other notes are unchanged.
-- On the error badge's hover card, a single error shows as plain text (no bullet) with no Learn more; a blank question with no other error offers Remove.
-- A question with errors shows a red badge reading "1 error", "10 errors" beside its type tag (errors only); hovering it shows a short summary of the errors with Fix and Learn more, and clicking it (or Learn more) opens that question's note in the Optimize tab. The "Question N" tag is back to a plain drag handle with no error state.
+- A question with errors shows a red badge reading "1 error", "10 errors" beside its type tag (errors only); clicking it opens that question's note in the Optimize tab. The "Question N" tag is back to a plain drag handle with no error state.
 - Removed the AI notes and the Quality check bar from the research goal, audience profile, learning objectives, consent, welcome and goodbye cards too (notes are only in the Optimize tab); docs updated, Claude doc needs update.
 - Removed the AI notes and the Quality check bar from the question cards: notes are now handled only in the Optimize tab.
 - Moved the "Question is blank" note off the question card: it now appears only in the Optimize tab, with its Write the question and Remove actions.

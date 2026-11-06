@@ -141,8 +141,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
               {kindLabel(question.kind)}
             </Tag>
-            {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); hover for the summary with Fix and Learn more. */}
-            {errors.length > 0 && <ErrorBadge errors={errors} number={index + 1} target={question.id} />}
+            {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); a click opens it in Optimize; no pop-up on hover. */}
+            {errors.length > 0 && <ErrorBadge count={errors.length} number={index + 1} target={question.id} />}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
