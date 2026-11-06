@@ -8,9 +8,7 @@ import { withoutAiNotes } from '../quality/aiNotes'
 import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
-import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { FeedbackList } from './FeedbackList'
-import { shownOnText } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -56,10 +54,6 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const quality = useQuality()
   const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
-  // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
-  const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
-  const listed = findings.filter((f) => !onText.has(f))
-  const units = quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.fix === target }])
   const textProps = markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
@@ -95,13 +89,6 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
       {footer && (
         <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
           {footer}
-        </div>
-      )}
-      {/* The same bottom strip a question card has for its errors and recommendations; it is only there when there is one. */}
-      {(listed.length > 0 || units > 1) && (
-        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-          <QualityCheckBar findings={findings} units={units} />
-          {listed.length > 0 && <FeedbackList findings={listed} />}
         </div>
       )}
     </QuestionCard>
@@ -156,12 +143,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           onEditingChange={(now) => !now && setOpen(false)}
         />
       </div>
-      {findings.length > 0 && (
-        <div className="border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-          <QualityCheckBar findings={findings} />
-          <FeedbackList findings={findings} />
-        </div>
-      )}
     </QuestionCard>
   )
 }

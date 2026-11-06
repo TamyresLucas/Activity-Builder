@@ -3,15 +3,10 @@ import { IconTip } from './IconTip'
 import { MinutesEdit } from './MinutesEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
-import { FeedbackList } from './FeedbackList'
-import { useQuality } from '../quality/QualityContext'
-import { withoutAiNotes } from '../quality/aiNotes'
-import { shownOnText } from '../quality/inline'
 import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
-import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { TranslateNotice } from './TranslateNotice'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
@@ -53,14 +48,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
   const stale = useTranslationSync().stale?.meta
   const outOfSync = (['Title', ''] as const).map((part) => `${id}${part}` as 'welcome' | 'welcomeTitle' | 'goodbye' | 'goodbyeTitle').filter((k) => stale?.has(k))
-  const quality = useQuality()
   const { improvements, revert, keep, reject } = useImprovements()
   const improved = proofreadOn ? improvedFor(improvements, id, value) : undefined
-  const findings = withoutAiNotes(quality.report.byTarget[id] ?? [])
-  // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
-  const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
-  const listed = findings.filter((f) => !onText.has(f))
-  const units = !proofreadOn || quality.readOnly ? findings.length : noteUnits(listed, findings, [{ text: value, pick: (f) => f.part === 'body' }])
   const bodyProps = markProps(proofread, id, value, onChange, proofreadOn)
   return (
     <section
@@ -135,19 +124,12 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
-        {(listed.length > 0 || units > 1 || outOfSync.length > 0) && (
+        {/* The notes and the Quality check bar are only in the Optimize tab (Tamy, 2026-11-06). */}
+        {outOfSync.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-border px-2 py-2 text-body-small text-surface-foreground">
-            {outOfSync.length > 0 && (
-              <div className="px-2">
-                <TranslateNotice scope={{ meta: outOfSync }} />
-              </div>
-            )}
-            {(listed.length > 0 || units > 1) && (
-              <>
-                <QualityCheckBar findings={findings} units={units} />
-                {listed.length > 0 && <FeedbackList findings={listed} />}
-              </>
-            )}
+            <div className="px-2">
+              <TranslateNotice scope={{ meta: outOfSync }} />
+            </div>
           </div>
         )}
       </QuestionCard>
