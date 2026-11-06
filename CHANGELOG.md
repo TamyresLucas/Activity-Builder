@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- Removed the AI notes and the Quality check bar from the question cards: notes are now handled only in the Optimize tab.
 - Moved the "Question is blank" note off the question card: it now appears only in the Optimize tab, with its Write the question and Remove actions.
 - Removed the hover pop-up from the Expected completion time card in the Summary; it still turns yellow when the interview is too long, and "Shorten the interview" stays in the Optimize tab.
 

@@ -5,12 +5,9 @@ import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
-import { FeedbackList } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { withoutAiNotes } from '../quality/aiNotes'
-import { inlineFindings } from '../quality/inline'
-import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { useHover } from '../hover'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
@@ -51,11 +48,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const blocked = worstOf(findings) === 'error'
   const kindLabel = (k: QuestionKind) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]
-  // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.
-  const onText = locked ? new Set<(typeof findings)[number]>() : inlineFindings(findings, question)
-  // A blank question's note is only in the Optimize tab, not on the card (Tamy, 2026-11-06).
-  const cardFindings = findings.filter((f) => !onText.has(f) && f.rule !== 'ERR-2')
-  const units = locked ? findings.length : noteUnits(cardFindings, findings, [{ text: question.text, pick: (f) => f.option === undefined }, ...question.options.map((o, i) => ({ text: o, pick: (f: (typeof findings)[number]) => f.option === i }))])
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
   const outOfSync = !!locked && !!sync.stale?.questions.has(question.id)
@@ -100,17 +92,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         titlePlaceholder="Type your question"
         titlePlaceholderTone="muted"
         note={
-          outOfSync || cardFindings.length || units > 1 ? (
-            <>
-              {outOfSync && (
-                <div className="px-2">
-                  <TranslateNotice scope={{ question: question.id }} />
-                </div>
-              )}
-              {/* The AI notes count as the researcher sees them: each card in the list and each highlight on the text (notes on the same words are one). */}
-              <QualityCheckBar findings={findings} units={units} />
-              {cardFindings.length > 0 && <FeedbackList findings={cardFindings} />}
-            </>
+          // The notes and the Quality check bar are no longer on the card: they are only in the Optimize tab (Tamy, 2026-11-06).
+          outOfSync ? (
+            <div className="px-2">
+              <TranslateNotice scope={{ question: question.id }} />
+            </div>
           ) : undefined
         }
         // Duplicate, delete and preview, each with a tooltip (Tamy, 2026-11-05). Preview does nothing yet (the Preview button is off for the first release), so its tooltip says so;
