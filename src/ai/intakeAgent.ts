@@ -7,6 +7,7 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { withAttachedFiles, type AttachedFile } from './attachedFile'
+import { studiesNote } from '../intake/projectStudies'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
 
 /**
@@ -79,6 +80,10 @@ export interface AgentTurn {
   seed?: boolean
   /** Where the chat is beyond the plan, for example the research methods on offer once the plan is ready. */
   note?: string
+  /** The project's other studies (name and goal): the topics the assistant may offer when the researcher has not said what to study. */
+  studies?: { name: string; goal: string }[]
+  /** The project's name, for "Based on your other studies in …". */
+  project?: string
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
 }
@@ -121,6 +126,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
     turn.note ?? '',
+    studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this message ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
     `The researcher says:\n${turn.text.trim()}`,
   ].filter(Boolean)

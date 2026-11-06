@@ -86,7 +86,9 @@ export const conversationText = (messages: IntakeMessage[]) =>
     .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
 
-export function useIntake() {
+export function useIntake(project?: { name: string; studies: { name: string; goal: string }[] }) {
+  const projectRef = useRef(project)
+  projectRef.current = project
   const [messages, setMessages] = useState<IntakeMessage[]>([])
   const messagesRef = useRef<IntakeMessage[]>([])
   messagesRef.current = messages
@@ -157,7 +159,7 @@ export function useIntake() {
     options: proposeOptions,
     clarify: clarifyIntake,
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), files: filesRef.current }, agentHistory.current),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 

@@ -6,6 +6,7 @@ import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
+import { otherStudies } from './intake/projectStudies'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
@@ -123,7 +124,7 @@ export default function App() {
   )
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
-  const intake = useIntake()
+  const intake = useIntake({ name: activity.projectName, studies: otherStudies(activities, activity) })
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
   const [activityOpen, setActivityOpen] = useState(true)

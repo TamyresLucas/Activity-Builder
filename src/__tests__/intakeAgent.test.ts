@@ -5,6 +5,7 @@ import { MAX_ROUNDS, runIntakeAgent, type AgentReply, type AskAgent } from '../a
 import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
+import { studiesNote } from '../intake/projectStudies'
 import { emptyDraft } from '../intake/system'
 
 const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
@@ -327,5 +328,24 @@ describe('the type of a question the assistant adds', () => {
     expect(r.result.check_type).toEqual(['question 1 reads as a rating: if it is, change its kind and give its scale'])
     r = runAgentTool(r.state, 'update_question', { number: 1, kind: 'rating', scale_points: 5, scale_low: 'Very dissatisfied', scale_high: 'Very satisfied' })
     expect(r.result.check_type).toBeUndefined()
+  })
+})
+
+describe('the project’s other studies in the New study chat', () => {
+  const studies = [{ name: 'Churn drivers', goal: 'Understand why subscribers cancel in the first month.' }]
+  const firstMessage = async (turn: object) => {
+    const history: Content[] = []
+    const ask: AskAgent = vi.fn(async () => say('Ok.'))
+    await runIntakeAgent({ text: 'help me figure out my study', previous: null, pending: null, mode: 'as-written', source: 'x', ...turn }, history, ask)
+    return history[0].parts?.map((p) => p.text).join('\n') ?? ''
+  }
+  it('tells the assistant to offer topics from them, saying where they come from, when no topic is given', async () => {
+    const text = await firstMessage({ project: 'Meal kit retention', studies })
+    expect(text).toContain('- Churn drivers: Understand why subscribers cancel')
+    expect(text).toContain('Based on your other studies in Meal kit retention:')
+  })
+  it('says nothing about them once the plan has a goal, or when there are no other studies', async () => {
+    expect(await firstMessage({ project: 'P', studies: [] })).not.toContain('other studies')
+    expect(studiesNote('P', studies, true)).toBe('')
   })
 })
