@@ -343,7 +343,7 @@ describe('the project’s other studies in the New study chat', () => {
     const text = await firstMessage({ project: 'Meal kit retention', studies })
     expect(text).toContain('- Churn drivers: Understand why subscribers cancel')
     expect(text).toContain('Which is the focus of your research?')
-    expect(text).toContain('Based on your other studies in Meal kit retention, here are some directions.')
+    expect(text).toContain('Expanding on your previous studies in Meal kit retention. Here are a few possible directions.')
   })
   it('says nothing about them once the plan has a goal, or when there are no other studies', async () => {
     expect(await firstMessage({ project: 'P', studies: [] })).not.toContain('other studies')

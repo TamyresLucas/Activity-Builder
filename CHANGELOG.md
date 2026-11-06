@@ -4,7 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-06
 
-- When a researcher has not said what to study, the New study chat can offer topics from the project's other studies as choices, the question stays "Which is the focus of your research?" and the assistant's lead-in says "Based on your other studies in <project>…"; Claude doc updated.
+- When a researcher has not said what to study, the New study chat can offer topics from the project's other studies as choices, the question stays "Which is the focus of your research?" and the assistant's lead-in says "Expanding on your previous studies in <project>. Here are a few possible directions."; Claude doc updated.
 - When a study names a country the project is not set up for, the chat offers two choices: the project's market, or adding the named country to the project, which keeps it as written.
 - The New study cards' hover border is the design system's accent (orchid 500) instead of the primary purple.
 - The New study cards show a drop shadow on hover.
