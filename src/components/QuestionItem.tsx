@@ -1,11 +1,10 @@
 import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
+import { AskAiToggle, Badge, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
-import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
 import { withoutAiNotes } from '../quality/aiNotes'
 import { useHover } from '../hover'
@@ -46,7 +45,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const { hovered, hoverProps } = useHover(question.id)
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
-  const blocked = worstOf(findings) === 'error'
+  const errors = findings.filter((f) => f.severity === 'blocking').length
   const kindLabel = (k: QuestionKind) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
@@ -141,6 +140,12 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
               {kindLabel(question.kind)}
             </Tag>
+            {/* The number of errors (Must fix) on this question; a click opens the first in Optimize (Tamy, 2026-11-06). Only errors, not the other kinds of note. */}
+            {errors > 0 && (
+              <button type="button" aria-label={`${errors} ${errors === 1 ? 'error' : 'errors'} on question ${index + 1}: show in Optimize`} className="cursor-pointer rounded-full" onClick={() => quality.showNotes(question.id)}>
+                <Badge type="count" className="border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground">{errors}</Badge>
+              </button>
+            )}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
@@ -164,9 +169,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Past the recommended length the text drops to the 16px regular style; the recommendation itself is a message under the card.
         titleRecommendedMax={RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
-        // With a Blocking finding the tag takes the destructive tokens of the design system's tags and shows the error icon in place of the grip, which comes back on hover to drag
-        // (`.question-tag-error` in index.css); the Must fix tag is gone (Tamy, 2026-11-05).
-        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, ...(blocked && !overlay ? { onClick: () => quality.showNotes(question.id) } : {}), className: blocked ? 'pl-1 bg-destructive-soft bg-none text-destructive-soft-foreground question-tag-error' : 'pl-1 [&>svg]:block' } : dragHandleProps}
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}

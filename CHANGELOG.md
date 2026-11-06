@@ -3,7 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
-- A question card's red tag (a Must fix) now opens the Optimize tab on that question's note when clicked.
+- A question with errors shows a red count badge beside its type tag (errors only); clicking it opens that question's note in the Optimize tab. The "Question N" tag is back to a plain drag handle with no error state.
 - Removed the AI notes and the Quality check bar from the research goal, audience profile, learning objectives, consent, welcome and goodbye cards too (notes are only in the Optimize tab); docs updated, Claude doc needs update.
 - Removed the AI notes and the Quality check bar from the question cards: notes are now handled only in the Optimize tab.
 - Moved the "Question is blank" note off the question card: it now appears only in the Optimize tab, with its Write the question and Remove actions.
