@@ -8,6 +8,7 @@ import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList } from './FeedbackList'
 import { worstOf } from '../quality/evaluate'
 import { useQuality } from '../quality/QualityContext'
+import { withoutAiNotes } from '../quality/aiNotes'
 import { inlineFindings } from '../quality/inline'
 import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { useHover } from '../hover'
@@ -47,7 +48,7 @@ interface Props {
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const { hovered, hoverProps } = useHover(question.id)
   const quality = useQuality()
-  const findings = quality.report.byTarget[question.id] ?? []
+  const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const blocked = worstOf(findings) === 'error'
   const kindLabel = (k: QuestionKind) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]
   // A recommendation about specific words sits on those words (a warning underline with its card), so it is not also listed under the question; in a translation it stays a card.

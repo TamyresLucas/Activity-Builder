@@ -5,6 +5,7 @@ import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/re
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
 import { useQuality } from '../quality/QualityContext'
+import { withoutAiNotes } from '../quality/aiNotes'
 import { activityFindings } from '../quality/evaluate'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
@@ -56,7 +57,7 @@ const AUDIENCE_MAX_CHARS = 1000
  */
 export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode }) {
   const quality = useQuality()
-  const findings = withNotes ? quality.report.byTarget[target ?? ''] ?? [] : []
+  const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
   // The AI's rewrite of the research goal sits on the goal (a warning mark with its card on it), so it is not also listed under the card.
   const onText = quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.fix === target)
@@ -117,7 +118,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
  */
 function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onChange: (objectives: LearningObjective[]) => void; tag?: ReactNode }) {
   const objectives = objectivesOf(activity)
-  const findings = useQuality().report.byTarget.objectives ?? []
+  const findings = withoutAiNotes(useQuality().report.byTarget.objectives ?? [])
   const [open, setOpen] = useState(false)
   // An objective is fulfilled when a question is linked to it and, once the AI has read the questions against the objectives, it did not find the topic uncovered.
   const review = activity.coverageReview && activity.coverageReview.key === coverageKey(activity) ? activity.coverageReview : undefined

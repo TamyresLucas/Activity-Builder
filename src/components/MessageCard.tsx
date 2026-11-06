@@ -5,6 +5,7 @@ import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { FeedbackList } from './FeedbackList'
 import { useQuality } from '../quality/QualityContext'
+import { withoutAiNotes } from '../quality/aiNotes'
 import { shownOnText } from '../quality/inline'
 import { useHover } from '../hover'
 import { keepEditing } from '../keepEditing'
@@ -55,7 +56,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   const quality = useQuality()
   const { improvements, revert, keep, reject } = useImprovements()
   const improved = proofreadOn ? improvedFor(improvements, id, value) : undefined
-  const findings = quality.report.byTarget[id] ?? []
+  const findings = withoutAiNotes(quality.report.byTarget[id] ?? [])
   // The AI's rewrite of the paragraph sits on the paragraph (a warning mark with its card on it), so it is not also listed under the card; in a translation it stays a card.
   const onText = !proofreadOn || quality.readOnly ? new Set<(typeof findings)[number]>() : shownOnText(findings, value, (f) => f.part === 'body')
   const listed = findings.filter((f) => !onText.has(f))

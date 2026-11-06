@@ -5,6 +5,9 @@ const AI_RULES = new Set(['QLT-AI', 'QLT-CTX', 'QLT-MERGE', 'QLT-TOPIC', 'QLT-FO
 
 export const isAiNote = (f: Finding) => AI_RULES.has(f.rule)
 
+/** What a card lists: the AI's notes are only in the Optimize tab (Tamy, 2026-11-06), so a card shows the built-in checks' notes alone. */
+export const withoutAiNotes = (findings: Finding[]) => findings.filter((f) => !isAiNote(f))
+
 /** The AI notes among a card's open findings. */
 export const aiNotesOn = (findings: Finding[]) => findings.filter(isAiNote)
 

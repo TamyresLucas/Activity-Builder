@@ -44,3 +44,4 @@ Why things are the way they are, newest first. One entry per decision: date, who
 - **"None of the above" regenerates the objectives; the plan shows after they are chosen (user, 2026-11-04):** replaces the earlier rule that showed the plan as soon as the goal was inferred.
 - **Improve it also asks which learning objectives to keep (user, 2026-11-04):** it used to write them without asking; now both choices offer the drafted objectives.
 - **Optimize shows every card note but not the Inferred tags (Tamy, 2026-11-06):** asked to make sure AI notes on the goal, audience and objectives are in Optimize; they already were. Going forward every note on a card is also listed in Optimize, and the Inferred/Improved tags stay out of it.
+- **AI notes are shown only in Optimize (Tamy, 2026-11-06):** Optimize became the one place for every note, so the cards stop listing the AI's notes; the built-in checks stay on the cards.
