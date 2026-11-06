@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- Claude doc updated for Zolin: a "Changes since the review" section on the 2026-11-06 sync tab (prompt changes, the Study Plan, the Optimize-only notes, the new overlay token), plus the Research type choice and ranking flow rows.
 - **Deployed** deploy-2026-11-06-3: 2659e12 to https://activity-builder-blush.vercel.app, 8 commits since deploy-2026-11-06-2
 - When the AI cannot tell which research method fits (Improve it), the chat now asks, showing the methods that work with the data collection mode; only Skip leaves the Research method card out of the Study Plan. Claude doc updated.
 - The Study Plan in the New study chat now appears only once the Build study button does (it stays after that), and the Inferred tag on the Research method card has its thumbs up and down again.
