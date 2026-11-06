@@ -13,7 +13,6 @@ import { QualityCheckBar, noteUnits } from './QualityCheckBar'
 import { FeedbackList } from './FeedbackList'
 import { shownOnText } from '../quality/inline'
 import { LineListEdit } from './LineListEdit'
-import { DEDUCTION, ERROR_DEDUCTION } from '../quality/score'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
@@ -278,70 +277,19 @@ function LimitStat({ label, value, tooLong, why, card, always }: { label: string
   )
 }
 
-/** A count of things to look at: a green "None" when there are none, otherwise the count in the given state with an explanation on hover or focus. */
-function CountStat({ label, count, variant, why, card }: { label: string; count: number; variant: 'warning' | 'destructive'; why: string; card?: StatFix }) {
+/** A count of things to look at: a green "All good" when there are none, otherwise the count in the given state. No pop up on hover (Tamy, 2026-11-06). */
+function CountStat({ label, count, variant }: { label: string; count: number; variant: 'warning' | 'destructive' }) {
   if (count === 0) return <StatCard variant="success" label={label} value="All good" icon={GoodIcon} />
-  if (card) return <StatWithCard align="left" card={card} stat={<StatCard variant={variant} label={label} value={count} icon={variant === 'destructive' ? ErrorIcon : WarnIcon} tabIndex={0} />} />
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <StatCard variant={variant} label={label} value={count} icon={variant === 'destructive' ? ErrorIcon : WarnIcon} tabIndex={0} />
-      </TooltipTrigger>
-      <TooltipContent>{why}</TooltipContent>
-    </Tooltip>
-  )
+  return <StatCard variant={variant} label={label} value={count} icon={variant === 'destructive' ? ErrorIcon : WarnIcon} />
 }
 
-/** The quality shown as High, Medium or Low (the 0-100 score stays behind the scenes); hovering lists the open issues by impact and what the band means. */
-function QualityStat({ activity }: { activity: Activity }) {
-  const { report, goTo } = useQuality()
-  const { band, message } = report
+/** The quality shown as High, Medium or Low (the 0-100 score stays behind the scenes). No pop up on hover (Tamy, 2026-11-06). */
+function QualityStat() {
+  const { report } = useQuality()
+  const { band } = report
   const variant = band === 'high' ? 'success' : band === 'medium' ? 'warning' : 'destructive'
   const icon = band === 'high' ? GoodIcon : band === 'medium' ? WarnIcon : ErrorIcon
-  const stat = <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} tabIndex={0} />
-  // What lowers the score, the most first: each open issue with where it is (the points it takes off set the order and are not shown).
-  const where = (target: string) => {
-    const at = activity.questions.findIndex((q) => q.id === target)
-    if (at >= 0) return `Question ${at + 1}`
-    return ({ welcome: 'Welcome screen', goodbye: 'Goodbye message', goal: 'Research goal', audience: 'Audience profile', objectives: 'Learning objectives', interview: 'The interview' } as Record<string, string>)[target] ?? 'The study'
-  }
-  const impacting = report.findings
-    .map((f) => ({ f, points: f.severity === 'blocking' ? ERROR_DEDUCTION : DEDUCTION[f.impact] }))
-    .filter((x) => x.points > 0)
-    .sort((a, b) => b.points - a.points)
-  const SHOWN_ISSUES = 8
-  return (
-    <StatWithCard
-      stat={stat}
-      content={
-        <div className="flex flex-col gap-2 text-body-small text-surface-foreground">
-          <p>{impacting.length === 0 ? 'Nothing lowers the score.' : message}</p>
-          {impacting.length > 0 && (
-            <ul className="flex flex-col gap-1.5">
-              {impacting.slice(0, SHOWN_ISSUES).map(({ f }) => (
-                <li key={f.key + f.target} className="flex gap-2">
-                  <span aria-hidden>•</span>
-                  <span className="min-w-0 flex-1">
-                    {/* A question, the welcome screen or the goodbye message is a link that scrolls the canvas to it (feedback, 2026-11-05: "I'd love to be able to jump to it"). */}
-                    {activity.questions.some((q) => q.id === f.target) || f.target === 'welcome' || f.target === 'goodbye' ? (
-                      <button type="button" className="text-ui-label text-accent-foreground underline-offset-2 hover:underline focus-visible:underline" onClick={() => goTo(f.target)}>
-                        {where(f.target)}
-                      </button>
-                    ) : (
-                      <span className="text-ui-label">{where(f.target)}</span>
-                    )}
-                    <span className="text-ui-label">: </span>
-                    {f.summary || f.headline}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {impacting.length > SHOWN_ISSUES && <p className="text-secondary-muted-foreground">And {impacting.length - SHOWN_ISSUES} more that lower it less.</p>}
-        </div>
-      }
-    />
-  )
+  return <StatCard variant={variant} label="Quality" value={band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low'} icon={icon} />
 }
 
 /** The Errors and Quality cards, at the top of the Optimize tab above its filter (Tamy, 2026-11-05; they were in the Summary). */
@@ -358,20 +306,12 @@ export function RunQualityCheck({ aiReview }: { aiReview: AiReviewControls }) {
   )
 }
 
-export function HealthStats({ activity }: { activity: Activity }) {
-  const quality = useQuality()
-  const { report } = quality
+export function HealthStats() {
+  const { report } = useQuality()
   return (
     <div className="grid grid-cols-2 gap-3">
-      <CountStat
-        label="Errors"
-        count={report.errors}
-        variant="destructive"
-        why={report.errors === 1 ? 'One error stops this study from launching. Fix it first.' : `${report.errors} errors stop this study from launching. Fix them first.`}
-        // The same card as a highlight's: the rationale and a button that fixes every error, one at a time.
-        card={quality.readOnly ? undefined : { message: report.errors === 1 ? 'One error stops this study from launching.' : `${report.errors} errors stop this study from launching.`, actionLabel: report.errors === 1 ? 'Apply the fix' : 'Apply all fixes', busyLabel: 'Applying…', run: () => quality.fixAllErrors() }}
-      />
-      <QualityStat activity={activity} />
+      <CountStat label="Errors" count={report.errors} variant="destructive" />
+      <QualityStat />
     </div>
   )
 }

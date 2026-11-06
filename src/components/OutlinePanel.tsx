@@ -178,7 +178,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
               </Button>
             )}
       </div>
-      {tab === 'optimize' && <HealthStats activity={activity} />}
+      {tab === 'optimize' && <HealthStats />}
       {tab === 'optimize' && aiReview && <RunQualityCheck aiReview={aiReview} />}
       {tab === 'optimize' && notes.all.length > 0 && (
         <Select value={activeFilter} onValueChange={setFilter}>
