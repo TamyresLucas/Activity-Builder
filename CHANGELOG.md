@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- **Deployed** deploy-2026-11-06-3: 2659e12 to https://activity-builder-blush.vercel.app, 8 commits since deploy-2026-11-06-2
 - When the AI cannot tell which research method fits (Improve it), the chat now asks, showing the methods that work with the data collection mode; only Skip leaves the Research method card out of the Study Plan. Claude doc updated.
 - The Study Plan in the New study chat now appears only once the Build study button does (it stays after that), and the Inferred tag on the Research method card has its thumbs up and down again.
 - The Research method card is titled with the method's name, and the chat no longer shows the "Review the study plan on the right, then click Build study" box (nor its "Choose a different research method" button; the Inferred thumbs down on the card does that).
