@@ -45,3 +45,4 @@ Why things are the way they are, newest first. One entry per decision: date, who
 - **Improve it also asks which learning objectives to keep (user, 2026-11-04):** it used to write them without asking; now both choices offer the drafted objectives.
 - **Optimize shows every card note but not the Inferred tags (Tamy, 2026-11-06):** asked to make sure AI notes on the goal, audience and objectives are in Optimize; they already were. Going forward every note on a card is also listed in Optimize, and the Inferred/Improved tags stay out of it.
 - **AI notes are shown only in Optimize (Tamy, 2026-11-06):** Optimize became the one place for every note, so the cards stop listing the AI's notes; the built-in checks stay on the cards.
+- **Optimize filters by type of note, not by question or card (Tamy, 2026-11-06):** the list is already in study order and each row names where it is, so the filter answers a different question: what kind of note to work through.

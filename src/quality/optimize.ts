@@ -253,6 +253,14 @@ export function notesFor(activity: Activity, report: Report, typoList: OptimizeN
   return { groups, all: sorted }
 }
 
+/** The kinds of note, in the order the type filter lists them (Tamy, 2026-11-06: Optimize filters by type of note, not by question or card). */
+export const NOTE_TYPES = ['Must fix', 'Recommendation', 'Advisory', 'Suggested improvement', 'New question', 'Possible typo'] as const
+export type NoteType = (typeof NOTE_TYPES)[number]
+
+/** What kind of note a row is: the word on the strip of its card. */
+export const noteTypeOf = (n: OptimizeNote): NoteType =>
+  n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.kind === 'newQuestion' ? 'New question' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory'
+
 /** A note that can be applied as it is: a finding with a fix to run (not one about the interview as a whole, which can only be dismissed), a suggested improvement or a typo correction. */
 /** Whether the card has a main button: every note but those about the interview as a whole, except the completion time, whose button shortens the interview (Tamy, 2026-11-05). */
 export const canApply = (n: OptimizeNote): boolean => n.kind !== 'finding' || n.finding.target !== 'interview' || n.finding.rule === 'QLT-4'

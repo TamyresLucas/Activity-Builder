@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Button } from '@discuss-ds/ui'
 import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { canApply, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
+import { canApply, noteTypeOf, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { editActions } from '../quality/noteActions'
 import { TextDiff } from './TextDiff'
 
@@ -39,7 +39,7 @@ function NoteIcon({ tone }: { tone: Tone }) {
 }
 /** The strip on top of the card: the soft fill of the note's tone; a suggested improvement takes the success colour. */
 const headerTone: Record<Tone, string> = { error: 'bg-destructive-soft', warning: 'bg-warning-soft', advisory: 'bg-accent-soft', suggestion: 'bg-success-soft' }
-const kindLabel = (n: OptimizeNote) => (n.kind === 'suggestion' ? 'Suggested improvement' : n.kind === 'typo' ? 'Possible typo' : n.kind === 'newQuestion' ? 'New question' : n.finding.severity === 'blocking' ? 'Must fix' : n.finding.severity === 'warning' ? 'Recommendation' : 'Advisory')
+const kindLabel = noteTypeOf
 const rowTone: Record<Tone, { hover: string; open: string }> = {
   error: { hover: 'hover:bg-destructive-soft focus-visible:border-destructive', open: 'border-destructive bg-destructive-soft' },
   warning: { hover: 'hover:bg-warning-soft focus-visible:border-warning-foreground', open: 'border-warning-foreground bg-warning-soft' },

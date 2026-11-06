@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
-import { applyEdits, canApply, fixTypos, newQuestionIndex, notesFor, targetLabel, typoNotes } from '../quality/optimize'
+import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, fixTypos, newQuestionIndex, notesFor, targetLabel, typoNotes } from '../quality/optimize'
 import type { Mark } from '../proofread'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
@@ -175,5 +175,15 @@ describe('recommended new questions in Optimize', () => {
     expect(none.all.map((n) => n.kind === 'newQuestion' && n.id)).toEqual(['rec:m1:rec-0'])
     const held = notesFor(base, reportOf([gap()]), [], [rec('rec-0', 'o2')])
     expect(held.all.filter((n) => n.kind === 'newQuestion')).toHaveLength(1)
+  })
+})
+
+describe('the type filter', () => {
+  it('gives every note one of the listed types', () => {
+    const a = study()
+    const list = notesFor(a, evaluate(a))
+    expect(list.all.map(noteTypeOf).every((t) => NOTE_TYPES.includes(t))).toBe(true)
+    expect(list.all.find((n) => n.kind === 'suggestion') && noteTypeOf(list.all.find((n) => n.kind === 'suggestion')!)).toBe('Suggested improvement')
+    expect(list.all.filter((n) => n.kind === 'finding' && n.finding.severity === 'blocking').every((n) => noteTypeOf(n) === 'Must fix')).toBe(true)
   })
 })

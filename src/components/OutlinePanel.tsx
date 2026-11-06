@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { ChatCircleDots, Clipboard, Plus } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
-import { applyEdits, canApply, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
+import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
@@ -69,16 +69,11 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   }
   const typoEdit = (t: Typo) => ({ key: t.key, start: t.mark.start, end: t.mark.end, text: t.after })
   const rewordEdit = (n: Reworded) => ({ ...n.text, text: n.after })
-  // The dropdown under the tabs filters the Optimize list by what a note is about; a card that has no notes left falls back to All.
+  // The dropdown under the tabs filters the Optimize list by the type of note (Must fix, Recommendation, …); a type with no notes left falls back to All.
   const [filter, setFilter] = useState('all')
-  const targets = [...new Set(notes.all.map((n) => n.target))]
-  /** A new question is named by where it goes, since several can wait. */
-  const filterLabel = (t: string) => {
-    const n = notes.all.find((x) => x.target === t)
-    return n?.kind === 'newQuestion' ? (n.index < activity.questions.length ? `New question before Question ${n.index + 1}` : 'New question at the end') : targetLabel(activity, t)
-  }
-  const activeFilter = targets.includes(filter) ? filter : 'all'
-  const shown = activeFilter === 'all' ? notes.all : notes.all.filter((n) => n.target === activeFilter)
+  const types = NOTE_TYPES.filter((t) => notes.all.some((n) => noteTypeOf(n) === t))
+  const activeFilter = (types as string[]).includes(filter) ? filter : 'all'
+  const shown = activeFilter === 'all' ? notes.all : notes.all.filter((n) => noteTypeOf(n) === activeFilter)
   const applicable = shown.filter(canApply)
   /** Every note that can be applied, card by card (the same as each card's own Apply all), then the suggested improvements; Undo takes each back. */
   const applyEverything = async () => {
@@ -184,14 +179,14 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       {tab === 'optimize' && <HealthStats activity={activity} />}
       {tab === 'optimize' && notes.all.length > 0 && (
         <Select value={activeFilter} onValueChange={setFilter}>
-          <SelectTrigger aria-label="Show notes for">
+          <SelectTrigger aria-label="Show notes of type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All questions and cards</SelectItem>
-            {targets.map((t) => (
+            <SelectItem value="all">All types of note</SelectItem>
+            {types.map((t) => (
               <SelectItem key={t} value={t}>
-                {filterLabel(t)}
+                {t} ({notes.all.filter((n) => noteTypeOf(n) === t).length})
               </SelectItem>
             ))}
           </SelectContent>
