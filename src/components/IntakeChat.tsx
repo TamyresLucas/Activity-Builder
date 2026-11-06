@@ -327,6 +327,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   /** While the AI works on an answer the options are gone and the box looks as it does when none are offered. */
   const working = status !== 'idle' || building
   const awaitingAnswers = !!pending && !working
+  /** With options on the screen the box points at them (Tamy, 2026-11-06); a question about the study's focus says what to type instead. */
+  const optionsShown = awaitingAnswers && !!pending?.choices?.length
+  const optionsPlaceholder = /\bfocus\b/i.test(pending?.question ?? '') ? 'Select one of the options above or describe the focus of your new study' : 'Select one of the options above or type your own answer'
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
@@ -501,7 +504,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
-          placeholder={awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
+          placeholder={optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
