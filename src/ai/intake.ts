@@ -619,16 +619,19 @@ Reply {"enough": true} only when what they said, taken together, lets you write 
 
 You have asked ${asked} question(s) so far. When that is 3 or more, do not ask again: reply {"enough": true}, and the next step drafts the study with what it has to assume.
 
-Reply with JSON only: {"format": "ai_interview" | "other_format" | "unrelated", "enough": boolean, "question": string, "choices": [{"label": string, "description": string}]}.`
+When you ask a clarifying question (not for "other_format" or "unrelated"), also set "reason": one or two short sentences, in the researcher's language, saying what you noticed in what they said or attached and why it left the focus, the purpose or the audience unclear, for example "After analyzing your document, I noticed a mix of system, management and policy topics, so I could not clearly identify the focus of your study." Say only what is in what they gave you and never invent; the chat shows it before your question. Leave "reason" empty when you do not ask.
+
+Reply with JSON only: {"format": "ai_interview" | "other_format" | "unrelated", "enough": boolean, "question": string, "reason": string, "choices": [{"label": string, "description": string}]}.`
 
 /** Whether what the researcher said is enough to draft the brief, or the one question to ask next. Throws when no model answers (the chat then asks for the goal and the audience in its usual order). */
-export async function clarifyIntake(context: string, asked: number): Promise<{ enough: boolean; question?: string; choices?: Clarification['choices']; format?: IntakeFormat }> {
-  const raw = await askJson<{ enough?: unknown; question?: unknown; choices?: unknown; format?: unknown }>(clarifySystemFor(String(asked)), [{ role: 'user', parts: [{ text: `What the researcher has said so far:\n${context.slice(0, 8000)}` }] }] as Content[], true, 'light', { slug: 'intake-clarify', vars: { asked: String(asked) } })
+export async function clarifyIntake(context: string, asked: number): Promise<{ enough: boolean; question?: string; reason?: string; choices?: Clarification['choices']; format?: IntakeFormat }> {
+  const raw = await askJson<{ enough?: unknown; question?: unknown; reason?: unknown; choices?: unknown; format?: unknown }>(clarifySystemFor(String(asked)), [{ role: 'user', parts: [{ text: `What the researcher has said so far:\n${context.slice(0, 8000)}` }] }] as Content[], true, 'light', { slug: 'intake-clarify', vars: { asked: String(asked) } })
   const question = typeof raw.question === 'string' ? raw.question.trim() : ''
   // A request for another format (a survey, a focus group) or something that is not research: the chat says so and stops, whatever else the reply holds.
   if (raw.format === 'other_format' || raw.format === 'unrelated') return { enough: false, question: question || UNSUPPORTED_FORMAT_MESSAGE, format: raw.format }
   if (raw.enough === true || !question) return { enough: true }
-  return { enough: false, question, choices: asChoices(raw.choices) }
+  const reason = typeof raw.reason === 'string' ? raw.reason.trim() : ''
+  return { enough: false, question, ...(reason ? { reason } : {}), choices: asChoices(raw.choices) }
 }
 
 export const CONVERSE_SYSTEM = `You are the assistant in the New study chat of a tool that sets up AI Interviews: an AI moderator talks with each participant one on one and asks follow-up questions. A market researcher is shaping their study with you. You are given the step the chat is waiting on, the study plan so far, the recent conversation and their latest message.

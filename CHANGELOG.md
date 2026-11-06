@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-06
 
+- Prompt intake-clarify edited in Braintrust: it now gives a `reason` (what it noticed and why the focus, purpose or audience stayed unclear), which the chat shows before "Before I draft your study plan, I need a bit more context to get started."; model gpt-6-luna, effort low; Claude doc updated.
 - The New study chat's message box points at the options when a question has some ("Select one of the options above or describe the focus of your new study" for a focus question, otherwise "…or type your own answer").
 - When a researcher has not said what to study, the New study chat can offer topics from the project's other studies as choices, the question stays "Which is the focus of your research?" and the assistant's lead-in says "Expanding on your previous studies in <project>. Here are a few possible directions."; Claude doc updated.
 - When a study names a country the project is not set up for, the chat offers two choices: the project's market, or adding the named country to the project, which keeps it as written.

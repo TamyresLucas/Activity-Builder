@@ -20,7 +20,7 @@ export interface IntakeAi {
    * A message that says too little to draft the research goal, the audience profile and the learning objectives (no goal, no questions): whether what the researcher has said so far is enough, or the one
    * question to ask next. Not given in tests that must manage alone; when no model answers the chat asks for the goal and the audience in its usual order.
    */
-  clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; choices?: Clarification['choices']; format?: IntakeFormat }>
+  clarify?: (context: string, asked: number) => Promise<{ enough: boolean; question?: string; reason?: string; choices?: Clarification['choices']; format?: IntakeFormat }>
   /**
    * A reply to a pending ask the rules could not use: whether it talks to the assistant (a question, ideas, doubt; the reply is shown and the ask stays) or answers in words that point back at the
    * conversation (the message made to stand on its own). Not given in tests that must manage alone; with no model the chat says it couldn't use the reply, as before.
@@ -276,7 +276,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       briefText = briefContext?.trim() || said
       return null
     }
-    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? 'Before I draft your study plan, I need a bit more context to get started.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
+    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? (next.reason ? `${next.reason} ` : '') + 'Before I draft your study plan, I need a bit more context to get started.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
     // The goal the rules read from a too-short message is dropped: it is written again from everything said once the AI has enough.
     return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
   }
