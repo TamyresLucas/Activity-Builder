@@ -137,7 +137,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           <>
             {/* The type, readable without opening the question's settings (feedback, 2026-11-05); the number of probes is at the bottom of the card. Changing them stays in the settings. */}
             {/* The type, readable without opening the question's settings (feedback, 2026-11-05); it only informs (Tamy, 2026-11-06): the type is changed in the settings. */}
-            <Tag variant="default">
+            <Tag variant="default" className="cursor-default">
               <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
               {kindLabel(question.kind)}
             </Tag>

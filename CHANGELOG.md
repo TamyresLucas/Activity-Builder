@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-06
+- The question type badge shows the default cursor, not the hand, since it is no longer clickable.
 - Removed the hover pop-up from the error badge on question cards; clicking the badge still opens the question's note in Optimize.
 - The Optimize card for a group of errors has the same header as its row ("Question 3 · 2 errors") with no repeated title; the fix for "Other, please specify" on a closed question is now to turn it into "None of the above" (blank options in the same group are dropped too), with no AI call; the note now says so ("… isn’t supported on closed questions. Change it to “None of the above”.").
 - In Optimize, a card with more than one error is one row ("Question 3 · 2 errors") whose card lists them and has one Fix; other notes are unchanged.
