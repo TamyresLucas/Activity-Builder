@@ -19,9 +19,11 @@ export interface QualityState {
   edit: (finding: Finding) => void
   /** Scrolls the canvas to a question (by id), the welcome screen or the goodbye message and selects it. */
   goTo: (target: string) => void
+  /** Opens the Optimize tab of the left bar on the first note about this card (a click on a question's red tag). */
+  showNotes: (target: string) => void
 }
 
-const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, applyAll: async () => undefined, fixAllErrors: async () => undefined, edit: () => undefined, goTo: () => undefined }
+const empty: QualityState = { report: evaluate({ questions: [], goal: 'x', audienceDescription: 'x', method: 'ai-interview' } as never), readOnly: true, dismiss: () => undefined, apply: () => undefined, fix: async () => undefined, applyAll: async () => undefined, fixAllErrors: async () => undefined, edit: () => undefined, goTo: () => undefined, showNotes: () => undefined }
 
 export const QualityContext = createContext<QualityState>(empty)
 

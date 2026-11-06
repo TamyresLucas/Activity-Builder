@@ -130,6 +130,8 @@ export default function App() {
   const [activityOpen, setActivityOpen] = useState(true)
   // The right column shows the activity's tabs, or the AI chat in their place.
   const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
+  // A click on a question's red tag asks the left bar to open that question's note in Optimize.
+  const [noteRequest, setNoteRequest] = useState<{ target: string; n: number }>()
   const [tabRequest, setTabRequest] = useState<{ tab: 'summary' | 'settings' | 'moderator'; n: number }>()
   // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
   const [missing, setMissing] = useState<MissingInputs>('manual')
@@ -652,7 +654,7 @@ export default function App() {
     chat.say(`I restored the version from before “${message.text}”.`)
   }
   const quality = useMemo<QualityState>(
-    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Apply all${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' ? ' on the audience profile' : target === 'objectives' ? ' on the learning objectives' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Apply all fixes', fixAllErrors), edit: editFinding, goTo: scrollTo }),
+    () => ({ report, readOnly: locked, dismiss: (f) => dispatch({ type: 'DISMISS_FINDING', key: f.key }), apply: applyFinding, fix: async (findings) => request(requestLabel(findings), async () => (findings.length && findings.every((f) => f.rule === 'QLT-4') ? shortenInterview() : void (await fixFindings(findings)))), applyAll: (target) => request(`Apply all${target === 'goal' ? ' on the research goal' : target === 'welcome' || target === 'goodbye' ? ` on the ${target} message` : target === 'audience' ? ' on the audience profile' : target === 'objectives' ? ' on the learning objectives' : ' on question ' + (latestActivity.current.questions.findIndex((q) => q.id === target) + 1)}`, () => applyAllOn(target)), fixAllErrors: () => request('Apply all fixes', fixAllErrors), edit: editFinding, goTo: scrollTo, showNotes: (target) => setNoteRequest({ target, n: Date.now() }) }),
     // The handlers only use state setters and `dispatch`, which don't change; they close over `scrollTo`, which is recreated each render but behaves the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [report, locked, dispatch],
@@ -1059,6 +1061,7 @@ export default function App() {
                 recommendations={chatRecommendations}
                 onCreateQuestion={createNewQuestion}
                 aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
+                noteRequest={noteRequest}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}

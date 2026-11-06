@@ -68,6 +68,7 @@ export function OptimizePanel({
   onApplyReworded,
   onCreateQuestion,
   onDismissNew,
+  request,
 }: {
   /** The notes to show, in order (Must fix first); the left bar's dropdown has already filtered them. */
   notes: OptimizeNote[]
@@ -83,6 +84,8 @@ export function OptimizePanel({
   /** A recommended new question is added at its place; or the recommendation is dismissed. */
   onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
   onDismissNew: (note: NewQuestionNote) => void
+  /** Open the first note about this card (Must fix first), as if its row was clicked. */
+  request?: { target: string; n: number }
 }) {
   const { readOnly, dismiss, fix, edit } = useQuality()
   /** `anchor` is the canvas card a rewording opens under, at that card's width (Tamy, 2026-11-05); without one the card opens beside the list. */
@@ -126,6 +129,18 @@ export function OptimizePanel({
       window.removeEventListener('resize', follow)
     }
   }, [anchor])
+
+  // A click on a question's red tag opens its note: the first one about that card, a Must fix before the rest.
+  const handled = useRef<number>(undefined)
+  useEffect(() => {
+    if (!request || handled.current === request.n) return
+    handled.current = request.n
+    const mine = notes.filter((n) => n.kind !== 'newQuestion' && n.target === request.target)
+    const first = mine.find((n) => n.kind === 'finding' && n.finding.severity === 'blocking') ?? mine[0]
+    const row = first && document.querySelector<HTMLElement>(`[data-note-id="${CSS.escape(first.id)}"]`)
+    if (first && row) select(first, row)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request])
 
   // A note that was applied or dismissed (or changed) is no longer in the list: its card is not drawn (`note` is undefined).
 
@@ -189,6 +204,7 @@ export function OptimizePanel({
       <button
         type="button"
         data-optimize-row
+        data-note-id={n.id}
         aria-expanded={open?.id === n.id}
         onClick={(e) => select(n, e.currentTarget)}
         className={`flex w-full items-start gap-2 rounded-sm border bg-surface p-2 text-left text-body-small text-surface-foreground transition-colors focus-visible:outline-none ${rowTone[toneOf(n)].hover} ${open?.id === n.id ? rowTone[toneOf(n)].open : 'border-border'}`}

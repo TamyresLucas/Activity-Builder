@@ -31,6 +31,8 @@ interface Props {
   onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
   /** The Run quality check button, under the Errors and Quality cards of the Optimize tab (none in a translation). */
   aiReview?: AiReviewControls
+  /** Open the Optimize tab on the first note about this card (a click on a question's red tag); `n` makes a repeat request count. */
+  noteRequest?: { target: string; n: number }
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -47,7 +49,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview, noteRequest }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
@@ -73,6 +75,13 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const rewordEdit = (n: Reworded) => ({ ...n.text, text: n.after })
   // The dropdown under the tabs filters the Optimize list by the type of note (Must fix, Recommendation, …); a type with no notes left falls back to All.
   const [filter, setFilter] = useState('all')
+  const [seenRequest, setSeenRequest] = useState(noteRequest?.n)
+  // The request switches to Optimize with every type of note shown; the note itself is opened by OptimizePanel.
+  if (noteRequest && noteRequest.n !== seenRequest) {
+    setSeenRequest(noteRequest.n)
+    setTab('optimize')
+    setFilter('all')
+  }
   const types = NOTE_TYPES.filter((t) => notes.all.some((n) => noteTypeOf(n) === t))
   const activeFilter = (types as string[]).includes(filter) ? filter : 'all'
   const shown = activeFilter === 'all' ? notes.all : notes.all.filter((n) => noteTypeOf(n) === activeFilter)
@@ -199,6 +208,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         <OptimizePanel
           notes={shown}
           label={(target) => targetLabel(activity, target)}
+          request={noteRequest}
           onSelect={onSelect}
           onApplySuggestion={(id) => onApplySuggestions([id])}
           onDismissSuggestion={onDismissSuggestion}

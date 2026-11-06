@@ -166,7 +166,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
         // With a Blocking finding the tag takes the destructive tokens of the design system's tags and shows the error icon in place of the grip, which comes back on hover to drag
         // (`.question-tag-error` in index.css); the Must fix tag is gone (Tamy, 2026-11-05).
-        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: blocked ? 'pl-1 bg-destructive-soft bg-none text-destructive-soft-foreground question-tag-error' : 'pl-1 [&>svg]:block' } : dragHandleProps}
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, ...(blocked && !overlay ? { onClick: () => quality.showNotes(question.id) } : {}), className: blocked ? 'pl-1 bg-destructive-soft bg-none text-destructive-soft-foreground question-tag-error' : 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}
