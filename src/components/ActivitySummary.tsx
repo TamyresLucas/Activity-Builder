@@ -433,11 +433,17 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         )}
         {aiReview && (
           <div className="flex flex-col gap-3">
-            <Button variant="subtle" disabled={aiReview.busy} onClick={aiReview.onRun}>
-              <Sparkle aria-hidden /> Run quality check
-            </Button>
-            {/* How the button and the Quality stat relate was unclear (feedback, 2026-11-05). */}
-            <p className="text-ui-caption text-secondary-muted-foreground">The built-in checks update Quality as you edit. Run quality check has the AI read the whole study against the learning objectives and add its notes.</p>
+            {/* The explanation is the button's tooltip (Tamy, 2026-11-06); the span keeps it working while the button is disabled. */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex">
+                  <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
+                    <Sparkle aria-hidden /> Run quality check
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>Run quality check has the AI read the whole study against the learning objectives and add its notes.</TooltipContent>
+            </Tooltip>
             {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
           </div>
         )}
