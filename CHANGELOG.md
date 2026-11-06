@@ -5,6 +5,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 ## 2026-11-06
 
 - Claude doc updated, synced from Braintrust: platform-facts (saved by Zolin, v2, gpt-6-luna) recorded as a baseline; its Platform facts tab already matched, and a Sync log row was added.
+- **Deployed** deploy-2026-11-06: 4f0b04d to https://activity-builder-blush.vercel.app, 2 commits since deploy-2026-11-05-10 (no app changes, a sync-log entry and the deploy record)
 
 ## 2026-11-05
 
