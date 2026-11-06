@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, CaretDown, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
+import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
+import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
@@ -18,7 +18,7 @@ import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, iconType, type Question, type QuestionKind } from '../types'
-import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { METHODS, hasFollowUps } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -149,35 +149,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         meta={
           <>
             {/* The type, readable without opening the question's settings (feedback, 2026-11-05); the number of probes is at the bottom of the card. Changing them stays in the settings. */}
-            {/* The same icon and name as the Question type selector in the question's settings; its caret opens the same choice of types on the card (Tamy, 2026-11-05). */}
-            {locked ? (
-              <Tag variant="default">
-                <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
-                {kindLabel(question.kind)}
-              </Tag>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Tag variant="default" role="button" tabIndex={0} aria-label={`Question type: ${kindLabel(question.kind)}. Change`} className="cursor-pointer hover:bg-accent-soft" onClick={(e) => e.stopPropagation()}>
-                    <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
-                    {kindLabel(question.kind)}
-                    <CaretDown size={12} aria-hidden />
-                  </Tag>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenuRadioGroup value={question.kind} onValueChange={(kind) => kind !== question.kind && dispatch({ type: 'CHANGE_KIND', id: question.id, kind: kind as QuestionKind })}>
-                    {(isKindAvailable(method, question.kind) ? METHODS[method].kinds : [question.kind, ...METHODS[method].kinds]).map((k) => (
-                      <DropdownMenuRadioItem key={k} value={k} disabled={!isKindAvailable(method, k)}>
-                        <span className="flex items-center gap-2">
-                          <QuestionTypeIcon type={iconType(k)} size={16} aria-hidden />
-                          {kindLabel(k)}
-                        </span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            {/* The type, readable without opening the question's settings (feedback, 2026-11-05); it only informs (Tamy, 2026-11-06): the type is changed in the settings. */}
+            <Tag variant="default">
+              <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
+              {kindLabel(question.kind)}
+            </Tag>
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
