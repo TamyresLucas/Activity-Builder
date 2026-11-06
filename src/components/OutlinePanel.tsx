@@ -10,7 +10,7 @@ import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, notesFor, targetLabel, ty
 import { proofreadItems, useProofread } from '../proofread'
 import { OptimizePanel } from './OptimizePanel'
 import { useHoverState } from '../hover'
-import { HealthStats } from './ActivitySummary'
+import { HealthStats, RunQualityCheck, type AiReviewControls } from './ActivitySummary'
 import { iconType, type Activity } from '../types'
 
 interface Props {
@@ -29,6 +29,8 @@ interface Props {
   /** The questions the chat recommended that are still waiting, and adding one (at its index) to the study. */
   recommendations: ChatRecommendation[]
   onCreateQuestion: (note: NewQuestionNote) => Promise<void> | void
+  /** The Run quality check button, under the Errors and Quality cards of the Optimize tab (none in a translation). */
+  aiReview?: AiReviewControls
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -45,7 +47,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
@@ -177,6 +179,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             )}
       </div>
       {tab === 'optimize' && <HealthStats activity={activity} />}
+      {tab === 'optimize' && aiReview && <RunQualityCheck aiReview={aiReview} />}
       {tab === 'optimize' && notes.all.length > 0 && (
         <Select value={activeFilter} onValueChange={setFilter}>
           <SelectTrigger aria-label="Show notes of type">

@@ -36,7 +36,6 @@ interface Props {
   translatingTo: string | null
   translateError: string | null
   onViewLanguageChange: (language: string) => void
-  aiReview?: AiReviewControls
 }
 
 /** The AI reads the canvas only when the researcher asks: this is the Run quality check button. */
@@ -346,6 +345,26 @@ function QualityStat({ activity }: { activity: Activity }) {
 }
 
 /** The Errors and Quality cards, at the top of the Optimize tab above its filter (Tamy, 2026-11-05; they were in the Summary). */
+/** The Run quality check button, with its explanation as a tooltip (Tamy, 2026-11-06) and the notice when no model answered. It sits in the Optimize tab under the Errors and Quality cards. The span keeps the tooltip working while the button is disabled. */
+export function RunQualityCheck({ aiReview }: { aiReview: AiReviewControls }) {
+  const aiNotice = useAiNotice()
+  return (
+    <div className="flex flex-col gap-3">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="flex">
+            <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
+              <Sparkle aria-hidden /> Run quality check
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>Run quality check has the AI read the whole study against the learning objectives and add its notes.</TooltipContent>
+      </Tooltip>
+      {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
+    </div>
+  )
+}
+
 export function HealthStats({ activity }: { activity: Activity }) {
   const quality = useQuality()
   const { report } = quality
@@ -368,7 +387,7 @@ export function HealthStats({ activity }: { activity: Activity }) {
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // The researcher's own goal or objectives, improved in Auto: the tag opens the original and why it changed; the AI's own words have the usual thumbs.
@@ -382,7 +401,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
   const { report } = quality
   const timeNote = report.findings.find((f) => f.rule === 'QLT-4')
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
-  const aiNotice = useAiNotice()
   return (
     <div className="flex flex-col gap-6">
       {/* Only when there is a translation to switch to: with Autotranslate off the activity has one language, so there is nothing to choose. */}
@@ -429,22 +447,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         {listedActivity.length > 0 && (
           <div className="-mx-2">
             <FeedbackList findings={listedActivity} />
-          </div>
-        )}
-        {aiReview && (
-          <div className="flex flex-col gap-3">
-            {/* The explanation is the button's tooltip (Tamy, 2026-11-06); the span keeps it working while the button is disabled. */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="flex">
-                  <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
-                    <Sparkle aria-hidden /> Run quality check
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Run quality check has the AI read the whole study against the learning objectives and add its notes.</TooltipContent>
-            </Tooltip>
-            {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
           </div>
         )}
       </div>

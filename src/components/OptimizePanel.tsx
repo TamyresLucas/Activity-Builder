@@ -205,7 +205,7 @@ export function OptimizePanel({
   )
 
   if (!notes.length)
-    return <p className="px-1 text-sm text-muted-foreground">No notes. Run quality check on the Summary for the AI review.</p>
+    return <p className="px-1 text-sm text-muted-foreground">No notes. Run quality check above for the AI review.</p>
 
   // One flat list, Must fix first and then in study order (Tamy, 2026-11-05): the dropdown under the tabs filters it by question or card.
   return (

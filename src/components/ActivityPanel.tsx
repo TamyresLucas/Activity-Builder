@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ActivitySummary, type AiReviewControls } from './ActivitySummary'
+import { ActivitySummary } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
 import type { ResearchTypeId } from '../researchTypes'
@@ -28,7 +28,6 @@ interface Props {
   translatingTo: string | null
   translateError: string | null
   onViewLanguageChange: (language: string) => void
-  aiReview?: AiReviewControls
   /** Opens a tab (a finding about the audience profile, which lives in Settings, was asked to be edited). */
   tabRequest?: { tab: Tab; n: number }
 }
@@ -37,7 +36,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange, aiReview }: Props) {
+export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
@@ -75,7 +74,6 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceCh
           translatingTo={translatingTo}
           translateError={translateError}
           onViewLanguageChange={onViewLanguageChange}
-          aiReview={aiReview}
         />
       )}
       {shown === 'settings' && (

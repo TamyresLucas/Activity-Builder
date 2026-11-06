@@ -1057,6 +1057,7 @@ export default function App() {
                 onFixText={fixText}
                 recommendations={chatRecommendations}
                 onCreateQuestion={createNewQuestion}
+                aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
               />
             </SlidePanel>
             {/* The AI assistant: opens the chat in the right column. */}
@@ -1120,7 +1121,6 @@ export default function App() {
                 translatingTo={translatingTo}
                 translateError={translateError}
                 onViewLanguageChange={(language) => void changeViewLanguage(language)}
-                aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
               />
             )}
             {selectedId === 'goodbye' && (
