@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Badge, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
@@ -143,7 +143,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             {/* The number of errors (Must fix) on this question; a click opens the first in Optimize (Tamy, 2026-11-06). Only errors, not the other kinds of note. */}
             {errors > 0 && (
               <button type="button" aria-label={`${errors} ${errors === 1 ? 'error' : 'errors'} on question ${index + 1}: show in Optimize`} className="cursor-pointer rounded-full" onClick={() => quality.showNotes(question.id)}>
-                <Badge type="count" className="border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground">{errors}</Badge>
+                <Tag variant="destructive">{errors} {errors === 1 ? 'error' : 'errors'}</Tag>
               </button>
             )}
             {METHODS[method].perQuestionTime && !locked && (
