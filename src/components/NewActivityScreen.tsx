@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Button, ChatInput, Field, FileAttachment, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TopicCard } from '@discuss-ds/ui'
-import { DownloadSimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, DownloadSimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { NAME_LENGTH } from '../types'
 import { readIntakeFile } from '../lib'
@@ -157,7 +157,7 @@ export function NewActivityScreen({ onStart, onCreateBlank }: Props) {
         />
         <div>
           <Button type="button" variant="ghost" size="sm" onClick={() => setStep('choose')}>
-            Back to the ways to start
+            <ArrowLeft size={16} aria-hidden /> Back to the ways to start
           </Button>
         </div>
       </div>
