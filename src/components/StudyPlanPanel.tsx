@@ -1,14 +1,13 @@
-import { Button, Tooltip, TooltipContent, TooltipTrigger, TopicCard } from '@discuss-ds/ui'
-import { Gear, Target } from '@phosphor-icons/react'
+import { Button, TopicCard } from '@discuss-ds/ui'
+import { Flask, Target } from '@phosphor-icons/react'
 import { PlanQuestionsCard } from './PlanQuestionsCard'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal } from '../ai/intake'
-import { LANGUAGES } from '../options'
-import { researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { RESEARCH_METHOD_LABELS, type ResearchMethod } from '../types'
+import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import type { ResearchMethod } from '../types'
 
 interface Props {
   proposal: Proposal
@@ -46,8 +45,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 )
 
 /**
- * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the setup (method, research type,
- * language, recording) as each is known. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
+ * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
 export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, onKeepType, onChangeType }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
@@ -75,39 +73,31 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
-          <TopicCard
-            icon={<Gear size={24} aria-hidden />}
-            title="Setup"
-            className={WRAP_HEADER}
-            // Inferred when at least one setting in it was chosen by the AI rather than the researcher (today: the research method it set because it plainly fits).
-            badge={type && type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : aiType ? <InferredTag /> : undefined}
-            description={
-              <span className="flex flex-col gap-4">
-                {method && <Field label="Data collection mode">{RESEARCH_METHOD_LABELS[method]}</Field>}
-                {type && (
-                  <Field label="Research Method">
-                    {/* What the method is, on hover or focus, for a researcher who doesn't know the one the AI picked (Tamy, 2026-11-05). */}
-                    {researchTypeInfo(type).description ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-4">
-                            {researchTypeInfo(type).label}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-80">{researchTypeInfo(type).description}</TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      researchTypeInfo(type).label
-                    )}
-                  </Field>
-                )}
-                {confirmed.language && (
-                  <Field label="Translate from">{LANGUAGES.find((l) => l.value === confirmed.language)?.label ?? confirmed.language}</Field>
-                )}
-                {confirmed.recordVideo !== undefined && <Field label="Video Recording">{confirmed.recordVideo ? 'On' : 'Off'}</Field>}
-              </span>
-            }
-          />
+          {/* The Research method card (Tamy, 2026-11-06; it replaces Setup): what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
+          {type && type !== 'unknown' && (
+            <TopicCard
+              icon={<Flask size={24} aria-hidden />}
+              title="Research method"
+              className={WRAP_HEADER}
+              // Inferred when the AI chose the method rather than the researcher.
+              badge={type === inferredType ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : aiType ? <InferredTag /> : undefined}
+              description={
+                <span className="flex flex-col gap-4">
+                  <Field label={researchTypeInfo(type).label}>{researchTypeInfo(type).description ?? 'A study you defined.'}</Field>
+                  {method && methodSettingLines(type, method).length > 0 && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-ui-label text-surface-foreground">Settings it sets automatically</span>
+                      <ul className="list-disc ps-5 text-body-base text-surface-foreground">
+                        {methodSettingLines(type, method).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </span>
+              }
+            />
+          )}
         </div>
       </div>
       <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">

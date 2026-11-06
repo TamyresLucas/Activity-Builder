@@ -579,3 +579,21 @@ export function matchesMethodSettings(options: ActivityOptions, id: ResearchType
   }
   return true
 }
+
+/**
+ * What choosing the research method sets by itself, one short line each, for the Research method card of the Study Plan (Tamy, 2026-11-06): the devices, the respondent limit, the end date, the video
+ * recording and the order of the questions, only where the data collection mode has the setting. A method with no profile (Not sure, Custom) sets nothing.
+ */
+export function methodSettingLines(id: ResearchTypeId, method: ResearchMethod): string[] {
+  const preset = METHOD_SETTINGS[id as BuiltInResearchTypeId]
+  if (!preset) return []
+  const config = METHODS[method].options
+  const device = researchTypeInfo(id).device
+  const lines: string[] = []
+  if (config.devices) lines.push(device === 'mobile' || preset.devices === 'mobile' ? 'Devices: mobile only' : device === 'desktop' || preset.devices === 'computer' ? 'Devices: computer only' : 'Devices: computer and mobile')
+  lines.push(preset.limit ? `Respondent limit: ${preset.limit.cap}${preset.limit.perLanguage ? ' per language' : ''}` : 'No respondent limit')
+  if (preset.days) lines.push(`Ends ${preset.days} days after launch`)
+  if (config.recordVideo) lines.push(`Video recording: ${preset.video ? 'on' : 'off'}`)
+  if (config.randomizeOrder) lines.push(`Question order: ${preset.randomize ? 'randomized' : 'as written'}`)
+  return lines
+}
