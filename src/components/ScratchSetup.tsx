@@ -115,7 +115,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
         )
       case 'objectives':
         return (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {objectives.map((o, i) => (
               <div key={i} className="flex items-end gap-2">
                 <Field label={`Objective ${i + 1}`} className="min-w-0 flex-1">
@@ -140,11 +140,11 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
         )
       case 'audience':
         return (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-6">
             {PROJECT_AUDIENCE_PROFILES.length > 0 && (
               <RadioGroup
                 aria-label="Audience profile"
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-3"
                 value={audienceChoice}
                 onValueChange={(v) => {
                   setAudienceChoice(v)
@@ -171,7 +171,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
         )
       case 'method':
         return (
-          <RadioGroup aria-label="Research method" className="flex flex-col gap-3" value={plan.researchType ?? ''} onValueChange={(v) => update({ researchType: v as ScratchPlan['researchType'] })}>
+          <RadioGroup aria-label="Research method" className="flex flex-col gap-4" value={plan.researchType ?? ''} onValueChange={(v) => update({ researchType: v as ScratchPlan['researchType'] })}>
             {researchTypeChoices([], 'ai-interview').map((t) => (
               <RadioGroupFieldItem key={t.id} value={t.id} label={t.label} description={t.description} />
             ))}
@@ -186,20 +186,20 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   return (
     <main className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
       <form
-        className="flex max-h-full min-h-0 w-full max-w-150 flex-col gap-6"
+        className="flex max-h-full min-h-0 w-full max-w-150 flex-col gap-10"
         onSubmit={(e) => {
           e.preventDefault()
           next()
         }}
       >
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
           <Progress aria-label="Steps done" value={((at + 1) / SCRATCH_STEPS.length) * 100} label={`Step ${at + 1} of ${SCRATCH_STEPS.length}: ${step.title}${step.optional ? ' (optional)' : ''}`} />
           <p className="text-body-base text-secondary-muted-foreground">{STEP_INTROS[step.id]}</p>
         </div>
         {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen (the research methods) scrolls its fields and keeps the buttons in view. */}
         {/* The scroll area clips what is drawn outside it, so it has room around the fields for their focus state (Tamy, 2026-11-09: the selected name field was cropped). */}
-        <div className="-m-1 flex min-h-0 flex-col gap-6 overflow-y-auto p-1">{body}</div>
+        <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">{body}</div>
         {/* Back on the left (outline, from the second step), Cancel in the middle (back to the ways to create a study, nothing kept), Next on the right (Tamy, 2026-11-09). */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div>
