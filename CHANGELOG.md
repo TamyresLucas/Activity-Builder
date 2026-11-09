@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- **Deployed** deploy-2026-11-09-4: df3efef to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Study names now follow one Topic + angle rule from research-ops naming practice (a 2 to 6 word noun phrase, method only when it is the point, no filler, dates or codes, neutral, different from the project's other studies): prompts study-naming and document-read edited in Braintrust with the same rule (model gpt-6-luna, effort none), both are told the project's study names, and the rules' fallback name stops before the goal's reason and never ends on a small word. Claude doc updated.
 - In Create from scratch, Skip is now an outline button (Analyze, Next and Create study stay primary), Cancel is gone, and Back on the first step returns to the ways to create a study.
 - Create from scratch now starts with only a file import: Skip with no file, Analyze once one is attached (it shows the questions found in the builder's stat cards), then Next. The second step takes the study name, research goal, learning objectives and research method (a dropdown), pre-filled from the file; the third the audience; the file's questions land in the study as written. Claude doc updated.
