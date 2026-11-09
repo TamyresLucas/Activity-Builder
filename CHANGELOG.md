@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- **Deployed** deploy-2026-11-09-3: 0b4f8a1 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - The Create from scratch steps have more room between the heading, the fields and the buttons, and between the objectives, audiences and research methods in their lists.
 - In the Create from scratch steps, a selected field's focus outline is no longer cut off at the edges.
 - The Create from scratch steps now have Back on the left (outline, with a left arrow, from the second step), Cancel in the middle (back to the ways to create a study) and Next on the right with a right arrow.
