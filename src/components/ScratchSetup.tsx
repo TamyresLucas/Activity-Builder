@@ -185,9 +185,9 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   const primary = last ? 'Create study' : stepEmpty(step.id, plan) ? 'Skip for now' : 'Next'
 
   return (
-    <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
+    <main className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
       <form
-        className="flex min-h-0 w-full max-w-150 flex-col gap-6"
+        className="flex max-h-full min-h-0 w-full max-w-150 flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault()
           next()
@@ -198,8 +198,8 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
           <Progress aria-label="Steps done" value={((at + 1) / SCRATCH_STEPS.length) * 100} label={`Step ${at + 1} of ${SCRATCH_STEPS.length}: ${step.title}${step.optional ? ' (optional)' : ''}`} />
           <p className="text-body-base text-secondary-muted-foreground">{STEP_INTROS[step.id]}</p>
         </div>
-        {/* The step's fields scroll (the research methods are a long list); the buttons stay in view under them. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">{body}</div>
+        {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen (the research methods) scrolls its fields and keeps the buttons in view. */}
+        <div className="flex min-h-0 flex-col gap-6 overflow-y-auto">{body}</div>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={back}>
             Back
