@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- **Deployed** deploy-2026-11-09-6: a525a6e to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Create from scratch now has four steps: import a file, study details (name, research goal and audience profile as a text box, all required), learning objectives drafted by the AI from the confirmed goal, audience and file (edit them and click Next), then the research method. Claude doc updated.
 - **Deployed** deploy-2026-11-09-5: a6a02b6 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - In Create from scratch, the audience profile now sits under the research goal in the details step, the research method has its own last step, and the buttons that remove a learning objective are destructive (red).
