@@ -276,6 +276,21 @@ describe('the flow with the agent', () => {
     expect(r.pending).toBeNull()
   })
 
+  it('Keep as is: a request instead of a pick ("Let\'s draft the questions") goes to the assistant, and the objectives are offered again', async () => {
+    const first = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan.'))
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const held = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], first)
+    expect(held.pending?.kind).toBe('objectives')
+    const draft = scripted(call('add_questions', { questions: [{ text: 'Tell me about the week you decided to cancel.', kind: 'open-end' }], written_by: 'assistant' }), say('I drafted a question.'))
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], draft))
+    const ask = "Let's draft the questions, keep the interview under 20 minutes."
+    const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${ask}` }, rulesAi(agent))
+    expect(agent).toHaveBeenCalledOnce()
+    expect(r.proposal.intro).not.toContain('I couldn’t use that')
+    expect(r.proposal.questions).toHaveLength(1)
+    expect(r.pending?.kind).toBe('objectives')
+  })
+
   it('rules first: the questions of a message built as written are read by the rules, and the assistant is not asked', async () => {
     const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
       throw new Error('not called')

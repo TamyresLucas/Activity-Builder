@@ -527,7 +527,9 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   let result: FlowResult | null = null
   // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
   // The answer to the choice of learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
-  const confirming = !!core.previous?.suggested && core.pending?.kind === 'objectives'
+  // Only a reply the rules can read as the pick (the offered ones, objectives typed one per line, None of the above) is that answer: anything else ("Let's draft the questions") goes to the
+  // assistant, which offers the objectives again once its turn asks nothing else (user, 2026-11-09: it was answered "I couldn't use that.").
+  const confirming = !!core.previous?.suggested && core.pending?.kind === 'objectives' && (norm(text) === norm(NONE_OF_THE_ABOVE) || !!readReply(draftOf(core.previous), core.pending, text))
   // Rules first (decided 2026-11-04, to cut the model calls of a turn): a reply the rules can read as the answer to a question they asked (the goal, the audience, a rating's scale, a choice's options,
   // typed objectives) is read by them, and so is the first message of questions to build as written (the rules read the questions word for word and ask what is missing one thing at a time). The
   // assistant takes what the rules cannot read: a question, ideas, doubt, a request in the researcher's own words.
