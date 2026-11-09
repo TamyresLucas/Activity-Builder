@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { AIMiniAvatar, Button, Field, FileUploadItem, FileUploadZone, Input, Progress, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Textarea } from '@discuss-ds/ui'
-import { ArrowLeft, ArrowRight, FileText, Plus, Sparkle, Trash } from '@phosphor-icons/react'
+import { AIMiniAvatar, Badge, Button, Field, FileUploadItem, FileUploadZone, Input, Progress, StatCard, Textarea, TopicCard } from '@discuss-ds/ui'
+import { ArrowLeft, ArrowRight, FileText, Flask, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
-import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { blankActivity } from '../blankActivity'
 import { estimateMinutes } from '../methods'
-import { analyzeImport, draftObjectives, type ImportReading } from '../scratchImport'
+import { analyzeImport, draftObjectives, rankMethods, type ImportReading, type MethodPicks } from '../scratchImport'
 import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, stepProblem, type ScratchPlan, type ScratchStep } from '../scratchPlan'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, NAME_LENGTH } from '../types'
 
@@ -22,12 +22,12 @@ const STEP_INTROS: Record<ScratchStep, string> = {
   import: 'Have a brief or a discussion guide? Import it and I’ll analyze it to fill in the next steps for you. You can also skip this and start blank.',
   details: 'Name your study, say what it should learn and who will take part.',
   objectives: 'What the interview should cover, in the order it covers it.',
-  method: 'Pick the kind of study.',
+  method: 'These research methods fit your study best. Pick one: it sets the study’s settings and its welcome and goodbye messages.',
 }
 
 /** The numbers of a file's questions, as the builder's Summary shows a study's. */
 function ImportStats({ reading }: { reading: ImportReading }) {
-  const preview = blankActivity('Preview', reading.researchType ?? 'unknown', '', { questions: reading.questions })
+  const preview = blankActivity('Preview', 'unknown', '', { questions: reading.questions })
   const open = preview.questions.filter((q) => q.kind === 'open-end').length
   return (
     <div className="flex flex-col gap-3">
@@ -46,8 +46,38 @@ function ImportStats({ reading }: { reading: ImportReading }) {
 /**
  * Create from scratch (Tamy, 2026-11-09). Step 1 only imports a file (optional): its button reads Skip with no file, Analyze once a file is attached, and Next once the file is analyzed, which
  * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal and audience profile (a text box), all required, pre-filled from the file.
- * Next drafts the learning objectives for step 3 from the confirmed goal and audience and the file (`draftObjectives`); step 4 is the research method (a dropdown), pre-selected from the file. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
+ * Next drafts the learning objectives for step 3 from the confirmed goal and audience and the file (`draftObjectives`); its Next ranks the research methods for step 4 (`rankMethods`),
+ * shown as at most three cards, the first Recommended and chosen. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
  */
+/** A research method as a selectable card (the design system's topic card, reachable by keyboard): its name, what it is about, and Recommended with the AI's reason on the first. */
+function MethodCard({ id, selected, recommended, reason, onSelect }: { id: ResearchTypeId; selected: boolean; recommended: boolean; reason?: string; onSelect: () => void }) {
+  const info = researchTypeInfo(id)
+  return (
+    <TopicCard
+      icon={<Flask size={24} aria-hidden />}
+      title={info.label}
+      badge={recommended ? <Badge type="secondary" className="bg-accent-soft bg-none text-accent-soft-foreground">Recommended</Badge> : undefined}
+      description={
+        <span className="flex flex-col gap-2">
+          {reason && <span className="text-surface-foreground">{reason}</span>}
+          <span>{info.description ?? 'A general open-ended interview about your research goal.'}</span>
+        </span>
+      }
+      role="radio"
+      aria-checked={selected}
+      tabIndex={0}
+      className={`cursor-pointer transition-shadow [&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2 focus-visible:outline-2 focus-visible:outline-primary ${selected ? 'border-accent shadow-md' : 'hover:border-accent hover:shadow-md'}`}
+      onClick={onSelect}
+      onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect()
+        }
+      }}
+    />
+  )
+}
+
 /** The goal and audience as one key, to tell whether the objectives were drafted for them. */
 const briefKey = (goal: string, audience: string) => `${goal.trim()}\n${audience.trim()}`
 
@@ -63,6 +93,10 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [draftedFor, setDraftedFor] = useState<string | undefined>()
   const [drafting, setDrafting] = useState(false)
   const [draftNote, setDraftNote] = useState<string | undefined>()
+  // The methods offered for what the researcher confirmed, ranked again only when that changed.
+  const [picks, setPicks] = useState<MethodPicks | undefined>()
+  const [rankedFor, setRankedFor] = useState<string | undefined>()
+  const [ranking, setRanking] = useState(false)
 
   const step = SCRATCH_STEPS[at]
   const stepIssue = stepProblem(step.id, plan)
@@ -82,12 +116,24 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     const objectives = read.objectives.length ? [...read.objectives, ...Array(Math.max(0, 2 - read.objectives.length)).fill('')] : plan.objectives
     const goal = read.goal || plan.goal
     const audience = read.audience || plan.audience
-    update({ name: read.name || plan.name, goal, audience, objectives, researchType: read.researchType ?? plan.researchType, questions: read.questions })
+    update({ name: read.name || plan.name, goal, audience, objectives, questions: read.questions })
     // The objectives the file reading wrote are already for this goal and audience: kept unless the researcher changes either.
     setDraftedFor(read.objectives.length ? briefKey(goal, audience) : undefined)
   }
 
   /** Once the goal and audience are confirmed, the AI drafts the objectives from them and the file (only when they changed since the last draft). */
+  /** Once the objectives are confirmed, the top research methods are ranked from everything confirmed so far; the first is chosen unless the researcher already chose one of them. */
+  const rank = async () => {
+    const key = `${plan.name.trim()}\n${briefKey(plan.goal, plan.audience)}\n${plan.objectives.map((o) => o.trim()).filter(Boolean).join('\n')}`
+    if (key === rankedFor) return
+    setRanking(true)
+    const ranked = await rankMethods(plan)
+    setRanking(false)
+    setPicks(ranked)
+    setRankedFor(key)
+    setPlan((p) => (p.researchType && ranked.ids.includes(p.researchType) ? p : { ...p, researchType: ranked.ids[0] }))
+  }
+
   const draft = async () => {
     const key = briefKey(plan.goal, plan.audience)
     if (key === draftedFor) return
@@ -106,6 +152,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     if (blocked) return setTried(true)
     setTried(false)
     if (step.id === 'details') void draft()
+    if (step.id === 'objectives') void rank()
     if (last) {
       if (planReady(plan)) onCreate(plan)
       return
@@ -220,23 +267,23 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           </div>
         )
       case 'method':
+        if (ranking || !picks) return <AIMiniAvatar status="thinking" label="Finding the research methods that fit your study…" />
         return (
-          <Field label="Research method" status={shown('method') ? 'error' : undefined} message={shown('method')} description="It sets the study’s settings and its welcome and goodbye messages.">
-            {(control) => (
-              <Select value={plan.researchType ?? ''} onValueChange={(v) => update({ researchType: v as ResearchTypeId })}>
-                <SelectTrigger {...control} autoFocus aria-label="Research method">
-                  <SelectValue placeholder="Choose the kind of study">{plan.researchType ? researchTypeInfo(plan.researchType).label : undefined}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {researchTypeChoices([], 'ai-interview').map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
+          // The top methods for this study as cards (Tamy, 2026-11-09: at most three), the first marked Recommended with the AI's reason; one is chosen.
+          <div role="radiogroup" aria-label="Research method" className="flex flex-col gap-3">
+            {picks.ids.map((id, i) => (
+              <MethodCard
+                key={id}
+                id={id}
+                selected={plan.researchType === id}
+                recommended={i === 0 && picks.recommended}
+                reason={i === 0 ? picks.reason : undefined}
+                onSelect={() => update({ researchType: id })}
+              />
+            ))}
+            {picks.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so these are ranked by matching words in your study.</p>}
+            {shown('method') && <p className="text-body-small text-destructive-foreground">{shown('method')}</p>}
+          </div>
         )
     }
   })()
@@ -271,7 +318,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           <Button type="button" variant="outline" onClick={back}>
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
-          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running' || drafting}>
+          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running' || drafting || ranking}>
             {primary}
             {primaryIcon}
           </Button>

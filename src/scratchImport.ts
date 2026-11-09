@@ -1,5 +1,5 @@
 import type { AttachedFile } from './ai/attachedFile'
-import { inferFromDocument, inferResearchType, type ProposedQuestion } from './ai/intake'
+import { inferFromDocument, rankResearchTypesWithAI, type ProposedQuestion } from './ai/intake'
 import { briefSource, nameFromGoal, readMessage, stripGoalLabel } from './intake/system'
 import { rankResearchTypes, type ResearchTypeId } from './researchTypes'
 import { fitName } from './types'
@@ -10,7 +10,6 @@ export interface ImportReading {
   goal: string
   objectives: string[]
   audience: string
-  researchType?: ResearchTypeId
   questions: ProposedQuestion[]
   /** No model answered: only what the rules read is filled in. */
   rulesOnly: boolean
@@ -19,15 +18,14 @@ export interface ImportReading {
 /** The AI calls, injectable for tests. */
 export interface ImportAi {
   fromDocument: typeof inferFromDocument
-  researchType: typeof inferResearchType
 }
 
-const DEFAULT_AI: ImportAi = { fromDocument: inferFromDocument, researchType: inferResearchType }
+const DEFAULT_AI: ImportAi = { fromDocument: inferFromDocument }
 
 /**
  * Analyze, in Create from scratch (Tamy, 2026-11-09): the file is read once to pre-fill the details step. The rules read its questions, listed objectives, goal wording and audience
- * (`readMessage`, as the New study chat does), `document-read` writes the name, goal, audience and objectives the file does not state, and `research-type-choice` names the research method
- * (the rules rank them when no model answers). Nothing is changed until the researcher goes on, and every field stays editable.
+ * (`readMessage`, as the New study chat does) and `document-read` writes the name, goal, audience and objectives the file does not state. The research method is not picked here: the
+ * method step ranks the methods from what the researcher confirmed (`rankMethods`). Nothing is changed until the researcher goes on, and every field stays editable.
  */
 export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_AI, otherStudyNames: string[] = []): Promise<ImportReading> {
   const { draft: raw } = readMessage(file.text)
@@ -42,16 +40,7 @@ export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_A
   } catch {
     rulesOnly = true
   }
-  const brief = briefSource({ ...draft, goal: read.goal, objectives: read.objectives }, file.text)
-  let researchType: ResearchTypeId | undefined
-  try {
-    const named = (await ai.researchType(brief, 'ai-interview')).type
-    researchType = named !== 'unknown' ? named : undefined
-  } catch {
-    rulesOnly = true
-    researchType = rankResearchTypes(brief, 'ai-interview').find((id) => id !== 'unknown')
-  }
-  return { name: fitName(read.name), goal: read.goal.trim(), objectives: read.objectives.map((o) => o.trim()).filter(Boolean), audience: read.audience.trim(), researchType, questions: draft.questions, rulesOnly }
+  return { name: fitName(read.name), goal: read.goal.trim(), objectives: read.objectives.map((o) => o.trim()).filter(Boolean), audience: read.audience.trim(), questions: draft.questions, rulesOnly }
 }
 
 /** What the objectives step starts with: the objectives the AI drafted, or none when no model answered. */
@@ -73,4 +62,48 @@ export async function draftObjectives(plan: { goal: string; audience: string; fi
   } catch {
     return { objectives: [], rulesOnly: true }
   }
+}
+
+/** The research methods the method step offers: at most three, most relevant first, with the AI's one-line reason for the first. */
+export interface MethodPicks {
+  ids: ResearchTypeId[]
+  /** Why the first one fits, when the AI said so. */
+  reason?: string
+  /** The first one is a real recommendation (the AI or the rules ranked it), not only the Custom way out. */
+  recommended: boolean
+  rulesOnly: boolean
+}
+
+/** The most methods the step shows (Tamy, 2026-11-09: "the top 3 research methods for that study, no more than that"). */
+export const MAX_METHOD_PICKS = 3
+
+/**
+ * The top research methods for the method step (Tamy, 2026-11-09), from everything the researcher confirmed: name, research goal, audience profile, learning objectives and the file's
+ * questions. `research-type-ranking` orders the AI interview templates that clearly fit; the rules ranking (`rankResearchTypes`) fills what it leaves, and Custom (a general open-ended
+ * interview) completes the list when fewer than three fit. With no model, the rules ranking alone.
+ */
+export async function rankMethods(plan: { name: string; goal: string; audience: string; objectives: string[]; questions?: ProposedQuestion[] }, ai: { rank: typeof rankResearchTypesWithAI } = { rank: rankResearchTypesWithAI }): Promise<MethodPicks> {
+  const objectives = plan.objectives.map((o) => o.trim()).filter(Boolean)
+  const brief = [
+    `Study name: ${plan.name.trim()}`,
+    `Research goal: ${plan.goal.trim()}`,
+    `Audience profile: ${plan.audience.trim()}`,
+    objectives.length ? `Learning objectives:\n${objectives.map((o, i) => `${i + 1}. ${o}`).join('\n')}` : '',
+    plan.questions?.length ? `Questions:\n${plan.questions.map((q, i) => `${i + 1}. ${q.text}`).join('\n')}` : '',
+  ].filter(Boolean).join('\n\n')
+  let order: ResearchTypeId[] = []
+  let reason: string | undefined
+  let rulesOnly = false
+  try {
+    const ranked = await ai.rank(brief, 'ai-interview')
+    order = ranked.order
+    reason = ranked.reason
+  } catch {
+    rulesOnly = true
+  }
+  // The rules read only what the researcher wrote, not the labels ("Study name:" would read as Naming Testing).
+  const written = [plan.name, plan.goal, plan.audience, ...objectives, ...(plan.questions ?? []).map((q) => q.text)].join('\n')
+  const fits = [...new Set([...order, ...rankResearchTypes(written, 'ai-interview')])].filter((id) => id !== 'unknown').slice(0, MAX_METHOD_PICKS)
+  const ids = fits.length < MAX_METHOD_PICKS ? [...fits, 'unknown' as ResearchTypeId] : fits
+  return { ids, ...(reason && order[0] && order[0] === ids[0] ? { reason } : {}), recommended: fits.length > 0, rulesOnly }
 }

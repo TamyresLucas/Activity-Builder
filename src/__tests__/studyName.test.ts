@@ -41,7 +41,7 @@ describe('the AI names a study by one rule, told the project’s other studies',
 
   it('passes the project’s study names from Analyze to the document reading', async () => {
     const fromDocument = vi.fn(async () => ({ name: 'Mobile checkout drop-off', goal: '', audience: '', objectives: [], links: [] }))
-    const read = await analyzeImport({ name: 'g.txt', type: 'TXT', text: '1. What made you stop before paying?' }, { fromDocument, researchType: async () => ({ type: 'unknown' as const }) }, ['Decision Drivers'])
+    const read = await analyzeImport({ name: 'g.txt', type: 'TXT', text: '1. What made you stop before paying?' }, { fromDocument }, ['Decision Drivers'])
     expect((fromDocument.mock.calls[0] as unknown[])[2]).toMatchObject({ otherStudyNames: ['Decision Drivers'] })
     expect(read.name).toBe('Mobile checkout drop-off')
   })
