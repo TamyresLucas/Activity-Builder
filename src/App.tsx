@@ -19,6 +19,7 @@ import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applySuggestions } from './suggestions'
 import { blankActivity } from './blankActivity'
+import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
@@ -882,9 +883,9 @@ export default function App() {
     void chat.announce(created, `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}`, intake.mode)
   }
 
-  /** Create from scratch (the New study screen's first card, 2026-11-05): a blank study with the name and research method given opens in the builder. */
-  const createBlank = (name: string, researchType: ResearchTypeId) => {
-    addActivity(blankActivity(name, researchType, activity.projectName))
+  /** Create from scratch (the New study screen's first card, 2026-11-05; in steps since 2026-11-09): the study with what the researcher filled in opens in the builder. */
+  const createBlank = ({ name, researchType, ...brief }: ScratchPlan) => {
+    addActivity(blankActivity(name, researchType ?? 'unknown', activity.projectName, brief))
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])

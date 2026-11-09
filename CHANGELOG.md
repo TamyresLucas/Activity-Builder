@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- Create from scratch is now a step-by-step setup: study name (with an optional file to import), research goal, learning objectives, audience profile and research method, with a Study Plan beside the steps that fills in as you go; the goal, objectives and audience can be skipped, and the study opens in the builder with everything filled in.
 - **Deployed** deploy-2026-11-09: 480b2d3 to https://activity-builder-blush.vercel.app, 9 commits since the last deploy tag
 - The Research method card in the Study Plan no longer lists the question order among the settings the method sets.
 - The New study chat no longer asks which language to translate from when everything was written in English: only the researcher's own questions and files are read for the language, and only a mix of supported languages (English and Spanish) asks. Claude doc updated.

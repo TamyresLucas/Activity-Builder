@@ -1,25 +1,33 @@
 import { newId, seedActivityFor } from './data/seed'
 import { goodbyeMessage, welcomeMessage } from './messages'
 import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
+import { addInferredProfile, audienceTextFor } from './projectAudiences'
+import { withFile } from './ai/attachedFile'
+import { filledObjectives, type ScratchPlan } from './scratchPlan'
 import { fitName, type Activity } from './types'
 
 /**
  * A study created from scratch (the "Create from scratch" card on the New study screen, Tamy and Zolin 2026-11-05): an AI interview with the name and research method the researcher gave and
- * nothing else of the sample: no goal, audience, objectives, questions, background or AI notes. Its settings follow the research method, and its welcome and goodbye are the best-practice
- * template for it, which the researcher can rewrite.
+ * nothing else of the sample: no questions, background or AI notes. Since 2026-11-09 (Tamy) the steps also take the research goal, learning objectives, audience profile and an imported
+ * file, each optional (`brief`); what the researcher wrote is theirs, so nothing is tagged Inferred. Its settings follow the research method, and its welcome and goodbye are the
+ * best-practice template for it, which the researcher can rewrite.
  */
-export function blankActivity(name: string, researchType: ResearchTypeId, projectName: string): Activity {
+export function blankActivity(name: string, researchType: ResearchTypeId, projectName: string, brief?: Partial<Omit<ScratchPlan, 'name' | 'researchType'>>): Activity {
   const base = seedActivityFor('ai-interview')
+  const objectives = filledObjectives({ objectives: brief?.objectives ?? [] })
+  // A new audience is kept as a profile of the project (as the AI-guided setup does), so the Summary's audience selection shows it.
+  const audienceSelection = brief?.audienceSelection ?? (brief?.audience?.trim() ? addInferredProfile(brief.audience).id : undefined)
+  const audienceDescription = audienceSelection ? audienceTextFor(audienceSelection) || brief?.audience?.trim() || '' : ''
   const created: Activity = {
     ...base,
     id: `activity-${newId()}`,
     name: fitName(name) || 'New research study',
     projectName,
-    goal: '',
+    goal: brief?.goal?.trim() ?? '',
     audience: [],
-    audienceSelection: undefined,
-    audienceDescription: '',
-    learningObjectives: undefined,
+    audienceSelection,
+    audienceDescription,
+    learningObjectives: objectives.length ? objectives.map((text) => ({ id: newId(), text })) : undefined,
     questions: [],
     consentForm: undefined,
     researchType,
@@ -33,7 +41,7 @@ export function blankActivity(name: string, researchType: ResearchTypeId, projec
     suggestedChanges: undefined,
     backgroundContext: undefined,
     backgroundFiles: undefined,
-    attachedFiles: undefined,
+    attachedFiles: brief?.file ? withFile(undefined, brief.file) : undefined,
     creationChat: undefined,
     messageReview: undefined,
     briefReview: undefined,
