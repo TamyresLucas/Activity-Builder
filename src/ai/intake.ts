@@ -458,12 +458,9 @@ function withMessageFields(fields: InferredField[] | undefined, proposal: Pick<P
   return all.length ? all : undefined
 }
 
-export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
-  const base = seedActivityFor(method)
-  const learningObjectives = (proposal.objectives ?? []).map((text) => ({ id: newId(), text }))
-  // The audience the AI inferred (or the researcher stated) is offered in the selection as a profile of the project, as if it came from the project's settings, and is the one chosen for this study.
-  const audienceSelection = proposal.audienceSelection ?? (proposal.audience.trim() ? addInferredProfile(proposal.audience).id : undefined)
-  const questions: Question[] = proposal.questions.map((q) => {
+/** The study's questions from the proposed ones (what the chat or a file brought): each typed, labelled and given its moderator context, options, scale and probes. Shared by the build and Create from scratch. */
+export function toQuestions(proposed: ProposedQuestion[], goal: string, method: ResearchMethod, mode: IntakeMode, learningObjectives: { id: string }[] = []): Question[] {
+  return proposed.map((q): Question => {
     const blank = blankQuestion(q.kind)
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
@@ -477,13 +474,21 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
       // "Review and improve" gives a multiple-choice question a way out (as the Fix button does), so no note about it is waiting on arrival; "Program as written" keeps the researcher's list.
       options: needsOptions ? withWayOut(q.options?.length ? q.options : blank.options, q.kind, mode) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
-      aiContext: q.context?.trim() || contextFor(q.text, q.kind, proposal.goal) || defaultContext(),
+      aiContext: q.context?.trim() || contextFor(q.text, q.kind, goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_PROBES[q.kind] ?? 0),
       inferred: q.byAssistant ? [...new Set<QuestionField>([...(mode === 'review' ? inferred : []), 'text'])] : mode === 'review' && inferred.length ? inferred : undefined,
       objectiveId: q.objective ? learningObjectives[q.objective - 1]?.id : undefined,
     }
   })
+}
+
+export function buildActivity(proposal: Proposal, method: ResearchMethod, projectName: string, confirmed?: ConfirmedSettings, mode: IntakeMode = 'review'): Activity {
+  const base = seedActivityFor(method)
+  const learningObjectives = (proposal.objectives ?? []).map((text) => ({ id: newId(), text }))
+  // The audience the AI inferred (or the researcher stated) is offered in the selection as a profile of the project, as if it came from the project's settings, and is the one chosen for this study.
+  const audienceSelection = proposal.audienceSelection ?? (proposal.audience.trim() ? addInferredProfile(proposal.audience).id : undefined)
+  const questions = toQuestions(proposal.questions, proposal.goal, method, mode, learningObjectives)
   const config = METHODS[method].options
   const applies: Record<string, boolean> = { language: true, translateTo: true, recordVideo: config.recordVideo, randomizeOrder: config.randomizeOrder, oneAtATime: config.oneAtATime }
   const options: ActivityOptions = { ...DEFAULT_OPTIONS }

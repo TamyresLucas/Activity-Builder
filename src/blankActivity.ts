@@ -3,6 +3,7 @@ import { goodbyeMessage, welcomeMessage } from './messages'
 import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
 import { addInferredProfile, audienceTextFor } from './projectAudiences'
 import { withFile } from './ai/attachedFile'
+import { toQuestions } from './ai/intake'
 import { filledObjectives, type ScratchPlan } from './scratchPlan'
 import { fitName, type Activity } from './types'
 
@@ -28,7 +29,8 @@ export function blankActivity(name: string, researchType: ResearchTypeId, projec
     audienceSelection,
     audienceDescription,
     learningObjectives: objectives.length ? objectives.map((text) => ({ id: newId(), text })) : undefined,
-    questions: [],
+    // The questions read from an imported file, as written (no link to an objective: the researcher may have changed the objectives since the file was read).
+    questions: brief?.questions?.length ? toQuestions(brief.questions, brief.goal ?? '', 'ai-interview', 'as-written') : [],
     consentForm: undefined,
     researchType,
     inferredResearchType: undefined,

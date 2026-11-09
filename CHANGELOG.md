@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- Create from scratch now starts with only a file import: Skip with no file, Analyze once one is attached (it shows the questions found in the builder's stat cards), then Next. The second step takes the study name, research goal, learning objectives and research method (a dropdown), pre-filled from the file; the third the audience; the file's questions land in the study as written. Claude doc updated.
 - **Deployed** deploy-2026-11-09-3: 0b4f8a1 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - The Create from scratch steps have more room between the heading, the fields and the buttons, and between the objectives, audiences and research methods in their lists.
 - In the Create from scratch steps, a selected field's focus outline is no longer cut off at the edges.
