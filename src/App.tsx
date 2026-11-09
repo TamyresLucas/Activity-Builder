@@ -126,6 +126,8 @@ export default function App() {
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
   const intake = useIntake({ name: activity.projectName, studies: otherStudies(activities, activity) })
+  // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).
+  const projectStudyNames = activities.filter((a) => a.projectName === activity.projectName).map((a) => a.name)
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
   const [activityOpen, setActivityOpen] = useState(true)
@@ -847,7 +849,7 @@ export default function App() {
     const fromTemplate = prep.fromTemplate
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
     if (ruleNamed(created)) {
-      const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean) }).catch(() => '')
+      const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean), otherStudyNames: projectStudyNames }).catch(() => '')
       if (named) created = { ...created, name: named }
     }
     // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
@@ -1018,7 +1020,7 @@ export default function App() {
           {creating && <UsageNotice />}
           {creating ? (
             intake.messages.length === 0 ? (
-              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onCreateBlank={createBlank} />
+              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onCreateBlank={createBlank} studyNames={projectStudyNames} />
             ) : (
               <IntakeChat
                 messages={intake.messages}

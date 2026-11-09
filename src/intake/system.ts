@@ -363,14 +363,30 @@ export function detectSettings(text: string): ProposedSettings {
 
 const LEAD = new RegExp(`^(?:(?:i|we)(?:['’]d|['’]re|['’]m)?\\s+(?:(?:would|do|am|are)\\s+)?(?:want|wanna|need|aim|hope|plan|like|trying|looking|seeking|wish|intend)\\s+to\\s+|(?:the\\s+)?(?:research\\s+)?(?:goal|objective|aim|purpose)\\s*(?:is|:)\\s*(?:to\\s+)?|to\\s+)?(?:${GOAL_VERBS})\\s+`, 'i')
 
-/** A short name for the activity from the goal ("Subscribers stay with us instead"); a document's own name is used when the AI read one. */
+/** A label a document puts before its goal ("Research goal: …", "Objective –"): not part of the goal. */
+const GOAL_LABEL = /^\s*(?:the\s+)?(?:research\s+)?(?:goal|objective|aim|purpose)\s*[:\-–]\s*/i
+export const stripGoalLabel = (goal: string) => goal.replace(GOAL_LABEL, '').trim()
+
+/** Where the subject of a goal ends and its reason begins: a comma or other break, or "so (that)", "because", "in order to", "to decide/inform/…". */
+const CLAUSE_BREAK = /\s*[,;:()–—]\s*|\s+(?:so(?:\s+that)?|because|in\s+order\s+to|and\s+then|to\s+(?:decide|inform|help|guide|prioriti[sz]e|plan|shape|improve|support))\s+/i
+/** Small words a name never ends on: articles, prepositions, conjunctions, possessives and quantifiers. */
+const SMALL_WORD = /^(?:a|an|the|of|on|in|into|for|to|and|or|but|with|at|by|from|about|as|our|their|its|my|your|his|her|this|that|these|those|each|every|some|any|all|is|are|was|were)$/i
+/** The most words the rules keep for a name (Tamy, 2026-11-09: names of 2 to 6 words). */
+const NAME_WORDS = 6
+
+/**
+ * A short name for the activity from the goal, when no model names it ("Customers abandon the checkout on mobile"); a document's own name or the AI's is used when there is one. The goal's
+ * label, its opening verb ("Understand why") and its reason ("so we can decide …") are left out; at most six words, never ending on a small word such as "on" or "the" (Tamy, 2026-11-09:
+ * the cut name read "Customers abandon the checkout on").
+ */
 export function nameFromGoal(goal: string): string {
-  const body = goal
-    .trim()
+  const body = stripGoalLabel(goal)
     .replace(LEAD, '')
     .replace(/^(?:why|how|what|whether|if|which|who|when|where)\s+/i, '')
     .replace(/^(?:our|my|the|their|these|those)\s+/i, '')
-  const words = body.replace(/[.?!]+$/g, '').split(/\s+/).filter(Boolean).slice(0, 5)
+  const subject = body.split(CLAUSE_BREAK)[0] ?? body
+  const words = subject.replace(/[.?!]+$/g, '').split(/\s+/).filter(Boolean).slice(0, NAME_WORDS)
+  while (words.length > 2 && SMALL_WORD.test(words[words.length - 1].replace(/[^\p{L}]/gu, ''))) words.pop()
   if (words.length < 2) return 'New research study'
   const name = words.join(' ')
   return fitName(`${name.charAt(0).toUpperCase()}${name.slice(1)}`) || 'New research study'

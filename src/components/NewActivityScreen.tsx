@@ -12,6 +12,8 @@ interface Props {
   onStart: (text: string, file: IntakeFile | null, mode: IntakeMode) => void
   /** Create from scratch: a study with what the researcher filled in the steps (name, goal, objectives, audience, method, file) opens in the builder. */
   onCreateBlank: (plan: ScratchPlan) => void
+  /** The names of the project's studies, so a name read from an imported file differs from them. */
+  studyNames?: string[]
 }
 
 /** A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. */
@@ -52,7 +54,7 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  * The New study screen. It opens on three ways to create a study (Tamy and Zolin, 2026-11-05): from scratch (the study plan's parts in steps, `ScratchSetup`, then the study in the builder), from another project
  * (not available yet) or with the AI-guided setup (describe what you want to learn, or attach a file).
  */
-export function NewActivityScreen({ onStart, onCreateBlank }: Props) {
+export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
   const [step, setStep] = useState<'choose' | 'scratch' | 'guided'>('choose')
   // A blank slate: nothing is typed or attached until the researcher does it.
   const [text, setText] = useState('')
@@ -79,7 +81,7 @@ export function NewActivityScreen({ onStart, onCreateBlank }: Props) {
       </main>
     )
 
-  if (step === 'scratch') return <ScratchSetup onCreate={onCreateBlank} onBack={() => setStep('choose')} />
+  if (step === 'scratch') return <ScratchSetup onCreate={onCreateBlank} onBack={() => setStep('choose')} studyNames={studyNames} />
 
   return (
     <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">

@@ -565,8 +565,14 @@ export function withMessagesFor(a: Activity, written: { welcome?: string; goodby
   return { ...a, ...(written.welcome?.trim() ? {} : { welcomeTitle: welcome.title, welcome: welcome.body }), ...(written.goodbye?.trim() ? {} : { goodbyeTitle: goodbye.title, goodbye: goodbye.body }) }
 }
 
+/**
+ * How a study is named, the same in study-naming and document-read (Tamy, 2026-11-09, the "Topic + angle" pattern from research-ops naming practice: one scannable pattern, no filler,
+ * no metadata such as dates or codes in the name, distinct from the project's other studies; see docs/decisions.md).
+ */
+export const STUDY_NAME_RULE = `The name says what is studied and from which angle, as a noun phrase of 2 to 6 words and at most ${NAME_LENGTH.max} characters, in sentence case with no quotes and no full stop (for example "Mobile checkout drop-off", "Meal kit cancellation reasons", "Campus facilities satisfaction"). Add the research method only when it is the point ("Checkout usability", "Snack packaging concept test"). Never use generic words ("study", "research", "survey", "interview", "project"), dates, waves, quarters, client or team codes: the platform keeps those. Keep it neutral: no finding, hypothesis or opinion (not "Why customers hate checkout"). Never write a cut-off sentence or end on a small word such as a, the, of, on, for, to or and (not "Customers abandon the checkout on"). When the project's other studies are listed, give this one a name none of them has.`
+
 const DOC_FIELDS = {
-  name: '"name": a short name for the study (3 to 5 words, at most 50 characters).',
+  name: `"name": a name for the study. ${STUDY_NAME_RULE}`,
   goal: '"goal": one or two sentences saying what they are trying to learn and why it matters, taken from the document or the questions. Never invent a goal they do not support.',
   audience: `"audience": who should answer (country, behaviour, tenure, demographics) in one or two sentences, as the document says; if it says nothing, propose a sensible audience and write it as a plain description, with no label or note that it is an assumption. The project's market is ${PROJECT_MARKET}: when the document names no country, write the audience for that market (for example "US adults who …"); never replace a country it names.`,
   objectives: `"objectives": the learning objectives of the study: ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb (Understand, Identify, Compare …) and says what to learn, in the order the interview covers them, as parts of the one research goal. An objective is a topic that one or several questions serve, not a restatement of one question: group related questions under one objective, and expect two to four for most studies. Copy them when the document lists learning objectives; when some are already known keep them and add the others so there are at least two; otherwise infer them from the goal and the questions. Never invent a topic the document does not support.`,
@@ -602,8 +608,16 @@ export interface KnownDetails {
   goal?: string
   audience?: string
   objectives?: string[]
+  /** The names of the project's other studies: the new name must differ from them. */
+  otherStudyNames?: string[]
 }
-export const NAME_SYSTEM = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. The name is 3 to 5 words and at most ${NAME_LENGTH.max} characters, says the subject (what is studied, and for whom when that is short), in sentence case with no quotes, no full stop and no generic words like "research", "study" or "survey" unless the kind of study is the point (for example "Campus facilities satisfaction", "Meal kit cancellation reasons").`
+
+/** The line that lists the project's other studies for a name (none: no line). */
+export const otherNamesLine = (names: string[] | undefined) => {
+  const listed = (names ?? []).map((n) => n.trim()).filter(Boolean).slice(0, 12)
+  return listed.length ? `Other studies in this project (give this one a different name): ${listed.join(' | ')}` : ''
+}
+export const NAME_SYSTEM = `You name a market research study from what it is about. Reply with JSON only: {"name": string}. ${STUDY_NAME_RULE}`
 
 
 /** What the first message asks for, as intake-clarify reads it: an AI Interview, another format (a survey, a diary study, a focus group, a live interview) or something that is not research. */
@@ -689,9 +703,9 @@ export function planText(p: Proposal | null, method?: string | null): string {
 /**
  * Names a study the researcher did not name (and no document named): the AI reads the goal, the learning objectives and the questions. Throws when no model answers (the name the rules cut from the goal stays).
  */
-export async function nameStudy(details: { goal: string; audience?: string; objectives?: string[]; questions?: string[] }): Promise<string> {
+export async function nameStudy(details: { goal: string; audience?: string; objectives?: string[]; questions?: string[]; otherStudyNames?: string[] }): Promise<string> {
   const system = NAME_SYSTEM
-  const text = [`Research goal: ${details.goal}`, details.audience ? `Audience: ${details.audience}` : '', details.objectives?.length ? `Learning objectives: ${details.objectives.join(' | ')}` : '', details.questions?.length ? `Questions: ${details.questions.slice(0, 8).join(' | ')}` : ''].filter(Boolean).join('\n')
+  const text = [`Research goal: ${details.goal}`, details.audience ? `Audience: ${details.audience}` : '', details.objectives?.length ? `Learning objectives: ${details.objectives.join(' | ')}` : '', details.questions?.length ? `Questions: ${details.questions.slice(0, 8).join(' | ')}` : '', otherNamesLine(details.otherStudyNames)].filter(Boolean).join('\n')
   const raw = await askJson<{ name?: unknown }>(system, [{ role: 'user', parts: [{ text: text.slice(0, 6000) }] }] as Content[], false, 'light', { slug: 'study-naming' })
   return typeof raw.name === 'string' ? fitName(raw.name.trim().replace(/^["“]+|["”]+$/g, '').replace(/\.+$/, '')) : ''
 }
@@ -704,7 +718,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? (known.objectives?.length ?? 0) < MIN_OBJECTIVES : !(known[k] as string | undefined)?.trim()))
   const system = documentReadSystem(wanted)
   const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
-  const parts: Part[] = [{ text: [...already, ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
+  const parts: Part[] = [{ text: [...already, ...(wanted.includes('name') && otherNamesLine(known.otherStudyNames) ? [otherNamesLine(known.otherStudyNames)] : []), ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
   const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'document-read', vars: documentReadVars(wanted) })
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)

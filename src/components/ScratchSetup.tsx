@@ -15,6 +15,8 @@ interface Props {
   onCreate: (plan: ScratchPlan) => void
   /** Back from the first step: to the ways to create a study. */
   onBack: () => void
+  /** The names of the project's studies: the name the AI reads from a file differs from them. */
+  studyNames?: string[]
 }
 
 /** A new audience described in the researcher's words, rather than a profile of the project. */
@@ -49,7 +51,7 @@ function ImportStats({ reading }: { reading: ImportReading }) {
  * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal, learning objectives and research method (a dropdown), pre-filled from the file;
  * step 3 the audience profile. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
  */
-export function ScratchSetup({ onCreate, onBack }: Props) {
+export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
   const [at, setAt] = useState(0)
   // A problem is shown once the researcher tried to go on with it, not while they type.
@@ -70,7 +72,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   const analyze = async () => {
     if (!plan.file) return
     setAnalysis('running')
-    const read = await analyzeImport(plan.file)
+    const read = await analyzeImport(plan.file, undefined, studyNames)
     setAnalysis(read)
     // What the file says fills in the next steps; the researcher can change all of it there.
     const objectives = read.objectives.length ? [...read.objectives, ...Array(Math.max(0, 2 - read.objectives.length)).fill('')] : plan.objectives
