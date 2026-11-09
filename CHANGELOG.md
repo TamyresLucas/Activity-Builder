@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- The Create from scratch steps now have Back on the left (outline, with a left arrow, from the second step), Cancel in the middle (back to the ways to create a study) and Next on the right with a right arrow.
 - The Create from scratch steps now sit in the middle of the screen with Back and Next right under the fields; the long research method list scrolls with the buttons still in view.
 - Create from scratch no longer shows a Study Plan beside the steps: the steps sit in one centred column, and Create study opens the builder with everything already in the study.
 - **Deployed** deploy-2026-11-09-2: a7f1943 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Field, FileUploadItem, FileUploadZone, Input, Progress, RadioGroup, RadioGroupFieldItem, Textarea } from '@discuss-ds/ui'
-import { FileText, Plus, Trash } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, FileText, Plus, Trash } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
 import { researchTypeChoices } from '../researchTypes'
@@ -10,7 +10,7 @@ import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, NAME_LENGTH } from '../types'
 
 interface Props {
   onCreate: (plan: ScratchPlan) => void
-  /** Back to the ways to create a study. */
+  /** Cancel: back to the ways to create a study. */
   onBack: () => void
 }
 
@@ -55,8 +55,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   }
   const back = () => {
     setTried(false)
-    if (at === 0) onBack()
-    else setAt(at - 1)
+    setAt(Math.max(0, at - 1))
   }
 
   const importFile = async (picked: File) => {
@@ -200,13 +199,24 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
         </div>
         {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen (the research methods) scrolls its fields and keeps the buttons in view. */}
         <div className="flex min-h-0 flex-col gap-6 overflow-y-auto">{body}</div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={back}>
-            Back
+        {/* Back on the left (outline, from the second step), Cancel in the middle (back to the ways to create a study, nothing kept), Next on the right (Tamy, 2026-11-09). */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div>
+            {at > 0 && (
+              <Button type="button" variant="outline" onClick={back}>
+                <ArrowLeft size={16} aria-hidden /> Back
+              </Button>
+            )}
+          </div>
+          <Button type="button" variant="ghost" onClick={onBack}>
+            Cancel
           </Button>
-          <Button type="submit" disabled={reading}>
-            {primary}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={reading}>
+              {primary}
+              {!last && <ArrowRight size={16} aria-hidden />}
+            </Button>
+          </div>
         </div>
       </form>
     </main>
