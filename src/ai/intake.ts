@@ -80,6 +80,8 @@ export interface Proposal {
   audienceSelection?: string
   /** What the study sets out to learn (one or several, in the order the interview covers them); empty or unset when none were given or inferred. */
   objectives?: string[]
+  /** The objectives were picked from the ones the AI drafted (`Draft.objectivesPicked`). */
+  objectivesPicked?: boolean
   questions: ProposedQuestion[]
   /** Options the AI proposes from what it read. */
   settings: ProposedSettings

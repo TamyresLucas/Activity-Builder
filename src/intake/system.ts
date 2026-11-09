@@ -19,6 +19,8 @@ export interface Draft {
   audienceSelection?: string
   /** The learning objectives, when the researcher wrote them or the AI wrote them to be confirmed. */
   objectives?: string[]
+  /** The learning objectives are ones the AI drafted that the researcher picked from its choices: still the AI's wording, written to the rules, so they are not reviewed again when the study is built (user, 2026-11-09). */
+  objectivesPicked?: boolean
   questions: ProposedQuestion[]
   settings: ProposedSettings
   /** The welcome (introduction) or goodbye message the researcher wrote themselves, kept as written; unset when they gave none. */
@@ -27,7 +29,7 @@ export interface Draft {
 }
 
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
-export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), ...(p.objectivesPicked && p.objectives?.length ? { objectivesPicked: true } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
 
 /** Whether the name is only the one the rules took from the goal (or none): the researcher or a document did not give one, so the AI names the study. */
 export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() || d.name === 'New research study' || d.name === nameFromGoal(d.goal)

@@ -3,6 +3,8 @@ import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
 import { kindOf, withoutAnswers, type Draft } from './system'
+import { blankQuestion, seedActivityFor } from '../data/seed'
+import { evaluate } from '../quality/evaluate'
 import { CHECK_PLATFORM_TOOL } from '../ai/platformFacts'
 
 /**
@@ -155,6 +157,22 @@ export function closedWording(draft: Draft): string[] {
   })
 }
 
+/**
+ * The questions the assistant wrote that the wording checks would mark (two questions in one, leading words, skip logic, too long or hard to read …), with what each note says: the tool result asks
+ * the assistant to reword them in the same turn, so its draft follows the writing rules when it is shown and nothing is reviewed again when the study is built (user, 2026-11-09). The rules only
+ * find; the assistant rewrites. The researcher's own questions are not marked here (they are reviewed when the study is built, unless they said to build them as written).
+ */
+export function wordingNotes(draft: Draft): string[] {
+  const own = draft.questions.map((q, i) => ({ q, i })).filter(({ q }) => q.byAssistant)
+  if (!own.length) return []
+  const questions = own.map(({ q }) => ({ ...blankQuestion(q.kind), text: q.text, options: q.options ?? [], ...(q.scale ? { rating: { max: q.scale.max, lowLabel: q.scale.lowLabel ?? '', highLabel: q.scale.highLabel ?? '' } } : {}) }))
+  const findings = evaluate({ ...seedActivityFor('ai-interview'), goal: draft.goal, questions, dismissed: [] }).findings.filter((f) => f.fix === 'text')
+  return own.flatMap(({ i }, n) => {
+    const notes = findings.filter((f) => f.target === questions[n].id).map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`)
+    return notes.length ? [`question ${i + 1}: ${[...new Set(notes)].join(' ')} Reword it with update_question.`] : []
+  })
+}
+
 /** Over the limits of an AI interview: more than 15 open-ended or 40 questions in all. */
 function overLimit(questions: Draft['questions']): string | null {
   if (questions.length > MAX_QUESTIONS) return `a study has at most ${MAX_QUESTIONS} questions`
@@ -170,7 +188,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
   const refuse = (error: string) => ({ state, result: { ok: false, error, missing: planGaps(state.draft) } })
   const done = (next: AgentState) => {
     const retype = closedWording(next.draft)
-    return { state: next, result: { ok: true, missing: planGaps(next.draft), ...(retype.length ? { check_type: retype } : {}) } }
+    const reword = wordingNotes(next.draft)
+    return { state: next, result: { ok: true, missing: planGaps(next.draft), ...(retype.length ? { check_type: retype } : {}), ...(reword.length ? { reword } : {}) } }
   }
   const d = state.draft
   switch (name) {
@@ -186,6 +205,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         const objectives = args.objectives.map(str).filter(Boolean)
         if (objectives.length < MIN_OBJECTIVES || objectives.length > MAX_OBJECTIVES) return refuse(`give ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives`)
         if (objectives.some((o) => o.length > MAX_OBJECTIVE_LENGTH)) return refuse(`a learning objective is at most ${MAX_OBJECTIVE_LENGTH} characters`)
+        if (objectives.join('\n') !== (d.objectives ?? []).join('\n')) delete next.objectivesPicked
         next.objectives = objectives
       }
       return done({ ...state, draft: next })

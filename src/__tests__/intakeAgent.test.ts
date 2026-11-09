@@ -331,6 +331,20 @@ describe('the type of a question the assistant adds', () => {
   })
 })
 
+describe('the wording of the questions the assistant drafts', () => {
+  it('is checked against the writing rules in the tool result, until it is reworded', () => {
+    let r = runAgentTool(start(), 'add_questions', { questions: [{ text: 'Where did you go? Who went with you? What made you choose it?', kind: 'open-end' }, { text: 'What mattered most when you chose that destination?', kind: 'open-end' }], written_by: 'assistant' })
+    expect(r.result.reword).toHaveLength(1)
+    expect((r.result.reword as string[])[0]).toMatch(/^question 1: Ask one question at a time/)
+    r = runAgentTool(r.state, 'update_question', { number: 1, text: 'Tell me about a holiday destination you chose in the last year.' })
+    expect(r.result.reword).toBeUndefined()
+  })
+  it('leaves the researcher\'s own questions to the review when the study is built', () => {
+    const r = runAgentTool(start(), 'add_questions', { questions: [{ text: 'Where did you go? Who went with you?', kind: 'open-end' }], written_by: 'researcher' })
+    expect(r.result.reword).toBeUndefined()
+  })
+})
+
 describe('the project’s other studies in the New study chat', () => {
   const studies = [{ name: 'Churn drivers', goal: 'Understand why subscribers cancel in the first month.' }]
   const firstMessage = async (turn: object) => {

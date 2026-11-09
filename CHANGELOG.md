@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-09
+- Questions the AI drafts in the New study chat are no longer reviewed again when the study is built (no "I reviewed what you wrote" suggestions on them, nor on objectives picked from the AI's draft); the assistant now rewords its drafted questions in the same turn when the built-in checks mark them, and the checks flag a question with several question marks as several questions in one. Claude doc updated.
+
 ## 2026-11-06
 - Claude doc updated for Zolin: a "Changes since the review" section on the 2026-11-06 sync tab (prompt changes, the Study Plan, the Optimize-only notes, the new overlay token), plus the Research type choice and ranking flow rows.
 - **Deployed** deploy-2026-11-06-3: 2659e12 to https://activity-builder-blush.vercel.app, 8 commits since deploy-2026-11-06-2

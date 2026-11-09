@@ -209,6 +209,12 @@ describe('quality issues', () => {
     expect(none(withQuestions({ text: 'How satisfied are you with the price?' }), 'QLT-L1')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about the pros and cons.' }), 'QLT-L1')).toBe(true)
   })
+  it('QLT-L1 several questions, each with its own question mark', () => {
+    expect(has(withQuestions({ text: 'Where did you go? Who went with you? What made you choose it?' }), 'QLT-L1')).toBe(true)
+    expect(has(withQuestions({ text: 'Tell me about a trip you took. Where did you go? Why there?' }), 'QLT-L1')).toBe(true)
+    expect(none(withQuestions({ text: 'Tell me about a trip you took. Where did you go?' }), 'QLT-L1')).toBe(true)
+    expect(none(withQuestions({ text: 'What did you think when the ad asked “Why not?”' }), 'QLT-L1')).toBe(true)
+  })
   it('QLT-L2 leading or loaded wording', () => {
     expect(has(withQuestions({ text: 'Wasn’t the delivery amazing?' }), 'QLT-L2')).toBe(true)
     expect(has(withQuestions({ text: 'Don’t you agree the recipes are good?' }), 'QLT-L2')).toBe(true)

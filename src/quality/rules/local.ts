@@ -29,9 +29,24 @@ export function splitTwoQuestions(text: string): [string, string] | null {
   return first.length >= 10 && second.length >= 10 ? [first, second] : null
 }
 
+/**
+ * The questions after the first in a text that asks several, each ending in its own question mark ("Where did you go? Who went with you?"); empty when it asks one. Quoted words ("What did you
+ * think of “Why not?”") are not counted.
+ */
+export function extraQuestions(text: string): string[] {
+  const unquoted = text.replace(/“[^”]*”|"[^"]*"/g, '')
+  const sentences = unquoted.match(/[^?.!]*\?/g)?.map((t) => t.trim()).filter((t) => t.length > 1) ?? []
+  return sentences.slice(1)
+}
+
 /** QLT-L1: a double-barrelled question: it asks two things, so one answer can't be read as either (medium). */
 const doubleBarrelled: Rule = ({ activity }) =>
   activity.questions.flatMap((q): Finding[] => {
+    const extra = extraQuestions(q.text)
+    if (extra.length) {
+      const n = extra.length + 1
+      return [finding({ rule: 'QLT-L1', category: 'quality', impact: 'medium', target: q.id, headline: `Ask one question at a time: this asks ${n === 2 ? 'two' : n === 3 ? 'three' : n} questions.`, detail: 'Keep the most important one; the moderator asks the rest as follow-ups.', inline: { text: extra[0] }, fix: 'text', about: q.text })]
+    }
     const hit = q.text.match(SECOND_QUESTION)?.[0] ?? q.text.match(TWO_THINGS)?.[0]
     if (!hit || !q.text.includes('?')) return []
     // When the two questions can be told apart, the card on the text shows them (the question as two) and applying splits the card into two questions; otherwise the words are marked.

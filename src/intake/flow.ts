@@ -150,6 +150,11 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       const picked = d.objectives.map(same)
       d = { ...d, questions: d.questions.map((q, i) => { const from = drafted.links![i]; const target = from ? drafted.objectives![from - 1] : undefined; const at = target ? picked.indexOf(same(target)) : -1; return q.objective || at < 0 ? q : { ...q, objective: at + 1 } }) }
     }
+    // Objectives picked from the AI's draft are still its wording: they are not reviewed again when the study is built (user, 2026-11-09).
+    if (drafted?.objectives?.length && d.objectives?.length) {
+      const offered = drafted.objectives.map((o) => o.replace(/[.;]+$/, '').trim().toLowerCase())
+      d = { ...d, objectivesPicked: d.objectives.every((o) => offered.includes(o.replace(/[.;]+$/, '').trim().toLowerCase())) }
+    } else if (d.objectivesPicked && (d.objectives ?? []).join('\n') !== (previous?.objectives ?? []).join('\n')) d = { ...d, objectivesPicked: false }
     // With the questions known (or a goal), the AI writes the goal and the learning objectives the researcher didn't give (one read, in Manual too: it is one of the few things Manual
     // uses it for), to be confirmed. If no model can, the chat asks for what is still missing.
     const tried = !!previous?.aiBriefTried

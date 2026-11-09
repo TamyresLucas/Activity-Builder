@@ -5,13 +5,15 @@ import { statesAsWritten } from './asWritten'
 import { MIN_OBJECTIVES, objectivesOf, type Activity } from '../types'
 
 /**
- * What improve-content is asked to look at when a study is created. What the AI had to write itself (the goal and learning objectives the researcher didn't state) is written well in any mode, with nothing to
- * go back to. What the researcher brought is reviewed too, unless they said to build it as written: in Auto a minor change is applied (the original is kept behind an Inferred tag) and a major one waits for their
+ * What improve-content is asked to look at when a study is created. What the AI had to write itself (the goal and learning objectives the researcher didn't state, or picked from its draft) is written well in any mode, with nothing to
+ * go back to. Questions the AI drafted in the chat were written to the rules then and are not reviewed again (user, 2026-11-09). What the researcher brought is reviewed too, unless they said to build it as written: in Auto a minor change is applied (the original is kept behind an Inferred tag) and a major one waits for their
  * answer; in Manual every change waits (`suggest`), and only when they brought questions. A blank study filled from its type was written by the AI to the same checks already.
  */
 export function improveWho(created: Activity, proposal: Proposal, said: string, mode: IntakeMode, fromTemplate: boolean): Who {
   const asWritten = !!proposal.asWritten || statesAsWritten(said)
   const aiWrote = new Set<string>(proposal.inferredBrief ? (proposal.inferredFields ?? ['goal', 'objectives']) : [])
+  // Objectives picked from the ones the AI drafted are its wording too.
+  if (proposal.objectivesPicked) aiWrote.add('objectives')
   const who: Who = { record: [], silent: [], suggest: [] }
   const theirs: Who['record'] = []
   for (const field of ['goal', 'objectives'] as const) {
@@ -19,7 +21,8 @@ export function improveWho(created: Activity, proposal: Proposal, said: string, 
     else if (!(field === 'objectives' && !objectivesOf(created).length)) theirs.push(field)
   }
   if (!fromTemplate) {
-    for (const q of created.questions) if (q.text.trim()) theirs.push(`q:${q.id}`)
+    // A question the AI drafted in the chat (Inferred text) was written to the rules when it was drafted: it is not reviewed again (user, 2026-11-09).
+    for (const q of created.questions) if (q.text.trim() && !q.inferred?.includes('text')) theirs.push(`q:${q.id}`)
     if (proposal.welcome?.trim()) theirs.push('welcome')
     if (proposal.goodbye?.trim()) theirs.push('goodbye')
   }
