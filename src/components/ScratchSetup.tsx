@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { Button, Field, FileUploadItem, FileUploadZone, Input, Progress, RadioGroup, RadioGroupFieldItem, Textarea, TopicCard } from '@discuss-ds/ui'
-import { FileText, Flask, ListChecks, Plus, Target, Trash, Users } from '@phosphor-icons/react'
+import { Button, Field, FileUploadItem, FileUploadZone, Input, Progress, RadioGroup, RadioGroupFieldItem, Textarea } from '@discuss-ds/ui'
+import { FileText, Plus, Trash } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
-import { methodSettingLines, researchTypeChoices, researchTypeInfo } from '../researchTypes'
+import { researchTypeChoices } from '../researchTypes'
 import { PROJECT_AUDIENCE_PROFILES } from '../projectAudiences'
-import { EMPTY_SCRATCH_PLAN, filledObjectives, planReady, SCRATCH_STEPS, stepEmpty, stepProblem, type ScratchPlan, type ScratchStep } from '../scratchPlan'
+import { EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, stepEmpty, stepProblem, type ScratchPlan, type ScratchStep } from '../scratchPlan'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, NAME_LENGTH } from '../types'
-import { AudienceTopicCard } from './AudienceTopicCard'
-import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 
 interface Props {
   onCreate: (plan: ScratchPlan) => void
@@ -27,15 +25,10 @@ const STEP_INTROS: Record<ScratchStep, string> = {
   method: 'Pick the kind of study. It sets the study’s settings and the welcome and goodbye messages, which you can change later in Settings.',
 }
 
-/** A card's header wraps when the card is narrow, as in the Study Plan. */
-const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
-
-const notYet = (what: string) => <span className="text-secondary-muted-foreground">{what}</span>
-
 /**
  * Create from scratch (Tamy, 2026-11-09): the parts of the AI-guided setup's Study Plan, filled in by the researcher one step at a time: the study name (with an optional file to import),
- * the research goal, the learning objectives, the audience profile and the research method. The plan beside the steps fills in as they go, laid out like the Study Plan. The goal, objectives and
- * audience can be skipped; the name and the method cannot.
+ * the research goal, the learning objectives, the audience profile and the research method. No Study Plan is shown (Tamy, 2026-11-09): Create study opens the builder with all of it already
+ * in the study. The goal, objectives and audience can be skipped; the name and the method cannot.
  */
 export function ScratchSetup({ onCreate, onBack }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
@@ -190,13 +183,11 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   })()
 
   const primary = last ? 'Create study' : stepEmpty(step.id, plan) ? 'Skip for now' : 'Next'
-  const objectivesShown = filledObjectives(plan)
-  const audienceShown = plan.audienceSelection || plan.audience.trim()
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4 pl-6 pr-4 lg:flex-row lg:overflow-hidden">
+    <main className="flex min-h-0 flex-1 justify-center px-6 py-4">
       <form
-        className="flex min-w-0 flex-none flex-col gap-6 px-6 py-4 lg:min-h-0 lg:shrink lg:basis-150"
+        className="flex min-h-0 w-full max-w-150 flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault()
           next()
@@ -208,7 +199,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
           <p className="text-body-base text-secondary-muted-foreground">{STEP_INTROS[step.id]}</p>
         </div>
         {/* The step's fields scroll (the research methods are a long list); the buttons stay in view under them. */}
-        <div className="flex min-h-0 flex-col gap-6 lg:flex-1 lg:overflow-y-auto">{body}</div>
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">{body}</div>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={back}>
             Back
@@ -218,48 +209,6 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
           </Button>
         </div>
       </form>
-      {/* The plan fills in as the steps are done, laid out like the Study Plan of the AI-guided setup. */}
-      <aside aria-label="Study plan" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:mt-4 lg:ml-20 lg:flex-1">
-        <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
-          <h2 className="text-heading-h3 text-foreground">{plan.name.trim() || 'Study Plan'}</h2>
-          <p className="text-body-small text-surface-foreground">Your study plan fills in as you go. You can change any of it later in the builder.</p>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 [&>*]:shrink-0">
-          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={plan.goal.trim() || notYet('Not added yet')} />
-          {objectivesShown.length ? (
-            <ObjectivesTopicCard className={WRAP_HEADER} objectives={objectivesShown} />
-          ) : (
-            <TopicCard icon={<ListChecks size={24} aria-hidden />} title="Learning Objectives" className={WRAP_HEADER} description={notYet('Not added yet')} />
-          )}
-          {audienceShown ? <AudienceTopicCard className={WRAP_HEADER} text={plan.audience.trim()} selection={plan.audienceSelection} /> : <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" className={WRAP_HEADER} description={notYet('Not added yet')} />}
-          <TopicCard
-            icon={<Flask size={24} aria-hidden />}
-            title={plan.researchType ? researchTypeInfo(plan.researchType).label : 'Research Method'}
-            className={WRAP_HEADER}
-            description={
-              plan.researchType ? (
-                <span className="flex flex-col gap-4">
-                  <span>{researchTypeInfo(plan.researchType).description ?? 'A study you defined.'}</span>
-                  {methodSettingLines(plan.researchType, 'ai-interview').length > 0 && (
-                    <span className="flex flex-col gap-1">
-                      <span className="text-ui-label text-surface-foreground">Settings it sets automatically</span>
-                      {methodSettingLines(plan.researchType, 'ai-interview').map((line) => (
-                        <span key={line} className="flex gap-2">
-                          <span aria-hidden>•</span>
-                          <span>{line}</span>
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </span>
-              ) : (
-                notYet('Not chosen yet')
-              )
-            }
-          />
-          {plan.file && <TopicCard icon={<FileText size={24} aria-hidden />} title="Imported file" className={WRAP_HEADER} description={plan.file.name} />}
-        </div>
-      </aside>
     </main>
   )
 }
