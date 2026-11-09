@@ -54,7 +54,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
     <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Research goal, audience profile, learning objectives, questions and settings at a glance.</p>
+        <p className="text-body-small text-surface-foreground">Review your study plan and keep refining it with the AI in the chat. When you’re happy with it, click Build study to keep refining your study in the builder.</p>
       </header>
       {/* Two columns only when the panel is wide enough: on a narrower screen the second column was about 165px and cut off its cards' headers (feedback, 2026-11-05), so
           the cards stack in one column, the research goal, objectives, audience and setup first and the questions after them. */}

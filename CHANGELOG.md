@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- The Study Plan's subtitle now says to review the plan, keep refining it with the AI in the chat, and click Build study to keep refining in the builder; the note under the question counts is gone.
 - In the New study chat, a message typed while the learning objectives are offered now keeps the ticked ones (no need to click Use the selected) and the assistant does what the message asks; a message that turns them down gets different ones to pick, like None of the above. Claude doc updated.
 - The research method question in the New study chat now asks "Which research method fits your study? Pick one, or skip for now." instead of saying it recommends one (the Recommended option already says so).
 - In the New study chat, a request typed while the learning objectives are offered ("Let's draft the questions") now goes to the assistant, which does it and offers the objectives again, instead of answering "I couldn't use that." Claude doc updated.

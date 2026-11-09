@@ -77,7 +77,6 @@ export function PlanQuestionsCard({ title, questions, badge }: { title: string; 
               <StatCard label="Open-ends" value={openEnds} />
               <StatCard label="Closed-ends" value={questions.length - openEnds} />
             </div>
-            <p className="text-body-small text-muted-foreground">You’ll edit the questions in the builder once the study is built. To change them now, ask in the chat.</p>
             {questions.map((q, i) => (
               <PlanQuestion key={`${i}-${q.text}`} q={q} />
             ))}
