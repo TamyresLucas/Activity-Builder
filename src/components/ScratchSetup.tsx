@@ -13,7 +13,7 @@ import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, NAME_LENGTH } from '../types'
 
 interface Props {
   onCreate: (plan: ScratchPlan) => void
-  /** Cancel: back to the ways to create a study. */
+  /** Back from the first step: to the ways to create a study. */
   onBack: () => void
 }
 
@@ -90,7 +90,8 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
   }
   const back = () => {
     setTried(false)
-    setAt(Math.max(0, at - 1))
+    if (at === 0) onBack()
+    else setAt(at - 1)
   }
 
   const importFile = async (picked: File) => {
@@ -249,24 +250,15 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
         {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen scrolls its fields and keeps the buttons in view.
             The scroll area clips what is drawn outside it, so it has room around the fields for their focus state (Tamy, 2026-11-09: the selected name field was cropped). */}
         <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">{body}</div>
-        {/* Back on the left (outline, from the second step), Cancel in the middle (back to the ways to create a study, nothing kept), Next on the right (Tamy, 2026-11-09). */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div>
-            {at > 0 && (
-              <Button type="button" variant="outline" onClick={back}>
-                <ArrowLeft size={16} aria-hidden /> Back
-              </Button>
-            )}
-          </div>
-          <Button type="button" variant="ghost" onClick={onBack}>
-            Cancel
+        {/* Back on the left (outline; on the first step it goes back to the ways to create a study), the step's button on the right: Skip is outline, Analyze, Next and Create study are primary (Tamy, 2026-11-09; no Cancel). */}
+        <div className="flex items-center justify-between gap-2">
+          <Button type="button" variant="outline" onClick={back}>
+            <ArrowLeft size={16} aria-hidden /> Back
           </Button>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={reading || analysis === 'running'}>
-              {primary}
-              {primaryIcon}
-            </Button>
-          </div>
+          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running'}>
+            {primary}
+            {primaryIcon}
+          </Button>
         </div>
       </form>
     </main>
