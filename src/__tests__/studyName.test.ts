@@ -27,6 +27,7 @@ describe('the AI names a study by one rule, told the project’s other studies',
     expect(NAME_SYSTEM).toContain(STUDY_NAME_RULE)
     expect(STUDY_NAME_RULE).toMatch(/2 to 6 words/)
     expect(STUDY_NAME_RULE).toMatch(/dates/)
+    expect(STUDY_NAME_RULE).toMatch(/not "Mobile checkout churn"/)
   })
 
   it('lists the other study names for study-naming and document-read, and nothing when there are none', async () => {
