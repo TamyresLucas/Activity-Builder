@@ -198,7 +198,8 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
           <p className="text-body-base text-secondary-muted-foreground">{STEP_INTROS[step.id]}</p>
         </div>
         {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen (the research methods) scrolls its fields and keeps the buttons in view. */}
-        <div className="flex min-h-0 flex-col gap-6 overflow-y-auto">{body}</div>
+        {/* The scroll area clips what is drawn outside it, so it has room around the fields for their focus state (Tamy, 2026-11-09: the selected name field was cropped). */}
+        <div className="-m-1 flex min-h-0 flex-col gap-6 overflow-y-auto p-1">{body}</div>
         {/* Back on the left (outline, from the second step), Cancel in the middle (back to the ways to create a study, nothing kept), Next on the right (Tamy, 2026-11-09). */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div>
