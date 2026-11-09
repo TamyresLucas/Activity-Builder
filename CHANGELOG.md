@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- **Deployed** deploy-2026-11-09: 480b2d3 to https://activity-builder-blush.vercel.app, 9 commits since the last deploy tag
 - The Research method card in the Study Plan no longer lists the question order among the settings the method sets.
 - The New study chat no longer asks which language to translate from when everything was written in English: only the researcher's own questions and files are read for the language, and only a mix of supported languages (English and Spanish) asks. Claude doc updated.
 - The Study Plan's subtitle now says to review the plan, keep refining it with the AI in the chat, and click Build study to keep refining in the builder; the note under the question counts is gone.
