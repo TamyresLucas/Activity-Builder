@@ -186,7 +186,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     const reason = ranking && ranking !== 'failed' && ranking.order[0] === tiers.recommended ? ranking.reason : undefined
     if (!showAll)
       return (
-        <Choices title={tiers.recommended ? 'This is the research method I would recommend for your study. Pick it or another, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
+        <Choices title={tiers.recommended ? 'Which research method fits your study? Pick one, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
           {tiers.recommended && <ChatOption title={info(tiers.recommended).label} description={`Recommended. ${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()} onClick={() => choose(tiers.recommended!)} />}
           {tiers.alternatives.map((id) => (
             <ChatOption key={id} title={info(id).label} description={info(id).description} onClick={() => choose(id)} />
