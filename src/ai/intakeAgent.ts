@@ -68,6 +68,9 @@ export const MAX_ROUNDS = 3
 const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '')
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** Told to the assistant when the objectives ticked in the chat were taken as the researcher's pick because they typed a message instead of clicking (user, 2026-11-09). */
+export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of clicking Use the selected, so the ones they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
+
 export interface AgentTurn {
   text: string
   previous: Proposal | null
@@ -84,6 +87,8 @@ export interface AgentTurn {
   studies?: { name: string; goal: string }[]
   /** The project's name, for "Based on your other studies in …". */
   project?: string
+  /** The learning objectives were offered as checkboxes and the researcher typed this message instead of clicking Use the selected: the ticked ones are in the plan as their pick (`takeTicked`). */
+  objectivesTaken?: boolean
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
 }
@@ -126,6 +131,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
     turn.note ?? '',
+    turn.objectivesTaken ? OBJECTIVES_TAKEN : '',
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this message ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
     `The researcher says:\n${turn.text.trim()}`,
@@ -172,7 +178,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   {
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
-    if (written.length >= MIN_OBJECTIVES && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
+    // Objectives the researcher picked from an earlier offer stay in the plan; ones the assistant wrote itself are offered to pick.
+    if (written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
 import {
   AIMiniAvatar,
   Badge,
@@ -42,7 +42,8 @@ interface Props {
   /** Why the AI couldn't answer the last message (nothing is made up in its place). */
   error: string | null
   mode: IntakeMode
-  onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode) => void
+  /** `ticked`: the learning objectives ticked when a message is typed while they are offered (they are taken as the pick unless the message rejects them). */
+  onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode, ticked?: string[]) => void
   onRegenerate: () => void
   /** The research method picked so far (the chat then asks to confirm settings). */
   method: ResearchMethod | null
@@ -237,10 +238,11 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, all ticked to start with, so the researcher unticks what they don't need (Tamy and Zolin,
  * 2026-11-05). "Select all" ticks or unticks every one (it sends nothing). "Use the selected" sends the ones ticked as the researcher's answer; "None of the above" is always there and asks for
- * different ones. They can type their own instead.
+ * different ones. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
-function MultiChoices({ question, choices, disabled, onSend }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onSend: (text: string) => void }) {
+function MultiChoices({ question, choices, disabled, onSend, onTicked }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onSend: (text: string) => void; onTicked: (picked: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>(() => choices.map((c) => c.label))
+  useEffect(() => onTicked(picked), [picked, onTicked])
   const all = picked.length === choices.length
   return (
     <Choices title={question}>
@@ -324,6 +326,11 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
+  /** The learning objectives ticked in the checkbox list on screen (`MultiChoices`). */
+  const ticked = useRef<string[]>([])
+  const onTicked = useCallback((picked: string[]) => {
+    ticked.current = picked
+  }, [])
   /** While the AI works on an answer the options are gone and the box looks as it does when none are offered. */
   const working = status !== 'idle' || building
   const awaitingAnswers = !!pending && !working
@@ -374,7 +381,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       setDraft('')
       return
     }
-    onSend(text, file, pickedMode)
+    onSend(text, file, pickedMode, pending?.multiple ? ticked.current : undefined)
     setDraft('')
     setFile(null)
   }
@@ -529,7 +536,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
               </Choices>
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} /> : <Choices title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} onTicked={onTicked} /> : <Choices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption

@@ -242,7 +242,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     }
   }
 
-  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, seed = false) => {
+  const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, seed = false, ticked?: string[]) => {
     setStatus('thinking')
     setError(null)
     let confirmed = ''
@@ -252,7 +252,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
       historyMark.current = agentHistory.current.length
       priorPendingRef.current = pendingRef.current
       takeIntakeLogId()
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed, ticked }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)
@@ -312,7 +312,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
 
   /** The researcher sends a message: their first one (with an optional file) or a later request for changes. */
   const send = useCallback(
-    async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false) => {
+    async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false, ticked?: string[]) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
       if (file?.text?.trim()) {
         filesRef.current = withFile(filesRef.current, file)
@@ -397,7 +397,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
       }
       startedRef.current = true
       if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
-      await ask(text, file, proposalRef.current, held)
+      await ask(text, file, proposalRef.current, held, ticked)
     },
     [ask, answerImprovements, answerLink, setMethod, status, answerMode],
   )

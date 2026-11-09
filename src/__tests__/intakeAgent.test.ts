@@ -276,19 +276,54 @@ describe('the flow with the agent', () => {
     expect(r.pending).toBeNull()
   })
 
-  it('Keep as is: a request instead of a pick ("Let\'s draft the questions") goes to the assistant, and the objectives are offered again', async () => {
-    const first = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan.'))
+  describe('Keep as is: a message typed instead of Use the selected', () => {
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
-    const held = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], first)
-    expect(held.pending?.kind).toBe('objectives')
-    const draft = scripted(call('add_questions', { questions: [{ text: 'Tell me about the week you decided to cancel.', kind: 'open-end' }], written_by: 'assistant' }), say('I drafted a question.'))
-    const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], draft))
+    const offer = async () => {
+      const held = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan.')))
+      expect(held.pending?.kind).toBe('objectives')
+      return held
+    }
     const ask = "Let's draft the questions, keep the interview under 20 minutes."
-    const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${ask}` }, rulesAi(agent))
-    expect(agent).toHaveBeenCalledOnce()
-    expect(r.proposal.intro).not.toContain('I couldn’t use that')
-    expect(r.proposal.questions).toHaveLength(1)
-    expect(r.pending?.kind).toBe('objectives')
+
+    it('takes the ticked objectives as the pick and gives the message to the assistant, which is told so', async () => {
+      const held = await offer()
+      const history: Content[] = []
+      const draft = scripted(call('add_questions', { questions: [{ text: 'Tell me about the week you decided to cancel.', kind: 'open-end' }], written_by: 'assistant' }), say('I drafted a question.'))
+      const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, history, draft))
+      const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${ask}` }, rulesAi(agent))
+      expect(agent).toHaveBeenCalledOnce()
+      expect(agent.mock.calls[0][0]).toMatchObject({ objectivesTaken: true, pending: null })
+      expect(JSON.stringify(history)).toContain('Use the selected')
+      expect(r.proposal.objectives).toEqual(PLAN.objectives)
+      expect(r.proposal.objectivesPicked).toBe(true)
+      expect(r.proposal.questions).toHaveLength(1)
+      expect(r.pending).toBeNull()
+    })
+    it('keeps only the ones still ticked', async () => {
+      const held = await offer()
+      const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], scripted(say('Noted.'))))
+      const r = await advanceIntake({ text: 'Sounds good, go on', file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: text, ticked: [PLAN.objectives[1]] }, rulesAi(agent))
+      expect(r.proposal.objectives).toEqual([PLAN.objectives[1]])
+    })
+    it('a message that turns them down gets different ones from the assistant, offered to pick like None of the above', async () => {
+      const held = await offer()
+      const other = ['Understand what new subscribers expect in week one.', 'Identify the moments that lead to cancelling.']
+      const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], scripted(call('update_plan', { objectives: other }), say('Here are different ones.'))))
+      const r = await advanceIntake({ text: 'These are not what I want to learn, focus on expectations.', file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: text }, rulesAi(agent))
+      expect(r.pending?.kind).toBe('objectives')
+      expect(r.proposal.suggested?.objectives).toEqual(other)
+      expect(r.proposal.objectivesPicked).toBeFalsy()
+    })
+    it('with no model, takes the ticked ones as if Use the selected had been clicked', async () => {
+      const held = await offer()
+      const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
+        throw new Error('no model')
+      })
+      const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: text }, rulesAi(agent))
+      // Read as a list, as a click is (a closing full stop is dropped).
+      expect(r.proposal.objectives).toEqual(PLAN.objectives.map((o) => o.replace(/\.$/, '')))
+      expect(r.pending?.kind).not.toBe('objectives')
+    })
   })
 
   it('rules first: the questions of a message built as written are read by the rules, and the assistant is not asked', async () => {

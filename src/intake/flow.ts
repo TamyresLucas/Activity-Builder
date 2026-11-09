@@ -30,7 +30,7 @@ export interface IntakeAi {
    * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails that the rules do not read first (see `advanceIntake`), when given. It throws when no model answers, and the rules flow
    * below takes the turn. A message with a file still goes to the document reading below.
    */
-  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
+  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -66,6 +66,28 @@ interface Input {
   conversed?: boolean
   /** The message comes with the answer to "improve it, or build it as written?": the agent reads the questions in it by rules first, word for word. */
   seed?: boolean
+  /** The learning objectives ticked when the message was typed while they were offered (all of them unless the researcher unticked some). */
+  ticked?: string[]
+}
+
+/**
+ * A message typed while the learning objectives are offered, which the rules can't read as the pick: the ones ticked are taken as the researcher's pick (user, 2026-11-09: no need to click Use the
+ * selected after a written answer), with the objective each question served put back. The assistant then takes the message and is told so; a message that rejects them gets different ones from it,
+ * offered again to pick, like None of the above. Null when nothing is offered or nothing is ticked.
+ */
+export function takeTicked(previous: Proposal, ticked: string[] | undefined): Proposal | null {
+  const offered = previous.suggested?.objectives ?? []
+  const picked = (ticked ?? offered).filter((o) => offered.includes(o))
+  if (!picked.length) return null
+  const links = previous.suggested?.links ?? []
+  const questions = previous.questions.map((q, i) => {
+    if (q.objective) return q
+    const from = links[i]
+    const at = from ? picked.indexOf(offered[from - 1]) : -1
+    return at < 0 ? q : { ...q, objective: at + 1 }
+  })
+  const { suggested: _offer, ...rest } = previous
+  return { ...rest, objectives: picked, objectivesPicked: true, questions }
 }
 
 /**
@@ -535,15 +557,18 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   // assistant takes what the rules cannot read: a question, ideas, doubt, a request in the researcher's own words.
   const readable = !!core.previous && !!core.pending && RULE_ASKS.includes(core.pending.kind) && !!readReply(draftOf(core.previous), core.pending, text)
   const asWritten = !!input.seed && input.mode === 'as-written'
+  // Anything else typed while the objectives are offered keeps the ones ticked (see `takeTicked`).
+  const taken = core.previous && core.pending?.kind === 'objectives' && !confirming && !file ? takeTicked(core.previous, input.ticked) : null
   if (ai.agent && !file && !confirming && !readable && !asWritten) {
     try {
-      const turn = await ai.agent({ text, previous: core.previous, pending: core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed })
+      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}) })
       result = { ...turn, usedAi: ['agent'] }
     } catch {
       // The rules flow carries on.
     }
   }
-  result ??= await advanceCore(core, ai, progress)
+  // With no model, the ticked ones are taken as if Use the selected had been clicked (the rest of the message waits).
+  result ??= await advanceCore(taken ? { ...core, text: taken.objectives!.join('\n') } : core, ai, progress)
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
   const proposal = { ...result.proposal }
   if (Object.keys(memory).length) proposal.guardrails = memory
