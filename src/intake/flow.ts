@@ -4,7 +4,7 @@ import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
-import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -474,9 +474,10 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   let languageConflict = false
   if (!draft.settings.language && (file || messageQuestions.length)) {
     const found = [...new Set([...(file?.text ? await languagesIn(file.text) : []), ...(await languagesIn(messageQuestions.length ? messageQuestions.map((q) => q.text).join('\n') : text))])]
-    if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
-    // More than one language: Manual asks which is the default; Auto uses the project's.
-    else if (found.length > 1 && mode !== 'review') languageConflict = true
+    const read = languageFrom(found)
+    if (read.language) draft = { ...draft, settings: { ...draft.settings, language: { value: read.language, stated: true } } }
+    // More than one supported language: Manual asks which is the default; Auto uses the project's.
+    else if (read.conflict && mode !== 'review') languageConflict = true
   }
   // Whatever came with the message (questions, a file), the AI decides whether it says enough (a goal, why it matters, who it is for) or asks what it needs before it drafts anything: a file or
   // a list of questions can be unusable too (user, 2026-11-04). A one-line topic is not enough. A file only the AI could read (a PDF) is judged by what it found in it.

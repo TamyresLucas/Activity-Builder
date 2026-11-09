@@ -338,6 +338,16 @@ export async function languagesIn(text: string): Promise<DetectedLanguage[]> {
   return [...chars].filter(([, n]) => n / total >= MIN_LANGUAGE_SHARE).map(([language]) => language)
 }
 
+/**
+ * What the languages found mean for the study's default language: one supported language sets it; two or more supported ones are a mix the researcher is asked about (in Manual). "other" is not
+ * a second language: the detector reads short English sentences as it often ("What made choosing a destination difficult?"), and a language the app can't use is stopped by the guardrails first
+ * (user, 2026-11-09: an all-English chat was asked which language to translate from).
+ */
+export function languageFrom(found: DetectedLanguage[]): { language?: Exclude<DetectedLanguage, 'other'>; conflict: boolean } {
+  const supported = [...new Set(found.filter((l): l is Exclude<DetectedLanguage, 'other'> => l !== 'other'))]
+  return supported.length === 1 ? { language: supported[0], conflict: false } : { conflict: supported.length > 1 }
+}
+
 /** Settings the text asks for directly. */
 export function detectSettings(text: string): ProposedSettings {
   const out: ProposedSettings = {}

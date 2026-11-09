@@ -2,7 +2,7 @@ import { noteIntakeLogId } from './votes'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -207,10 +207,12 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
     ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES && !draft.objectives!.every(own) ? (['objectives'] as const) : []),
   ]
   let languageConflict = false
-  if (!draft.settings.language && draft.questions.length) {
-    const found = await languagesIn(draft.questions.map((q) => q.text).join('\n'))
-    if (found.length === 1 && found[0] !== 'other') draft = { ...draft, settings: { ...draft.settings, language: { value: found[0], stated: true } } }
-    else if (found.length > 1 && turn.mode !== 'review') languageConflict = true
+  // Only the researcher's own questions say which language they work in: the ones the assistant wrote are in their language already (user, 2026-11-09).
+  const theirs = draft.questions.filter((q) => !q.byAssistant)
+  if (!draft.settings.language && theirs.length) {
+    const read = languageFrom(await languagesIn(theirs.map((q) => q.text).join('\n')))
+    if (read.language) draft = { ...draft, settings: { ...draft.settings, language: { value: read.language, stated: true } } }
+    else if (read.conflict && turn.mode !== 'review') languageConflict = true
   }
   const incomplete = planGaps(draft).length > 0
   return {

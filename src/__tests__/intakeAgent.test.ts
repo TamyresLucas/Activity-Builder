@@ -6,7 +6,7 @@ import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } f
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
 import { studiesNote } from '../intake/projectStudies'
-import { emptyDraft } from '../intake/system'
+import { emptyDraft, languageFrom } from '../intake/system'
 
 const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
 const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
@@ -378,6 +378,25 @@ describe('the type of a question the assistant adds', () => {
     expect(r.result.check_type).toEqual(['question 1 reads as a rating: if it is, change its kind and give its scale'])
     r = runAgentTool(r.state, 'update_question', { number: 1, kind: 'rating', scale_points: 5, scale_low: 'Very dissatisfied', scale_high: 'Very satisfied' })
     expect(r.result.check_type).toBeUndefined()
+  })
+})
+
+describe('the language question', () => {
+  it('is asked only for a mix of supported languages; "other" (often short English) is not a second one', () => {
+    expect(languageFrom(['en-US', 'other'])).toEqual({ language: 'en-US', conflict: false })
+    expect(languageFrom(['other'])).toEqual({ conflict: false })
+    expect(languageFrom(['en-US', 'es-ES'])).toEqual({ conflict: true })
+  })
+  it('is not asked about questions the assistant wrote, even when the detector misreads them', async () => {
+    const english = ['Tell me about the last time you chose a holiday destination.', 'What made choosing a destination difficult?', 'What role did holiday packages play in your decision?', 'What would make a holiday package appealing to you?']
+    const model = scripted(call('update_plan', PLAN), call('add_questions', { questions: english.map((text) => ({ text, kind: 'open-end' })), written_by: 'assistant' }), say('Drafted.'))
+    const r = await runIntakeAgent({ text: 'Draft the questions', previous: null, pending: null, mode: 'as-written', source: 'Draft the questions' }, [], model)
+    expect(r.proposal.languageConflict).toBeUndefined()
+  })
+  it('is still asked when the researcher\'s own questions mix English and Spanish', async () => {
+    const model = scripted(call('add_questions', { questions: [{ text: 'How satisfied are you with the delivery service you use?', kind: 'open-end' }, { text: '¿Qué cambiarías del servicio de entrega que usas cada semana?', kind: 'open-end' }], written_by: 'researcher' }), say('Added.'))
+    const r = await runIntakeAgent({ text: 'my questions', previous: null, pending: null, mode: 'as-written', source: 'my questions' }, [], model)
+    expect(r.proposal.languageConflict).toBe(true)
   })
 })
 
