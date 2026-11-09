@@ -12,10 +12,11 @@ const GUIDE = `Research goal: Understand why customers abandon the checkout on m
 3. How satisfied are you with our checkout? (1-5)`
 
 describe('create from scratch, in steps', () => {
-  it('can skip the import, and needs a name and a research method in the details', () => {
+  it('can skip the import, needs a name in the details and a research method in the last step', () => {
     expect(stepProblem('import', plan({}))).toBeUndefined()
     expect(detailsProblems(plan({ name: 'ab' })).name).toMatch(/at least 3/)
-    expect(detailsProblems(plan({ name: 'Checkout feedback' })).method).toMatch(/research method/)
+    expect(detailsProblems(plan({ name: 'Checkout feedback' }))).toEqual({})
+    expect(stepProblem('method', plan({ name: 'Checkout feedback' }))).toMatch(/research method/)
     expect(planReady(plan({ name: 'Checkout feedback', researchType: 'usability-testing' }))).toBe(true)
   })
 

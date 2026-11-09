@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- In Create from scratch, the audience profile now sits under the research goal in the details step, the research method has its own last step, and the buttons that remove a learning objective are destructive (red).
 - Prompts study-naming and document-read edited in Braintrust: the naming rule now says to name the behaviour with the business's term (abandonment for a checkout, churn for a subscription, conversion for a funnel), never a metric word that does not fit, and to pair a metric word with "reasons", "drivers" or "barriers"; model gpt-6-luna, effort none. Claude doc updated.
 - **Deployed** deploy-2026-11-09-4: df3efef to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Study names now follow one Topic + angle rule from research-ops naming practice (a 2 to 6 word noun phrase, method only when it is the point, no filler, dates or codes, neutral, different from the project's other studies): prompts study-naming and document-read edited in Braintrust with the same rule (model gpt-6-luna, effort none), both are told the project's study names, and the rules' fallback name stops before the goal's reason and never ends on a small word. Claude doc updated.

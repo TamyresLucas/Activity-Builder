@@ -5,7 +5,7 @@ import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, MIN_OBJECTI
 
 /**
  * What the researcher fills in when they create a study from scratch (Tamy, 2026-11-09): the same parts as the Study Plan of the AI-guided setup. The first step only imports a file (optional),
- * which is analyzed to pre-fill the rest; the second takes the name, goal, objectives and research method; the third the audience. The name and the research method are required; the goal,
+ * which is analyzed to pre-fill the rest; the second takes the name, goal, audience and objectives; the third the research method (Tamy, 2026-11-09). The name and the research method are required; the goal,
  * the learning objectives and the audience profile can be left for later (they are then empty in the builder).
  */
 export interface ScratchPlan {
@@ -26,12 +26,12 @@ export interface ScratchPlan {
 
 export const EMPTY_SCRATCH_PLAN: ScratchPlan = { name: '', goal: '', objectives: ['', ''], audience: '' }
 
-export type ScratchStep = 'import' | 'details' | 'audience'
+export type ScratchStep = 'import' | 'details' | 'method'
 
 export const SCRATCH_STEPS: { id: ScratchStep; title: string; optional: boolean }[] = [
   { id: 'import', title: 'Import a file', optional: true },
   { id: 'details', title: 'Study details', optional: false },
-  { id: 'audience', title: 'Audience profile', optional: true },
+  { id: 'method', title: 'Research method', optional: false },
 ]
 
 /** The shortest goal worth keeping: a few words that say what the study should learn. */
@@ -60,16 +60,17 @@ function objectivesProblem(plan: ScratchPlan): string | undefined {
 
 const methodProblem = (plan: ScratchPlan) => (plan.researchType ? undefined : 'Choose a research method.')
 
-/** What is wrong with each field of the details step, by field, so each shows under its own control. Empty when it can go on. */
-export function detailsProblems(plan: ScratchPlan): Partial<Record<'name' | 'goal' | 'objectives' | 'method', string>> {
-  const all = { name: nameProblem(plan), goal: goalProblem(plan), objectives: objectivesProblem(plan), method: methodProblem(plan) }
-  return Object.fromEntries(Object.entries(all).filter(([, v]) => v)) as Partial<Record<'name' | 'goal' | 'objectives' | 'method', string>>
+/** What is wrong with each field of the details step (name, goal, objectives; the audience is optional and free text), by field, so each shows under its own control. Empty when it can go on. */
+export function detailsProblems(plan: ScratchPlan): Partial<Record<'name' | 'goal' | 'objectives', string>> {
+  const all = { name: nameProblem(plan), goal: goalProblem(plan), objectives: objectivesProblem(plan) }
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v)) as Partial<Record<'name' | 'goal' | 'objectives', string>>
 }
 
 /** What is wrong with the step as filled in, or nothing when it can go on. */
 export function stepProblem(step: ScratchStep, plan: ScratchPlan): string | undefined {
-  if (step !== 'details') return undefined
-  return Object.values(detailsProblems(plan))[0]
+  if (step === 'details') return Object.values(detailsProblems(plan))[0]
+  if (step === 'method') return methodProblem(plan)
+  return undefined
 }
 
 /** Every required part is filled and nothing typed is invalid: the study can be created. */

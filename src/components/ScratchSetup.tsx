@@ -22,10 +22,12 @@ interface Props {
 /** A new audience described in the researcher's words, rather than a profile of the project. */
 const NEW_AUDIENCE = 'new'
 
+const AUDIENCE_EXAMPLE = 'For example “Adults in the United States who shopped online in the last month”'
+
 const STEP_INTROS: Record<ScratchStep, string> = {
   import: 'Have a brief or a discussion guide? Import it and I’ll analyze it to fill in the next steps for you. You can also skip this and start blank.',
-  details: 'Name your study, say what it should learn and pick its research method.',
-  audience: 'Who will take part in this study?',
+  details: 'Name your study, say what it should learn and who will take part.',
+  method: 'Pick the kind of study.',
 }
 
 /** The numbers of a file's questions, as the builder's Summary shows a study's. */
@@ -48,8 +50,8 @@ function ImportStats({ reading }: { reading: ImportReading }) {
 
 /**
  * Create from scratch (Tamy, 2026-11-09). Step 1 only imports a file (optional): its button reads Skip with no file, Analyze once a file is attached, and Next once the file is analyzed, which
- * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal, learning objectives and research method (a dropdown), pre-filled from the file;
- * step 3 the audience profile. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
+ * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal, audience profile and learning objectives, pre-filled from the file;
+ * step 3 the research method (a dropdown), pre-selected from the file. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
  */
 export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
@@ -62,7 +64,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [audienceChoice, setAudienceChoice] = useState<string>(PROJECT_AUDIENCE_PROFILES.length ? '' : NEW_AUDIENCE)
 
   const step = SCRATCH_STEPS[at]
-  const problems = step.id === 'details' ? detailsProblems(plan) : {}
+  const problems: Partial<Record<'name' | 'goal' | 'objectives' | 'method', string>> = step.id === 'details' ? detailsProblems(plan) : step.id === 'method' && !plan.researchType ? { method: 'Choose a research method.' } : {}
   const blocked = Object.keys(problems).length > 0
   const last = at === SCRATCH_STEPS.length - 1
   const analyzed = analysis && analysis !== 'running' ? analysis : undefined
@@ -159,13 +161,37 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               status={shown('goal') ? 'error' : undefined}
               message={shown('goal')}
             />
+            {/* The audience sits under the research goal (Tamy, 2026-11-09): a profile of the project, or a new one described in the researcher's words. */}
+            {PROJECT_AUDIENCE_PROFILES.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                <span className="text-ui-label text-surface-foreground">Audience profile (optional)</span>
+                <RadioGroup
+                  aria-label="Audience profile"
+                  className="flex flex-col gap-3"
+                  value={audienceChoice}
+                  onValueChange={(v) => {
+                    setAudienceChoice(v)
+                    update(v === NEW_AUDIENCE ? { audienceSelection: undefined } : { audienceSelection: v })
+                  }}
+                >
+                  {PROJECT_AUDIENCE_PROFILES.map((p) => (
+                    <RadioGroupFieldItem key={p.id} value={p.id} label={p.name} description={p.text} />
+                  ))}
+                  <RadioGroupFieldItem value={NEW_AUDIENCE} label="Describe a new audience" />
+                </RadioGroup>
+                {audienceChoice === NEW_AUDIENCE && <Textarea aria-label="New audience profile" rows={3} value={plan.audience} onChange={(e) => update({ audience: e.target.value })} placeholder={AUDIENCE_EXAMPLE} />}
+              </div>
+            ) : (
+              <Textarea label="Audience profile (optional)" rows={3} value={plan.audience} onChange={(e) => update({ audience: e.target.value })} placeholder={AUDIENCE_EXAMPLE} />
+            )}
             <div className="flex flex-col gap-3">
               <span className="text-ui-label text-surface-foreground">Learning objectives (optional)</span>
               {objectives.map((o, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <Input aria-label={`Objective ${i + 1}`} className="min-w-0 flex-1" value={o} maxLength={MAX_OBJECTIVE_LENGTH} onChange={(e) => setObjective(i, e.target.value)} placeholder={i === 0 ? 'For example “Identify where customers hesitate at checkout”' : 'Another thing the interview should cover'} />
                   {objectives.length > 2 && (
-                    <Button type="button" variant="ghost" size="icon" aria-label={`Remove objective ${i + 1}`} onClick={() => update({ objectives: objectives.filter((_, j) => j !== i) })}>
+                    // Removing an objective is destructive: the design system's destructive icon button tints the glyph (Tamy, 2026-11-09).
+                    <Button type="button" variant="destructive" size="icon" aria-label={`Remove objective ${i + 1}`} onClick={() => update({ objectives: objectives.filter((_, j) => j !== i) })}>
                       <Trash size={16} aria-hidden />
                     </Button>
                   )}
@@ -180,53 +206,26 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               )}
               {shown('objectives') && <p className="text-body-small text-destructive-foreground">{shown('objectives')}</p>}
             </div>
-            <Field label="Research method" status={shown('method') ? 'error' : undefined} message={shown('method')} description="It sets the study’s settings and its welcome and goodbye messages.">
-              {(control) => (
-                <Select value={plan.researchType ?? ''} onValueChange={(v) => update({ researchType: v as ResearchTypeId })}>
-                  <SelectTrigger {...control} aria-label="Research method">
-                    <SelectValue placeholder="Choose the kind of study">{plan.researchType ? researchTypeInfo(plan.researchType).label : undefined}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {researchTypeChoices([], 'ai-interview').map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
           </>
         )
-      case 'audience':
+      case 'method':
         return (
-          <div className="flex flex-col gap-6">
-            {PROJECT_AUDIENCE_PROFILES.length > 0 && (
-              <RadioGroup
-                aria-label="Audience profile"
-                className="flex flex-col gap-3"
-                value={audienceChoice}
-                onValueChange={(v) => {
-                  setAudienceChoice(v)
-                  update(v === NEW_AUDIENCE ? { audienceSelection: undefined } : { audienceSelection: v })
-                }}
-              >
-                {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                  <RadioGroupFieldItem key={p.id} value={p.id} label={p.name} description={p.text} />
-                ))}
-                <RadioGroupFieldItem value={NEW_AUDIENCE} label="Describe a new audience" />
-              </RadioGroup>
+          <Field label="Research method" status={shown('method') ? 'error' : undefined} message={shown('method')} description="It sets the study’s settings and its welcome and goodbye messages.">
+            {(control) => (
+              <Select value={plan.researchType ?? ''} onValueChange={(v) => update({ researchType: v as ResearchTypeId })}>
+                <SelectTrigger {...control} autoFocus aria-label="Research method">
+                  <SelectValue placeholder="Choose the kind of study">{plan.researchType ? researchTypeInfo(plan.researchType).label : undefined}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {researchTypeChoices([], 'ai-interview').map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-            {audienceChoice === NEW_AUDIENCE && (
-              <Textarea
-                label="Audience profile (optional)"
-                rows={3}
-                value={plan.audience}
-                onChange={(e) => update({ audience: e.target.value })}
-                placeholder="For example “Adults in the United States who shopped online in the last month”"
-              />
-            )}
-          </div>
+          </Field>
         )
     }
   })()
