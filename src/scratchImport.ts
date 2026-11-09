@@ -53,3 +53,24 @@ export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_A
   }
   return { name: fitName(read.name), goal: read.goal.trim(), objectives: read.objectives.map((o) => o.trim()).filter(Boolean), audience: read.audience.trim(), researchType, questions: draft.questions, rulesOnly }
 }
+
+/** What the objectives step starts with: the objectives the AI drafted, or none when no model answered. */
+export interface DraftedObjectives {
+  objectives: string[]
+  rulesOnly: boolean
+}
+
+/**
+ * The learning objectives for the objectives step (Tamy, 2026-11-09): once the researcher confirms the research goal and audience profile and clicks Next, `document-read` reads them as
+ * Already known with the imported file (or, with no file, the goal and audience themselves, as the New study chat does with `briefSource`) and writes only the objectives. With no model the
+ * step starts empty and says so.
+ */
+export async function draftObjectives(plan: { goal: string; audience: string; file?: AttachedFile; questions?: ProposedQuestion[] }, ai: Pick<ImportAi, 'fromDocument'> = DEFAULT_AI): Promise<DraftedObjectives> {
+  const brief = plan.file ?? { name: '', type: 'text/plain', text: briefSource({ ...readMessage('').draft, goal: plan.goal, questions: plan.questions ?? [] }, `Research goal: ${plan.goal}\nAudience: ${plan.audience}`) }
+  try {
+    const read = await ai.fromDocument(brief, '', { goal: plan.goal, audience: plan.audience })
+    return { objectives: read.objectives.map((o) => o.trim()).filter(Boolean), rulesOnly: false }
+  } catch {
+    return { objectives: [], rulesOnly: true }
+  }
+}

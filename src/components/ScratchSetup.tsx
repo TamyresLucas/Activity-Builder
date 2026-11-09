@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { AIMiniAvatar, Button, Field, FileUploadItem, FileUploadZone, Input, Progress, RadioGroup, RadioGroupFieldItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Textarea } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Field, FileUploadItem, FileUploadZone, Input, Progress, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, Textarea } from '@discuss-ds/ui'
 import { ArrowLeft, ArrowRight, FileText, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
 import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { PROJECT_AUDIENCE_PROFILES } from '../projectAudiences'
 import { blankActivity } from '../blankActivity'
 import { estimateMinutes } from '../methods'
-import { analyzeImport, type ImportReading } from '../scratchImport'
-import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, type ScratchPlan, type ScratchStep } from '../scratchPlan'
+import { analyzeImport, draftObjectives, type ImportReading } from '../scratchImport'
+import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, stepProblem, type ScratchPlan, type ScratchStep } from '../scratchPlan'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, NAME_LENGTH } from '../types'
 
 interface Props {
@@ -19,14 +18,10 @@ interface Props {
   studyNames?: string[]
 }
 
-/** A new audience described in the researcher's words, rather than a profile of the project. */
-const NEW_AUDIENCE = 'new'
-
-const AUDIENCE_EXAMPLE = 'For example “Adults in the United States who shopped online in the last month”'
-
 const STEP_INTROS: Record<ScratchStep, string> = {
   import: 'Have a brief or a discussion guide? Import it and I’ll analyze it to fill in the next steps for you. You can also skip this and start blank.',
   details: 'Name your study, say what it should learn and who will take part.',
+  objectives: 'What the interview should cover, in the order it covers it.',
   method: 'Pick the kind of study.',
 }
 
@@ -50,9 +45,12 @@ function ImportStats({ reading }: { reading: ImportReading }) {
 
 /**
  * Create from scratch (Tamy, 2026-11-09). Step 1 only imports a file (optional): its button reads Skip with no file, Analyze once a file is attached, and Next once the file is analyzed, which
- * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal, audience profile and learning objectives, pre-filled from the file;
- * step 3 the research method (a dropdown), pre-selected from the file. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
+ * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal and audience profile (a text box), all required, pre-filled from the file.
+ * Next drafts the learning objectives for step 3 from the confirmed goal and audience and the file (`draftObjectives`); step 4 is the research method (a dropdown), pre-selected from the file. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
  */
+/** The goal and audience as one key, to tell whether the objectives were drafted for them. */
+const briefKey = (goal: string, audience: string) => `${goal.trim()}\n${audience.trim()}`
+
 export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
   const [at, setAt] = useState(0)
@@ -61,10 +59,14 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [fileNote, setFileNote] = useState<string | undefined>()
   const [reading, setReading] = useState(false)
   const [analysis, setAnalysis] = useState<'running' | ImportReading | undefined>()
-  const [audienceChoice, setAudienceChoice] = useState<string>(PROJECT_AUDIENCE_PROFILES.length ? '' : NEW_AUDIENCE)
+  // The goal and audience the objectives were drafted for: they are drafted again only when either changed.
+  const [draftedFor, setDraftedFor] = useState<string | undefined>()
+  const [drafting, setDrafting] = useState(false)
+  const [draftNote, setDraftNote] = useState<string | undefined>()
 
   const step = SCRATCH_STEPS[at]
-  const problems: Partial<Record<'name' | 'goal' | 'objectives' | 'method', string>> = step.id === 'details' ? detailsProblems(plan) : step.id === 'method' && !plan.researchType ? { method: 'Choose a research method.' } : {}
+  const stepIssue = stepProblem(step.id, plan)
+  const problems: Partial<Record<'name' | 'goal' | 'audience' | 'objectives' | 'method', string>> = step.id === 'details' ? detailsProblems(plan) : stepIssue ? { [step.id]: stepIssue } : {}
   const blocked = Object.keys(problems).length > 0
   const last = at === SCRATCH_STEPS.length - 1
   const analyzed = analysis && analysis !== 'running' ? analysis : undefined
@@ -78,14 +80,32 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     setAnalysis(read)
     // What the file says fills in the next steps; the researcher can change all of it there.
     const objectives = read.objectives.length ? [...read.objectives, ...Array(Math.max(0, 2 - read.objectives.length)).fill('')] : plan.objectives
-    update({ name: read.name || plan.name, goal: read.goal || plan.goal, objectives, researchType: read.researchType ?? plan.researchType, questions: read.questions, ...(read.audience ? { audience: read.audience, audienceSelection: undefined } : {}) })
-    if (read.audience) setAudienceChoice(NEW_AUDIENCE)
+    const goal = read.goal || plan.goal
+    const audience = read.audience || plan.audience
+    update({ name: read.name || plan.name, goal, audience, objectives, researchType: read.researchType ?? plan.researchType, questions: read.questions })
+    // The objectives the file reading wrote are already for this goal and audience: kept unless the researcher changes either.
+    setDraftedFor(read.objectives.length ? briefKey(goal, audience) : undefined)
+  }
+
+  /** Once the goal and audience are confirmed, the AI drafts the objectives from them and the file (only when they changed since the last draft). */
+  const draft = async () => {
+    const key = briefKey(plan.goal, plan.audience)
+    if (key === draftedFor) return
+    setDrafting(true)
+    setDraftNote(undefined)
+    const drafted = await draftObjectives(plan)
+    setDrafting(false)
+    if (drafted.objectives.length) {
+      update({ objectives: [...drafted.objectives, ...Array(Math.max(0, 2 - drafted.objectives.length)).fill('')] })
+      setDraftedFor(key)
+    } else setDraftNote('No AI model answered, so write the learning objectives yourself, or leave them for later.')
   }
 
   const next = () => {
     if (step.id === 'import' && plan.file && !analyzed) return void analyze()
     if (blocked) return setTried(true)
     setTried(false)
+    if (step.id === 'details') void draft()
     if (last) {
       if (planReady(plan)) onCreate(plan)
       return
@@ -153,7 +173,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               {(control) => <Input {...control} autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
             </Field>
             <Textarea
-              label="Research goal (optional)"
+              label="Research goal"
               rows={3}
               value={plan.goal}
               onChange={(e) => update({ goal: e.target.value })}
@@ -161,52 +181,43 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               status={shown('goal') ? 'error' : undefined}
               message={shown('goal')}
             />
-            {/* The audience sits under the research goal (Tamy, 2026-11-09): a profile of the project, or a new one described in the researcher's words. */}
-            {PROJECT_AUDIENCE_PROFILES.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                <span className="text-ui-label text-surface-foreground">Audience profile (optional)</span>
-                <RadioGroup
-                  aria-label="Audience profile"
-                  className="flex flex-col gap-3"
-                  value={audienceChoice}
-                  onValueChange={(v) => {
-                    setAudienceChoice(v)
-                    update(v === NEW_AUDIENCE ? { audienceSelection: undefined } : { audienceSelection: v })
-                  }}
-                >
-                  {PROJECT_AUDIENCE_PROFILES.map((p) => (
-                    <RadioGroupFieldItem key={p.id} value={p.id} label={p.name} description={p.text} />
-                  ))}
-                  <RadioGroupFieldItem value={NEW_AUDIENCE} label="Describe a new audience" />
-                </RadioGroup>
-                {audienceChoice === NEW_AUDIENCE && <Textarea aria-label="New audience profile" rows={3} value={plan.audience} onChange={(e) => update({ audience: e.target.value })} placeholder={AUDIENCE_EXAMPLE} />}
-              </div>
-            ) : (
-              <Textarea label="Audience profile (optional)" rows={3} value={plan.audience} onChange={(e) => update({ audience: e.target.value })} placeholder={AUDIENCE_EXAMPLE} />
-            )}
-            <div className="flex flex-col gap-3">
-              <span className="text-ui-label text-surface-foreground">Learning objectives (optional)</span>
-              {objectives.map((o, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <Input aria-label={`Objective ${i + 1}`} className="min-w-0 flex-1" value={o} maxLength={MAX_OBJECTIVE_LENGTH} onChange={(e) => setObjective(i, e.target.value)} placeholder={i === 0 ? 'For example “Identify where customers hesitate at checkout”' : 'Another thing the interview should cover'} />
-                  {objectives.length > 2 && (
-                    // Removing an objective is destructive: the design system's destructive icon button tints the glyph (Tamy, 2026-11-09).
-                    <Button type="button" variant="destructive" size="icon" aria-label={`Remove objective ${i + 1}`} onClick={() => update({ objectives: objectives.filter((_, j) => j !== i) })}>
-                      <Trash size={16} aria-hidden />
-                    </Button>
-                  )}
-                </div>
-              ))}
-              {objectives.length < MAX_OBJECTIVES && (
-                <div>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => update({ objectives: [...objectives, ''] })}>
-                    <Plus size={16} aria-hidden /> Add an objective
-                  </Button>
-                </div>
-              )}
-              {shown('objectives') && <p className="text-body-small text-destructive-foreground">{shown('objectives')}</p>}
-            </div>
+            {/* The audience is a text box under the research goal, required like it (Tamy, 2026-11-09). */}
+            <Textarea
+              label="Audience profile"
+              rows={3}
+              value={plan.audience}
+              onChange={(e) => update({ audience: e.target.value })}
+              placeholder="For example “Adults in the United States who shopped online in the last month”"
+              status={shown('audience') ? 'error' : undefined}
+              message={shown('audience')}
+            />
           </>
+        )
+      case 'objectives':
+        if (drafting) return <AIMiniAvatar status="thinking" label="Drafting your learning objectives…" />
+        return (
+          <div className="flex flex-col gap-3">
+            {objectives.map((o, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <Input aria-label={`Objective ${i + 1}`} autoFocus={i === 0} className="min-w-0 flex-1" value={o} maxLength={MAX_OBJECTIVE_LENGTH} onChange={(e) => setObjective(i, e.target.value)} placeholder={i === 0 ? 'For example “Identify where customers hesitate at checkout”' : 'Another thing the interview should cover'} />
+                {objectives.length > 2 && (
+                  // Removing an objective is destructive: the design system's destructive icon button tints the glyph (Tamy, 2026-11-09).
+                  <Button type="button" variant="destructive" size="icon" aria-label={`Remove objective ${i + 1}`} onClick={() => update({ objectives: objectives.filter((_, j) => j !== i) })}>
+                    <Trash size={16} aria-hidden />
+                  </Button>
+                )}
+              </div>
+            ))}
+            {objectives.length < MAX_OBJECTIVES && (
+              <div>
+                <Button type="button" variant="ghost" size="sm" onClick={() => update({ objectives: [...objectives, ''] })}>
+                  <Plus size={16} aria-hidden /> Add an objective
+                </Button>
+              </div>
+            )}
+            {draftNote && <p className="text-body-small text-secondary-muted-foreground">{draftNote}</p>}
+            {shown('objectives') && <p className="text-body-small text-destructive-foreground">{shown('objectives')}</p>}
+          </div>
         )
       case 'method':
         return (
@@ -246,7 +257,11 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         <div className="flex flex-col gap-4">
           <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
           <Progress aria-label="Steps done" value={((at + 1) / SCRATCH_STEPS.length) * 100} label={`Step ${at + 1} of ${SCRATCH_STEPS.length}: ${step.title}${step.optional ? ' (optional)' : ''}`} />
-          <p className="text-body-base text-secondary-muted-foreground">{STEP_INTROS[step.id]}</p>
+          <p className="text-body-base text-secondary-muted-foreground">
+            {STEP_INTROS[step.id]}
+            {/* Said only when the AI drafted them for this goal and audience. */}
+            {step.id === 'objectives' && !drafting && draftedFor === briefKey(plan.goal, plan.audience) ? ' I drafted them from your research goal and audience profile; change them as you need.' : ''}
+          </p>
         </div>
         {/* The step sits in the middle of the screen with its buttons right under the fields (Tamy, 2026-11-09); a step taller than the screen scrolls its fields and keeps the buttons in view.
             The scroll area clips what is drawn outside it, so it has room around the fields for their focus state (Tamy, 2026-11-09: the selected name field was cropped). */}
@@ -256,7 +271,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           <Button type="button" variant="outline" onClick={back}>
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
-          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running'}>
+          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running' || drafting}>
             {primary}
             {primaryIcon}
           </Button>

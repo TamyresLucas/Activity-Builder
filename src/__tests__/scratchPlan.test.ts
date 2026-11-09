@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { blankActivity } from '../blankActivity'
-import { analyzeImport, type ImportAi } from '../scratchImport'
+import { analyzeImport, draftObjectives, type ImportAi } from '../scratchImport'
 import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, stepProblem, type ScratchPlan } from '../scratchPlan'
 
 const plan = (changes: Partial<ScratchPlan>): ScratchPlan => ({ ...EMPTY_SCRATCH_PLAN, ...changes })
@@ -12,19 +12,23 @@ const GUIDE = `Research goal: Understand why customers abandon the checkout on m
 3. How satisfied are you with our checkout? (1-5)`
 
 describe('create from scratch, in steps', () => {
-  it('can skip the import, needs a name in the details and a research method in the last step', () => {
+  it('can skip the import, needs a name, goal and audience in the details and a research method in the last step', () => {
+    const brief = { goal: 'Understand why customers abandon the checkout', audience: 'Online shoppers in the United States' }
     expect(stepProblem('import', plan({}))).toBeUndefined()
-    expect(detailsProblems(plan({ name: 'ab' })).name).toMatch(/at least 3/)
-    expect(detailsProblems(plan({ name: 'Checkout feedback' }))).toEqual({})
+    expect(detailsProblems(plan({ name: 'ab', ...brief })).name).toMatch(/at least 3/)
+    expect(detailsProblems(plan({ name: 'Checkout feedback' }))).toMatchObject({ goal: expect.any(String), audience: expect.any(String) })
+    expect(detailsProblems(plan({ name: 'Checkout feedback', ...brief }))).toEqual({})
     expect(stepProblem('method', plan({ name: 'Checkout feedback' }))).toMatch(/research method/)
-    expect(planReady(plan({ name: 'Checkout feedback', researchType: 'usability-testing' }))).toBe(true)
+    expect(planReady(plan({ name: 'Checkout feedback', goal: 'Understand why customers abandon the checkout', audience: 'Online shoppers in the United States', researchType: 'usability-testing' }))).toBe(true)
+    expect(planReady(plan({ name: 'Checkout feedback', researchType: 'usability-testing' }))).toBe(false)
   })
 
   it('checks the goal and objectives only once typed', () => {
     const ok = { name: 'Checkout feedback', researchType: 'usability-testing' as const }
     expect(detailsProblems(plan({ ...ok, goal: 'why' })).goal).toBeDefined()
-    expect(detailsProblems(plan({ ...ok, objectives: ['Identify where customers hesitate', ''] })).objectives).toMatch(/at least 2/)
-    expect(detailsProblems(plan({ ...ok, objectives: ['Identify where customers hesitate', 'Understand what would make them finish'] }))).toEqual({})
+    expect(stepProblem('objectives', plan({ ...ok }))).toBeUndefined()
+    expect(stepProblem('objectives', plan({ ...ok, objectives: ['Identify where customers hesitate', ''] }))).toMatch(/at least 2/)
+    expect(stepProblem('objectives', plan({ ...ok, objectives: ['Identify where customers hesitate', 'Understand what would make them finish'] }))).toBeUndefined()
   })
 
   it('builds the study with what was filled in and the questions from the file, as written', () => {
@@ -73,5 +77,23 @@ describe('analyzing an imported file', () => {
     expect(read.questions).toHaveLength(3)
     expect(read.goal).toBe('Understand why customers abandon the checkout on mobile.')
     expect(read.name).not.toMatch(/goal/i)
+  })
+})
+
+describe('drafting the learning objectives from the confirmed goal and audience', () => {
+  it('sends the goal and audience as already known with the file, and keeps only the objectives', async () => {
+    const fromDocument = vi.fn(async () => ({ name: 'ignored', goal: '', audience: '', objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], links: [] }))
+    const drafted = await draftObjectives({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers', file: { name: 'g.txt', type: 'TXT', text: 'A guide' } }, { fromDocument })
+    expect((fromDocument.mock.calls[0] as unknown[])[0]).toMatchObject({ name: 'g.txt' })
+    expect((fromDocument.mock.calls[0] as unknown[])[2]).toMatchObject({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers' })
+    expect(drafted).toEqual({ objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], rulesOnly: false })
+  })
+
+  it('reads the goal and audience themselves when there is no file, and starts empty when no model answers', async () => {
+    const fromDocument = vi.fn(async () => ({ name: '', goal: '', audience: '', objectives: ['Identify a', 'Understand b'], links: [] }))
+    await draftObjectives({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers' }, { fromDocument })
+    expect(((fromDocument.mock.calls[0] as unknown[])[0] as { text: string }).text).toContain('Understand checkout drop-off')
+    const failed = await draftObjectives({ goal: 'g', audience: 'a' }, { fromDocument: async () => { throw new Error('no model') } })
+    expect(failed).toEqual({ objectives: [], rulesOnly: true })
   })
 })
