@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { PLACEHOLDER } from './quality/rules/content'
 import { spellCheckTexts } from './spell'
 import type { Activity } from './types'
@@ -136,6 +136,23 @@ export function proofreadItems(activity: Activity): ProofreadItem[] {
 }
 
 const capitalise = (word: string) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`
+
+/**
+ * The names the study uses: capitalised words (a capital, then at least one lowercase letter) written the same way in two or more of its texts, or in its name.
+ * A brand or product name ("Northwind") is not in the dictionary, so the typo checker marks it everywhere; a real typo is rarely repeated letter for letter
+ * across texts with a capital (found in a Brand Perception test, 2026-11-10: 13 "Possible typo" notes for the bank's name).
+ */
+export function studyNames(activity: Activity): Set<string> {
+  const words = (text: string) => new Set(text.match(/\p{Lu}[\p{L}'’-]*\p{Ll}[\p{L}'’-]*/gu) ?? [])
+  const seen = new Map<string, number>()
+  for (const { text } of proofreadItems(activity)) for (const w of words(text)) seen.set(w, (seen.get(w) ?? 0) + 1)
+  const names = new Set([...seen].filter(([, n]) => n >= 2).map(([w]) => w))
+  for (const w of words(activity.name ?? '')) names.add(w)
+  return names
+}
+
+/** Leaves out the typo marks (not grammar or punctuation, which carry a label) on a word the study uses as a name. */
+export const withoutNames = (text: string, marks: Mark[], names: Set<string>): Mark[] => marks.filter((m) => m.label || !names.has(text.slice(m.start, m.end)))
 
 /** The text with a range replaced. Removing a range (an empty replacement) also closes the gap it leaves: no double spaces, no space before punctuation. */
 export function replaceRange(text: string, start: number, end: number, replacement: string): string {
@@ -475,11 +492,13 @@ export function useProofreading(activity: Activity, enabled: boolean): Proofread
       return next
     })
 
+  // A word the study uses as a name in several places is not a typo (`studyNames`); worked out once per change of the study.
+  const names = useMemo(() => studyNames(activity), [activity])
   return {
     marksFor: (key, text) => {
       const local = localMarks(text, { question: key.startsWith('q:') })
       const entry = entries[key]
-      const typos = entry?.text === text && entry.language === language ? entry.marks : []
+      const typos = entry?.text === text && entry.language === language ? withoutNames(text, entry.marks, names) : []
       const all = bundleMarks(text, [...local, ...typos]).filter((m) => !dismissed.has(dismissKey(key, text.slice(m.start, m.end))))
       return all.length || entry?.text === text ? all : undefined
     },

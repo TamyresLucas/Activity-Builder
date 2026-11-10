@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bundleMarks, checkTexts, localMarks, replaceRange, type Mark } from '../proofread'
+import { bundleMarks, checkTexts, localMarks, replaceRange, studyNames, withoutNames, type Mark } from '../proofread'
+import { blankQuestion, seedActivity } from '../data/seed'
+import type { Activity } from '../types'
 
 const wordsOf = (text: string) => localMarks(text).map((m) => text.slice(m.start, m.end))
 
@@ -233,5 +235,35 @@ describe('grammar marks', () => {
       [17, 'Grammar', 'an'],
       [26, undefined, 'The'],
     ])
+  })
+})
+
+describe('names the study uses are not typos (Brand Perception test, 2026-11-10)', () => {
+  const study = (over: Partial<Activity> = {}): Activity => ({
+    ...seedActivity(),
+    name: 'Bank brand study',
+    goal: 'Understand how people see Northwind Bank compared with other banks.',
+    questions: [
+      { ...blankQuestion('open-end'), id: 'a', text: 'What comes to mind when you think of Northwind Bank?' },
+      { ...blankQuestion('open-end'), id: 'b', text: 'How much do you trust Northwnd with your money?' },
+    ],
+    ...over,
+  })
+  it('takes a capitalised word written the same way in two texts, or in the study name, as a name', () => {
+    const names = studyNames(study())
+    expect(names.has('Northwind')).toBe(true)
+    expect(names.has('Northwnd')).toBe(false)
+    expect(studyNames(study({ name: 'Zorblax launch' })).has('Zorblax')).toBe(true)
+  })
+  it('drops typo marks on a name but keeps a misspelling of it and grammar marks on the same word', () => {
+    const text = 'How much do you trust Northwind or Northwnd?'
+    const at = (w: string) => ({ start: text.indexOf(w), end: text.indexOf(w) + w.length })
+    const marks: Mark[] = [
+      { ...at('Northwind'), message: 'typo', replacements: ['Northward'] },
+      { ...at('Northwnd'), message: 'typo', replacements: ['Northwind'] },
+      { ...at('Northwind'), message: 'grammar', label: 'Grammar', replacements: [] },
+    ]
+    const kept = withoutNames(text, marks, studyNames(study()))
+    expect(kept.map((m) => [text.slice(m.start, m.end), m.label ?? 'typo'])).toEqual([['Northwnd', 'typo'], ['Northwind', 'Grammar']])
   })
 })
