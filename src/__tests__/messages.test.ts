@@ -181,3 +181,29 @@ describe('the welcome template passes its own check', () => {
     expect(missingWelcomeItems({ ...a, welcome }).map((m) => m.id)).toEqual([])
   })
 })
+
+describe('the Northwind Bank test study (2026-11-10)', () => {
+  const goal = 'Understand how prospective customers in Canada perceive Northwind Bank, including their brand associations and trust, compared with the big five banks, to inform its brand positioning.'
+  const study = (): Activity => ({
+    ...seedActivity(),
+    method: 'ai-interview',
+    name: 'Northwind Brand Perceptions',
+    goal,
+    researchType: 'brand-perception',
+    audienceDescription: 'Adults aged 25–45 in Canada who bank online, have heard of Northwind Bank, and are not customers.',
+    questions: Array.from({ length: 8 }, (_, i) => ({ ...blankQuestion(i === 2 ? 'rating' : 'open-end'), id: `q${i}`, text: `What comes to mind about Northwind Bank, part ${i + 1}?` })),
+  })
+  it('keeps a word the welcome cut lands right after ("…perceive Northwind Bank", not "…perceive Northwind.")', () => {
+    const body = welcomeMessage(study()).body
+    expect(body.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
+    expect(body).toContain('perceive Northwind Bank')
+    expect(body).not.toMatch(/Northwind\./)
+  })
+  it('never leaves a pronoun that points back into the goal in the goodbye', () => {
+    const body = goodbyeMessage(study()).body
+    expect(body).toContain('help us inform the brand positioning')
+    expect(body).not.toMatch(/\bits\b/)
+    // "it", "they" or "them" can't be made clear: the goodbye says the topic instead.
+    expect(goodbyeMessage({ ...study(), goal: 'Learn how people choose a bank, so we can improve it.' }).body).toContain('help us understand how people choose a bank')
+  })
+})

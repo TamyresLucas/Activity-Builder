@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- The welcome the app writes no longer drops the last word when it shortens the topic at a word boundary ("…perceive Northwind." is now "…perceive Northwind Bank."), and the goodbye no longer copies a pronoun from the research goal that points at nothing ("help us inform its brand positioning" is now "help us inform the brand positioning"; with "it" or "they" it says the topic instead). Found in an end-to-end test of Brand Perception.
 - **Deployed** deploy-2026-11-10-8: fda980c to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - A brand or product name the study uses is no longer marked as a possible typo: a capitalised word written the same way in two or more of the study's texts, or in its name, is read as a name (a Brand Perception test had 13 "Possible typo" notes for the bank's name); a misspelling of the name, and grammar marks, still show.
 - The New study chat no longer says diary studies are unavailable, now that Diary Study is a research method; found in an end-to-end test of the new methods.

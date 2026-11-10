@@ -22,8 +22,10 @@ const PURPOSE_VERB = /^(?:decide|improve|inform|guide|shape|plan|choose|prioriti
 const trimAt = (text: string, max: number) => {
   if (text.length <= max) return text
   const cut = text.slice(0, max)
-  // Cut at a word, and never leave a dangling word ("…are with the new") at the end.
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/(?:\s+(?:a|an|the|of|with|to|in|on|for|and|or|are|is|new|their|your|our|about|from|that|who|which))+$/i, '').replace(/[,;:]+$/, '')
+  // Cut at a word, and never leave a dangling word ("…are with the new") at the end. A cut that lands at the end of a word keeps that word
+  // (test 2026-11-10: "…perceive Northwind Bank," is 60 characters, and the whole "Bank" was dropped, leaving "…perceive Northwind").
+  const whole = /\s/.test(text.charAt(max))
+  return (whole ? cut : cut.slice(0, Math.max(cut.lastIndexOf(' '), 1))).replace(/(?:\s+(?:a|an|the|of|with|to|in|on|for|and|or|are|is|new|their|your|our|about|from|that|who|which))+$/i, '').replace(/[,;:]+$/, '')
 }
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s)
 
@@ -47,6 +49,10 @@ function purposeOf(goal: string): string {
   // "the university can decide what to improve" -> "decide what to improve"
   tail = tail.replace(/^(?:we|you|they|the [a-z' -]+?|[a-z' -]+?)\s+(?:can|could|will|would|may|might)\s+/i, '').replace(/^to\s+/i, '').trim()
   if (!PURPOSE_VERB.test(tail)) return ''
+  // The goodbye has only this part of the goal, so a pronoun that points back into the main clause points at nothing (test 2026-11-10: "to inform its brand
+  // positioning" became "help us inform its brand positioning"): "its" and "their" become "the"; "it", "they" or "them" can't be made clear, so the goodbye says the topic instead.
+  tail = tail.replace(/\b(?:its|their)\b/gi, 'the')
+  if (/\b(?:it|they|them)\b/i.test(tail)) return ''
   return lowerFirst(tail.replace(/[.,;:!?]+$/, '').split(/[.;]/)[0].trim())
 }
 
