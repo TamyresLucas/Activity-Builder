@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- **Deployed** deploy-2026-11-10-11: 29c8de3 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The welcome the app writes ends a shortened topic at a clause break ("…using its mobile order-ahead app", not "…its mobile order-ahead"), and the goodbye thanks respondents for a thing in every research method ("We really appreciate your honest views", not "appreciate sharing your habits and views"). Found while checking the new usability test script in the Claude doc (Usability test: AI-guided setup, with two example documents).
 - **Deployed** deploy-2026-11-10-10: 5dc07bf to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - In the New study chat, the recommended research method shows Recommended as a tag beside its name, as on the Create from scratch cards, instead of starting its support text with "Recommended.".
