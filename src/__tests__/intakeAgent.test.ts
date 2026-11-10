@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Content } from '@google/genai'
-import { buildActivity, type Proposal } from '../ai/intake'
+import { buildActivity, toQuestions, type Proposal } from '../ai/intake'
 import { MAX_ROUNDS, runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
 import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
 import { studiesNote } from '../intake/projectStudies'
-import { emptyDraft, languageFrom } from '../intake/system'
+import { emptyDraft, goalWithoutAsides, languageFrom, parseQuestions, splitInlineList } from '../intake/system'
 
 const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
 const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
@@ -207,6 +207,29 @@ describe('a turn of the intake agent', () => {
     expect(proposal.questions.map((q) => q.text)).toEqual(['What made you sign up?', 'Why did you cancel?'])
     const sent = JSON.stringify(vi.mocked(ask).mock.calls[0][0][0])
     expect(sent).toContain('2 questions in this message were read into the plan exactly as written')
+  })
+
+  it('reads the questions pasted in a first message even when the model makes no tool call (live test, 2026-11-10)', async () => {
+    const text = 'I want to understand why meal kit subscribers cancel. Here are my questions: 1) What made you cancel and what would bring you back? 2) Where did you shop for groceries last week? Who did you go with?'
+    const ask = scripted(say(''))
+    const { proposal } = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], ask)
+    expect(proposal.questions.map((q) => q.text)).toEqual(['What made you cancel and what would bring you back?', 'Where did you shop for groceries last week? Who did you go with?'])
+  })
+
+  it('reads a numbered list typed on one line, with its options, and leaves "a scale of 1 to 10" alone', () => {
+    expect(splitInlineList('Here are my questions: 1) Which kit? (single select: A, B, Other, please specify) 2) On a scale of 1 to 10, how satisfied were you?')).toEqual([
+      'Here are my questions:',
+      '1) Which kit? (single select: A, B, Other, please specify)',
+      '2) On a scale of 1 to 10, how satisfied were you?',
+    ])
+    expect(splitInlineList('On a scale of 1 to 10, how satisfied were you?')).toEqual(['On a scale of 1 to 10, how satisfied were you?'])
+    expect(goalWithoutAsides('I want to understand why meal kit subscribers cancel, for adults in the US. Here are my questions:')).toBe('I want to understand why meal kit subscribers cancel, for adults in the US.')
+    expect(goalWithoutAsides('Learn why people cancel. My questions are:')).toBe('Learn why people cancel.')
+    const qs = parseQuestions('1) Which kit did you cancel? (single select: HelloFresh, Home Chef, Other, please specify) 2) Which of these did you use? (multi select: Recipe app, Add-ons)')
+    expect(qs.map((q) => [q.kind, q.text, q.options])).toEqual([
+      ['select-one', 'Which kit did you cancel?', ['HelloFresh', 'Home Chef', 'Other (please specify)']],
+      ['select-multiple', 'Which of these did you use?', ['Recipe app', 'Add-ons']],
+    ])
   })
 
   it('sends the attached files with every call, before the first message, without keeping them in the history', async () => {
@@ -431,5 +454,12 @@ describe('the project’s other studies in the New study chat', () => {
   it('says nothing about them once the plan has a goal, or when there are no other studies', async () => {
     expect(await firstMessage({ project: 'P', studies: [] })).not.toContain('other studies')
     expect(studiesNote('P', studies, true)).toBe('')
+  })
+})
+
+describe('a rating built as written', () => {
+  it('gets ends that follow its wording when the researcher gave none', () => {
+    const [q] = toQuestions([{ text: 'On a scale of 1 to 10, how satisfied were you with the recipes?', kind: 'rating', scale: { max: 10 } }], 'goal', 'ai-interview', 'as-written')
+    expect(q.rating).toEqual({ max: 10, lowLabel: 'Very dissatisfied', highLabel: 'Very satisfied' })
   })
 })

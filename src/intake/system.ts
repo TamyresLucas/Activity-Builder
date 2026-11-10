@@ -113,11 +113,26 @@ interface RawQuestion {
 }
 
 /** Splits text into the questions in it (with the options listed under them) and the plain sentences between them. */
+/**
+ * A numbered list typed on one line ("Here are my questions: 1) … 2) … 3) …"), one item per line, the words before it on a line of their own. Only numbers that run 1, 2, 3 … in order, each
+ * followed by ")" or "." and a space, count, so "a scale of 1 to 10" is left alone (live test, 2026-11-10).
+ */
+export function splitInlineList(line: string): string[] {
+  const marks = [...line.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+/g)]
+  const run: RegExpMatchArray[] = []
+  for (const m of marks) if (Number(m[1]) === run.length + 1) run.push(m)
+  if (run.length < 2) return [line]
+  const starts = run.map((m) => m.index! + (m[0].length - m[0].trimStart().length))
+  const before = line.slice(0, starts[0]).trim()
+  const items = starts.map((at, i) => line.slice(at, starts[i + 1] ?? line.length).trim())
+  return [...(before ? [before] : []), ...items]
+}
+
 function splitQuestions(text: string): { questions: RawQuestion[]; prose: string[] } {
   const questions: RawQuestion[] = []
   const prose: string[] = []
   let current: RawQuestion | null = null
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of text.split(/\r?\n/).flatMap(splitInlineList)) {
     const line = raw.trimEnd()
     const trimmed = line.trim()
     if (!trimmed) continue
@@ -202,7 +217,7 @@ export function kindOf(text: string, options: string[]): QuestionKind {
   if (DOCUMENT_REQUEST.test(text) || /\b(?:upload|attach)\b/i.test(text)) return 'upload-document'
   if (/\brank\b|\bin order of\b|\border\b.*\b(?:importance|preference)\b/i.test(text)) return 'ranking'
   if (/\b(?:rate|rating)\b|\bhow (?:satisfied|likely|easy|difficult|important|useful|helpful|would you rate|much do you agree)\b|\bon a scale\b|\bscale of\b|\bagree or disagree\b/i.test(text) || scaleStated(text)) return 'rating'
-  if (/\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b/i.test(text)) return 'select-multiple'
+  if (/\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b|\bmulti(?:ple)?[- ]?select\b/i.test(text)) return 'select-multiple'
   if (options.length >= 2) return 'select-one'
   if (/\bwhich of the following\b|\b(?:select|choose|pick) (?:one|an option|from)\b/i.test(text)) return 'select-one'
   return 'open-end'
@@ -223,7 +238,7 @@ function answersTail(text: string): { stem: string; tail: string } | undefined {
     .slice(at + 1)
     .trim()
     .replace(/^\((.*)\)$/s, '$1')
-    .replace(/^(?:options|choices|answers|scale)\s*:\s*/i, '')
+    .replace(/^(?:options|choices|answers|scale|(?:single|multi(?:ple)?)[- ]?(?:select|choice))\s*:\s*/i, '')
     .trim()
   return tail ? { stem: text.slice(0, at + 1).trim(), tail } : undefined
 }
@@ -231,7 +246,9 @@ function answersTail(text: string): { stem: string; tail: string } | undefined {
 /** Options listed inline: two or more short items separated by commas, semicolons, slashes or "or" (a sentence such as "Please explain." is not a list). */
 function inlineOptions(tail: string): string[] {
   if (/[.!]$/.test(tail)) return []
+  // "Other, please specify" is one option, not two.
   const items = tail
+    .replace(/\b(other)\s*,\s*(please specify)\b/gi, '$1 ($2)')
     .split(/\s*(?:,|;|\/|\bor\b)\s*/i)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -405,7 +422,12 @@ export interface FirstMessage {
 const GOAL_ASIDE = /^(?:please\s+)?(?:(?:use|using|read|see|check|based\s+on)\b[^.?!]*\b(?:attached|attachment|file|document|pdf|notes|brief)\b|(?:target\s+)?(?:audience|respondents?|participants?)(?:\s+profile)?\s*[:\-–])/i
 
 /** The goal as the researcher wrote it, without those sentences (the audience is read from its own sentence); the whole text when nothing else is left. */
-export function goalWithoutAsides(text: string): string {
+/** The words that only introduce the list of questions ("Here are my questions:", "My questions are:"), at the end of the prose: not part of the goal (live test, 2026-11-10). */
+const LIST_LEAD = /\s*(?:here\s+(?:are|is)|these\s+are|below\s+are|see|and)?\s*(?:my|the|our|some)?\s*(?:draft\s+)?(?:questions?|question\s+list|list(?:\s+of\s+questions)?)(?:\s+(?:are|is|below))?\s*:\s*$/i
+
+export function goalWithoutAsides(fullText: string): string {
+  const stripped = fullText.replace(LIST_LEAD, '').trim()
+  const text = stripped.split(/\s+/).length >= 4 ? stripped : fullText
   const sentences = text.match(/[^.?!]+[.?!]*\s*/g) ?? [text]
   const kept = sentences.filter((s) => !GOAL_ASIDE.test(s.trim())).join('').trim()
   return kept.split(/\s+/).length >= 4 ? kept : text

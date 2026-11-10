@@ -104,7 +104,8 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 
 /**
- * What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, how the interview is structured, the camera hint, why they were invited, and last what they will do.
+ * What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, why they were invited, the camera hint, how the interview is structured, and last what they will do.
+ * How it is structured is one of the basics the welcome check asks for, so it stays longer than the sentences that check does not ask for (live test, 2026-11-10: the template's own welcome failed it).
  * A step marked `whole` is tried only when the whole topic fits it: the invitation sentence goes before the topic is cut short, since a topic cut in the middle ("…are with the new campus") says something else.
  */
 const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean; why: boolean; doing: boolean; whole?: boolean }[] = [
@@ -114,8 +115,8 @@ const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean
   { topic: 80, wrong: false, structure: true, camera: true, why: false, doing: true, whole: true },
   { topic: 60, wrong: true, structure: true, camera: true, why: true, doing: true },
   { topic: 60, wrong: false, structure: true, camera: true, why: true, doing: true },
-  { topic: 60, wrong: false, structure: false, camera: true, why: true, doing: true },
-  { topic: 60, wrong: false, structure: false, camera: false, why: true, doing: true },
+  { topic: 60, wrong: false, structure: true, camera: true, why: false, doing: true },
+  { topic: 60, wrong: false, structure: true, camera: false, why: false, doing: true },
   { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: true },
   { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: false },
 ]

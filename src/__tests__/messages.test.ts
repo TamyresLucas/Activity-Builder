@@ -156,3 +156,28 @@ describe('the messages follow the research method', () => {
     }
   })
 })
+
+describe('the welcome template passes its own check', () => {
+  it('keeps how the interview is structured when it has to shorten (live test, 2026-11-10)', () => {
+    const base = seedActivity()
+    const a = {
+      ...base,
+      method: 'ai-interview' as const,
+      researchType: 'churn-exit-interviews' as const,
+      name: 'Meal kit cancellation reasons',
+      goal: 'I want to understand why meal kit subscribers cancel, for adults in the US who cancelled in the last 3 months.',
+      audienceDescription: 'Adults in the US who cancelled a meal kit subscription in the last 3 months.',
+      options: { ...base.options!, recordVideo: false },
+      questions: [
+        { ...blankQuestion('select-one'), text: 'Which meal kit did you cancel?', options: ['A', 'B'] },
+        { ...blankQuestion('rating'), text: 'On a scale of 1 to 10, how satisfied were you with the recipes?' },
+        { ...blankQuestion('open-end'), text: "Now let's move on to delivery. Tell me about your last delivery.", followUps: 2 },
+        { ...blankQuestion('open-end'), text: 'What made you cancel and what would bring you back?', followUps: 2 },
+        { ...blankQuestion('open-end'), text: 'Where did you shop for groceries last week? Who did you go with?', followUps: 2 },
+        { ...blankQuestion('select-multiple'), text: 'Which of these did you use?', options: ['A', 'B'] },
+      ],
+    }
+    const welcome = welcomeMessage(a).body
+    expect(missingWelcomeItems({ ...a, welcome }).map((m) => m.id)).toEqual([])
+  })
+})

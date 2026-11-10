@@ -1,6 +1,7 @@
 import { withBackground } from '../background'
 import { OTHER_SPECIFY, withoutOtherSpecify } from '../quality/rules/errors'
 import { contextFor, labelFrom } from '../intake/templates'
+import { defaultScale } from '../intake/system'
 import { render } from '../../server/template'
 import { readInferredList } from '../intake/written'
 import { settingsSteps } from '../intake/steps'
@@ -462,6 +463,12 @@ function withMessageFields(fields: InferredField[] | undefined, proposal: Pick<P
 }
 
 /** The study's questions from the proposed ones (what the chat or a file brought): each typed, labelled and given its moderator context, options, scale and probes. Shared by the build and Create from scratch. */
+/** A rating's scale: the points and ends the researcher gave, the ends from the wording where they gave none. */
+function ratingFor(text: string, scale?: { max: number; lowLabel?: string; highLabel?: string }): Question['rating'] {
+  const ends = defaultScale(text, scale?.max ?? 5)
+  return { max: ends.max, lowLabel: scale?.lowLabel || ends.lowLabel || 'Poor', highLabel: scale?.highLabel || ends.highLabel || 'Excellent' }
+}
+
 export function toQuestions(proposed: ProposedQuestion[], goal: string, method: ResearchMethod, mode: IntakeMode, learningObjectives: { id: string }[] = []): Question[] {
   return proposed.map((q): Question => {
     const blank = blankQuestion(q.kind)
@@ -477,7 +484,8 @@ export function toQuestions(proposed: ProposedQuestion[], goal: string, method: 
       // "Review and improve" gives a multiple-choice question a way out (as the Fix button does), so no note about it is waiting on arrival; "Program as written" keeps the researcher's list
       // (a question the AI wrote itself follows the rules either way).
       options: needsOptions ? withWayOut(q.options?.length ? q.options : blank.options, q.kind, q.byAssistant ? 'review' : mode) : [],
-      rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
+      // Ends the researcher did not state follow the wording ("satisfied": Very dissatisfied to Very satisfied), as the Fix button writes them.
+      rating: q.kind === 'rating' ? ratingFor(q.text, q.scale) : blank.rating,
       aiContext: q.context?.trim() || contextFor(q.text, q.kind, goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_PROBES[q.kind] ?? 0),

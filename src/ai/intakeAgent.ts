@@ -108,7 +108,8 @@ function pushUser(history: Content[], parts: Part[]) {
 export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent, check: CheckPlatform = checkPlatform): Promise<{ proposal: Proposal; pending: Ask | null }> {
   let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
   let seeded = false
-  if (turn.seed && !draft.questions.length) {
+  // The first message too: questions pasted in it are read into the plan by rules even when the model makes no tool call (a live test on 2026-11-10 lost all six to the template).
+  if ((turn.seed || !turn.previous) && !draft.questions.length) {
     // The researcher's questions, welcome, goodbye and listed objectives are read by rules, word for word; the assistant writes around them.
     const messages = extractMessages(turn.text)
     const listed = extractObjectives(messages.rest)

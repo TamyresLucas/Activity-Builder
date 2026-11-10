@@ -34,6 +34,7 @@ import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
+import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
 import { objectivesFromLines } from './ai/objectives'
@@ -857,6 +858,8 @@ export default function App() {
     }
     // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
     if (fromTemplate) created = withMessagesFor(created, intake.proposal)
+    // A welcome the app wrote before there were questions leaves out what only they tell (how the interview is structured): it is written again now. The researcher's own stays (live test, 2026-11-10).
+    else if (created.inferred?.includes('welcome') && missingWelcomeItems(created).length) created = withMessagesFor(created, { goodbye: created.goodbye })
     // What the AI built or improved lands with nothing to fix: the built-in checks' mechanical fixes are made now, with no model call (Tamy, 2026-11-10). Only a researcher who chose to build
     // as written (in their message, or as their answer to the suggested improvements) keeps their text as it is; what the AI wrote from a template is tidied either way.
     const keptAsWritten = prepared?.asWritten ?? (!!intake.proposal.asWritten || statesAsWritten(intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')))
