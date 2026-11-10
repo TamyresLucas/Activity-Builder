@@ -88,6 +88,14 @@ describe('tidyOnBuild', () => {
     expect(rules(tidied)).not.toContain('ERR-6')
   })
 
+  it('drops a lead-in that is a sentence of its own, leaving no stub', () => {
+    const tidied = tidyOnBuild(study([{ text: "Now let's move on to delivery. Tell me about your last delivery." }]))
+    expect(tidied.questions[0].text).toBe('Tell me about your last delivery.')
+    // A colon joins the lead-in to the question: only the lead-in words go.
+    const colon = tidyOnBuild(study([{ text: "Now let's move on to delivery: how did it go for you last week?" }]))
+    expect(colon.questions[0].text).toBe('Delivery: how did it go for you last week?')
+  })
+
   it('leaves a clean study as it is', () => {
     const a = study([{ text: 'Tell me about your last order.' }])
     expect(tidyOnBuild(a)).toBe(a)

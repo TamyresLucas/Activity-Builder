@@ -170,6 +170,15 @@ describe('a question that asks two things keeps both (Tamy, 2026-11-10)', () => 
     expect(out.suggestedChanges?.[0]).toMatchObject({ key: 'q:a:focus', improved: 'Where did you shop last?', probe: 'Who did you go with?' })
   })
 
+  it('leaves a question with a waiting split to the researcher: the repair request does not rewrite it', async () => {
+    vi.mocked(askJson)
+      .mockResolvedValueOnce({ questions: [{ n: 1, text: 'What made you cancel?', options: null, size: 'major', reason: 'One question.' }] } as never)
+      .mockResolvedValueOnce({ fixes: [{ n: 1, text: 'How do your reasons for cancelling relate to what might bring you back?', reason: 'One question.' }] } as never)
+    const out = await improveContent(two('What made you cancel and what would bring you back?'), { record: [], silent: [], suggest: ['q:a'] })
+    expect(out.questions[0].text).toBe('What made you cancel and what would bring you back?')
+    expect(out.suggestedChanges?.[0].key).toBe('split:a')
+  })
+
   it('takes the model’s split when the rules cannot tell where the second question starts', async () => {
     vi.mocked(askJson).mockResolvedValue({ questions: [{ n: 1, text: null, split: ['What do you like most about the price?', 'What do you like most about the delivery?'], options: null, size: 'major', reason: 'Asks one thing at a time.' }] } as never)
     const out = await improveContent(two('What do you think about the price and the delivery?'), { record: [], silent: [], suggest: ['q:a'] })
