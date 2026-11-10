@@ -28,6 +28,10 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: false, reason: 'x' })
     // Without a strong fit nothing is set, but the reason of the first method is kept: it is shown with the Recommended method.
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['churn-exit-interviews'], reason: 'x' })
+    // When nothing clearly fits, the prompt asks for the closest method first (Tamy, 2026-11-10): it is recommended, never set.
+    const closest = 'None of the methods is made for museum wayfinding; Consumer Empathy is the closest, since you want to understand how visitors feel as they move around.'
+    vi.mocked(askJson).mockResolvedValue({ order: ['consumer-empathy'], strongFit: false, reason: closest, suggestion: { label: 'Museum wayfinding interviews', description: 'x' } })
+    expect(await rankResearchTypesWithAI(brief)).toEqual({ order: ['consumer-empathy'], reason: closest })
     vi.mocked(askJson).mockResolvedValue({ order: [], strongFit: false, reason: 'x' })
     expect(await rankResearchTypesWithAI(brief)).toEqual({ order: [] })
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews'], strongFit: 'yes' })
