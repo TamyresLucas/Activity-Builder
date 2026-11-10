@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { coverageKey } from '../ai/wording'
-import { tidyOnBuild } from '../ai/tidy'
+import { tidyOnBuild, withScaleSize } from '../ai/tidy'
 import { toQuestions } from '../ai/intake'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { allFindings, evaluate } from '../quality/evaluate'
@@ -76,6 +76,16 @@ describe('tidyOnBuild', () => {
     expect(ai.questions).toHaveLength(1)
     const theirs = tidyOnBuild(study([q, q]))
     expect(theirs.questions).toHaveLength(2)
+  })
+
+  it('says the new scale size in the question text', () => {
+    expect(withScaleSize('On a scale of 1 to 10, how satisfied were you?', 10, 5)).toBe('On a scale of 1 to 5, how satisfied were you?')
+    expect(withScaleSize('Rate it from 0-10.', 10, 5)).toBe('Rate it from 1-5.')
+    expect(withScaleSize('On a 7-point scale, how easy was it?', 7, 5)).toBe('On a 5-point scale, how easy was it?')
+    expect(withScaleSize('How many of the 10 recipes did you cook?', 10, 5)).toBe('How many of the 10 recipes did you cook?')
+    const tidied = tidyOnBuild(study([{ kind: 'rating', text: 'On a scale of 1 to 10, how satisfied were you with the recipes?', rating: { max: 10, lowLabel: 'Very dissatisfied', highLabel: 'Very satisfied' }, followUps: 0 }]))
+    expect(tidied.questions[0].text).toBe('On a scale of 1 to 5, how satisfied were you with the recipes?')
+    expect(rules(tidied)).not.toContain('ERR-6')
   })
 
   it('leaves a clean study as it is', () => {

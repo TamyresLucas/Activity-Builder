@@ -55,11 +55,21 @@ function actionsFor(activity: Activity, result: FixResult): ActivityAction[] {
   }
 }
 
+/** A question's words about its scale ("On a scale of 1 to 10", "0-10", "a 10-point scale") said for the new number of points, so the text matches the scale. */
+export function withScaleSize(text: string, from: number, to: number): string {
+  return text
+    .replace(new RegExp(`\\b([01])(\\s*(?:-|–|—|to)\\s*)${from}\\b`, 'gi'), (_, start: string, sep: string) => `${start === '0' ? '1' : start}${sep}${to}`)
+    .replace(new RegExp(`\\b${from}(\\s*-?\\s*(?:point|pt|star))`, 'gi'), `${to}$1`)
+}
+
 /** The mechanical fix for one finding, or null when it needs the researcher or the AI. */
 function fixFor(activity: Activity, f: Finding): ActivityAction[] | null {
   const q = activity.questions.find((x) => x.id === f.target)
   // A rating scale of another size: the nearest supported one (3 or 5 points), its end labels kept.
-  if (f.rule === 'ERR-6' && q) return [{ type: 'UPDATE_QUESTION', id: q.id, updates: { rating: { ...q.rating, max: q.rating.max <= 3 ? 3 : 5 } } }]
+  if (f.rule === 'ERR-6' && q) {
+    const max = q.rating.max <= 3 ? 3 : 5
+    return [{ type: 'UPDATE_QUESTION', id: q.id, updates: { rating: { ...q.rating, max }, text: withScaleSize(q.text, q.rating.max, max) } }]
+  }
   // A screen recording question while Settings doesn't allow computers: the question says the study needs one, so Computer is allowed.
   if (f.rule === 'QLT-DEV' && activity.options) return [{ type: 'UPDATE_META', updates: { options: { ...activity.options, computer: true } } }]
   // A near-duplicate the AI wrote itself is dropped (the earlier question stays); one the researcher wrote is theirs to combine.
