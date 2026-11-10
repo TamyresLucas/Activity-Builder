@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- **Deployed** deploy-2026-11-10-10: 5dc07bf to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - In the New study chat, the recommended research method shows Recommended as a tag beside its name, as on the Create from scratch cards, instead of starting its support text with "Recommended.".
 - **Deployed** deploy-2026-11-10-9: 4de4469 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - After Build as written, the New study assistant no longer asks how to handle a question (split it or keep it): a rating that came with its answers listed but no scale takes them as its scale, and the prompt never suggests or asks about rewording, splitting or retyping the researcher's questions. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low.
