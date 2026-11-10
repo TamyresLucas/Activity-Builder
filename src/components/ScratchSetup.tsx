@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AIMiniAvatar, Badge, Button, Field, FileUploadItem, FileUploadZone, Input, Progress, StatCard, Textarea, TopicCard } from '@discuss-ds/ui'
+import { AIMiniAvatar, Badge, Button, Field, FileUploadItem, FileUploadZone, Input, StatCard, Stepper, Textarea, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, ArrowRight, FileText, Flask, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
@@ -303,7 +303,8 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
       >
         <div className="flex flex-col gap-4">
           <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
-          <Progress aria-label="Steps done" value={((at + 1) / SCRATCH_STEPS.length) * 100} label={`Step ${at + 1} of ${SCRATCH_STEPS.length}: ${step.title}${step.optional ? ' (optional)' : ''}`} />
+          {/* The design system's Stepper (Figma 785:557; it replaced the Progress bar, Tamy 2026-11-09): the steps done, the one the researcher is on, and the ones ahead. */}
+          <Stepper aria-label="Steps" steps={SCRATCH_STEPS.map((s) => ({ label: s.title }))} current={at} />
           <p className="text-body-base text-secondary-muted-foreground">
             {STEP_INTROS[step.id]}
             {/* Said only when the AI drafted them for this goal and audience. */}
