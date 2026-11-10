@@ -24,6 +24,15 @@ export type BuiltInResearchTypeId =
   | 'jobs-to-be-done'
   | 'churn-exit-interviews'
   | 'customer-satisfaction'
+  | 'brand-perception'
+  | 'pricing-value'
+  | 'diary-study'
+  | 'customer-journey'
+  | 'win-loss'
+  | 'employee-experience'
+  | 'usage-attitudes'
+  | 'card-sorting'
+  | 'co-creation'
   | 'unknown'
 
 /** A method of the list, or one the researcher defined (its id starts with `custom-`). */
@@ -106,6 +115,15 @@ export const RESEARCH_TYPES: ResearchTypeInfo[] = [
   { id: 'jobs-to-be-done', label: 'Jobs-to-Be-Done', modes: AI_LED, description: 'Rebuilding the timeline of a choice, from the first struggle to the solution chosen, to learn the job people hire a product for.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'churn-exit-interviews', label: 'Churn / Exit Interviews', modes: AI_LED, description: 'Asking, in a gentle tone, people who stopped using a product or service what worked, what stopped working and what might bring them back.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
   { id: 'customer-satisfaction', label: 'Customer Satisfaction', modes: AI_LED, description: 'Asking current customers how satisfied they are with a product, service or experience, what drives that and what would make it better.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'brand-perception', label: 'Brand Perception', modes: AI_LED, description: 'Learning what people think and feel about a brand, what they link it with and how it compares with its competitors.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('stimuli', false, 'optional: logos or brand assets')] },
+  { id: 'pricing-value', label: 'Pricing / Value', modes: AI_LED, description: 'Showing a product and its price and learning what people expect to pay, what feels fair and when it becomes too expensive.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('items', true, 'the prices or price points to test'), need('stimuli', false, 'optional: the product or offer')] },
+  { id: 'diary-study', label: 'Diary Study', modes: AI_LED, description: 'Checking in with people several times over days or weeks to learn how an experience, habit or product use changes over time.', device: 'mobile', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['camera-flip'], needs: [need('session-count', true, 'how many entries, one interview each'), need('session-length', false, 'how many days the diary runs')] },
+  { id: 'customer-journey', label: 'Customer Journey / Path to Purchase', modes: AI_LED, description: 'Rebuilding a recent purchase step by step, across stores, sites, apps and people, to learn where people look, compare and decide.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'win-loss', label: 'Win / Loss Interviews', modes: AI_LED, description: 'Asking recent buyers, often businesses, why they chose or turned down a product over its competitors and what tipped the decision.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'employee-experience', label: 'Employee Experience', modes: AI_LED, description: 'Asking employees about their work, team and workplace to learn what helps them do well, what gets in the way and what would make them stay.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'usage-attitudes', label: 'Usage & Attitudes', modes: AI_LED, description: 'Learning how people use a product category, how often and why, and what they believe and feel about it and its brands.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [] },
+  { id: 'card-sorting', label: 'Card Sorting', modes: AI_LED, description: 'Asking people to group and name a set of topics, features or menu items, to learn how they expect content to be organized.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: [], needs: [need('items', true, 'the cards: the topics or labels to sort')] }, // a spoken card sort: no drag-and-drop question type
+  { id: 'co-creation', label: 'Co-creation / Ideation', modes: AI_LED, description: 'Inviting people to suggest, build on and improve ideas for a product, service or experience, instead of only reacting to finished ones.', device: 'any', suited: OPEN_CLOSED, excludes: NO_SCREEN, features: ['stimuli'], needs: [need('stimuli', false, 'optional: a starting idea')] },
   { id: 'unknown', label: 'Custom', device: 'any', suited: ['open-ended'], excludes: NO_SCREEN, features: [] },
 ]
 
@@ -217,7 +235,7 @@ const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
   'unboxing': /\bunbox\w*\b/i,
   'usability-testing': /\busability\s+(?:test|stud|session|research)\w*\b/i,
   'prototype-testing': /\bprototype\s+(?:test|stud|feedback|research)\w*\b|\btest(?:ing)?\s+(?:a|an|the|our)\s+(?:early\s+)?prototype\b/i,
-  'website-digital-journeys': /\bwebsite\s+(?:journey|test)\w*\b|\bdigital\s+journey\w*\b|\bonline\s+journey\w*\b|\bcustomer\s+journey\b/i,
+  'website-digital-journeys': /\bwebsite\s+(?:journey|test)\w*\b|\bdigital\s+journey\w*\b|\bonline\s+journey\w*\b/i,
   'digital-shop-along': /\b(?:digital|online|e-?commerce)\s+shop[\s-]?along\b|\bonline\s+shopping\s+(?:session|stud)\w*\b/i,
   'ethnography-shop-along': /\bethnograph\w*\b|\bin-?store\s+shop[\s-]?along\b|\bstore\s+(?:trip|visit)s?\b|\bshop[\s-]?along\s+in\s+(?:a\s+|the\s+)?stores?\b/i,
   'in-home-usage-testing': /\bin-?home\b|\bhome\s+use\b|\bhome\s+usage\b|\busage\s+test\w*\b/i,
@@ -227,6 +245,15 @@ const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
   'jobs-to-be-done': /\bjobs?[\s-]to[\s-]be[\s-]done\b|\bjtbd\b/i,
   'churn-exit-interviews': /\bchurn\b|\bexit\s+(?:interview|stud)\w*\b|\bcancell?ation\b/i,
   'customer-satisfaction': /\bcustomer\s+satisfaction\b|\bcsat\b|\bnet\s+promoter\b|\bnps\b/i,
+  'brand-perception': /\bbrand\s+(?:perception|health|image|equity|awareness)\b/i,
+  'pricing-value': /\bpric(?:e|ing)\s+(?:test|research|sensitiv|stud)\w*\b|\bwillingness\s+to\s+pay\b|\bwtp\b|\bvan\s+westendorp\b/i,
+  'diary-study': /\bdiar(?:y|ies)\s+(?:stud|entr|research)\w*\b|\blongitudinal\b/i,
+  'customer-journey': /\bpath\s+to\s+purchase\b|\b(?:purchase|decision|customer)\s+journey\w*\b/i,
+  'win-loss': /\bwin[\s/-]+loss\b|\blost\s+deals?\b/i,
+  'employee-experience': /\bemployee\s+(?:experience|engagement|well-?being|satisfaction)\b|\bstaff\s+survey\b/i,
+  'usage-attitudes': /\busage\s+(?:and|&)\s+attitudes?\b|\bu\s*&\s*a\b|\battitudes?\s+(?:and|&)\s+usage\b/i,
+  'card-sorting': /\bcard\s+sort\w*\b|\binformation\s+architecture\b|\btree\s+test\w*\b/i,
+  'co-creation': /\bco-?creation\b|\bideation\b|\bco-?design\b/i,
 }
 
 export function detectResearchType(text: string, method?: ResearchMethod): ResearchTypeId | undefined {
@@ -423,6 +450,96 @@ export const TYPE_TEMPLATES: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, T
     o('How would you describe it to a friend or colleague?'),
     o('What would make your experience better?')
   ],
+  'brand-perception': [
+    o('What comes to mind when you think of this brand?'),
+    o('How did you first come across this brand?'),
+    o('What words would you use to describe this brand?'),
+    o('If this brand were a person, how would you describe them?'),
+    o('How does this brand compare with others you know in this category?'),
+    o('What, if anything, makes you trust or distrust this brand?'),
+    rate('How well does this brand fit someone like you?', 'Not at all well', 'Very well'),
+    o('What, if anything, would change how you feel about this brand?')
+  ],
+  'pricing-value': [
+    o('What do you pay today for this kind of product, if anything?'),
+    o('What would you expect a product like this to cost?'),
+    o('At what price, if any, would it start to feel expensive?'),
+    o('At what price, if any, would it feel too cheap to trust?'),
+    o('What, if anything, would make it worth paying more for?'),
+    o('How does this price compare with other options you know?'),
+    rate('How fair does this price feel to you?', 'Very unfair', 'Very fair'),
+    o('Of the options you saw today, which feels like the best value?')
+  ],
+  'diary-study': [
+    o('Tell me about the last time you did this since your previous entry.'),
+    o('Where were you at the time?'),
+    o('What led you to do it at that moment?'),
+    o('What went well this time?'),
+    o('What, if anything, was frustrating or got in the way?'),
+    o('If you can, please show us what you used or where you were.'),
+    rate('How did this time compare with usual?', 'Much worse', 'Much better'),
+    o('What, if anything, has changed since you started this diary?')
+  ],
+  'customer-journey': [
+    o('Tell me about the last time you bought this kind of product.'),
+    o('What first made you start thinking about buying it?'),
+    o('Where did you look for information, online or in person?'),
+    o('Who, if anyone, did you talk to before deciding?'),
+    o('Which options did you compare before deciding?'),
+    o('What made you choose the one you bought?'),
+    one('Where did you finally buy it?', ['In a store', 'On a website', 'In an app', 'By phone', 'Somewhere else']),
+    o('What, if anything, would have made the process easier?')
+  ],
+  'win-loss': [
+    o('What problem were you trying to solve when you started looking?'),
+    o('Which options did you consider?'),
+    o('Who else had a say in the decision?'),
+    o('How did each option compare on what mattered most to you?'),
+    one('Which of these played the biggest part in your final choice?', ['Price', 'Features', 'Ease of use', 'Support and service', 'Trust in the company', 'Something else']),
+    o('What, if anything, nearly changed your decision?'),
+    o('How did the buying process feel to you?'),
+    o('What advice would you give each company you considered?')
+  ],
+  'employee-experience': [
+    o('Tell me about a typical day in your role.'),
+    o('What part of your work do you find most rewarding?'),
+    o('What, if anything, gets in the way of doing your best work?'),
+    o('How supported do you feel by your manager and team?'),
+    o('What, if anything, affects your wellbeing at work?'),
+    rate('How likely are you to still be working here in a year?', 'Very unlikely', 'Very likely'),
+    o('What one change would most improve your experience at work?'),
+    o('What else would you like leadership to know?')
+  ],
+  'usage-attitudes': [
+    o('Tell me about how this kind of product fits into your life.'),
+    o('What did you last use it for?'),
+    one('How often have you used this kind of product in the last month?', ['Every day', 'A few times a week', 'About once a week', 'Less than once a week', 'Not at all']),
+    o('What made you choose the brands you use?'),
+    o('What do you like most about the products in this category?'),
+    o('What, if anything, frustrates you about them?'),
+    o('How has the way you use them changed over time?'),
+    o('What would make you use them more, or less?')
+  ],
+  'card-sorting': [
+    o('Looking at these items, which ones seem to belong together?'),
+    o('What name would you give each group?'),
+    o('Which items, if any, were hard to place?'),
+    o('Which items, if any, did you not understand?'),
+    o('Where would you expect to find the item you would use most?'),
+    o('What, if anything, is missing from this list?'),
+    o('How would you describe the way you grouped them?'),
+    rate('How easy was it to group these items?', 'Very difficult', 'Very easy')
+  ],
+  'co-creation': [
+    o('Tell me about a recent time this part of your life did not go the way you wanted.'),
+    o('If you could design the perfect solution, what would it do?'),
+    o('What would it look or feel like to use?'),
+    o('What would you add to or change about the idea you just saw?'),
+    o('What, if anything, would you remove from it?'),
+    o('Who else do you think this would help?'),
+    o('What, if anything, would stop people from using it?'),
+    rate('How excited would you be to use the idea as you shaped it?', 'Not at all excited', 'Very excited')
+  ],
 }
 for (const t of RESEARCH_TYPES) if (t.id !== 'unknown') t.template = TYPE_TEMPLATES[t.id as Exclude<BuiltInResearchTypeId, 'unknown'>]
 
@@ -439,13 +556,22 @@ const KEYWORDS: Record<Exclude<BuiltInResearchTypeId, 'unknown'>, string[]> = {
   'website-digital-journeys': ['journey', 'journeys', 'website', 'online', 'digital', 'funnel', 'visit'],
   'digital-shop-along': ['shop-along', 'shopalong', 'shopping', 'ecommerce', 'e-commerce', 'retailer', 'checkout', 'cart'],
   'ethnography-shop-along': ['ethnography', 'store', 'stores', 'in-store', 'aisle', 'shopper', 'retail', 'shelf'],
-  'in-home-usage-testing': ['home', 'in-home', 'usage', 'daily', 'routine', 'household', 'diary'],
+  'in-home-usage-testing': ['home', 'in-home', 'usage', 'daily', 'routine', 'household'],
   'taste-sensory-testing': ['taste', 'tasting', 'sensory', 'flavor', 'flavour', 'texture', 'smell', 'aroma', 'food', 'beverage'],
   'onboarding-first-use': ['onboarding', 'first-use', 'setup', 'signup', 'activation', 'getting-started', 'newcomers'],
-  'consumer-empathy': ['empathy', 'lifestyle', 'attitudes', 'everyday', 'exploratory'],
+  'consumer-empathy': ['empathy', 'lifestyle', 'everyday', 'exploratory'],
   'jobs-to-be-done': ['jobs', 'job', 'jtbd', 'switching', 'struggle', 'hire', 'motivation'],
   'churn-exit-interviews': ['churn', 'cancel', 'cancelled', 'cancellation', 'leave', 'left', 'retention', 'subscription', 'subscribers', 'lapsed'],
   'customer-satisfaction': ['satisfaction', 'satisfied', 'dissatisfied', 'csat', 'nps', 'recommend', 'loyalty', 'experience'],
+  'brand-perception': ['brand', 'brands', 'perception', 'image', 'equity', 'reputation', 'awareness', 'associations'],
+  'pricing-value': ['price', 'prices', 'pricing', 'cost', 'value', 'afford', 'expensive', 'cheap', 'wtp'],
+  'diary-study': ['diary', 'diaries', 'longitudinal', 'entries', 'habit', 'habits', 'weeks'],
+  'customer-journey': ['purchase', 'buying', 'bought', 'decision', 'touchpoints', 'channels', 'omnichannel', 'path-to-purchase'],
+  'win-loss': ['win', 'loss', 'deal', 'deals', 'prospect', 'prospects', 'vendor', 'vendors', 'procurement', 'b2b'],
+  'employee-experience': ['employee', 'employees', 'staff', 'workplace', 'manager', 'wellbeing', 'well-being', 'engagement', 'hr', 'colleagues'],
+  'usage-attitudes': ['usage', 'attitudes', 'category', 'frequency', 'u&a'],
+  'card-sorting': ['cards', 'sort', 'sorting', 'navigation', 'menu', 'categories', 'labels', 'architecture'],
+  'co-creation': ['ideation', 'co-creation', 'cocreation', 'brainstorm', 'co-design', 'imagine'],
 }
 
 /**
@@ -520,6 +646,16 @@ export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettin
   'jobs-to-be-done': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
   'churn-exit-interviews': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
   'customer-satisfaction': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // the overall rating comes first, before the reasons
+  // The nine added 2026-11-10 (user): limits and video are a proposal, to confirm with the product owner against the matrices.
+  'brand-perception': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'both' }, // unaided associations before comparisons
+  'pricing-value': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // expectations before the price is judged
+  'diary-study': { ...lim(15, 10, 25), video: true, randomize: false, devices: 'mobile' }, // one entry per interview, on the phone
+  'customer-journey': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // the journey in order
+  'win-loss': { ...lim(15, 10, 25), video: false, randomize: false, devices: 'both' },
+  'employee-experience': { ...OPEN, video: false, randomize: false, devices: 'both' }, // sensitive and internal: no video, no cap
+  'usage-attitudes': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'both' },
+  'card-sorting': { ...lim(20, 15, 30), video: false, randomize: false, devices: 'both' },
+  'co-creation': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // needs before ideas
 }
 
 /** Whether the method sets the recording (so the intake need not ask for it). */

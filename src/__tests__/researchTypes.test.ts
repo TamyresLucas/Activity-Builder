@@ -58,15 +58,24 @@ const TYPE_TABLE: [string, string, 'any' | 'mobile' | 'desktop'][] = [
   ['jobs-to-be-done', 'Jobs-to-Be-Done', 'any'],
   ['churn-exit-interviews', 'Churn / Exit Interviews', 'any'],
   ['customer-satisfaction', 'Customer Satisfaction', 'any'],
+  ['brand-perception', 'Brand Perception', 'any'],
+  ['pricing-value', 'Pricing / Value', 'any'],
+  ['diary-study', 'Diary Study', 'mobile'],
+  ['customer-journey', 'Customer Journey / Path to Purchase', 'any'],
+  ['win-loss', 'Win / Loss Interviews', 'any'],
+  ['employee-experience', 'Employee Experience', 'any'],
+  ['usage-attitudes', 'Usage & Attitudes', 'any'],
+  ['card-sorting', 'Card Sorting', 'any'],
+  ['co-creation', 'Co-creation / Ideation', 'any'],
 ]
 
-describe('the 18 study types', () => {
-  it('has the 18 types of the product docs, in order, ending with the unknown case', () => {
+describe('the 27 study types', () => {
+  it('has the 27 types (the 18 of the product docs and 9 added 2026-11-10), in order, ending with the unknown case', () => {
     const list = BUILT_IN()
-    expect(list).toHaveLength(19)
+    expect(list).toHaveLength(28)
     expect(list.map((t) => t.id)).toEqual([...TYPE_TABLE.map(([id]) => id), 'unknown'])
-    expect(list.map((t) => t.label).slice(0, 18)).toEqual(TYPE_TABLE.map(([, label]) => label))
-    expect(new Set(list.map((t) => t.id)).size).toBe(19)
+    expect(list.map((t) => t.label).slice(0, 27)).toEqual(TYPE_TABLE.map(([, label]) => label))
+    expect(new Set(list.map((t) => t.id)).size).toBe(28)
   })
   it('offers every type with the AI Interview mode only', () => {
     for (const [id] of TYPE_TABLE) {
@@ -75,7 +84,7 @@ describe('the 18 study types', () => {
       expect(fitsMode(id, 'live-interview'), id).toBe(false)
       expect(fitsMode(id, 'self-paced'), id).toBe(false)
     }
-    expect(allResearchTypes('ai-interview').filter((t) => !t.custom && !t.id.startsWith('test-'))).toHaveLength(19)
+    expect(allResearchTypes('ai-interview').filter((t) => !t.custom && !t.id.startsWith('test-'))).toHaveLength(28)
     expect(allResearchTypes('live-interview').filter((t) => !t.custom && !t.id.startsWith('test-')).map((t) => t.id)).toEqual(['unknown'])
     expect(allResearchTypes('self-paced').filter((t) => !t.custom && !t.id.startsWith('test-')).map((t) => t.id)).toEqual(['unknown'])
   })
@@ -137,7 +146,7 @@ describe('the 18 study types', () => {
 })
 
 describe('a method is offered only with its data collection mode', () => {
-  it('lists the 18 types with the AI Interview mode only, with Not sure last in every mode', () => {
+  it('lists the 27 types with the AI Interview mode only, with Not sure last in every mode', () => {
     expect(allResearchTypes('ai-interview').map((t) => t.id)).toEqual(expect.arrayContaining(TYPE_TABLE.map(([id]) => id)))
     for (const mode of ['live-interview', 'self-paced'] as const) for (const [id] of TYPE_TABLE) expect(allResearchTypes(mode).map((t) => t.id)).not.toContain(id)
     for (const mode of ['live-interview', 'ai-interview', 'self-paced'] as const) expect(allResearchTypes(mode).at(-1)?.id).toBe('unknown')
@@ -200,6 +209,16 @@ describe('detecting the research method by rules', () => {
     expect(detectResearchType('A message test of three taglines')).toBe('message-testing')
     expect(detectResearchType('Jobs-to-be-done discovery on expense reports')).toBe('jobs-to-be-done')
     expect(detectResearchType('Customer satisfaction study of our delivery service')).toBe('customer-satisfaction')
+    expect(detectResearchType('A brand perception study of our bank')).toBe('brand-perception')
+    expect(detectResearchType('Willingness to pay for the premium plan')).toBe('pricing-value')
+    expect(detectResearchType('A two-week diary study of commuting')).toBe('diary-study')
+    expect(detectResearchType('Map the path to purchase for running shoes')).toBe('customer-journey')
+    expect(detectResearchType('Map the customer journey for running shoes')).toBe('customer-journey')
+    expect(detectResearchType('Win/loss interviews with recent prospects')).toBe('win-loss')
+    expect(detectResearchType('An employee wellbeing study for the support team')).toBe('employee-experience')
+    expect(detectResearchType('Usage and attitudes of frozen desserts')).toBe('usage-attitudes')
+    expect(detectResearchType('A card sort for the help centre menu')).toBe('card-sorting')
+    expect(detectResearchType('Ideation sessions for a new snack')).toBe('co-creation')
     expect(detectResearchType('Understand why subscribers stay with the meal kit service')).toBeUndefined()
     expect(detectResearchType('A churn study and an unboxing study for the launch')).toBeUndefined()
   })
@@ -248,7 +267,7 @@ describe('building a study sets its research method', () => {
     const selfPaced = buildActivity(noQuestions({ researchType: 'test-mobile' }), 'self-paced', 'P')
     expect(selfPaced.researchType).toBe('test-mobile')
     expect(selfPaced.options).toMatchObject({ computer: true, mobile: true })
-    // One of another mode is dropped (the 18 types are for AI Interview only).
+    // One of another mode is dropped (the 27 types are for AI Interview only).
     expect(buildActivity(noQuestions({ researchType: 'churn-exit-interviews' }), 'self-paced', 'P').researchType).toBe('unknown')
     expect(buildActivity(noQuestions({ researchType: 'concept-testing' }), 'live-interview', 'P').researchType).toBe('unknown')
     expect(buildActivity(noQuestions(), 'live-interview', 'P').researchType).toBe('unknown')
@@ -316,7 +335,7 @@ describe('the chat sets the research method', () => {
     expect(selfPaced.call('update_summary', { research_type: 'churn-exit-interviews' }).ok).toBe(false)
     expect(selfPaced.get().researchType).toBe('unknown')
   })
-  it('sets one of the 18 types in an AI interview, with the devices that follow it', () => {
+  it('sets one of the 27 types in an AI interview, with the devices that follow it', () => {
     const { call, get } = run(seedActivity())
     expect(call('update_summary', { research_type: 'usability-testing' }).ok).toBe(true)
     expect(get().researchType).toBe('usability-testing')

@@ -121,7 +121,8 @@ export function ActivitySettings(props: Props) {
                   {/* The closed field shows the name only. Every type is available for every method. */}
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                {/* 27 methods are taller than a screen: the list stops at the space below the field and scrolls. */}
+                <SelectContent className="max-h-[var(--radix-select-content-available-height)]">
                   {/* The most relevant to this study first (by what it says), Custom last, and a way to define a new type. */}
                   {researchTypeChoices(rankResearchTypes([activity.name, activity.goal, ...activity.questions.map((q) => q.text)].join('\n'), activity.method), activity.method).map((t) => (
                     <SelectItem key={t.id} value={t.id}>

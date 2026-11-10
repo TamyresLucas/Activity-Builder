@@ -100,6 +100,15 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
   'jobs-to-be-done': { doing: 'You will tell us how you get this done today, step by step, in your own words.', thanks: 'your experience' },
   'churn-exit-interviews': { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
   'customer-satisfaction': { doing: 'You will tell us how satisfied you are and what shapes your experience.', thanks: 'your honest feedback' },
+  'brand-perception': { doing: 'You will tell us what you think and feel about a brand.', thanks: 'your thoughts on the brand' },
+  'pricing-value': { doing: 'You will see a product and its price and tell us what you think of the value.', thanks: 'your views on value' },
+  'diary-study': { doing: 'You will tell us about your recent experience, one entry at a time.', thanks: 'sharing your entries' },
+  'customer-journey': { doing: 'You will walk us through a recent purchase, step by step.', thanks: 'walking us through your decision' },
+  'win-loss': { doing: 'You will tell us how a recent buying decision was made.', thanks: 'sharing how you decided' },
+  'employee-experience': { doing: 'You will tell us about your work and what shapes your experience.', thanks: 'your honest feedback' },
+  'usage-attitudes': { doing: 'You will tell us how you use this kind of product and what you think of it.', thanks: 'sharing your habits and views' },
+  'card-sorting': { doing: 'You will see a list of items and tell us how you would group and name them.', thanks: 'helping us organize this' },
+  'co-creation': { doing: 'You will share your own ideas and help us shape new ones.', thanks: 'your ideas' },
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 

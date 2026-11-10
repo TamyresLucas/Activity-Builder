@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- Nine research methods were added for AI Interviews, each with its template questions, starting settings, welcome and goodbye wording and rules fallback: Brand Perception, Pricing / Value, Diary Study, Customer Journey / Path to Purchase, Win / Loss Interviews, Employee Experience, Usage & Attitudes, Card Sorting and Co-creation / Ideation. The research method list in Settings now scrolls instead of running off the screen. Prompt research-type-ranking edited in Braintrust: its no-fit example is now museum wayfinding instead of employee wellbeing; model gpt-6-luna, effort none. Claude doc updated.
 - **Deployed** deploy-2026-11-10-6: dbec101 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When Braintrust fails for a moment (it answered 502 on and off today), the server asks again twice and uses the last copy of the prompt it read, instead of failing every call to that prompt for a minute; when it still can't reach Braintrust the researcher is told the AI is busy, not that it isn't set up (no API key). Claude doc updated.
 - **Deployed** deploy-2026-11-10-5: 3e8b2b9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
