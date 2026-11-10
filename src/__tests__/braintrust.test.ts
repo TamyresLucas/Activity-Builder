@@ -120,6 +120,29 @@ describe('a prompt saved in Braintrust', () => {
     expect(out.body.error).toBe('busy')
   })
 
+  it('asks Braintrust again after a 502, and uses the saved prompt (seen 2026-11-10)', async () => {
+    let calls = 0
+    const f = vi.fn(async (url: string) => {
+      if (!String(url).includes('/v1/prompt')) return answer()
+      calls += 1
+      return calls === 1 ? ({ ok: false, status: 502, json: async () => ({}) } as Response) : saved()
+    })
+    vi.stubGlobal('fetch', f)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const out = await handleChat(body({ prompt: { slug: 'flaky', vars: {} } }), braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
+    expect(out.status).toBe(200)
+    expect(calls).toBe(2)
+  })
+
+  it('says busy, not "not set up", when Braintrust keeps failing and no other model is set', async () => {
+    const f = vi.fn(async () => ({ ok: false, status: 502, json: async () => ({}) }) as Response)
+    vi.stubGlobal('fetch', f)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const out = await handleChat(body({ prompt: { slug: 'down', vars: {} } }), braintrustFromEnv({ BRAINTRUST_API_KEY: 'k' }))
+    expect(out.body.error).toBe('busy')
+    expect(f).toHaveBeenCalledTimes(3)
+  })
+
   it('is not used when Braintrust is not set up', async () => {
     const f = vi.fn(async () => answer())
     vi.stubGlobal('fetch', f)

@@ -5,7 +5,7 @@ import type { Content, FunctionDeclaration } from '@google/genai'
 import { askFallbacks } from '../server/openrouter.js'
 import { logCall, type Attempt } from '../server/braintrustLog.js'
 import { braintrustFor, braintrustFromEnv, type BraintrustConfig, type Tier } from '../server/braintrust.js'
-import { fetchManagedPrompt } from '../server/prompts.js'
+import { lookupManagedPrompt } from '../server/prompts.js'
 import { render } from '../server/template.js'
 
 /**
@@ -97,14 +97,15 @@ async function respond(request: ChatRequest | null, braintrust?: BraintrustConfi
   if (!request) return { status: 400, body: { error: 'bad_request' } }
   if (!braintrust) return { status: 503, body: { error: 'not_configured' } }
   // The prompt is managed in Braintrust: its saved text replaces the one in the code, and its saved model answers.
-  const managed = request.prompt ? await fetchManagedPrompt(braintrust, request.prompt.slug) : null
+  const lookup = request.prompt ? await lookupManagedPrompt(braintrust, request.prompt.slug) : { value: null, reachable: true }
+  const managed = lookup.value
   if (managed && request.prompt) {
     request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
     request.fromBraintrust = true
   }
   const provider = braintrustFor(braintrust, request.tier, managed, request.writes)
-  // A prompt with no model saved in Braintrust (and no model for its class) cannot be answered.
-  if (!provider) return { status: 503, body: { error: 'not_configured' } }
+  // A prompt with no model saved in Braintrust (and no model for its class) cannot be answered; when Braintrust could not be reached to read it, that is a passing outage, not a missing setup.
+  if (!provider) return { status: 503, body: { error: lookup.reachable ? 'not_configured' : 'busy' } }
   const outcome = await askFallbacks(request, [provider])
   return outcome.answer ?? { status: 503, body: { error: 'busy' } }
 }
