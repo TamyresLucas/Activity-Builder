@@ -653,6 +653,18 @@ export function defaultScale(text: string, max = 5): Scale {
   return { max, lowLabel: hit?.[1] ?? 'Poor', highLabel: hit?.[2] ?? 'Excellent' }
 }
 
+/**
+ * A rating that came with its answers listed as words ("Always", "Sometimes", "Never") but no scale takes its scale from them: as many points as answers, the first and last as its ends, in the
+ * order written (as `toQuestion` does for a typed list). The document reader can hand one over like that, and the gap then made the assistant ask about it, even in a study built as written
+ * (Tamy, 2026-11-10). No wording is changed.
+ */
+export function withListedScales(draft: Draft): Draft {
+  const words = (q: ProposedQuestion) => (q.options ?? []).map((o) => o.trim()).filter(Boolean)
+  const listed = (q: ProposedQuestion) => needsScale(q) && words(q).length >= 3 && words(q).length <= 11 && words(q).every((o) => !/^\d+$/.test(o))
+  if (!draft.questions.some(listed)) return draft
+  return { ...draft, questions: draft.questions.map((q) => (listed(q) ? { ...q, scale: { max: words(q).length, lowLabel: words(q)[0], highLabel: words(q)[words(q).length - 1] } } : q)) }
+}
+
 /** Auto mode fills in a rating's scale itself (5 points, ends from the wording). */
 export function withDefaultScales(draft: Draft): Draft {
   return { ...draft, questions: draft.questions.map((q) => (needsScale(q) ? { ...q, scale: defaultScale(q.text) } : q)) }

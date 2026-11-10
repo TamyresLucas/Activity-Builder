@@ -6,7 +6,7 @@ import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } f
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { readyToChooseMode } from '../intake/modeAsk'
 import { studiesNote } from '../intake/projectStudies'
-import { emptyDraft, goalWithoutAsides, languageFrom, parseQuestions, splitInlineList } from '../intake/system'
+import { emptyDraft, withListedScales, goalWithoutAsides, languageFrom, parseQuestions, splitInlineList } from '../intake/system'
 
 const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
 const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
@@ -461,5 +461,19 @@ describe('a rating built as written', () => {
   it('gets ends that follow its wording when the researcher gave none', () => {
     const [q] = toQuestions([{ text: 'On a scale of 1 to 10, how satisfied were you with the recipes?', kind: 'rating', scale: { max: 10 } }], 'goal', 'ai-interview', 'as-written')
     expect(q.rating).toEqual({ max: 10, lowLabel: 'Very dissatisfied', highLabel: 'Very satisfied' })
+  })
+})
+
+describe('a rating with its answers listed but no scale (Tamy, 2026-11-10)', () => {
+  it('takes its scale from the listed answers, so the assistant has nothing to ask about it', () => {
+    const q6 = { text: 'Do you find that completing daily administrative tasks feels intuitive, or is training documentation insufficient?', kind: 'rating' as const, options: ['Always', 'Sometimes', 'Never'] }
+    const draft = { ...emptyDraft(), questions: [{ ...q6, label: 'Daily tasks', context: '', stated: [] }] }
+    expect(planGaps(draft)).toContain('question 1 needs a rating scale')
+    const fixed = withListedScales(draft)
+    expect(planGaps(fixed)).toEqual(planGaps(draft).filter((g) => !g.startsWith('question')))
+    expect(fixed.questions[0].scale).toEqual({ max: 3, lowLabel: 'Always', highLabel: 'Never' })
+    expect(fixed.questions[0].text).toBe(q6.text)
+    // Numbers or a single answer are not a scale: those still need one.
+    expect(withListedScales({ ...draft, questions: [{ ...draft.questions[0], options: ['1', '2', '3'] }] }).questions[0].scale).toBeUndefined()
   })
 })

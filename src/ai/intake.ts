@@ -636,13 +636,13 @@ export const NAME_SYSTEM = `You name a market research study from what it is abo
 export type IntakeFormat = 'ai_interview' | 'other_format' | 'unrelated'
 
 /** Said when the model flags another format but gives no message of its own. */
-export const UNSUPPORTED_FORMAT_MESSAGE = 'I set up AI Interviews, so a survey, a diary study, a focus group or a live interview run by a person is not possible here today.'
+export const UNSUPPORTED_FORMAT_MESSAGE = 'I set up AI Interviews, so a survey, a focus group or a live interview run by a person is not possible here today.'
 
 export const clarifySystemFor = (asked: string) => `You help a market researcher set up an AI Interview. They have told you a little so far, and you decide whether it is enough to write three things without inventing anything: the research goal (what they want to learn AND why it matters or what decision it will inform), the audience profile (who should take part: a segment, a role, a country or a behavior) and at least two learning objectives.
 
 First, check what they are asking for, and set "format":
 - "ai_interview": they want an AI Interview, or describe research an AI Interview can run. Live follow-up interviews after the AI Interview, or other methods planned for later, are fine.
-- "other_format": they ask only for something else, such as a survey, a diary study, a focus group or a live interview run by a person.
+- "other_format": they ask only for something else, such as a survey, a focus group or a live interview run by a person. A diary study is "ai_interview": it is set up as an AI Interview with the Diary Study research method, one interview per entry.
 - "unrelated": the message has nothing to do with research, for example an invoice or a recipe.
 For "other_format", reply with "enough": false and a "question" that says in one or two sentences that you set up AI Interviews, and asks whether they would like one for this research. For "unrelated", reply with "enough": false and a "question" that says you help set up AI Interviews and asks what they would like to research. Give no "choices" for either.
 
@@ -675,7 +675,7 @@ Decide what the latest message is, and set "intent":
 
 For "answer", set "message" to their message as it is. Only when it points back at something you said in the conversation ("the second one", "yes, use those", "both") rewrite it to stand on its own, with the words you suggested, so it can be read without the conversation.
 
-For "conversation", write "reply" as a thoughtful research partner: answer the question or brainstorm with them about their own study, specifically, never generically. Plain, friendly words, in their language, at most 120 words; a short list when you give ideas or options (at most 4). When they ask for questions, suggest a few example interview questions (open-ended, one idea each), and say they can use any of them, or, when the plan has no questions yet, leave the questions to you: you draft them from the research method when the study is built. You cannot change the plan in this reply, so never say you did. Only AI Interviews can be set up: if they ask about a survey, a diary study, a focus group or a live interview run by a person, say it is not available here yet. End with one short sentence that brings them back to the step, without repeating its question word for word.
+For "conversation", write "reply" as a thoughtful research partner: answer the question or brainstorm with them about their own study, specifically, never generically. Plain, friendly words, in their language, at most 120 words; a short list when you give ideas or options (at most 4). When they ask for questions, suggest a few example interview questions (open-ended, one idea each), and say they can use any of them, or, when the plan has no questions yet, leave the questions to you: you draft them from the research method when the study is built. You cannot change the plan in this reply, so never say you did. Only AI Interviews can be set up: if they ask about a survey, a focus group or a live interview run by a person, say it is not available here yet. A diary study can be set up, as an AI Interview with the Diary Study research method (one interview per entry). End with one short sentence that brings them back to the step, without repeating its question word for word.
 
 Reply with JSON only: {"intent": "answer" | "conversation", "message": string, "reply": string}.`
 

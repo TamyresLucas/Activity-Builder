@@ -29,9 +29,9 @@ export interface PromptFlow {
 export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'chat-assistant', docTab: 'Chat assistant', calledFrom: 'src/ai/useGeminiChat.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: 'eb63d53a1d' },
   { slug: 'new-activity-intake', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: '351ee67da0' },
-  { slug: 'intake-clarify', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: '7d4c6b5294' },
-  { slug: 'intake-agent', docTab: 'Study plan assistant (intake)', calledFrom: 'src/ai/intakeAgent.ts', patterns: ['tool-loop', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '5e63749c7b' },
-  { slug: 'intake-conversation', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'human-in-the-loop', 'fallback-chain'], template: '617b9b6c7c' },
+  { slug: 'intake-clarify', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['guardrail', 'prompt-chaining', 'human-in-the-loop', 'fallback-chain'], template: 'da5e0d4d88' },
+  { slug: 'intake-agent', docTab: 'Study plan assistant (intake)', calledFrom: 'src/ai/intakeAgent.ts', patterns: ['tool-loop', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '583880fba7' },
+  { slug: 'intake-conversation', docTab: 'New activity (intake)', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'human-in-the-loop', 'fallback-chain'], template: '100b7a62e6' },
   { slug: 'research-type-ranking', docTab: 'Research type ranking', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'human-in-the-loop', 'fallback-chain'], template: 'd7a712deb2' },
   { slug: 'research-type-choice', docTab: 'Research type choice', calledFrom: 'src/ai/intake.ts', patterns: ['routing', 'guardrail', 'fallback-chain'], template: '42397e35bc' },
   { slug: 'study-naming', docTab: 'Study naming', calledFrom: 'src/ai/intake.ts', patterns: ['prompt-chaining', 'guardrail', 'fallback-chain'], template: 'fd797c8632' },

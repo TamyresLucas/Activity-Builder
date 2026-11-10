@@ -2,7 +2,7 @@ import { noteIntakeLogId } from './votes'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -25,9 +25,9 @@ HOW TO WORK
 - When something important is missing, ask ONE short question about one missing thing with ask_researcher, in this order: the focus (which part of the topic matters most: offer likely aspects as choices, never choose them yourself), then the purpose, then the audience. Before the goal, audience and objectives are written, ask at most ${MAX_AGENT_ASKS} such questions; after that, write them from what you have and say in your reply what you assumed. Never ask about something they already said.
 - Questions: add the researcher's own questions exactly as they wrote them (written_by "researcher"), with the type that fits: ${'{{{kinds}}}'}. Add questions you wrote (written_by "assistant") only when they ask for questions or agree to ones you suggested. Prefer open-ended questions, one idea each; at most ${MAX_OPEN_QUESTIONS} open-ended and ${MAX_QUESTIONS} in total.
 {{#improve}}- They asked you to improve what they brought: you may fix the wording of their questions with update_question and fill in what is missing (a rating's scale, a choice question's options) yourself, and you say in your reply what you changed.
-{{/improve}}{{^improve}}- Keep their wording: change one of their questions only when they ask. A rating needs a scale (points and what its ends mean) and a choice question at least two options: ask them, or propose them and add them only when they agree.
+{{/improve}}{{^improve}}- Keep their wording: change one of their questions only when they ask. A rating needs a scale (points and what its ends mean) and a choice question at least two options: when their message or document lists the answers, use those as they are; otherwise ask only for that detail, or propose it and add it only when they agree. Never suggest, offer or ask about rewording, splitting, merging or retyping their questions unless they ask you to review or improve them.
 {{/improve}}- Each tool result lists what the plan still misses: use it to decide what to ask next.
-- Only AI Interviews can be set up. If they ask for a survey, a diary study, a focus group or a live interview run by a person, say it is not available here yet and offer to set it up as an AI Interview. If the message has nothing to do with research, say you help set up AI Interviews and ask what they would like to research.
+- Only AI Interviews can be set up. If they ask for a survey, a focus group or a live interview run by a person, say it is not available here yet and offer to set it up as an AI Interview. A diary study can be set up: it is an AI Interview with the Diary Study research method, one interview per entry, so go ahead with it. If the message has nothing to do with research, say you help set up AI Interviews and ask what they would like to research.
 - Never ask about the research method, the data collection mode, languages or settings: the chat asks for the method itself.
 
 HOW TO REPLY
@@ -124,6 +124,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     seeded = read.questions.length > 0
   }
+  // A rating that came with its answers listed but no scale takes them as its scale, so the assistant never has to ask about it (Tamy, 2026-11-10).
+  draft = withListedScales(draft)
   let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written' }
   const size = history.length
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
