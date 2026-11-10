@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- **Deployed** deploy-2026-11-10-5: 3e8b2b9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - A survey document laid out with "Question N" labels and wrapped lines is read as its questions with their options (it came out as fragments and section headings), and when the rules still misread a document in Improve it, the AI reads it instead; a split choice question asks its second part openly instead of copying the first one's options. Claude doc updated.
 - **Deployed** deploy-2026-11-10-4: 0b6885d to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Building as written now keeps every pasted question: a first message's questions are read into the plan by rules even when the assistant makes no tool call (it once fell back to the template), a numbered list typed on one line is read with its inline options, the goal no longer ends with "Here are my questions:", a scale with no stated ends gets ends from its wording, and the app-written welcome keeps how the interview is structured. Claude doc updated.
