@@ -302,10 +302,10 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         }}
       >
         <div className="flex flex-col gap-4">
-          <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
+          <h1 className="text-center text-heading-h1 text-surface-foreground">Create from scratch</h1>
           {/* The design system's Stepper (Figma 785:557; it replaced the Progress bar, Tamy 2026-11-09): the steps done, the one the researcher is on, and the ones ahead. */}
           <Stepper aria-label="Steps" steps={SCRATCH_STEPS.map((s) => ({ label: s.title }))} current={at} />
-          <p className="text-body-base text-secondary-muted-foreground">
+          <p className="text-center text-body-base text-secondary-muted-foreground">
             {STEP_INTROS[step.id]}
             {/* Said only when the AI drafted them for this goal and audience. */}
             {step.id === 'objectives' && !drafting && draftedFor === briefKey(plan.goal, plan.audience) ? ' I drafted them from your research goal and audience profile; change them as you need.' : ''}

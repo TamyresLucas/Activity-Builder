@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-09
+- In Create from scratch, the title and the step's intro text are now centred above the Stepper.
 - **Deployed** deploy-2026-11-09-8: 2d4e739 to https://activity-builder-blush.vercel.app, 2 commit since the last deploy tag
 - Adopted @discuss-ds/ui 0.36.0 to 0.37.0: Create from scratch now shows its four steps with the design system's new Stepper (done, current and upcoming steps, joined by a line) in place of the progress bar.
 - **Deployed** deploy-2026-11-09-7: f6ab01d to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
