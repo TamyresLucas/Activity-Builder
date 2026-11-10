@@ -188,7 +188,19 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     if (!showAll)
       return (
         <Choices title={tiers.recommended ? 'Which research method fits your study? Pick one, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
-          {tiers.recommended && <ChatOption title={info(tiers.recommended).label} description={`Recommended. ${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()} onClick={() => choose(tiers.recommended!)} />}
+          {/* Recommended is a tag beside the method's name, like the Create from scratch cards (Tamy, 2026-11-10), not words in the support text. */}
+          {tiers.recommended && (
+            <ChatOption
+              title={
+                <span className="flex items-center gap-2">
+                  {info(tiers.recommended).label}
+                  <Badge type="secondary" className="bg-accent-soft bg-none text-accent-soft-foreground">Recommended</Badge>
+                </span>
+              }
+              description={`${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()}
+              onClick={() => choose(tiers.recommended!)}
+            />
+          )}
           {tiers.alternatives.map((id) => (
             <ChatOption key={id} title={info(id).label} description={info(id).description} onClick={() => choose(id)} />
           ))}
