@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- **Deployed** deploy-2026-11-10-6: dbec101 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When Braintrust fails for a moment (it answered 502 on and off today), the server asks again twice and uses the last copy of the prompt it read, instead of failing every call to that prompt for a minute; when it still can't reach Braintrust the researcher is told the AI is busy, not that it isn't set up (no API key). Claude doc updated.
 - **Deployed** deploy-2026-11-10-5: 3e8b2b9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - A survey document laid out with "Question N" labels and wrapped lines is read as its questions with their options (it came out as fragments and section headings), and when the rules still misread a document in Improve it, the AI reads it instead; a split choice question asks its second part openly instead of copying the first one's options. Claude doc updated.
