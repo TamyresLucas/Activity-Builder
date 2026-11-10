@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- The New study chat no longer says diary studies are unavailable, now that Diary Study is a research method; found in an end-to-end test of the new methods.
 - The researcher always gets a recommended research method: when no method clearly fits the study, the AI now recommends the closest one and says it is the closest (it never sets it on its own). Prompt research-type-ranking edited in Braintrust (the list is never empty; the reason says why the first is the closest); model gpt-6-luna, effort none. Claude doc updated.
 - **Deployed** deploy-2026-11-10-7: 2ea05a2 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Nine research methods were added for AI Interviews, each with its template questions, starting settings, welcome and goodbye wording and rules fallback: Brand Perception, Pricing / Value, Diary Study, Customer Journey / Path to Purchase, Win / Loss Interviews, Employee Experience, Usage & Attitudes, Card Sorting and Co-creation / Ideation. The research method list in Settings now scrolls instead of running off the screen. Prompt research-type-ranking edited in Braintrust: its no-fit example is now museum wayfinding instead of employee wellbeing; model gpt-6-luna, effort none. Claude doc updated.

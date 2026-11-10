@@ -55,7 +55,7 @@ export const methodNamedIn = (text: string): ResearchMethod | null => (/\bai int
 
 /** What the assistant says when it sets up the study as an AI-led interview on its own: the other data collection modes are not available in the guided setup yet. */
 export const MODE_STATEMENT =
-  'I’ll set this up as an AI-led interview: an AI moderator talks with each participant one on one and asks follow-up questions. Surveys, diary studies, focus groups and live interviews run by a person are not available in the guided setup yet.'
+  'I’ll set this up as an AI-led interview: an AI moderator talks with each participant one on one and asks follow-up questions. Surveys, focus groups and live interviews run by a person are not available in the guided setup yet.'
 
 /** What the assistant says around the goal, the audience and the objectives it drafted from the researcher's context (Auto, no questions given). */
 export const AUTO_BRIEF_INTRO = 'Thanks for the context. Here’s what I understand you’re looking into:'
