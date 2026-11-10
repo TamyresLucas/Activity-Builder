@@ -1,4 +1,5 @@
 import { statesAsWritten } from './asWritten'
+import { probeNote } from '../suggestions'
 import type { SuggestedChange } from '../types'
 
 /** What the researcher decided about the suggested improvements before the study is built. */
@@ -40,7 +41,7 @@ export const suggestionsOutro = (n: number) => `Shall I build your study as writ
 
 /** The suggested improvements as the AI says them, numbered, with the question that follows: nothing is built until the researcher answers. The text of the message (copied, and read by the AI as the conversation). */
 export function suggestionsText(changes: SuggestedChange[]): string {
-  const lines = changes.map((c, i) => `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}\n   Now: ${c.original.replace(/\n/g, ' / ')}\n   Suggested: ${c.improved.replace(/\n/g, ' / ')}\n   ${c.reason}`)
+  const lines = changes.map((c, i) => `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}\n   Now: ${c.original.replace(/\n/g, ' / ')}\n   Suggested: ${c.improved.replace(/\n/g, ' / ')}${probeNote(c)}\n   ${c.reason}`)
   return `${suggestionsIntro(changes.length)}\n\n${lines.join('\n\n')}\n\n${suggestionsOutro(changes.length)}`
 }
 

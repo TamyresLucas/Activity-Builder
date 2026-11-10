@@ -1,5 +1,6 @@
 import { backgroundLine } from '../background'
 import { withoutOtherSpecify } from '../quality/rules/errors'
+import { extraQuestions, onlyShortTail, splitTwoQuestions } from '../quality/rules/local'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { rejectGoalRewrite, reviewBrief } from './brief'
@@ -9,7 +10,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
+import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -45,6 +46,44 @@ const sizeOf = (v: unknown): ChangeSize => (v === 'minor' ? 'minor' : 'major')
 const notes = (activity: Activity, q: Question) => wordingFindings(activity, [q]).length
 export const IMPROVE_REPAIR = `You fix the wording of interview questions in a market research study. Each question below has notes from a quality check. Rewrite only these questions so that no note applies anymore: ONE question, 35 words or fewer, neutral, grammatically correct, keeping what the question is about; a question that opens with a yes/no verb opens with What, How, Which, Tell me or Describe instead. Reply with JSON only: {"fixes": [{"n": the question's number, "text": the new question, "reason": at most 14 words, plain, saying what got better}]}.`
 
+
+/** One question of the model's answer: a rewrite, new options, or, for a question that asks two things, both as two questions (`split`) or the main one with the rest as probes. */
+interface Answer { n?: unknown; text?: unknown; options?: unknown; reason?: unknown; size?: unknown; split?: unknown; probes?: unknown }
+
+/** Does the question ask two things (the two-in-one check, QLT-L1, marks it)? */
+const asksTwo = (activity: Activity, q: Question) => wordingFindings(activity, [q]).some((f) => f.rule === 'QLT-L1')
+/** A question's text that the checks accept as one question. */
+const oneQuestion = (activity: Activity, q: Question, value: unknown): string | undefined => {
+  const t = usable('text', str(value))
+  return t && t.length >= MIN_QUESTION_LENGTH && !asksTwo(activity, { ...q, text: t }) ? t : undefined
+}
+
+type Parts = { kind: 'split'; texts: [string, string] } | { kind: 'focus'; text: string; probe: string }
+
+/**
+ * How a question that asks two things keeps both (Tamy, 2026-11-10). Rules first, with no model: several questions each with its own "?" keep the first and the others become probes (the moderator
+ * asks them as follow-ups, as the two-in-one note says); "X and what Y?" on an open question is split where the second starts. Otherwise the model's own `split` or `probes`. Null when neither
+ * can tell (the question is left as written, with its note).
+ */
+function partsOf(activity: Activity, q: Question, a: Answer | undefined): Parts | null {
+  const extra = extraQuestions(q.text)
+  if (extra.length) {
+    const first = q.text.match(/[^?]*\?/)?.[0].trim()
+    const ai = oneQuestion(activity, q, a?.text)
+    const probes = Array.isArray(a?.probes) ? a.probes.map(str).filter(Boolean) : []
+    if (ai && probes.length) return { kind: 'focus', text: ai, probe: probes.join(' ') }
+    return first && first.length >= MIN_QUESTION_LENGTH ? { kind: 'focus', text: first, probe: extra.join(' ') } : null
+  }
+  const split = q.kind === 'open-end' ? splitTwoQuestions(q.text) : null
+  if (split && split.every((t) => t.length >= MIN_QUESTION_LENGTH && t.length <= MAX_QUESTION_LENGTH)) return { kind: 'split', texts: split }
+  if (Array.isArray(a?.split) && a.split.length === 2) {
+    const [x, y] = a.split.map((t) => oneQuestion(activity, q, t))
+    if (x && y && x !== y) return { kind: 'split', texts: [x, y] }
+  }
+  const ai = oneQuestion(activity, q, a?.text)
+  const probes = Array.isArray(a?.probes) ? a.probes.map(str).filter(Boolean) : []
+  return ai && probes.length ? { kind: 'focus', text: ai, probe: probes.join(' ') } : null
+}
 
 /**
  * Improves the content named in `who` with one request. Every answer is checked before it is used (limits, the goal checklist, the question checks, the welcome basics); what does not pass is left as it was.
@@ -86,7 +125,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
   const item = (v: unknown) => (typeof v === 'object' && v !== null ? (v as { text?: unknown; items?: unknown; reason?: unknown; size?: unknown }) : null)
   /** What is not applied now: waits for the researcher's answer in the chat. */
   const held: SuggestedChange[] = []
-  const hold = (key: string, label: string, original: string, improved: string, reason: unknown, size: ChangeSize) => held.push({ id: newId(), key, label, original, improved, reason: reasonOf(reason), size })
+  const hold = (key: string, label: string, original: string, improved: string, reason: unknown, size: ChangeSize, probe?: string) =>
+    held.push({ id: newId(), key, label, original, improved, reason: reasonOf(reason), size, ...(probe ? { probe } : {}) })
   /**
    * The size the app decides itself, over the model's. What the AI wrote and the researcher has not edited or confirmed (`Activity.inferred`: the goal, the audience, the objectives, the messages, a question's
    * text) is changed as a minor change; a welcome or goodbye the researcher gave is a major one. Nothing otherwise: the model's size stands.
@@ -142,15 +182,23 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     }
   }
 
-  const answers = Array.isArray(raw.questions) ? (raw.questions as { n?: unknown; text?: unknown; options?: unknown; reason?: unknown; size?: unknown }[]) : []
+  const answers = Array.isArray(raw.questions) ? (raw.questions as Answer[]) : []
   for (const q of questions) {
     const n = activity.questions.indexOf(q) + 1
     const a = answers.find((x) => x.n === n)
+    // A question of the researcher's that asks two things is never cut to one of them (Tamy, 2026-11-10): it is split in two, or it keeps one and the moderator asks the rest.
+    const theirs = recorded(`q:${q.id}`) || !!who.suggest?.includes(`q:${q.id}`)
+    const two = theirs && asksTwo(next, q)
+    const parts = two ? partsOf(next, q, a) : null
+    if (parts?.kind === 'split') hold(`split:${q.id}`, `Question ${n}`, q.text, parts.texts.join('\n'), 'Asks one thing at a time.', 'major')
+    if (parts?.kind === 'focus') hold(`q:${q.id}:focus`, `Question ${n}`, q.text, parts.text, 'Asks one thing; the moderator asks the rest.', 'major', parts.probe)
     if (!a) continue
     const current = next.questions.find((x) => x.id === q.id)!
     let candidate = current
     const text = usable('text', str(a.text))
-    if (text && text.length >= MIN_QUESTION_LENGTH && text !== q.text) candidate = { ...candidate, text }
+    // A rewrite of a two-in-one question that drops one of its questions (not just a short "… and why?") is not used: the split or the probe above carries both, or the original stays.
+    const drops = two && !!text && !onlyShortTail(q.text)
+    if (text && text.length >= MIN_QUESTION_LENGTH && text !== q.text && !parts && !drops) candidate = { ...candidate, text }
     if (Array.isArray(a.options) && q.options.length) {
       // The AI never writes "Other, please specify" (not supported): "None of the above" goes in its place.
       const options = withoutOtherSpecify(a.options.map(str))

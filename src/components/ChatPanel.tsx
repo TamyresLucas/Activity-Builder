@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { probeNote } from '../suggestions'
 import {
   AIMiniAvatar,
   AIResponseContainer,
@@ -103,7 +104,7 @@ function SuggestionsCard({ changes, busy, onApply, onDismiss }: { changes: Sugge
                   {c.size === 'minor' ? ' (small fix)' : ''}
                 </span>
                 <span className="text-muted-foreground">Now: {c.original.replace(/\n/g, ' / ')}</span>
-                <span>Suggested: {c.improved.replace(/\n/g, ' / ')}</span>
+                <span>Suggested: {c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</span>
                 <span className="text-muted-foreground">{c.reason}</span>
               </span>
             ))}

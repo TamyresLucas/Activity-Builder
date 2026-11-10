@@ -259,6 +259,7 @@ export function OptimizePanel({
               {!(note.kind === 'finding' && note.group) && <p className="text-ui-label text-surface-foreground">{note.kind === 'newQuestion' ? 'Add this question here' : note.title}</p>}
               {note.kind === 'newQuestion' && <TextDiff tone="success" before="" after={note.text} />}
               {'after' in note && note.after !== undefined && <TextDiff tone="success" before={'before' in note ? (note.before ?? '') : ''} after={note.after} />}
+              {note.kind === 'suggestion' && note.change.probe && <p className="text-body-small text-muted-foreground">The moderator also asks: {note.change.probe}</p>}
               {note.kind === 'newQuestion' && (
                 <p className="text-body-small text-secondary-muted-foreground">
                   {note.headline}

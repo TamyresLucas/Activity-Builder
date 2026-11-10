@@ -110,10 +110,10 @@ function beforeOf(activity: Activity, f: Finding): string | undefined {
 
 const afterOf = (f: Finding): string | undefined => f.inline?.replacement ?? (typeof f.suggestion?.value === 'string' ? f.suggestion.value : undefined)
 
-/** What a suggested improvement is about: `q:<id>:text` and `combine:<a>:<b>` are about a question, the rest about the field they name. */
+/** What a suggested improvement is about: `q:<id>:…`, `combine:<a>:<b>` and `split:<id>` are about a question, the rest about the field they name. */
 const targetOfChange = (c: SuggestedChange): string => {
   const [kind, first] = c.key.split(':')
-  return kind === 'q' || kind === 'combine' ? first : c.key
+  return kind === 'q' || kind === 'combine' || kind === 'split' ? first : c.key
 }
 
 /** What a proofread text is about: a question's text, Context for AI and options are about the question; a message's title about the message. */

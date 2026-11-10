@@ -1,5 +1,37 @@
 import { newId } from './data/seed'
-import { objectivesOf, type Activity, type SuggestedChange } from './types'
+import { contextFor } from './intake/templates'
+import { FIELD_MAX } from './suggestionText'
+import { objectivesOf, type Activity, type Question, type SuggestedChange } from './types'
+
+/** What a focus change adds for the moderator, shown after the suggested wording: "(the moderator also asks: Who went with you?)"; empty for other changes. */
+export const probeNote = (c: Pick<SuggestedChange, 'probe'>): string => (c.probe ? ` (the moderator also asks: ${c.probe})` : '')
+
+/**
+ * A question that asks two things, as two: the question keeps its place, settings and learning objective with the first, and a copy right after it asks the second (Tamy, 2026-11-10: nothing
+ * the researcher asked is dropped). The copy's Context for AI is written for its own question.
+ */
+export function splitQuestion(activity: Activity, id: string, first: string, second: string): Activity {
+  const at = activity.questions.findIndex((q) => q.id === id)
+  if (at < 0) return activity
+  const q = activity.questions[at]
+  const copy: Question = { ...q, id: newId(), text: second, aiContext: contextFor(second, q.kind, activity.goal) || q.aiContext }
+  const questions = [...activity.questions.slice(0, at), { ...q, text: first }, copy, ...activity.questions.slice(at + 1)]
+  return { ...activity, questions }
+}
+
+/** The Context for AI with the questions a text no longer asks added for the moderator to explore; null when that would not fit the field. */
+export function contextWithProbe(context: string, probe: string): string | null {
+  const next = [context.trim(), `Also explore: ${probe.trim()}`].filter(Boolean).join(' ')
+  return next.length <= FIELD_MAX.context ? next : null
+}
+
+/** A text with several questions keeps `text`, and the others (`probe`) go into its Context for AI, so the moderator asks them as follow-ups. Null when the context has no room. */
+export function focusQuestion(activity: Activity, id: string, text: string, probe: string): Activity | null {
+  const q = activity.questions.find((x) => x.id === id)
+  const aiContext = q ? contextWithProbe(q.aiContext ?? '', probe) : null
+  if (!q || aiContext === null) return null
+  return { ...activity, questions: activity.questions.map((x) => (x.id === id ? { ...x, text, aiContext } : x)) }
+}
 
 /**
  * Applies one suggested improvement to the study. It is skipped (the study comes back as it is) when the text it was written for has changed since, so a suggestion never overwrites what the researcher
@@ -22,6 +54,16 @@ export function applyChange(activity: Activity, change: SuggestedChange): { acti
   if (kind === 'q' && second === 'text') {
     const q = activity.questions.find((x) => x.id === first)
     return q && same(q.text) ? done({ ...activity, questions: activity.questions.map((x) => (x.id === first ? { ...x, text: change.improved } : x)) }) : skip
+  }
+  if (kind === 'q' && second === 'focus') {
+    const q = activity.questions.find((x) => x.id === first)
+    const next = q && same(q.text) && change.probe ? focusQuestion(activity, q.id, change.improved, change.probe) : null
+    return next ? done(next) : skip
+  }
+  if (kind === 'split') {
+    const q = activity.questions.find((x) => x.id === first)
+    const [a, b] = change.improved.split('\n').map((t) => t.trim())
+    return q && same(q.text) && a && b ? done(splitQuestion(activity, q.id, a, b)) : skip
   }
   if (kind === 'q' && second === 'options') {
     const q = activity.questions.find((x) => x.id === first)
@@ -46,8 +88,9 @@ export function applySuggestions(activity: Activity, ids?: string[]): { activity
   const suggested = activity.suggestedChanges ?? []
   let next = activity
   const applied: SuggestedChange[] = []
-  // A combine goes first: the wording of the two questions it joins is then the combined one, and a change to either of them written for the old wording is left out.
-  const order = [...suggested].sort((a, b) => Number(b.key.startsWith('combine:')) - Number(a.key.startsWith('combine:')))
+  // A combine or a split goes first: the wording of the questions it changes is then the new one, and a change to them written for the old wording is left out.
+  const first = (c: SuggestedChange) => Number(c.key.startsWith('combine:') || c.key.startsWith('split:'))
+  const order = [...suggested].sort((a, b) => first(b) - first(a))
   for (const change of order) {
     if (ids && !ids.includes(change.id)) continue
     const out = applyChange(next, change)
@@ -59,14 +102,15 @@ export function applySuggestions(activity: Activity, ids?: string[]): { activity
 
 /**
  * Improve it, on landing (Tamy and Zolin, 2026-11-05): the suggested improvements the study would otherwise land with are applied, so nothing waits for an answer when the researcher arrives, and each
- * one is recorded with the researcher's words and the reason, so its Inferred tag can still show and revert it. A combine is applied but not recorded (it removes a question: Undo takes it back).
+ * one is recorded with the researcher's words and the reason, so its Inferred tag can still show and revert it. A combine, a split or a focus is applied but not recorded (Undo takes it back).
  */
 export function applyAndRecord(activity: Activity): Activity {
   if (!activity.suggestedChanges?.length) return activity
   const { activity: next, applied } = applySuggestions(activity)
   const improvements = { ...next.improvements }
   for (const change of applied) {
-    if (change.key.startsWith('combine:')) continue
+    // A combine or a split changes the questions themselves, and a focus two fields: Undo takes them back, they are not recorded.
+    if (change.key.startsWith('combine:') || change.key.startsWith('split:') || change.key.endsWith(':focus')) continue
     improvements[change.key] = { original: improvements[change.key]?.original ?? change.original, improved: change.improved, reason: change.reason }
   }
   return { ...next, improvements }

@@ -30,6 +30,17 @@ export function splitTwoQuestions(text: string): [string, string] | null {
 }
 
 /**
+ * A second question that is only a short tail ("… and why?", "… or how so?"): the moderator probes it anyway, so a rewrite may drop it. Anything longer is a question of its own, and
+ * dropping it loses what the researcher asked (Tamy, 2026-11-10).
+ */
+export function onlyShortTail(text: string): boolean {
+  const at = text.search(SECOND_QUESTION)
+  if (at <= 0) return false
+  const tail = text.slice(at).replace(/^(?:and|or)\s+(?:also\s+)?/i, '').replace(/[?.!\s]+$/, '').trim()
+  return tail.length < 10
+}
+
+/**
  * The questions after the first in a text that asks several, each ending in its own question mark ("Where did you go? Who went with you?"); empty when it asks one. Quoted words ("What did you
  * think of “Why not?”") are not counted.
  */

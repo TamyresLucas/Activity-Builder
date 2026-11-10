@@ -232,7 +232,9 @@ export type ChangeSize = 'minor' | 'major'
 
 /**
  * An improvement the AI suggests and the researcher has not answered yet. Nothing is changed until they say so (in the chat); `key` says what it changes: `goal`, `objectives`, `welcome`, `goodbye`,
- * `q:<question id>:text`, `q:<question id>:options`, or `combine:<earlier id>:<later id>` (the later question is joined into the earlier one, which takes the combined wording).
+ * `q:<question id>:text`, `q:<question id>:options`, `combine:<earlier id>:<later id>` (the later question is joined into the earlier one, which takes the combined wording),
+ * `split:<question id>` (a question that asks two things becomes two: `improved` holds both, one per line) or `q:<question id>:focus` (a text with several questions keeps one, and the
+ * others go in `probe`, for the moderator to ask as follow-ups; Tamy, 2026-11-10: nothing the researcher asked is dropped).
  */
 export interface SuggestedChange {
   id: string
@@ -243,6 +245,8 @@ export interface SuggestedChange {
   improved: string
   reason: string
   size: ChangeSize
+  /** `focus` only: the questions taken out of the text, added to the question's Context for AI so the moderator still asks them. */
+  probe?: string
 }
 
 /** One thing the study sets out to learn (a sentence that starts with a verb: understand, identify, compare …). */

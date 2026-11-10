@@ -2,7 +2,9 @@ import { evaluate } from '../quality/evaluate'
 import type { Finding } from '../quality/types'
 import { activityReducer, type ActivityAction } from '../state/activityReducer'
 import { newId } from '../data/seed'
-import { objectivesOf, type Activity } from '../types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity } from '../types'
+import { extraQuestions } from '../quality/rules/local'
+import { focusQuestion } from '../suggestions'
 import { fallbackFix, fixByRules, type FixResult } from './fix'
 import { splitFor, splitWritten } from '../objectiveSplit'
 import { coverageKey } from './wording'
@@ -72,6 +74,13 @@ function fixFor(activity: Activity, f: Finding): ActivityAction[] | null {
   }
   // A screen recording question while Settings doesn't allow computers: the question says the study needs one, so Computer is allowed.
   if (f.rule === 'QLT-DEV' && activity.options) return [{ type: 'UPDATE_META', updates: { options: { ...activity.options, computer: true } } }]
+  // Several questions each with its own "?": the first stays, and the others go into its Context for AI for the moderator to ask (Tamy, 2026-11-10: nothing asked is dropped).
+  if (f.rule === 'QLT-L1' && q) {
+    const extra = extraQuestions(q.text)
+    const first = q.text.match(/[^?]*\?/)?.[0].trim()
+    const focused = extra.length && first && first.length >= MIN_QUESTION_LENGTH ? focusQuestion(activity, q.id, first, extra.join(' ')) : null
+    if (focused) return [{ type: 'UPDATE_QUESTION', id: q.id, updates: { text: first, aiContext: focused.questions.find((x) => x.id === q.id)!.aiContext } }]
+  }
   // A near-duplicate the AI wrote itself is dropped (the earlier question stays); one the researcher wrote is theirs to combine.
   if (f.rule === 'ERR-16') {
     const here = activity.questions.findIndex((x) => x.id === f.target)

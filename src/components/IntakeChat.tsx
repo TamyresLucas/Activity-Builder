@@ -434,6 +434,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                             description={
                               <span className="flex flex-col gap-1">
                                 <TextDiff before={c.original} after={c.improved} />
+                                {c.probe ? <span className="text-body-small text-secondary-muted-foreground">The moderator also asks: {c.probe}</span> : null}
                                 <span className="text-body-small text-secondary-muted-foreground">{c.reason}</span>
                               </span>
                             }

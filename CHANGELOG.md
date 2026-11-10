@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-10
+- When the AI improves a question that asks two things, nothing is dropped any more: "X and what Y?" becomes two questions, and a text with several questions keeps the main one with the others added to its Context for AI for the moderator to ask; a rewrite that would drop one of them is not used, and the cleanup before landing does the same.
 - **Deployed** deploy-2026-11-10-2: 55f9485 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The cleanup before landing now also runs when the researcher picks "Build with these improvements" (only "Build as written" keeps their text), and a scale it resizes has its "1 to 10" wording changed to match; found in a live test of the New study chat. Claude doc updated.
 - A study the AI built or improved ("Improve it") now lands with the built-in checks' mechanical fixes already made (unsupported or repeated options, scale size and ends, probes on closed questions, lead-ins, a way out, two-in-one questions, the welcome basics, the length, Computer for screen recording), with no extra model call; the AI never writes "Other, please specify", and in a study built as written it is an error that blocks launch. Claude doc updated.
