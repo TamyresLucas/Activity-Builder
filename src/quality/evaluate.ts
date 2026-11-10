@@ -20,7 +20,8 @@ export const bySeverity = (a: Finding, b: Finding) => Number(b.severity === 'blo
  * Errors about the wording of text the researcher supplied. When the activity was created 'as-written' that text is kept exactly, so these are shown but do not
  * block launch. Structural errors (a missing type, too many options, an empty question, a missing goal) always block.
  */
-export const VERBATIM_RULES = new Set(['ERR-9', 'ERR-13', 'ERR-14', 'ERR-15', 'ERR-17'])
+// ERR-9 ("Other, please specify") is not here: it is not supported, so it blocks launch even in a study built as written (Tamy, 2026-11-10).
+export const VERBATIM_RULES = new Set(['ERR-13', 'ERR-14', 'ERR-15', 'ERR-17'])
 
 const withSeverity = (f: Finding, activity: Activity): Finding => {
   if (f.category === 'error' && activity.handling === 'as-written' && VERBATIM_RULES.has(f.rule)) return { ...f, impact: 'high', severity: 'warning' }

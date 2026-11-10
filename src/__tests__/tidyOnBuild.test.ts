@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { coverageKey } from '../ai/wording'
+import { tidyOnBuild } from '../ai/tidy'
+import { toQuestions } from '../ai/intake'
+import { blankQuestion, seedActivity } from '../data/seed'
+import { allFindings, evaluate } from '../quality/evaluate'
+import { withoutOtherSpecify } from '../quality/rules/errors'
+import type { Activity, Question } from '../types'
+
+/** The AI interview sample with these questions, linked to two objectives with a standing coverage reading, so the tests are only about the questions. */
+const study = (qs: Partial<Question>[], extra: Partial<Activity> = {}): Activity => {
+  const a: Activity = {
+    ...seedActivity(),
+    handling: 'review',
+    learningObjectives: [
+      { id: 'o1', text: 'Understand what stood out to them about their orders.' },
+      { id: 'o2', text: 'Identify what they would change about their orders.' },
+    ],
+    questions: qs.map((p, i) => ({ ...blankQuestion(p.kind ?? 'open-end'), id: `t${i}`, text: 'Tell me about your last order.', aiContext: 'Understand what stood out.', objectiveId: 'o1', ...p })),
+    ...extra,
+  }
+  return { ...a, coverageReview: { key: coverageKey(a), gaps: [] } }
+}
+const rules = (a: Activity) => allFindings(a).map((f) => f.rule)
+
+describe('"Other, please specify"', () => {
+  it('is replaced by "None of the above", or dropped when a "None of…" option is there', () => {
+    expect(withoutOtherSpecify(['A', 'B', 'Other, please specify'])).toEqual(['A', 'B', 'None of the above'])
+    expect(withoutOtherSpecify(['A', 'None of these', 'Other (specify)'])).toEqual(['A', 'None of these'])
+    expect(withoutOtherSpecify(['A', 'Other: ____', 'Please specify'])).toEqual(['A', 'None of the above'])
+  })
+
+  it('blocks launch even in a study built as written', () => {
+    const a = study([{ kind: 'select-one', text: 'Which store did you use most recently?', options: ['Online', 'In store', 'Other, please specify'], followUps: 0 }], { handling: 'as-written' })
+    const report = evaluate(a)
+    expect(report.findings.find((f) => f.rule === 'ERR-9')?.severity).toBe('blocking')
+    expect(report.canLaunch).toBe(false)
+  })
+
+  it('never reaches a study the AI improves; as written keeps it', () => {
+    const proposed = [{ text: 'Which of these features have you used?', kind: 'select-multiple' as const, options: ['Search', 'Wishlist', 'Other, please specify'] }]
+    expect(toQuestions(proposed, 'goal', 'ai-interview', 'review')[0].options).toEqual(['Search', 'Wishlist', 'None of the above'])
+    expect(toQuestions(proposed, 'goal', 'ai-interview', 'as-written')[0].options).toEqual(['Search', 'Wishlist', 'Other, please specify'])
+  })
+})
+
+describe('tidyOnBuild', () => {
+  it('makes the mechanical fixes so the study lands with nothing to fix', () => {
+    const a = study(
+      [
+        { kind: 'select-one', text: 'Which store did you use most recently?', options: ['Online', 'online', 'In store', 'Other, please specify'], followUps: 2 },
+        { kind: 'rating', text: 'How satisfied were you with your last order?', rating: { max: 10, lowLabel: 'Not at all satisfied', highLabel: 'Extremely satisfied' }, followUps: 0 },
+        { kind: 'rating', text: 'How likely are you to order again?', rating: { max: 5, lowLabel: '', highLabel: '' }, followUps: 0 },
+        { kind: 'select-multiple', text: 'Which of these features have you used?', options: ['Search', 'Wishlist', 'Reviews'], followUps: 0 },
+        { kind: 'screen-recording', text: 'Show me how you would find a gift for a friend on the site.' },
+      ],
+      { options: { ...seedActivity().options!, computer: false } },
+    )
+    const before = rules(a)
+    for (const r of ['ERR-5', 'ERR-6', 'ERR-8', 'ERR-9', 'QLT-L3', 'QLT-L4', 'QLT-DEV']) expect(before).toContain(r)
+    const tidied = tidyOnBuild(a)
+    const left = rules(tidied)
+    for (const r of ['ERR-5', 'ERR-6', 'ERR-8', 'ERR-9', 'QLT-L3', 'QLT-L4', 'QLT-DEV']) expect(left).not.toContain(r)
+    expect(evaluate(tidied).canLaunch).toBe(true)
+    expect(tidied.questions[0].options).toEqual(['Online', 'In store', 'None of the above'])
+    expect(tidied.questions[0].followUps).toBe(0)
+    expect(tidied.questions[1].rating).toMatchObject({ max: 5, lowLabel: 'Not at all satisfied', highLabel: 'Extremely satisfied' })
+    expect(tidied.questions[3].options).toContain('None of these')
+    expect(tidied.options?.computer).toBe(true)
+  })
+
+  it('drops a near-duplicate the AI wrote, never one the researcher wrote', () => {
+    const q = { text: 'What did you like most about the checkout on our website?' }
+    expect(rules(study([q, q]))).toContain('ERR-16')
+    const ai = tidyOnBuild(study([q, { ...q, inferred: ['text'] }]))
+    expect(ai.questions).toHaveLength(1)
+    const theirs = tidyOnBuild(study([q, q]))
+    expect(theirs.questions).toHaveLength(2)
+  })
+
+  it('leaves a clean study as it is', () => {
+    const a = study([{ text: 'Tell me about your last order.' }])
+    expect(tidyOnBuild(a)).toBe(a)
+  })
+})

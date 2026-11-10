@@ -1,4 +1,5 @@
 import { backgroundLine } from '../background'
+import { withoutOtherSpecify } from '../quality/rules/errors'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { contextFor } from '../intake/templates'
@@ -96,7 +97,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
       const kind = kinds.includes(q.kind as QuestionKind) ? (q.kind as QuestionKind) : 'open-end'
       if (text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH) return []
       const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
-      const options = Array.isArray(q.options) ? [...new Set(q.options.filter((o): o is string => typeof o === 'string').map((o) => tidy(o)).filter(Boolean))].slice(0, MAX_CHOICES) : []
+      const options = Array.isArray(q.options) ? [...new Set(withoutOtherSpecify(q.options.filter((o): o is string => typeof o === 'string').map((o) => tidy(o)).filter(Boolean)))].slice(0, MAX_CHOICES) : []
       if (choice && options.length < 2) return []
       const n = typeof q.objective === 'number' ? Math.round(q.objective) - 1 : -1
       const base = blankQuestion(kind)

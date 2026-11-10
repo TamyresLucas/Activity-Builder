@@ -1,4 +1,5 @@
 import { backgroundLine } from '../background'
+import { withoutOtherSpecify } from '../quality/rules/errors'
 import type { Content } from '@google/genai'
 import { askJson } from './askJson'
 import { rejectGoalRewrite, reviewBrief } from './brief'
@@ -151,7 +152,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     const text = usable('text', str(a.text))
     if (text && text.length >= MIN_QUESTION_LENGTH && text !== q.text) candidate = { ...candidate, text }
     if (Array.isArray(a.options) && q.options.length) {
-      const options = a.options.map(str)
+      // The AI never writes "Other, please specify" (not supported): "None of the above" goes in its place.
+      const options = withoutOtherSpecify(a.options.map(str))
       // A list of another length is fine too: dropping an option the product does not support ("Other") or adding a missing one is a change the size table counts (user decision, 2026-11-02).
       const fine = options.length >= MIN_CHOICES && options.every((o) => o && o.length <= MAX_OPTION_LENGTH) && new Set(options.map((o) => o.toLowerCase())).size === options.length && options.length <= MAX_CHOICES
       if (fine && options.join('\n') !== q.options.join('\n')) candidate = { ...candidate, options }

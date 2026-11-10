@@ -1,4 +1,5 @@
 import { withBackground } from '../background'
+import { OTHER_SPECIFY, withoutOtherSpecify } from '../quality/rules/errors'
 import { contextFor, labelFrom } from '../intake/templates'
 import { render } from '../../server/template'
 import { readInferredList } from '../intake/written'
@@ -153,8 +154,10 @@ const asKind = (value: unknown): QuestionKind => (KINDS.includes(value as Questi
 const WAY_OUT = /\b(?:other|none|n\/a|not sure|don[’']t know|do not know|prefer not|neither|not applicable|no preference)\b/i
 /** A multiple-choice list with "None of these" at the end when it has no way out (Auto mode only; the list stays when it is full). */
 const withWayOut = (options: string[], kind: QuestionKind, mode: IntakeMode): string[] => {
-  const filled = options.filter((o) => o.trim())
-  return mode === 'review' && kind === 'select-multiple' && filled.length >= 2 && filled.length < MAX_CHOICES && !filled.some((o) => WAY_OUT.test(o)) ? [...filled, 'None of these'] : options
+  // "Other, please specify" is not supported: Improve it puts "None of the above" in its place (the AI never writes it; as written keeps it, and ERR-9 blocks launch).
+  const listed = mode === 'review' ? withoutOtherSpecify(options) : options
+  const filled = listed.filter((o) => o.trim())
+  return mode === 'review' && kind === 'select-multiple' && filled.length >= 2 && filled.length < MAX_CHOICES && !filled.some((o) => WAY_OUT.test(o) && !OTHER_SPECIFY.test(o)) ? [...filled, 'None of these'] : listed
 }
 
 const FIELDS: QuestionField[] = ['label', 'kind', 'followUps', 'aiContext']
@@ -471,8 +474,9 @@ export function toQuestions(proposed: ProposedQuestion[], goal: string, method: 
       ...blank,
       text: q.text,
       label,
-      // "Review and improve" gives a multiple-choice question a way out (as the Fix button does), so no note about it is waiting on arrival; "Program as written" keeps the researcher's list.
-      options: needsOptions ? withWayOut(q.options?.length ? q.options : blank.options, q.kind, mode) : [],
+      // "Review and improve" gives a multiple-choice question a way out (as the Fix button does), so no note about it is waiting on arrival; "Program as written" keeps the researcher's list
+      // (a question the AI wrote itself follows the rules either way).
+      options: needsOptions ? withWayOut(q.options?.length ? q.options : blank.options, q.kind, q.byAssistant ? 'review' : mode) : [],
       rating: q.kind === 'rating' && q.scale ? { max: q.scale.max, lowLabel: q.scale.lowLabel || blank.rating.lowLabel, highLabel: q.scale.highLabel || blank.rating.highLabel } : blank.rating,
       aiContext: q.context?.trim() || contextFor(q.text, q.kind, goal) || defaultContext(),
       // Where an AI moderator probes, only open questions can be probed.

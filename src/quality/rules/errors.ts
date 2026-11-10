@@ -187,6 +187,21 @@ const badProbes: Rule = ({ activity, config }) => {
 
 export const OTHER_SPECIFY = /\bplease specify\b|\bother\b\s*[(,:\-–—]?\s*(?:please\s*)?specify\b|\bother\b\s*:\s*_{2,}/i
 
+/**
+ * The options with "Other, please specify" taken out: "None of the above" goes in its place, or nothing when the list already has a "None of…" option (Tamy, 2026-11-06). The Fix button and the
+ * cleanup of an AI-built study both use it (the AI never writes the option; a study built as written keeps it, and ERR-9 blocks launch).
+ */
+export function withoutOtherSpecify(options: string[]): string[] {
+  const hasNone = options.some((o) => /^\s*none of\b/i.test(o))
+  let added = false
+  return options.flatMap((o) => {
+    if (!OTHER_SPECIFY.test(o)) return [o]
+    if (hasNone || added) return []
+    added = true
+    return ['None of the above']
+  })
+}
+
 /** ERR-9: an "Other, please specify" option on a closed question. */
 const otherSpecify: Rule = ({ activity }) =>
   activity.questions.filter(isChoice).flatMap((q) =>

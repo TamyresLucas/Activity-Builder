@@ -33,6 +33,7 @@ import { evaluate } from './quality/evaluate'
 import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
+import { tidyOnBuild } from './ai/tidy'
 import { improveContent } from './ai/improve'
 import { objectivesFromLines } from './ai/objectives'
 import { useWordingCheck } from './ai/useWordingCheck'
@@ -854,6 +855,8 @@ export default function App() {
     }
     // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
     if (fromTemplate) created = withMessagesFor(created, intake.proposal)
+    // What the AI built, or improved with "Improve it", lands with nothing to fix: the built-in checks' mechanical fixes are made now, with no model call (Tamy, 2026-11-10). As written keeps the researcher's text.
+    if (created.handling === 'review' || fromTemplate) created = tidyOnBuild(created)
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
