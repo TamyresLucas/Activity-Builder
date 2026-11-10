@@ -128,15 +128,79 @@ export function splitInlineList(line: string): string[] {
   return [...(before ? [before] : []), ...items]
 }
 
+/** A label on a line of its own that only says which question comes next ("Question 4", "Q4:"): the question is on the lines after it. */
+const QUESTION_LABEL = /^\s*(?:question|q)\s*\d{1,2}\s*[.:)\-–]?\s*$/i
+
+/**
+ * A heading, not a question: words in Title Case with no question mark ("Orthogonal Variable Conflation (Double-Barreled Prompts)"), as numbered sections of a document are written
+ * (live test, 2026-11-10: a survey with an analysis section after it).
+ */
+function isHeading(body: string): boolean {
+  if (/[?:]\s*$/.test(body) || QUESTION_START.test(body)) return false
+  const words = body.replace(/\([^)]*\)/g, ' ').split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && w.length > 3)
+  return words.length >= 3 && words.filter((w) => /^[A-Z]/.test(w)).length / words.length >= 0.75
+}
+
+/**
+ * Lines a document wrapped in the middle of a sentence, joined again: a line that does not end a sentence, followed by one that starts in lower case or with a bracket ("How satisfied are you
+ * with the manager's" / "communication style?"). Short lines (answer options) are left alone (live test, 2026-11-10).
+ */
+function joinWrapped(lines: string[]): string[] {
+  const out: string[] = []
+  for (const line of lines) {
+    const prev = out[out.length - 1]?.trim() ?? ''
+    if (prev.length >= 25 && !/[?.!:;)\]]$/.test(prev) && !QUESTION_LABEL.test(prev) && /^\s*[a-z(]/.test(line)) out[out.length - 1] = `${out[out.length - 1].trimEnd()} ${line.trim()}`
+    else out.push(line)
+  }
+  return out
+}
+
 function splitQuestions(text: string): { questions: RawQuestion[]; prose: string[] } {
   const questions: RawQuestion[] = []
   const prose: string[] = []
   let current: RawQuestion | null = null
-  for (const raw of text.split(/\r?\n/).flatMap(splitInlineList)) {
+  // After a "Question 4" label the next line is that question, whatever it ends with, and the short lines under it, up to a blank line or the next label, are its options.
+  let labelled = false
+  let underLabel = false
+  for (const raw of joinWrapped(text.split(/\r?\n/).flatMap(splitInlineList))) {
     const line = raw.trimEnd()
     const trimmed = line.trim()
-    if (!trimmed) continue
+    if (!trimmed) {
+      underLabel = false
+      continue
+    }
+    if (QUESTION_LABEL.test(trimmed)) {
+      current = null
+      labelled = true
+      underLabel = false
+      continue
+    }
+    if (labelled) {
+      labelled = false
+      underLabel = true
+      current = { text: trimmed, options: [], marked: true }
+      questions.push(current)
+      continue
+    }
+    if (underLabel && current) {
+      // A placeholder for the answer box ("[ Open Text Box ]") or a note in brackets ("(Scale: 1 = Never …)") is not an option.
+      if (/^\[.*\]$/.test(trimmed)) continue
+      if (/^\(.*\)$/.test(trimmed)) {
+        current.text = `${current.text} ${trimmed}`
+        continue
+      }
+      if (trimmed.length <= 60 && !/[.?!]$/.test(trimmed)) {
+        current.options.push(trimmed)
+        continue
+      }
+      underLabel = false
+    }
     const numbered = line.match(NUMBERED)
+    if (numbered && isHeading(numbered[1].trim())) {
+      current = null
+      prose.push(numbered[1].trim())
+      continue
+    }
     if (numbered) {
       current = { text: numbered[1].trim(), options: [], marked: true }
       questions.push(current)
@@ -225,6 +289,14 @@ export function kindOf(text: string, options: string[]): QuestionKind {
 
 const firstWords = (text: string, n: number) => text.replace(/[?.!:]+$/g, '').trim().split(/\s+/).slice(0, n).join(' ')
 
+/**
+ * Whether the rules read a document's questions badly, so the AI should read it instead: a question that starts in lower case (the end of a wrapped line), one that is a heading, or a
+ * "Question 4" label taken as an answer option (live test, 2026-11-10).
+ */
+export function readLooksBroken(questions: ProposedQuestion[]): boolean {
+  return questions.some((q) => /^[a-z]/.test(q.text.trim()) || isHeading(q.text.trim()) || (q.options ?? []).some((o) => QUESTION_LABEL.test(o)))
+}
+
 /** The questions in a text, typed by their wording; every detail the text does not state is left for the system to ask about. */
 export function parseQuestions(text: string): ProposedQuestion[] {
   return splitQuestions(text).questions.map((raw) => toQuestion(raw))
@@ -270,8 +342,12 @@ function toQuestion(raw: RawQuestion): ProposedQuestion {
   const kind = kindOf(raw.text, listed.length ? listed : raw.options)
   const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
   const scaleTail = kind === 'rating' && after ? scaleStated(after.tail) : undefined
-  const scale = scaleTail ?? (kind === 'rating' ? scaleStated(raw.text) : undefined)
-  const text = after && (scaleTail || (choice && listed.length)) ? after.stem : raw.text
+  // A rating with its points listed under it as words ("Strongly agree" … "Strongly disagree"): the first and last are its ends, in the order written.
+  const words = kind === 'rating' && (raw.options.length === 3 || raw.options.length === 5) && raw.options.every((o) => !/^\d+$/.test(o)) ? raw.options : undefined
+  const scale = scaleTail ?? (kind === 'rating' ? scaleStated(raw.text) : undefined) ?? (words ? { max: words.length, lowLabel: words[0], highLabel: words[words.length - 1] } : undefined)
+  // A scale stated in brackets after the question ("(Scale: 1 = Never, 5 = Extremely Satisfied)") is the scale, not part of the wording.
+  const bracketed = kind === 'rating' && scale ? raw.text.replace(/\s*\((?:scale)\b[^)]*\)\s*$/i, '') : raw.text
+  const text = after && (scaleTail || (choice && listed.length)) ? after.stem : bracketed
   return {
     text,
     kind,

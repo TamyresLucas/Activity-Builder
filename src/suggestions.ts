@@ -1,7 +1,7 @@
 import { newId } from './data/seed'
 import { contextFor } from './intake/templates'
 import { FIELD_MAX } from './suggestionText'
-import { objectivesOf, type Activity, type Question, type SuggestedChange } from './types'
+import { DEFAULT_FOLLOW_UPS, objectivesOf, type Activity, type Question, type SuggestedChange } from './types'
 
 /** What a focus change adds for the moderator, shown after the suggested wording: "(the moderator also asks: Who went with you?)"; empty for other changes. */
 export const probeNote = (c: Pick<SuggestedChange, 'probe'>): string => (c.probe ? ` (the moderator also asks: ${c.probe})` : '')
@@ -14,7 +14,11 @@ export function splitQuestion(activity: Activity, id: string, first: string, sec
   const at = activity.questions.findIndex((q) => q.id === id)
   if (at < 0) return activity
   const q = activity.questions[at]
-  const copy: Question = { ...q, id: newId(), text: second, aiContext: contextFor(second, q.kind, activity.goal) || q.aiContext }
+  // The answer options and scale were written for the first question: the second is asked openly, with the probes an open question gets (live test, 2026-11-10: "How do you feel about …?" with Yes / No).
+  const open = q.kind !== 'open-end' && q.kind !== 'screen-recording'
+  const copy: Question = open
+    ? { ...q, id: newId(), text: second, kind: 'open-end', options: [], followUps: DEFAULT_FOLLOW_UPS, aiContext: contextFor(second, 'open-end', activity.goal) || q.aiContext }
+    : { ...q, id: newId(), text: second, aiContext: contextFor(second, q.kind, activity.goal) || q.aiContext }
   const questions = [...activity.questions.slice(0, at), { ...q, text: first }, copy, ...activity.questions.slice(at + 1)]
   return { ...activity, questions }
 }

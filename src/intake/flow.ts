@@ -4,7 +4,7 @@ import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
-import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -382,7 +382,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // Manual reads a document with the AI, which is one of the few things it uses it for: the questions in it, its welcome and goodbye messages (when it has them), and the
     // goal and audience it doesn't state itself. Auto reads a text document by rules first (the AI only for what is missing) and a PDF with the AI alone.
     let aiRead: Proposal | null = null
-    if (mode !== 'review' || file.text === undefined) {
+    // Improve it reads a text document by rules, unless their reading looks broken (a document laid out in a way they can't follow): the AI reads it then (live test, 2026-11-10).
+    const rulesMiss = file.text !== undefined && readLooksBroken(parseQuestions(extractObjectives(extractMessages(file.text).rest).rest))
+    if (mode !== 'review' || file.text === undefined || rulesMiss) {
       usedAi.push('full')
       try {
         aiRead = await ai.full(text, file, null, true)

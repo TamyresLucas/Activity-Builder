@@ -39,6 +39,13 @@ describe('a split suggestion', () => {
     expect(added.aiContext).toBeTruthy()
   })
 
+  it('asks the second part openly when the question had answer options written for the first', () => {
+    const a = { ...study(), questions: [{ ...blankQuestion('select-one'), id: 'q', text: 'Have the interruptions stopped, or do you prefer the old way?', options: ['Yes', 'No'] }] }
+    const { activity } = applyChange(a, change({ key: 'split:q', original: a.questions[0].text, improved: 'Have the interruptions stopped?\nHow do you feel about the old way compared with now?' }))
+    expect(activity.questions[0]).toMatchObject({ kind: 'select-one', options: ['Yes', 'No'] })
+    expect(activity.questions[1]).toMatchObject({ kind: 'open-end', options: [], text: 'How do you feel about the old way compared with now?' })
+  })
+
   it('is skipped when the question changed since it was suggested', () => {
     const a = study()
     const edited = { ...a, questions: a.questions.map((q) => (q.id === 'b' ? { ...q, text: 'Why did you cancel?' } : q)) }
