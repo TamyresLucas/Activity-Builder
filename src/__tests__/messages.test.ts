@@ -207,3 +207,21 @@ describe('the Northwind Bank test study (2026-11-10)', () => {
     expect(goodbyeMessage({ ...study(), goal: 'Learn how people choose a bank, so we can improve it.' }).body).toContain('help us understand how people choose a bank')
   })
 })
+
+describe('the goodbye of every research method (usability-test check, 2026-11-10)', () => {
+  it('thanks them for a thing, never with a verb, and never says "your time" twice', () => {
+    for (const t of RESEARCH_TYPES.filter((r) => r.id !== 'unknown')) {
+      const body = goodbyeMessage({ ...seedActivity(), method: 'ai-interview', researchType: t.id }).body
+      const thanks = body.match(/We really appreciate (.+) and your time\./)?.[1] ?? ''
+      expect(thanks, t.id).not.toMatch(/^\w+ing\b/)
+      expect(body.match(/your time/g)?.length ?? 0, t.id).toBeLessThanOrEqual(1)
+    }
+  })
+  it('never cuts the topic between a word and its noun: it ends at a clause break when one fits ("…order-ahead app", not "…order-ahead")', () => {
+    const goal = "Understand why Harbor Bean regulars aren't using its mobile order-ahead app and what would get them to try it, to decide whether to keep investing in the app."
+    const a: Activity = { ...seedActivity(), method: 'ai-interview', name: 'Order-Ahead App Adoption', goal, researchType: 'usage-attitudes', audienceDescription: 'Harbor Bean regular customers in Portland who visit at least once a week.', questions: Array.from({ length: 7 }, (_, i) => ({ ...blankQuestion('open-end'), id: `q${i}`, text: `Question ${i + 1}?` })) }
+    const body = welcomeMessage(a).body
+    expect(body).toMatch(/order-ahead app(?: and what would get them to try it)?\./)
+    expect(body.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
+  })
+})

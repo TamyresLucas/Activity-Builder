@@ -21,6 +21,11 @@ const PURPOSE_VERB = /^(?:decide|improve|inform|guide|shape|plan|choose|prioriti
 
 const trimAt = (text: string, max: number) => {
   if (text.length <= max) return text
+  // A clause break that fits ("…order-ahead app| and what would get them…", "…Northwind Bank|, including…") ends a topic that still says one whole thing; used when it keeps at least half.
+  // A break up to 10 characters past the limit is taken when none fits before it: each welcome is checked against its 500 characters anyway.
+  const breaks = [...text.slice(0, max + 11).matchAll(/,\s+|\s+(?:and|or|but|including|while|because|so)\s+/gi)].map((m) => m.index).filter((i) => i >= max / 2)
+  const at = breaks.filter((i) => i <= max).pop() ?? breaks[0]
+  if (at !== undefined) return text.slice(0, at).replace(/[,;:]+$/, '')
   const cut = text.slice(0, max)
   // Cut at a word, and never leave a dangling word ("…are with the new") at the end. A cut that lands at the end of a word keeps that word
   // (test 2026-11-10: "…perceive Northwind Bank," is 60 characters, and the whole "Bank" was dropped, leaving "…perceive Northwind").
@@ -90,6 +95,7 @@ export function structureSentence(a: Activity): string | undefined {
  * What respondents do in each kind of study, and what the goodbye thanks them for, from the research type table (devices, screen recording, camera flip, stimuli): the
  * template follows the study type when the researcher wrote no message of their own. Only AI interviews have a research type.
  */
+// `thanks` is a noun phrase: the goodbye reads "We really appreciate <thanks> and your time." (usability-test check, 2026-11-10: "appreciate sharing your habits and views").
 const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string; thanks: string }>> = {
   'concept-testing': { doing: 'You will see a few ideas and tell us what you think of each.', thanks: 'your reactions to the ideas' },
   'message-testing': { doing: 'You will see a few messages and tell us what you take from each.', thanks: 'your reactions to the messages' },
@@ -97,23 +103,23 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
   'ad-testing': { doing: 'You will see an ad and tell us what you take from it.', thanks: 'your reactions to the ad' },
   'packaging-testing': { doing: 'You will see a package design and tell us what you notice.', thanks: 'your reactions to the package' },
   'unboxing': { doing: 'You will open a product and tell us what you see as you go.', thanks: 'your first reactions' },
-  'usability-testing': { doing: 'You will try a task on a site and say out loud what you are thinking as you go.', screen: 'Your screen will be recorded while you do the task.', thanks: 'your time with the task' },
+  'usability-testing': { doing: 'You will try a task on a site and say out loud what you are thinking as you go.', screen: 'Your screen will be recorded while you do the task.', thanks: 'your work on the task' },
   'prototype-testing': { doing: 'You will explore an early design and say out loud what you are thinking as you go.', screen: 'Your screen will be recorded while you explore it.', thanks: 'your feedback on the design' },
-  'digital-shop-along': { doing: 'You will shop on a site as you normally would and say out loud what you look at and why.', screen: 'Your screen will be recorded while you shop.', thanks: 'your time shopping with us' },
-  'ethnography-shop-along': { doing: 'You will answer a few short prompts during a store trip and show us what you see.', thanks: 'taking us along on your trip' },
-  'in-home-usage-testing': { doing: 'You will show us how this product fits into your life at home.', thanks: 'sharing your home routine' },
+  'digital-shop-along': { doing: 'You will shop on a site as you normally would and say out loud what you look at and why.', screen: 'Your screen will be recorded while you shop.', thanks: 'the look at how you shop' },
+  'ethnography-shop-along': { doing: 'You will answer a few short prompts during a store trip and show us what you see.', thanks: 'the look at your store trip' },
+  'in-home-usage-testing': { doing: 'You will show us how this product fits into your life at home.', thanks: 'the look at your home routine' },
   'taste-sensory-testing': { doing: 'You will try a product and tell us what you notice about it.', thanks: 'your impressions of the product' },
   'jobs-to-be-done': { doing: 'You will tell us how you get this done today, step by step, in your own words.', thanks: 'your experience' },
   'churn-exit-interviews': { doing: 'We would like to understand your experience and what led to your decision.', thanks: 'your honest feedback' },
   'customer-satisfaction': { doing: 'You will tell us how satisfied you are and what shapes your experience.', thanks: 'your honest feedback' },
   'brand-perception': { doing: 'You will tell us what you think and feel about a brand.', thanks: 'your thoughts on the brand' },
   'pricing-value': { doing: 'You will see a product and its price and tell us what you think of the value.', thanks: 'your views on value' },
-  'diary-study': { doing: 'You will tell us about your recent experience, one entry at a time.', thanks: 'sharing your entries' },
-  'customer-journey': { doing: 'You will walk us through a recent purchase, step by step.', thanks: 'walking us through your decision' },
-  'win-loss': { doing: 'You will tell us how a recent buying decision was made.', thanks: 'sharing how you decided' },
+  'diary-study': { doing: 'You will tell us about your recent experience, one entry at a time.', thanks: 'your diary entries' },
+  'customer-journey': { doing: 'You will walk us through a recent purchase, step by step.', thanks: 'the walk through your decision' },
+  'win-loss': { doing: 'You will tell us how a recent buying decision was made.', thanks: 'your account of the decision' },
   'employee-experience': { doing: 'You will tell us about your work and what shapes your experience.', thanks: 'your honest feedback' },
-  'usage-attitudes': { doing: 'You will tell us how you use this kind of product and what you think of it.', thanks: 'sharing your habits and views' },
-  'card-sorting': { doing: 'You will see a list of items and tell us how you would group and name them.', thanks: 'helping us organize this' },
+  'usage-attitudes': { doing: 'You will tell us how you use this kind of product and what you think of it.', thanks: 'your honest views' },
+  'card-sorting': { doing: 'You will see a list of items and tell us how you would group and name them.', thanks: 'your help organizing this' },
   'co-creation': { doing: 'You will share your own ideas and help us shape new ones.', thanks: 'your ideas' },
 }
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
@@ -125,6 +131,8 @@ const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType
  */
 const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean; why: boolean; doing: boolean; whole?: boolean }[] = [
   { topic: MAX_TOPIC, wrong: true, structure: true, camera: true, why: true, doing: true },
+  // A topic longer than 80 characters stays whole too when dropping the "no right or wrong answers" sentence is enough (the invitation sentence still goes before the topic is cut) (usability-test check, 2026-11-10: "…its mobile order-ahead app" was cut to "…its mobile order-ahead").
+  { topic: MAX_TOPIC, wrong: false, structure: true, camera: true, why: true, doing: true, whole: true },
   { topic: 80, wrong: true, structure: true, camera: true, why: true, doing: true },
   { topic: 80, wrong: false, structure: true, camera: true, why: true, doing: true, whole: true },
   { topic: 80, wrong: false, structure: true, camera: true, why: false, doing: true, whole: true },
