@@ -1,10 +1,10 @@
-import { Badge, QuestionTypeIcon, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { AIMiniAvatar, Badge, QuestionTypeIcon, StatCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
 import { iconType, QUESTION_KIND_LABELS } from '../types'
 
 /** One question as the Study Plan shows it: its type icon and wording on one line, and its answers. */
-function PlanQuestion({ q }: { q: ProposedQuestion }) {
+function PlanQuestion({ q, badge }: { q: ProposedQuestion; /** The Inferred tag, on a question the AI wrote. */ badge?: React.ReactNode }) {
   const answers = answersOf(q)
   return (
     <Tooltip>
@@ -19,6 +19,7 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
               </span>
               <span className="min-w-0 flex-1">{q.text}</span>
             </p>
+            {badge && <div className="ms-6">{badge}</div>}
             {q.kind === 'rating' && q.scale ? (
               // The points of the scale as boxes, with the labels at its ends under them; answers are indented by the icon and its gap (ms-6) to line up with the wording.
               <div className="ms-6 flex flex-col gap-2">
@@ -57,10 +58,10 @@ function PlanQuestion({ q }: { q: ProposedQuestion }) {
 
 /**
  * The questions of the plan, as in the design review: a card titled Question list, with the question count or the Inferred tag, holding the open and closed counts and, on request, one card
- * per question. With none yet, they are drafted from the research method when the study is built.
+ * per question, each with its Inferred tag when the AI wrote it. With none yet, the AI drafts them once the research method is settled (Tamy, 2026-11-12).
  * The questions are always shown, with no button to hide them (Tamy, 2026-11-06; they were behind "Show the questions" since 2026-11-05) and a line saying they are edited in the builder.
  */
-export function PlanQuestionsCard({ title, questions, badge }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI improved or wrote the questions). */ badge?: React.ReactNode }) {
+export function PlanQuestionsCard({ title, questions, badge, questionBadge, drafting }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The AI is drafting the questions. */ drafting?: boolean }) {
   const openEnds = questions.filter((q) => q.kind === 'open-end').length
   return (
     <section aria-label="Questions" className="flex flex-col rounded-2xl border border-border bg-surface">
@@ -71,18 +72,20 @@ export function PlanQuestionsCard({ title, questions, badge }: { title: string; 
         </div>
       </header>
       <div className="flex flex-col gap-2 p-4">
-        {questions.length ? (
+        {drafting && !questions.length ? (
+          <AIMiniAvatar status="thinking" label="Drafting the questions…" />
+        ) : questions.length ? (
           <>
             <div className="grid grid-cols-2 gap-2">
               <StatCard label="Open-ends" value={openEnds} />
               <StatCard label="Closed-ends" value={questions.length - openEnds} />
             </div>
             {questions.map((q, i) => (
-              <PlanQuestion key={`${i}-${q.text}`} q={q} />
+              <PlanQuestion key={`${i}-${q.text}`} q={q} badge={questionBadge?.(q, i)} />
             ))}
           </>
         ) : (
-          <p className="text-body-small text-muted-foreground">None yet: they are drafted from the research method when the study is built, or ask the AI for them now.</p>
+          <p className="text-body-small text-muted-foreground">None yet: the AI drafts them once the research method is settled, or ask the AI for them now.</p>
         )}
       </div>
     </section>

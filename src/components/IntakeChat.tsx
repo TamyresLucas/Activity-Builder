@@ -21,7 +21,7 @@ import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
-import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
+import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { NONE_OF_THE_ABOVE } from '../intake/system'
 import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
@@ -68,6 +68,12 @@ interface Props {
   onCancel: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
+  /** Everything is collected and the plan can be built with these settings: the questions are drafted for the plan when the researcher brought none (Tamy, 2026-11-12). */
+  onPlanReady?: (settings: ConfirmedSettings) => void
+  /** The questions are being drafted for the plan: Build study waits for them. */
+  drafting?: boolean
+  /** The questions the AI drafted for the plan, shown in its Question list. */
+  draftedQuestions?: ProposedQuestion[]
 }
 
 /**
@@ -312,7 +318,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'drafting-goal': 'Drafting your research goal...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, onCancel, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, onCancel, building, onPlanReady, drafting, draftedQuestions }: Props) {
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -407,6 +413,12 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   if (!proposal && planSeen) setPlanSeen(false)
   const showBrief = planBase && (planSeen || canBuild)
   const readyToBuild = canBuild && showBrief
+  // Ready to build: the questions are drafted now, so the plan shows them before Build study (once per plan; App keys the draft by what is in the plan).
+  const planReady = useRef(onPlanReady)
+  planReady.current = onPlanReady
+  useEffect(() => {
+    if (readyToBuild && settings) planReady.current?.(settings)
+  }, [readyToBuild, settings, proposal])
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
@@ -568,7 +580,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} inferredType={!listMethods && !keptType ? assignedType : undefined} typeKept={keptType} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onCancel={onCancel} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} drafting={drafting} draftedQuestions={draftedQuestions} inferredType={!listMethods && !keptType ? assignedType : undefined} typeKept={keptType} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
     </main>
   )
 }

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Improvement } from './types'
+import type { Improvement, Question } from './types'
 
 export interface ImprovementsApi {
   improvements: Record<string, Improvement>
@@ -9,6 +9,9 @@ export interface ImprovementsApi {
   keep: (keys: string | string[]) => void
   /** A thumbs down: what the researcher wants instead goes to the AI chat as their own message. */
   reject: (keys: string | string[], wanted: string) => void
+  /** A question whose wording the AI wrote (not improved from the researcher's): a thumbs up keeps it, a thumbs down sends what they want to the chat (Tamy, 2026-11-12). */
+  keepWritten?: (question: Question) => void
+  rejectWritten?: (question: Question, wanted: string) => void
 }
 
 const none: ImprovementsApi = { improvements: {}, revert: () => undefined, keep: () => undefined, reject: () => undefined }

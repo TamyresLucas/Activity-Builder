@@ -44,7 +44,7 @@ import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
 import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
 import { planShorten } from './shorten'
-import { canPopulate, populateFromType } from './ai/populate'
+import { canPopulate, populateFromType, proposedFrom } from './ai/populate'
 import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
 import { METHODS } from './methods'
@@ -678,6 +678,8 @@ export default function App() {
     const aboutKey = (key: string) => (key === 'goal' ? 'the research goal' : key === 'objectives' ? 'the learning objectives' : key === 'welcome' || key === 'goodbye' ? `the ${key} message` : `question ${latestActivity.current.questions.findIndex((q) => q.id === key.split(':')[1]) + 1}`)
     return {
       improvements: activity.improvements ?? {},
+      keepWritten: (question) => confirmInferred(question, 'text'),
+      rejectWritten: (question, wanted) => rejectInferred(question, 'text', wanted),
       keep: (keys) => {
         for (const key of list(keys)) recordFeedback({ subject: `improved ${aboutKey(key)}`, value: latestActivity.current.improvements?.[key]?.improved ?? '', rating: 'up' })
         drop(list(keys))
@@ -778,16 +780,54 @@ export default function App() {
   /** The settings the researcher confirmed, kept while the study waits for their answer about the suggested improvements. */
   const confirmedRef = useRef<ConfirmedSettings | null>(null)
   /**
+   * The questions drafted for the setup's Study Plan (Tamy, 2026-11-12, after the usability test: the Question list stayed empty until Build study). Once the research method is settled and the
+   * researcher brought no questions, `questions-from-type` writes them at once, so the plan shows them before the study is built; Build study then uses them. They are drafted again when the plan
+   * changes (goal, audience, objectives, method or settings), keyed by `planKey`.
+   */
+  const [planDraft, setPlanDraft] = useState<{ key: string; status: 'running' } | { key: string; status: 'done'; activity: Activity } | null>(null)
+  const planDraftRef = useRef(planDraft)
+  planDraftRef.current = planDraft
+  const planKey = (confirmed: ConfirmedSettings) => {
+    const p = intake.proposal
+    return JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.questions.length, confirmed])
+  }
+  /** The settings the Study Plan was last ready to build with: the drafted questions show only while they were drafted for the plan as it is now. */
+  const [planConfirmed, setPlanConfirmed] = useState<ConfirmedSettings | null>(null)
+  const plannedDraft = planDraft && planConfirmed && planDraft.key === planKey(planConfirmed) ? planDraft : null
+  const draftPlanQuestions = (confirmed: ConfirmedSettings | null) => {
+    const method = intake.method
+    if (!confirmed || !intake.proposal || !method) return
+    setPlanConfirmed(confirmed)
+    const key = planKey(confirmed)
+    if (planDraftRef.current?.key === key) return
+    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    if (!canPopulate(created)) return setPlanDraft(null)
+    setPlanDraft({ key, status: 'running' })
+    const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
+    void populateFromType(created, { minutes: statedMinutes(said) }).then((questions) => {
+      // A newer plan was drafted meanwhile: this answer is for an older one.
+      if (planDraftRef.current?.key !== key) return
+      setPlanDraft({ key, status: 'done', activity: { ...created, questions } })
+    })
+  }
+  // A new conversation starts with no drafted questions.
+  useEffect(() => {
+    if (!intake.proposal) setPlanDraft(null)
+  }, [intake.proposal])
+  /**
    * The study as it would be built, up to improve-content: a blank study is filled from its research type (a template adapted to the goal, the audience profile and the learning objectives), and the content
    * is optimized before the researcher lands in the builder (what to look at: `improveWho`).
    */
   const prepareStudy = async (confirmed: ConfirmedSettings): Promise<{ created: Activity; fromTemplate: boolean } | null> => {
     const method = intake.method
     if (!intake.proposal || !method) return null
-    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    const fromTemplate = canPopulate(created)
+    // The questions drafted for the Study Plan while the researcher reviewed it are the ones the study gets, when nothing changed since (no second call).
+    const draft = planDraftRef.current
+    const reuse = draft?.status === 'done' && draft.key === planKey(confirmed) ? draft.activity : undefined
+    let created = reuse ?? buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    const fromTemplate = !!reuse || canPopulate(created)
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    if (fromTemplate) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
+    if (fromTemplate && !reuse) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
     const url = intake.link?.url ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
@@ -881,7 +921,8 @@ export default function App() {
     const source = attached ? 'the content of your attached file' : 'your message'
     const proposal = intake.proposal
     const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.inferred)
-    const templated = fromTemplate && created.questions.length ? ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.` : ''
+    const custom = !created.researchType || created.researchType === 'unknown'
+    const templated = fromTemplate && created.questions.length ? (custom ? ' I drafted its questions from your research goal, audience profile and learning objectives.' : ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.`) : ''
     const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)
     const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }
     // The files attached in the New study chat stay with the study: the assistants get them on every turn, in the builder chat too (decided 2026-11-04).
@@ -1054,6 +1095,9 @@ export default function App() {
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
                 onCancel={() => intake.reset()}
+                onPlanReady={draftPlanQuestions}
+                drafting={plannedDraft?.status === 'running'}
+                draftedQuestions={plannedDraft?.status === 'done' ? plannedDraft.activity.questions.map(proposedFrom) : undefined}
               />
             )
           ) : stage === 'launch' ? (

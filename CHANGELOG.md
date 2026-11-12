@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- The AI-guided setup drafts the study's questions as soon as the research method is settled, so the Study Plan's Question list shows them before Build study (which uses the same ones); a Custom study (method skipped or none fitting) now gets AI-written questions from its goal, audience and objectives instead of none; every question the AI wrote carries its own Inferred tag, in the Study Plan and on its card in the builder. Claude doc updated.
 - In Create from scratch's upload zone, "click to upload" turns the accent colour on hover.
 - In Create from scratch's upload zone, "click to upload" uses the ghost button's label style.
 - Create from scratch's upload zone now says "Drag a brief or discussion guide here, or click to upload", so it is clear a file can be dropped on it.

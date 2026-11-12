@@ -58,12 +58,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const titleProps = spellProps
   const canAddChoice = choices > 0 && question.kind !== 'rating' && !locked
   // What the AI improved in Auto mode, while the text is still the AI's: the tag opens the researcher's original with the reason.
-  const { improvements, revert, keep, reject } = useImprovements()
+  const { improvements, revert, keep, reject, keepWritten, rejectWritten } = useImprovements()
   const textKey = `q:${question.id}:text`
   const optionsKey = `q:${question.id}:options`
   const textImp = locked ? undefined : improvedFor(improvements, textKey, question.text)
   const optionsImp = locked ? undefined : improvedFor(improvements, optionsKey, question.options.join('\n'))
   const improvedKeys = [...(textImp ? [textKey] : []), ...(optionsImp ? [optionsKey] : [])]
+  // The AI wrote this question's wording (it drafted the study's questions, or added this one): the Inferred tag shows it, with no original to go back to (Tamy, 2026-11-12).
+  const written = !locked && !textImp && !!question.inferred?.includes('text')
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
@@ -150,6 +152,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
               />
             )}
+            {written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}
             {improvedKeys.length > 0 && (
               <InferredTag
                 improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}

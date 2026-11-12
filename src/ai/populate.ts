@@ -1,6 +1,7 @@
 import { backgroundLine } from '../background'
 import { withoutOtherSpecify } from '../quality/rules/errors'
 import type { Content } from '@google/genai'
+import type { ProposedQuestion } from './intake'
 import { askJson } from './askJson'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
@@ -13,7 +14,11 @@ import { evaluate } from '../quality/evaluate'
 import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question, type QuestionKind } from '../types'
 
 /** Whether a blank study (no questions) has a research type to fill it from. */
-export const canPopulate = (a: Pick<Activity, 'questions' | 'researchType'>) => a.questions.length === 0 && !!a.researchType && a.researchType !== 'unknown'
+/**
+ * A study with no questions gets questions written by the AI, whatever its research method: with Custom (none chosen, or skipped) there is no template, so they are written from the
+ * research goal, audience and learning objectives alone (Tamy, 2026-11-12: a study in the usability test opened with no questions). With no model a Custom study stays empty.
+ */
+export const canPopulate = (a: Pick<Activity, 'questions' | 'researchType'>) => a.questions.length === 0
 
 const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template, for a researcher who will open the study and expect nothing to be flagged. You are given the research method (the kind of study, with what such a study usually asks), the data collection mode, the research goal, the audience profile and the learning objectives.
 
@@ -47,6 +52,9 @@ AI INTERVIEW LIMITS (when the data collection mode is an AI Interview): at most 
 
 Before you reply, check every question against these rules and fix any that fails. In particular, read each question against the audience profile: when some respondents may not have had the experience it asks about (used a feature more than once, had a problem, changed brands, wanted something), word it so they can say so ("if anything", "if at all", "if you have"). Then compare every pair of questions: when a respondent could give the same answer to both, or a context points the moderator at what another question asks, replace one with a different angle on its objective. A closed question is optional; write one only when a count or comparison is truly needed. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null}]}`
 
+/** What the AI is told about the method when the study has none (Custom): there is no template to adapt. */
+const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
+
 /**
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the
  * ones the template lacks for an objective). When no model answers, the template's own questions are used as they are, spread across the objectives.
@@ -77,7 +85,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
           parts: [
             {
               text: [
-                researchTypeLine(activity.researchType),
+                researchTypeLine(activity.researchType) || NO_TEMPLATE_LINE,
                 `Research goal: ${activity.goal || '(not given)'}`,
                 `Audience profile: ${activity.audienceDescription || '(not given)'}`,
                 ...backgroundLine(activity),
@@ -192,3 +200,15 @@ function ratingOf(scale: { max?: unknown; lowLabel?: unknown; highLabel?: unknow
 
 /** The prompt text, for the prompt registry (src/ai/promptRegistry.ts). */
 export { SYSTEM as POPULATE_SYSTEM }
+
+/** A question the AI wrote, as the setup's Study Plan shows it (`ProposedQuestion`): marked as written by the AI, so it carries the Inferred tag there. */
+export const proposedFrom = (q: Question): ProposedQuestion => ({
+  text: q.text,
+  kind: q.kind,
+  ...(q.options.length ? { options: q.options } : {}),
+  ...(q.kind === 'rating' && q.rating ? { scale: { max: q.rating.max, lowLabel: q.rating.lowLabel, highLabel: q.rating.highLabel } } : {}),
+  ...(q.label ? { label: q.label } : {}),
+  ...(q.aiContext ? { context: q.aiContext } : {}),
+  followUps: q.followUps,
+  byAssistant: true,
+})

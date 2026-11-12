@@ -26,10 +26,11 @@ beforeEach(() => {
 })
 
 describe('a blank study is filled from its research method, used as a template', () => {
-  it('only when it has no questions and a type that is not Not sure', () => {
+  it('whenever it has no questions, also with Custom', () => {
     expect(canPopulate(blank())).toBe(true)
-    expect(canPopulate(blank({ researchType: 'unknown' }))).toBe(false)
-    expect(canPopulate(blank({ researchType: undefined }))).toBe(false)
+    // Custom (or no method) has no template, but the AI still writes the questions from the goal and objectives (Tamy, 2026-11-12).
+    expect(canPopulate(blank({ researchType: 'unknown' }))).toBe(true)
+    expect(canPopulate(blank({ researchType: undefined }))).toBe(true)
     expect(canPopulate({ ...blank(), questions: [{ ...seedActivity().questions[0] }] })).toBe(false)
   })
 

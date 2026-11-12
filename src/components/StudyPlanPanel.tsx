@@ -5,7 +5,7 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { InferredTag } from './InferredTag'
-import type { ConfirmedSettings, Proposal } from '../ai/intake'
+import type { ConfirmedSettings, Proposal, ProposedQuestion } from '../ai/intake'
 import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import type { ResearchMethod } from '../types'
 
@@ -34,6 +34,10 @@ interface Props {
   onKeepType?: () => void
   /** Thumbs down on the method the AI set: the chat lists the methods again. */
   onChangeType?: () => void
+  /** The questions are being drafted for the plan (the researcher brought none): Build study waits for them. */
+  drafting?: boolean
+  /** The questions the AI drafted for the plan once the method was settled (Tamy, 2026-11-12). */
+  draftedQuestions?: ProposedQuestion[]
 }
 
 /** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
@@ -42,13 +46,19 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, typeKept, onKeepType, onChangeType }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
   const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
   const type = confirmed.researchType ?? aiType
-  // The questions are Inferred when the AI improved what the researcher brought, or wrote them (the researcher began with none); a thumbs up keeps them, a thumbs down says what to change.
-  const questionsInferred = proposal.questions.length > 0 && (!!improved || proposal.questions.some((q) => q.byAssistant)) && !kept.includes('questions')
+  // The researcher's questions, or the ones the AI drafted for the plan when they brought none.
+  const questions = proposal.questions.length ? proposal.questions : (draftedQuestions ?? [])
+  // Each question the AI wrote carries its own Inferred tag (Tamy, 2026-11-12: see which ones were written, or that all were); a thumbs up keeps it, a thumbs down says what to change.
+  // With none written by the AI, the whole list is tagged when the AI is to improve what the researcher brought (Improve it).
+  const written = questions.some((q) => q.byAssistant)
+  const questionsInferred = !written && questions.length > 0 && !!improved && !kept.includes('questions')
   const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
+  const questionTag = (q: ProposedQuestion, i: number) =>
+    q.byAssistant && !kept.includes(`question:${q.text}`) ? <InferredTag onConfirm={() => onKeep(`question:${q.text}`)} onReject={(wanted) => onAdjust(`Change question ${i + 1} (“${q.text}”): ${wanted}`)} /> : undefined
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -60,8 +70,8 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           the cards stack in one column, the research goal, objectives, audience and setup first and the questions after them. */}
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto p-5 @min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="order-last flex flex-col gap-4 @min-[760px]:order-none">
-          {/* The questions so far, as the chat adds them; with none, they are drafted from the research method when the study is built. */}
-          <PlanQuestionsCard title="Question list" questions={proposal.questions} badge={questionsBadge} />
+          {/* The questions so far, as the chat adds them; with none, the AI drafts them once the research method is settled (Tamy, 2026-11-12). */}
+          <PlanQuestionsCard title="Question list" questions={questions} badge={questionsBadge} questionBadge={questionTag} drafting={drafting} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
@@ -100,7 +110,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           Cancel
         </Button>
         {onBuild && (
-          <Button disabled={building} onClick={onBuild}>
+          <Button disabled={building || drafting} onClick={onBuild}>
             Build study
           </Button>
         )}
