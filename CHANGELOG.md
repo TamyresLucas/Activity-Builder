@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- Analyze in Create from scratch no longer puts a file's whole first paragraph in the research goal: when the file does not label its goal, the AI writes it from the text, and with no model the rules leave out a "Who:" audience line and words that introduce the questions ("Some questions I had in mind:"); a "Who:" line is read as the audience. Found with the Harbor Bean notes of the usability test script. Claude doc updated.
 - Create from scratch now starts on one page with the study name and research goal (required), the audience profile (optional) and a file to import (optional): with no file, Create study opens the builder straight away; with a file, Analyze fills in what was left empty, and the learning objectives and research method steps that follow can both be skipped (a skipped method is Custom). From Zolin's feedback in the 2026-11-10 meeting. Claude doc updated.
 
 ## 2026-11-10

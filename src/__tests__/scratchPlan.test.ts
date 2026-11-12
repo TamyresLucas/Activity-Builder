@@ -80,6 +80,35 @@ describe('analyzing an imported file', () => {
   })
 })
 
+describe('a file whose goal is not labelled (Tamy, 2026-11-12)', () => {
+  const NOTES = `We run Harbor Bean, a small chain of 6 coffee shops in Portland. We launched a mobile order-ahead app 3 months ago, but only about 1 in 10 of our regulars use it. I want to understand why regulars aren't using the app and what would get them to try it, so we can decide whether to keep investing in it.
+
+Who: regular customers who visit at least once a week.
+
+Some questions I had in mind:
+1. Do you like our app?
+2. How often do you visit and do you order ahead?
+3. Don't you think ordering ahead saves time?
+4. What would make you use the app more and what do you dislike about it?
+5. Rate the app`
+  const file = { name: 'notes.txt', type: 'TXT', text: NOTES }
+
+  it('has the AI write the goal instead of taking the whole paragraph', async () => {
+    const fromDocument = vi.fn(async () => ({ name: 'Order-ahead app adoption barriers', goal: 'Understand why regulars are not using the order-ahead app and what would get them to try it.', audience: '', objectives: [], links: [] }))
+    const read = await analyzeImport(file, { fromDocument })
+    expect(read.goal).toBe('Understand why regulars are not using the order-ahead app and what would get them to try it.')
+    expect((fromDocument.mock.calls[0] as unknown[])[2]).toMatchObject({ goal: '' })
+    expect(read.audience).toBe('Regular customers who visit at least once a week')
+    expect(read.questions).toHaveLength(5)
+  })
+
+  it('leaves out the audience line and the words that introduce the questions when no model answers', async () => {
+    const read = await analyzeImport(file, { fromDocument: async () => { throw new Error('no model') } })
+    expect(read.goal).not.toMatch(/Who:|questions I had in mind/i)
+    expect(read.goal).toMatch(/keep investing in it\.$/)
+  })
+})
+
 describe('drafting the learning objectives from the confirmed goal and audience', () => {
   it('sends the goal and audience as already known with the file, and keeps only the objectives', async () => {
     const fromDocument = vi.fn(async () => ({ name: 'ignored', goal: '', audience: '', objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], links: [] }))

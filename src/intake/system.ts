@@ -393,7 +393,7 @@ export function extractObjectives(text: string): { objectives: string[]; rest: s
 
 /** The audience, when the text says who it is ("audience profile: …", "among …"). */
 export function extractAudience(text: string): string {
-  const named = text.match(/(?:target\s+audience|audience\s+profile|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i)
+  const named = text.match(/(?:target\s+audience|audience\s+profile|audience|respondents?|participants?)\s*(?:is|are|:|-|–|should be|will be)\s*([^.\n]{5,200})/i) ?? text.match(/(?:^|\n)\s*who\s*:\s*([^.\n]{5,200})/i)
   if (named) return named[1].trim().replace(/[.;,]+$/, '')
   const among = text.match(/\b(?:among|amongst)\s+((?:our|my|the|us|uk|u\.s\.|[a-z]+)\s[^.\n]{4,160})/i)
   return among ? among[1].trim().replace(/[.;,]+$/, '') : ''
@@ -495,11 +495,11 @@ export interface FirstMessage {
 }
 
 /** A sentence that tells the assistant to read the attachment ("Use the attached notes."), or that names the audience ("Audience: US adults…"): neither is part of the goal. */
-const GOAL_ASIDE = /^(?:please\s+)?(?:(?:use|using|read|see|check|based\s+on)\b[^.?!]*\b(?:attached|attachment|file|document|pdf|notes|brief)\b|(?:target\s+)?(?:audience|respondents?|participants?)(?:\s+profile)?\s*[:\-–])/i
+const GOAL_ASIDE = /^(?:please\s+)?(?:(?:use|using|read|see|check|based\s+on)\b[^.?!]*\b(?:attached|attachment|file|document|pdf|notes|brief)\b|(?:target\s+)?(?:audience|respondents?|participants?)(?:\s+profile)?\s*[:\-–]|who\s*:)/i
 
 /** The goal as the researcher wrote it, without those sentences (the audience is read from its own sentence); the whole text when nothing else is left. */
 /** The words that only introduce the list of questions ("Here are my questions:", "My questions are:"), at the end of the prose: not part of the goal (live test, 2026-11-10). */
-const LIST_LEAD = /\s*(?:here\s+(?:are|is)|these\s+are|below\s+are|see|and)?\s*(?:my|the|our|some)?\s*(?:draft\s+)?(?:questions?|question\s+list|list(?:\s+of\s+questions)?)(?:\s+(?:are|is|below))?\s*:\s*$/i
+const LIST_LEAD = /\s*(?:here\s+(?:are|is)|these\s+are|below\s+are|see|and)?\s*(?:my|the|our|some|a\s+few)?\s*(?:draft\s+|rough\s+)?(?:questions?|question\s+list|list(?:\s+of\s+questions)?)(?:\s+(?:are|is|below)|\s+(?:I|we)(?:\s+(?:had|have|was|were|am|are))?\s+(?:in\s+mind|thinking\s+of|thinking\s+about|would\s+ask|want\s+to\s+ask))?\s*:\s*$/i
 
 export function goalWithoutAsides(fullText: string): string {
   const stripped = fullText.replace(LIST_LEAD, '').trim()
