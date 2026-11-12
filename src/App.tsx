@@ -177,8 +177,8 @@ export default function App() {
   const [previewOpen, setPreviewOpen] = useState(false)
   // First release: the Preview button stays but shows nothing yet. Flip to `setPreviewOpen(true)` to turn it on.
   const showPreview = () => {}
-  // The "New activity" start screen shows instead of the activity until another activity is picked.
-  const [creating, setCreating] = useState(false)
+  // The "New activity" start screen shows instead of the activity until another activity is picked. The app opens on it (Tamy, 2026-11-12: "have the app's first screen be new study").
+  const [creating, setCreating] = useState(true)
   // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
   const [stage, setStage] = useState<Stage>('design')
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
