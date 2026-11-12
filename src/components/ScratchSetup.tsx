@@ -77,6 +77,24 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
         {/* A page taller than the screen scrolls its fields and keeps the buttons in view; the scroll area has room around the fields for their focus outline (Tamy, 2026-11-09). */}
         <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">
+          {/* The file to import comes first, with no label above it (Tamy, 2026-11-12). */}
+          <div className="flex flex-col gap-3">
+            {plan.file ? (
+              <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
+            ) : (
+              <FileUploadZone
+                title={reading ? 'Reading the file…' : 'Upload a brief or a discussion guide'}
+                hint="PDF, DOCX or TXT"
+                icon={<FileText size={24} aria-hidden />}
+                accept=".pdf,.docx,.txt,.md"
+                disabled={reading}
+                onFiles={([file]) => file && void importFile(file)}
+              />
+            )}
+            {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
+            {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
+            {analyzed?.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
+          </div>
           <Field label="Study name" status={shown('name') ? 'error' : undefined} message={shown('name')}>
             {(control) => <Input {...control} autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
           </Field>
@@ -99,24 +117,6 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
             status={shown('audience') ? 'error' : undefined}
             message={shown('audience')}
           />
-          <div className="flex flex-col gap-3">
-            <p className="text-body-base text-surface-foreground">Import a file (optional)</p>
-            {plan.file ? (
-              <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
-            ) : (
-              <FileUploadZone
-                title={reading ? 'Reading the file…' : 'Upload a brief or a discussion guide'}
-                hint="PDF, DOCX or TXT"
-                icon={<FileText size={24} aria-hidden />}
-                accept=".pdf,.docx,.txt,.md"
-                disabled={reading}
-                onFiles={([file]) => file && void importFile(file)}
-              />
-            )}
-            {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
-            {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
-            {analyzed?.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
-          </div>
         </div>
         <div className="flex items-center justify-between gap-2">
           <Button type="button" variant="outline" onClick={onBack}>

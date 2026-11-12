@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- In Create from scratch, the file upload is now at the top, above the study name, without the "Import a file (optional)" label.
 - The Create from scratch page title is aligned to the left, with no support text under it.
 - In Create from scratch, Create study stays disabled until the study name and research goal are filled in, also with a file attached; the file adds its questions, the learning objectives and, when left empty, the audience, and never changes the name or goal typed. Claude doc updated.
 - In Create from scratch, an attached file is now analyzed when the researcher clicks Create study, not as soon as it is attached: the study opens in the builder with the file's questions and what the AI read from it, and with a file the name and goal can be left empty (they come from the file). Claude doc updated.
