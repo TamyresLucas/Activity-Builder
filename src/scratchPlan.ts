@@ -5,8 +5,8 @@ import { NAME_LENGTH } from './types'
 
 /**
  * What the researcher fills in when they create a study from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting) with the study name and research goal
- * (required), the audience profile (optional) and a file to import (optional). Build study opens the builder; with a file, its questions, the audience and the learning objectives the AI
- * read from it are already in the study. The research method is Custom, picked later in Settings.
+ * (required), the audience profile (optional) and a file to import (optional). Create study opens the builder; with a file, it first reads the file, which fills the name, goal and
+ * audience left empty, and its questions and the learning objectives the AI read from it are already in the study. The research method is Custom, picked later in Settings.
  */
 export interface ScratchPlan {
   name: string

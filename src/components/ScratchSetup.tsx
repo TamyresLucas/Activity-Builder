@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { AIMiniAvatar, Button, Field, FileUploadItem, FileUploadZone, Input, StatCard, Textarea } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Field, FileUploadItem, FileUploadZone, Input, Textarea } from '@discuss-ds/ui'
 import { ArrowLeft, FileText } from '@phosphor-icons/react'
 import { readIntakeFile } from '../lib'
 import { withFile } from '../ai/attachedFile'
-import { blankActivity } from '../blankActivity'
-import { estimateMinutes } from '../methods'
 import { analyzeImport, type ImportReading } from '../scratchImport'
 import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, type ScratchPlan } from '../scratchPlan'
 import { NAME_LENGTH } from '../types'
@@ -17,29 +15,12 @@ interface Props {
   studyNames?: string[]
 }
 
-/** The numbers of a file's questions, as the builder's Summary shows a study's. */
-function ImportStats({ reading }: { reading: ImportReading }) {
-  const preview = blankActivity('Preview', 'unknown', '', { questions: reading.questions })
-  const open = preview.questions.filter((q) => q.kind === 'open-end').length
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard variant="default" label="Questions" value={preview.questions.length} />
-        <StatCard variant="default" label="Expected completion time" value={`${estimateMinutes(preview)} minutes`} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard variant="default" label="Open-ends" value={open} />
-        <StatCard variant="default" label="Closed-ends" value={preview.questions.length - open} />
-      </div>
-    </div>
-  )
-}
-
 /**
  * Create from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting; it had four steps since 2026-11-09). The study name and research goal are required,
- * the audience profile and a file to import are optional. A file is analyzed as soon as it is attached (`analyzeImport`): the name, goal and audience fill the fields the researcher left
- * empty, and the questions found show in the builder's stat cards. The button always reads Create study (Tamy, 2026-11-12) and opens the builder: with a file, its questions and the
- * learning objectives the AI read from it are already in the study. The research method is Custom, picked later in Settings.
+ * the audience profile and a file to import are optional. The button always reads Create study (Tamy, 2026-11-12). With a file, clicking it analyzes the file (`analyzeImport`, Tamy
+ * 2026-11-12: on Create study, not when it is attached): the name, goal and audience fill the fields the researcher left empty (so with a file they may be left empty), and the builder
+ * opens with the file's questions and the learning objectives the AI read from it. When the name or goal is still missing after the reading, the page shows what to fill in. The
+ * research method is Custom, picked later in Settings.
  */
 export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
@@ -54,25 +35,6 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const analyzed = analysis && analysis !== 'running' ? analysis : undefined
   const update = (changes: Partial<ScratchPlan>) => setPlan((p) => ({ ...p, ...changes }))
 
-  const analyze = async (file: NonNullable<ScratchPlan['file']>) => {
-    setAnalysis('running')
-    const read = await analyzeImport(file, undefined, studyNames)
-    setAnalysis(read)
-    // What the file says fills in what the researcher left empty (what they typed while it was read is kept); the objectives and questions go into the study.
-    setPlan((p) =>
-      p.file !== file
-        ? p
-        : {
-            ...p,
-            name: p.name.trim() ? p.name : read.name,
-            goal: p.goal.trim() ? p.goal : read.goal,
-            audience: p.audience.trim() ? p.audience : read.audience,
-            objectives: read.objectives,
-            questions: read.questions,
-          },
-    )
-  }
-
   const importFile = async (picked: File) => {
     setReading(true)
     setFileNote(undefined)
@@ -80,10 +42,8 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     try {
       const read = await readIntakeFile(picked)
       const kept = withFile(undefined, read)[0]
-      if (kept) {
-        update({ file: kept })
-        void analyze(kept)
-      } else setFileNote(`I couldn’t read any text in ${picked.name}. Try a .docx, .txt or a PDF with selectable text.`)
+      if (kept) update({ file: kept })
+      else setFileNote(`I couldn’t read any text in ${picked.name}. Try a .docx, .txt or a PDF with selectable text.`)
     } finally {
       setReading(false)
     }
@@ -93,9 +53,30 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     update({ file: undefined, questions: undefined, objectives: EMPTY_SCRATCH_PLAN.objectives })
   }
 
-  const create = () => {
-    if (!planReady(plan)) return setTried(true)
-    onCreate({ ...plan, researchType: undefined })
+  const create = async () => {
+    if (!plan.file) {
+      if (!planReady(plan)) return setTried(true)
+      return onCreate({ ...plan, researchType: undefined })
+    }
+    // With a file: read it now (once per file), fill what the researcher left empty, and open the builder with its questions and objectives.
+    let read = analyzed
+    if (!read) {
+      setAnalysis('running')
+      read = await analyzeImport(plan.file, undefined, studyNames)
+      setAnalysis(read)
+    }
+    const filled: ScratchPlan = {
+      ...plan,
+      name: plan.name.trim() ? plan.name : read.name,
+      goal: plan.goal.trim() ? plan.goal : read.goal,
+      audience: plan.audience.trim() ? plan.audience : read.audience,
+      objectives: read.objectives,
+      questions: read.questions,
+      researchType: undefined,
+    }
+    setPlan(filled)
+    if (!planReady(filled)) return setTried(true)
+    onCreate(filled)
   }
 
   return (
@@ -104,7 +85,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         className="flex max-h-full min-h-0 w-full max-w-150 flex-col gap-10"
         onSubmit={(e) => {
           e.preventDefault()
-          create()
+          void create()
         }}
       >
         <div className="flex flex-col gap-4">
@@ -153,12 +134,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
             )}
             {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
             {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
-            {analyzed && (
-              <div className="flex flex-col gap-3">
-                <ImportStats reading={analyzed} />
-                {analyzed.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
-              </div>
-            )}
+            {analyzed?.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
@@ -166,7 +142,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
           <Button type="submit" disabled={reading || analysis === 'running'}>
-            Create study
+            {analysis === 'running' ? 'Creating…' : 'Create study'}
           </Button>
         </div>
       </form>
