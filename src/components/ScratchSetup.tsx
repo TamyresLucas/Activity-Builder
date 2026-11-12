@@ -86,13 +86,13 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
         {/* A page taller than the screen scrolls its fields and keeps the buttons in view; the scroll area has room around the fields for their focus outline (Tamy, 2026-11-09). */}
         <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">
-          {/* The file to import comes first, with no label above it (Tamy, 2026-11-12). */}
+          {/* The file to import comes first, with no label above it; its title says it can be dragged in (Tamy, 2026-11-12). */}
           <div className="flex flex-col gap-3">
             {plan.file ? (
               <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
             ) : (
               <FileUploadZone
-                title={reading ? 'Reading the file…' : 'Upload a brief or a discussion guide'}
+                title={reading ? 'Reading the file…' : 'Drag a brief or discussion guide here, or click to upload'}
                 hint="PDF, DOCX or TXT"
                 icon={<FileText size={24} aria-hidden />}
                 accept=".pdf,.docx,.txt,.md"
