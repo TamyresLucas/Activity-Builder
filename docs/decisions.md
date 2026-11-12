@@ -2,6 +2,9 @@
 
 Why things are the way they are, newest first. One entry per decision: date, who asked, what, why. The rule itself lives in CLAUDE.md or the topic file it concerns; the changelog says what changed. Add an entry whenever a request settles a choice that someone might later question.
 
+## 2026-11-12
+- **One instruction on the AI-guided setup's first screen, file first (Tamy, 2026-11-12, from the usability test with Felipe):** the participant read "Describe what you are trying to learn" in both the line under the title and the placeholder, and did not notice he could attach a file. The line under the title is now the only instruction and names the file first ("Attach a brief or discussion guide, or describe what you want to learn."); the placeholder is an example goal, since it disappears once typing starts. A visible "Attach file" label on the + button was recommended and left for later.
+
 ## 2026-11-10
 - **Build as written means no questions about wording (Tamy, 2026-11-10: "Since I have already picked build as written, I dont want to see questions like this. Unless I have selected improve"):** intake-agent no longer suggests rewording or splitting the researcher's questions in as-written mode, and listed answers become a rating's scale without asking; this replaces "suggest it in your reply and make it only after they agree" (2026-11-04).
 - **Prompt edits made without Zolin, to be validated by him (Tamy, 2026-11-10: "it's fine to update the prompt, as long as we have everything documented in claude doc so Zolin can validate"):** research-type-ranking's stricter strongFit, the as-written rule above, and diary studies set up as AI Interviews (intake-agent, intake-clarify, intake-conversation). Each is in the Claude doc, Braintrust > Prompt edits for Zolin, items 10 to 13.

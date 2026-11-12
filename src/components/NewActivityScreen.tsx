@@ -88,7 +88,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       <div className="flex w-full max-w-188 flex-col gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-heading-h1 text-surface-foreground">Let’s turn your questions into insights</h1>
-          <p className="text-body-base text-secondary-muted-foreground">Describe what are you trying to learn, or attach your file.</p>
+          {/* The only instruction, file first; the placeholder is an example, not a second instruction (Tamy, 2026-11-12, after the usability test with Felipe: he did not notice he could attach a file). */}
+          <p className="text-body-base text-secondary-muted-foreground">Attach a brief or discussion guide, or describe what you want to learn.</p>
         </div>
         <input
           ref={picker}
@@ -106,7 +107,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         <ChatInput
           value={text}
           onValueChange={setText}
-          placeholder="Describe what you are trying to learn, or ask me anything…"
+          placeholder="For example: Why do customers order less after their first few deliveries?"
           aria-label="What are you trying to learn?"
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
