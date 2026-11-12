@@ -114,8 +114,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
         />
         <div>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setStep('choose')}>
-            <ArrowLeft size={16} aria-hidden /> Back to the ways to start
+          {/* The same Back as Create from scratch: outline, default size, "Back" (Tamy, 2026-11-12). */}
+          <Button type="button" variant="outline" onClick={() => setStep('choose')}>
+            <ArrowLeft size={16} aria-hidden /> Back
           </Button>
         </div>
       </div>
