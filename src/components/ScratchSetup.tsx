@@ -73,12 +73,8 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           void create()
         }}
       >
-        <div className="flex flex-col gap-4">
-          <h1 className="text-center text-heading-h1 text-surface-foreground">Create from scratch</h1>
-          <p className="text-center text-body-base text-secondary-muted-foreground">
-            Name your study and say what it should learn, then add your questions in the builder. Have a brief or a discussion guide? Import it and I’ll fill in the rest for you.
-          </p>
-        </div>
+        {/* The title alone, aligned with the fields (Tamy, 2026-11-12: no support text, left-aligned). */}
+        <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
         {/* A page taller than the screen scrolls its fields and keeps the buttons in view; the scroll area has room around the fields for their focus outline (Tamy, 2026-11-09). */}
         <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">
           <Field label="Study name" status={shown('name') ? 'error' : undefined} message={shown('name')}>
