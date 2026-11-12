@@ -202,6 +202,40 @@ async function enforceRules(a: Activity): Promise<Activity> {
   return next
 }
 
+type MessageField = 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye'
+/** The built-in checks' findings on the welcome and goodbye. */
+const messageFindings = (a: Activity) => evaluate(a).findings.filter((f) => f.target === 'welcome' || f.target === 'goodbye').length
+
+/**
+ * The welcome and goodbye the app wrote, reviewed as Run quality check would before the study lands (Tamy, 2026-11-12: "write welcome and goodbye that passes the quality checks"): up to two rounds of
+ * the message review, each rewording taken for the fields the app wrote (`fields`; the researcher's own are never touched) when it adds no finding of the built-in checks. The review is kept on the
+ * study when its last reading has nothing to offer, so Run quality check finds it remembered. No model: the messages as they are.
+ */
+export async function reviewWrittenMessages(a: Activity, fields: MessageField[]): Promise<Activity> {
+  if (!fields.length) return a
+  let next = a
+  for (let round = 0; round < ROUNDS && !stop(); round++) {
+    let review
+    try {
+      review = await reviewMessages(next)
+    } catch (err) {
+      console.error(err)
+      return next
+    }
+    const offered = fields.filter((f) => usable(f, review[f]?.suggestion) && usable(f, review[f]?.suggestion) !== (next[f] ?? '').trim())
+    if (!offered.length) return { ...next, messageReview: review }
+    let changed = false
+    for (const f of offered) {
+      const candidate = { ...next, [f]: usable(f, review[f]!.suggestion)! }
+      if (messageFindings(candidate) > messageFindings(next)) continue
+      next = candidate
+      changed = true
+    }
+    if (!changed) return next
+  }
+  return next
+}
+
 /** The welcome and goodbye review: its rewordings are applied and the review kept when it then reads the final text with nothing to offer. */
 async function readMessages(a: Activity): Promise<Activity> {
   let next = a

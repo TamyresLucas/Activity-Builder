@@ -153,3 +153,32 @@ describe('a blank study lands with nothing left to fix', () => {
     expect(askJson).not.toHaveBeenCalled()
   })
 })
+
+// Tamy, 2026-11-12: the welcome and goodbye the app wrote land passing the quality checks; the researcher's own are never touched.
+import { reviewWrittenMessages } from '../ai/perfect'
+describe('the welcome and goodbye the app wrote are reviewed before landing', () => {
+  it('takes the review’s rewording for a field the app wrote and keeps the review once it has nothing more to offer', async () => {
+    const a = filled()
+    const better = a.welcome!.replace('We take the topics one at a time.', 'We take the topics one at a time, and there are no right or wrong answers.')
+    play({ 'welcome-goodbye-review': ({ n }) => (n === 1 ? { welcomeTitle: null, welcome: { note: 'Say how the interview is structured.', suggestion: better }, goodbyeTitle: null, goodbye: { note: 'Shorter.', suggestion: 'Thank you for your time! Your answers will help the university decide what to improve next.' } } : { welcomeTitle: null, welcome: null, goodbyeTitle: null, goodbye: null }) })
+    const out = await reviewWrittenMessages(a, ['welcomeTitle', 'welcome'])
+    expect(out.welcome).toBe(better)
+    // The goodbye was not the app's to change here.
+    expect(out.goodbye).toBe(a.goodbye)
+    expect(out.messageReview).toBeDefined()
+    expect(evaluate(out).findings.filter((f) => f.target === 'welcome').length).toBeLessThanOrEqual(evaluate(a).findings.filter((f) => f.target === 'welcome').length)
+  })
+  it('does not take a rewording that the built-in checks would mark', async () => {
+    const a = filled()
+    play({ 'welcome-goodbye-review': () => ({ welcomeTitle: null, welcome: { note: 'Shorter.', suggestion: 'Thanks for joining! Let’s talk about the new campus facilities and what you think of them.' }, goodbyeTitle: null, goodbye: null }) })
+    const out = await reviewWrittenMessages(a, ['welcome'])
+    expect(out.welcome).toBe(a.welcome)
+  })
+  it('leaves the messages as they are when no model answers', async () => {
+    const a = filled()
+    vi.mocked(askJson).mockRejectedValue(new Error('offline'))
+    const out = await reviewWrittenMessages(a, ['welcome', 'goodbye'])
+    expect(out.welcome).toBe(a.welcome)
+    expect(out.goodbye).toBe(a.goodbye)
+  })
+})

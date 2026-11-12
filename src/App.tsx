@@ -34,7 +34,7 @@ import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
-import { perfectStudy } from './ai/perfect'
+import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -912,6 +912,14 @@ export default function App() {
     // as written (in their message, or as their answer to the suggested improvements) keeps their text as it is; what the AI wrote from a template is tidied either way.
     const keptAsWritten = prepared?.asWritten ?? (!!intake.proposal.asWritten || statesAsWritten(intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')))
     if (!keptAsWritten || fromTemplate) created = tidyOnBuild(created)
+    // The welcome and goodbye the app wrote (not the researcher's own) land passing the quality checks: the message review of Run quality check runs now and its rewordings are taken when the
+    // built-in checks agree, then their mechanical fixes again (Tamy, 2026-11-12).
+    const appWritten = ([...(intake.proposal.welcome ? [] : (['welcomeTitle', 'welcome'] as const)), ...(intake.proposal.goodbye ? [] : (['goodbyeTitle', 'goodbye'] as const))])
+    if (appWritten.length) {
+      created = await reviewWrittenMessages(created, [...appWritten])
+      // The researcher who kept their questions as written keeps them so: only a study the AI built or improved is tidied again.
+      if (!keptAsWritten || fromTemplate) created = tidyOnBuild(created)
+    }
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
