@@ -4,7 +4,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ChatCircleDots, CheckCircle, Clipboard, Plus } from '@phosphor-icons/react'
+import { ChatCircleDots, CheckCircle, Clipboard, Plus, Sparkle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
@@ -164,9 +164,16 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       <div className="flex min-h-10 items-center justify-between gap-2">
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
           <TabNavigation aria-label="Left panel">
-            <TabItem value="outline">Outline</TabItem>
+            {/* Each tab has an icon, line when not selected and fill when selected (Tamy, 2026-11-12). */}
+            <TabItem value="outline">
+              <span className="flex items-center gap-1.5">
+                <Clipboard size={16} weight={tab === 'outline' ? 'fill' : 'regular'} aria-hidden />
+                Outline
+              </span>
+            </TabItem>
             <TabItem value="optimize">
               <span className="flex items-center gap-1.5">
+                <Sparkle size={16} weight={tab === 'optimize' ? 'fill' : 'regular'} aria-hidden />
                 Optimize
                 {/* The destructive tokens the DS uses for its red tags and cards (Tamy, 2026-11-05). */}
                 {notes.all.length > 0 && <Badge type="count" className="border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground">{notes.all.length}</Badge>}

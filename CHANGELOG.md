@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- The left bar's Outline and Optimize tabs have icons (a clipboard and a sparkle), drawn as lines and filled on the selected tab.
 - **Deployed** deploy-2026-11-12: c916d44 to https://activity-builder-blush.vercel.app, 10 commits since the last deploy tag
 - The AI-guided setup's first screen has the same Back button as Create from scratch (outline, "Back") in place of the small "Back to the ways to start" link button.
 - In Create from scratch, the Study name and Research goal labels end with a red asterisk to show they are required, and the Audience profile label no longer says "(optional)".
