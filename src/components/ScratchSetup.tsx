@@ -92,7 +92,16 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
             ) : (
               <FileUploadZone
-                title={reading ? 'Reading the file…' : 'Drag a brief or discussion guide here, or click to upload'}
+                title={
+                  reading ? (
+                    'Reading the file…'
+                  ) : (
+                    <>
+                      {/* "click to upload" in the ghost button's label style (Tamy, 2026-11-12). */}
+                      Drag a brief or discussion guide here, or <span className="text-ui-label text-surface-foreground">click to upload</span>
+                    </>
+                  )
+                }
                 hint="PDF, DOCX or TXT"
                 icon={<FileText size={24} aria-hidden />}
                 accept=".pdf,.docx,.txt,.md"
