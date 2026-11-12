@@ -3,7 +3,7 @@ import { evaluate } from '../quality/evaluate'
 import { usable } from '../suggestionText'
 import { MAX_CHOICES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question } from '../types'
 import { aiLimitedNow } from './availability'
-import { polishQuestions, wordingFindings } from './populate'
+import { polishQuestions, refersBack, wordingFindings } from './populate'
 import { reviewActivity, type Recommendation } from './review'
 import { loadStore, runWordingReview } from './wordingRun'
 import { recommendedQuestion } from './objectives'
@@ -25,6 +25,8 @@ const ROUNDS = 2
 export interface PerfectOptions {
   /** Rewrites the welcome and goodbye from the questions the study ended up with (their time, count and structure sentence), keeping the researcher's own. Called only when the questions changed. */
   refresh?: (a: Activity) => Activity
+  /** Also review the welcome and goodbye (default). The setup's Study Plan reviews only the questions it drafted: the messages are written again from them when the study is built. */
+  messages?: boolean
 }
 
 /** An activity held in memory, changed the way the builder's reducer would for the updates the reviews make. */
@@ -36,6 +38,9 @@ function held(a: Activity) {
   }
   return { box, dispatch }
 }
+
+/** A rewrite that does not bring in a reference to earlier answers the question did not have. */
+const noBackReference = (candidate: string, original: string) => !refersBack(candidate) || refersBack(original)
 
 const questionsKey = (a: Activity) => a.questions.map((q) => `${q.id}:${wordingKey(q)}`).join('|')
 const stop = () => aiLimitedNow()
@@ -59,7 +64,7 @@ function resolveNotes(a: Activity, local: ReadonlySet<string>): { activity: Acti
   const removed = new Set<string>()
   let questions = a.questions.map((q) => ({ ...q }))
   const at = (id: string) => questions.findIndex((x) => x.id === id)
-  const clean = (candidate: Question, original: Question) => wordingFindings(a, [candidate]).length <= wordingFindings(a, [original]).length
+  const clean = (candidate: Question, original: Question) => noBackReference(candidate.text, original.text) && wordingFindings(a, [candidate]).length <= wordingFindings(a, [original]).length
   for (const original of a.questions) {
     const i = at(original.id)
     if (i < 0 || removed.has(original.id)) continue
@@ -144,7 +149,7 @@ async function readCoverage(a: Activity, keep: boolean): Promise<Activity> {
     for (const issue of rev.value.issues) {
       const q = next.questions[issue.number - 1]
       const text = usable('text', issue.suggestion ?? (issue.quote && issue.replacement && q?.text.includes(issue.quote) ? q.text.replace(issue.quote, issue.replacement) : undefined))
-      if (q && text && text !== q.text.trim() && wordingFindings(next, [{ ...q, text }]).length <= wordingFindings(next, [q]).length) next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? { ...x, text, ...CLEARED } : x)) }
+      if (q && text && text !== q.text.trim() && noBackReference(text, q.text) && wordingFindings(next, [{ ...q, text }]).length <= wordingFindings(next, [q]).length) next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? { ...x, text, ...CLEARED } : x)) }
     }
   }
   // Every objective ends up with a question.
@@ -175,7 +180,7 @@ async function enforceRules(a: Activity): Promise<Activity> {
         changed = true
       } else if (q && s) {
         const value = typeof s.value === 'string' ? s.value : undefined
-        const updates: Partial<Question> | null = s.field === 'text' && value && usable('text', value) ? { text: usable('text', value)! } : s.field === 'followUps' && typeof s.value === 'number' ? { followUps: s.value } : s.field === 'context' && value && usable('context', value) ? { aiContext: usable('context', value)! } : s.field === 'option' && value && s.index !== undefined && q.options[s.index] !== undefined ? { options: q.options.map((o, i) => (i === s.index ? value : o)) } : null
+        const updates: Partial<Question> | null = s.field === 'text' && value && usable('text', value) && noBackReference(value, q.text) ? { text: usable('text', value)! } : s.field === 'followUps' && typeof s.value === 'number' ? { followUps: s.value } : s.field === 'context' && value && usable('context', value) ? { aiContext: usable('context', value)! } : s.field === 'option' && value && s.index !== undefined && q.options[s.index] !== undefined ? { options: q.options.map((o, i) => (i === s.index ? value : o)) } : null
         if (updates) {
           next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? { ...x, ...updates } : x)) }
           changed = true
@@ -219,7 +224,7 @@ async function readMessages(a: Activity): Promise<Activity> {
  * The study as the researcher should find it. Rounds of (coverage and chat check, wording review with repeats, apply what they offer), then the built-in checks' own fixes, the welcome and goodbye
  * written again from the final questions, one more reading of the objectives' coverage, and the message review.
  */
-export async function perfectStudy(activity: Activity, { refresh }: PerfectOptions = {}): Promise<Activity> {
+export async function perfectStudy(activity: Activity, { refresh, messages = true }: PerfectOptions = {}): Promise<Activity> {
   if (!activity.questions.length) return activity
   let a = activity
   for (let round = 0; round < ROUNDS && !stop(); round++) {
@@ -235,5 +240,5 @@ export async function perfectStudy(activity: Activity, { refresh }: PerfectOptio
   // The final reading of the objectives' coverage, for the questions as they are now; one for an objective still without a question is added.
   a = await readCoverage(a, true)
   if (refresh && questionsKey(a) !== questionsKey(activity)) a = refresh(a)
-  return readMessages(a)
+  return messages ? readMessages(a) : a
 }

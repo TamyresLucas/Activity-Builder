@@ -34,6 +34,7 @@ import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
+import { perfectStudy } from './ai/perfect'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -784,7 +785,7 @@ export default function App() {
    * researcher brought no questions, `questions-from-type` writes them at once, so the plan shows them before the study is built; Build study then uses them. They are drafted again when the plan
    * changes (goal, audience, objectives, method or settings), keyed by `planKey`.
    */
-  const [planDraft, setPlanDraft] = useState<{ key: string; status: 'running' } | { key: string; status: 'done'; activity: Activity } | null>(null)
+  const [planDraft, setPlanDraft] = useState<{ key: string; status: 'running' } | { key: string; status: 'optimizing' | 'done'; activity: Activity } | null>(null)
   const planDraftRef = useRef(planDraft)
   planDraftRef.current = planDraft
   const planKey = (confirmed: ConfirmedSettings) => {
@@ -804,11 +805,18 @@ export default function App() {
     if (!canPopulate(created)) return setPlanDraft(null)
     setPlanDraft({ key, status: 'running' })
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    void populateFromType(created, { minutes: statedMinutes(said) }).then((questions) => {
+    void (async () => {
+      const questions = await populateFromType(created, { minutes: statedMinutes(said) })
+      // Shown at once while they are reviewed (the review takes about a minute); Build study waits for the reviewed ones.
+      if (planDraftRef.current?.key !== key) return
+      setPlanDraft({ key, status: 'optimizing', activity: { ...created, questions } })
+      // Already optimized when the plan shows them (Tamy, 2026-11-12): the question side of Run quality check (objectives' coverage, the wording review with its repeats) runs now and what
+      // it offers is applied, then the built-in checks' own fixes. Its reads are kept on the study, so Run quality check finds them remembered. Every call degrades to the questions as written.
+      const optimized = tidyOnBuild(await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
       // A newer plan was drafted meanwhile: this answer is for an older one.
       if (planDraftRef.current?.key !== key) return
-      setPlanDraft({ key, status: 'done', activity: { ...created, questions } })
-    })
+      setPlanDraft({ key, status: 'done', activity: optimized })
+    })()
   }
   // A new conversation starts with no drafted questions.
   useEffect(() => {
@@ -1096,8 +1104,8 @@ export default function App() {
                 onAnswerImprovement={intake.answerImprovements}
                 onCancel={() => intake.reset()}
                 onPlanReady={draftPlanQuestions}
-                drafting={plannedDraft?.status === 'running'}
-                draftedQuestions={plannedDraft?.status === 'done' ? plannedDraft.activity.questions.map(proposedFrom) : undefined}
+                drafting={plannedDraft?.status === 'running' || plannedDraft?.status === 'optimizing'}
+                draftedQuestions={plannedDraft && plannedDraft.status !== 'running' ? plannedDraft.activity.questions.map(proposedFrom) : undefined}
               />
             )
           ) : stage === 'launch' ? (

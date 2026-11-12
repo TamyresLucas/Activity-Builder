@@ -52,6 +52,12 @@ AI INTERVIEW LIMITS (when the data collection mode is an AI Interview): at most 
 
 Before you reply, check every question against these rules and fix any that fails. In particular, read each question against the audience profile: when some respondents may not have had the experience it asks about (used a feature more than once, had a problem, changed brands, wanted something), word it so they can say so ("if anything", "if at all", "if you have"). Then compare every pair of questions: when a respondent could give the same answer to both, or a context points the moderator at what another question asks, replace one with a different angle on its objective. A closed question is optional; write one only when a count or comparison is truly needed. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null}]}`
 
+/**
+ * Wording that points back at the respondent's earlier answers ("that you haven't mentioned yet", "Thinking about what you've shared", "as you said"). The question-writing prompt forbids it, but the
+ * wording review offered it to tell two questions apart (Tamy's test, 2026-11-12), so a rewrite that brings it in is not taken.
+ */
+export const refersBack = (text: string) =>
+  /\b(haven[’']?t|have not|didn[’']?t)\s+(already\s+)?(mentioned|shared|told us|said|covered)\b|\byou[’']?ve\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bwhat you\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bas you\s+(said|mentioned)\b|\b(mentioned|shared|said)\s+(earlier|before|already)\b/i.test(text)
 /** What the AI is told about the method when the study has none (Custom): there is no template to adapt. */
 const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
 
@@ -177,7 +183,7 @@ async function polished(written: Question[], activity: Activity): Promise<Questi
       const text = typeof fix?.text === 'string' ? tidy(fix.text) : ''
       if (!text || text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH || !ids.includes(q.id)) return q
       const candidate = { ...q, text }
-      return wordingFindings(activity, [candidate]).length ? q : candidate
+      return wordingFindings(activity, [candidate]).length || (refersBack(text) && !refersBack(q.text)) ? q : candidate
     })
     return fixed
   } catch (err) {

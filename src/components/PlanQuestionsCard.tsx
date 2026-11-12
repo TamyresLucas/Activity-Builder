@@ -76,6 +76,8 @@ export function PlanQuestionsCard({ title, questions, badge, questionBadge, draf
           <AIMiniAvatar status="thinking" label="Drafting the questions…" />
         ) : questions.length ? (
           <>
+            {/* Written, and now reviewed against best practices before the study can be built (Tamy, 2026-11-12). */}
+            {drafting && <AIMiniAvatar status="thinking" label="Checking the questions against best practices…" />}
             <div className="grid grid-cols-2 gap-2">
               <StatCard label="Open-ends" value={openEnds} />
               <StatCard label="Closed-ends" value={questions.length - openEnds} />
