@@ -1,5 +1,5 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
+import { useRef, useState, type DragEvent, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Button, ChatInput, FileAttachment, Tooltip, TooltipContent, TooltipTrigger, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, DownloadSimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import type { ScratchPlan } from '../scratchPlan'
 import { readIntakeFile } from '../lib'
@@ -37,6 +37,41 @@ function StartCard({ icon, title, description, disabled, onSelect }: { icon: Rea
         }
       }}
     />
+  )
+}
+
+/** The label of ChatInput's + button, shown as its tooltip. */
+const ADD_LABEL = 'Add'
+
+/**
+ * A tooltip on ChatInput's + button (Tamy, 2026-11-12: "when I hover the plus, show the tooltip Add"). Workaround: the design system's ChatInput (0.37.0) gives the button no tooltip and no
+ * way to wrap it, so the tooltip is anchored to an invisible box placed over the button while it is hovered or focused. Remove it once ChatInput shows its add label as a tooltip.
+ */
+function AddButtonTooltip({ children }: { children: ReactNode }) {
+  const wrapper = useRef<HTMLDivElement>(null)
+  const [anchor, setAnchor] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
+  const addButton = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(`button[aria-label="${ADD_LABEL}"]`) : null)
+  const show = (e: PointerEvent | FocusEvent) => {
+    const button = addButton(e.target)
+    if (!button || !wrapper.current) return
+    const b = button.getBoundingClientRect()
+    const w = wrapper.current.getBoundingClientRect()
+    setAnchor({ left: b.left - w.left, top: b.top - w.top, width: b.width, height: b.height })
+  }
+  const hide = (e: PointerEvent | FocusEvent) => {
+    const button = addButton(e.target)
+    if (button && !button.contains(e.relatedTarget as Node | null)) setAnchor(null)
+  }
+  return (
+    <div ref={wrapper} className="relative" onPointerOver={show} onPointerOut={hide} onFocus={show} onBlur={hide} onPointerDown={() => setAnchor(null)}>
+      {children}
+      <Tooltip open={!!anchor}>
+        <TooltipTrigger asChild>
+          <span aria-hidden className="pointer-events-none absolute" style={anchor ?? { left: 0, top: 0, width: 0, height: 0 }} />
+        </TooltipTrigger>
+        <TooltipContent>{ADD_LABEL}</TooltipContent>
+      </Tooltip>
+    </div>
   )
 }
 
@@ -143,16 +178,18 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           }}
           onDrop={onDrop}
         >
+        <AddButtonTooltip>
         <ChatInput
           value={text}
           onValueChange={setText}
           placeholder="For example: Why do customers order less after their first few deliveries?"
           aria-label="What are you trying to learn?"
-          addLabel="Attach a file"
+          addLabel={ADD_LABEL}
           onAdd={() => picker.current?.click()}
           onSubmit={(value) => onStart(value, file, mode)}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
         />
+        </AddButtonTooltip>
         </div>
         {dropNote && <p className="text-body-small text-destructive-foreground">{dropNote}</p>}
         <div>

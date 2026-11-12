@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- In the AI-guided setup, hovering or focusing the chat box's + button shows an "Add" tooltip, and the button's label is now "Add" (an app-side workaround until the design system's ChatInput has one).
 - In the AI-guided setup, a file can be dragged onto the chat box to attach it: the box highlights while the file is over it, and a file of another type says it can't be attached.
 - The AI-guided setup's instruction now reads "Get started by attaching a discussion guide, or by describing what you want to learn."
 - The AI-guided setup's first screen names the file option first ("Attach a brief or discussion guide, or describe what you want to learn.") and its message box shows an example goal instead of repeating the instruction.
