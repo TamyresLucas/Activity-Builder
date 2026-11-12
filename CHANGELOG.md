@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- In Create from scratch, the Study name and Research goal labels end with a red asterisk to show they are required, and the Audience profile label no longer says "(optional)".
 - In Create from scratch, the file upload is now at the top, above the study name, without the "Import a file (optional)" label.
 - The Create from scratch page title is aligned to the left, with no support text under it.
 - In Create from scratch, Create study stays disabled until the study name and research goal are filled in, also with a file attached; the file adds its questions, the learning objectives and, when left empty, the audience, and never changes the name or goal typed. Claude doc updated.

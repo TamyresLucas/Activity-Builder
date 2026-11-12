@@ -15,6 +15,15 @@ interface Props {
   studyNames?: string[]
 }
 
+/** A required field's label: the name with a destructive asterisk (Tamy, 2026-11-12); the control carries aria-required for screen readers. */
+function Required({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {children} <span className="text-destructive-foreground" aria-hidden>*</span>
+    </>
+  )
+}
+
 /**
  * Create from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting; it had four steps since 2026-11-09). The study name and research goal are required,
  * the audience profile and a file to import are optional. The button always reads Create study and stays disabled until the name and goal are filled in, also with a file
@@ -95,11 +104,12 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
             {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
             {analyzed?.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
           </div>
-          <Field label="Study name" status={shown('name') ? 'error' : undefined} message={shown('name')}>
-            {(control) => <Input {...control} autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
+          <Field label={<Required>Study name</Required>} status={shown('name') ? 'error' : undefined} message={shown('name')}>
+            {(control) => <Input {...control} aria-required autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
           </Field>
           <Textarea
-            label="Research goal"
+            label={<Required>Research goal</Required>}
+            aria-required
             rows={3}
             value={plan.goal}
             onChange={(e) => update({ goal: e.target.value })}
@@ -109,7 +119,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           />
           {/* Optional (Zolin, 2026-11-10: only the name and goal are required). */}
           <Textarea
-            label="Audience profile (optional)"
+            label="Audience profile"
             rows={3}
             value={plan.audience}
             onChange={(e) => update({ audience: e.target.value })}
