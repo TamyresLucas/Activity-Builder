@@ -785,9 +785,15 @@ export default function App() {
    * researcher brought no questions, `questions-from-type` writes them at once, so the plan shows them before the study is built; Build study then uses them. They are drafted again when the plan
    * changes (goal, audience, objectives, method or settings), keyed by `planKey`.
    */
-  const [planDraft, setPlanDraft] = useState<{ key: string; status: 'running' } | { key: string; status: 'optimizing' | 'done'; activity: Activity } | null>(null)
+  type PlanDraft = { key: string; status: 'running' } | { key: string; status: 'optimizing' | 'done'; activity: Activity } | null
+  const [planDraft, setPlanDraftState] = useState<PlanDraft>(null)
   const planDraftRef = useRef(planDraft)
-  planDraftRef.current = planDraft
+  // The ref follows each change at once, not on the next render: with no model the draft fails in a moment, before React renders again, and a ref still holding the previous draft made it look
+  // stale, so the plan stayed on "Drafting the questions…" with Build study disabled (QA, 2026-11-12).
+  const setPlanDraft = (next: PlanDraft) => {
+    planDraftRef.current = next
+    setPlanDraftState(next)
+  }
   const planKey = (confirmed: ConfirmedSettings) => {
     const p = intake.proposal
     return JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.questions.length, confirmed])

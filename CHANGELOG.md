@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- When no AI model answers, the AI-guided setup's Study Plan no longer stays on "Drafting the questions…" with Build study disabled: it shows none and Build study works (a draft that failed at once was mistaken for an outdated one).
 - Prompt repeated-questions edited in Braintrust: a same-topic suggestion now takes a different angle on what the question is meant to learn and never refers to the respondent's earlier answers ("beyond what you've already shared"); model gpt-6.1-terra, effort low. Claude doc updated.
 - The questions the AI writes get up to two repair requests instead of one, a rewrite that points back at earlier answers is never taken (now also "other than what you said", "thinking beyond"), an AI note whose suggested wording is already the text no longer shows, and "since …" counts as a timeframe for the vague-timeframe check. Claude doc updated.
 - At Build study in the AI-guided setup, the welcome and goodbye the app wrote get the quality check's message review, and its rewording is taken when the built-in checks agree; the researcher's own messages are not touched. Claude doc updated.
