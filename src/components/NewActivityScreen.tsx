@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, DownloadSimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import type { ScratchPlan } from '../scratchPlan'
@@ -63,6 +63,25 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
   // The Manual / Auto switch is hidden for now (2026-11-02), so the mode stays Manual.
   const mode: IntakeMode = 'as-written'
   const picker = useRef<HTMLInputElement>(null)
+  // A file dragged over the chat box: the box shows its focus border, and dropping attaches the file as the + button does (Tamy, 2026-11-12, after the usability test with Felipe).
+  const [dragging, setDragging] = useState(false)
+  const [dropNote, setDropNote] = useState<string | undefined>()
+  const dragDepth = useRef(0)
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
+  const attach = (picked: File) => {
+    setDropNote(undefined)
+    void readIntakeFile(picked).then(setFile)
+  }
+  const onDrop = (e: DragEvent) => {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDragging(false)
+    const dropped = e.dataTransfer.files[0]
+    if (!dropped) return
+    if (/\.(pdf|docx?|txt)$/i.test(dropped.name)) attach(dropped)
+    else setDropNote(`${dropped.name} can’t be attached. Use a PDF, DOCX or TXT file.`)
+  }
 
   if (step === 'choose')
     return (
@@ -101,9 +120,29 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           onChange={(e) => {
             const picked = e.target.files?.[0]
             e.target.value = ''
-            if (picked) void readIntakeFile(picked).then(setFile)
+            if (picked) attach(picked)
           }}
         />
+        <div
+          className={dragging ? '[&>div]:border-input-accent [&>div]:bg-accent-soft' : undefined}
+          onDragEnter={(e) => {
+            if (!hasFiles(e)) return
+            e.preventDefault()
+            dragDepth.current += 1
+            setDragging(true)
+          }}
+          onDragOver={(e) => {
+            if (!hasFiles(e)) return
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'copy'
+          }}
+          onDragLeave={(e) => {
+            if (!hasFiles(e)) return
+            dragDepth.current = Math.max(0, dragDepth.current - 1)
+            if (dragDepth.current === 0) setDragging(false)
+          }}
+          onDrop={onDrop}
+        >
         <ChatInput
           value={text}
           onValueChange={setText}
@@ -114,6 +153,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           onSubmit={(value) => onStart(value, file, mode)}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
         />
+        </div>
+        {dropNote && <p className="text-body-small text-destructive-foreground">{dropNote}</p>}
         <div>
           {/* The same Back as Create from scratch: outline, default size, "Back" (Tamy, 2026-11-12). */}
           <Button type="button" variant="outline" onClick={() => setStep('choose')}>
