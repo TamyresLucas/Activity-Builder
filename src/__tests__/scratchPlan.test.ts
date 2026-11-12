@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { blankActivity } from '../blankActivity'
-import { analyzeImport, draftObjectives, MAX_METHOD_PICKS, rankMethods, type ImportAi } from '../scratchImport'
-import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, stepProblem, type ScratchPlan } from '../scratchPlan'
+import { analyzeImport, type ImportAi } from '../scratchImport'
+import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, type ScratchPlan } from '../scratchPlan'
 
 const plan = (changes: Partial<ScratchPlan>): ScratchPlan => ({ ...EMPTY_SCRATCH_PLAN, ...changes })
 
@@ -12,24 +12,15 @@ const GUIDE = `Research goal: Understand why customers abandon the checkout on m
 3. How satisfied are you with our checkout? (1-5)`
 
 describe('create from scratch, in steps', () => {
-  it('needs only a name and goal on the first page; the audience, objectives and research method are optional', () => {
+  it('needs only a name and goal; the audience is optional and checked only once typed', () => {
     const goal = 'Understand why customers abandon the checkout'
-    expect(SCRATCH_STEPS.map((s) => s.id)).toEqual(['details', 'objectives', 'method'])
     expect(detailsProblems(plan({ name: 'ab', goal })).name).toMatch(/at least 3/)
     expect(Object.keys(detailsProblems(plan({ name: 'Checkout feedback' })))).toEqual(['goal'])
+    expect(detailsProblems(plan({ name: 'Checkout feedback', goal: 'why' })).goal).toBeDefined()
     expect(detailsProblems(plan({ name: 'Checkout feedback', goal }))).toEqual({})
     expect(detailsProblems(plan({ name: 'Checkout feedback', goal, audience: 'US' })).audience).toMatch(/leave it empty/)
-    expect(stepProblem('method', plan({ name: 'Checkout feedback', goal }))).toBeUndefined()
     expect(planReady(plan({ name: 'Checkout feedback', goal }))).toBe(true)
-    expect(planReady(plan({ name: 'Checkout feedback', researchType: 'usability-testing' }))).toBe(false)
-  })
-
-  it('checks the goal and objectives only once typed', () => {
-    const ok = { name: 'Checkout feedback', researchType: 'usability-testing' as const }
-    expect(detailsProblems(plan({ ...ok, goal: 'why' })).goal).toBeDefined()
-    expect(stepProblem('objectives', plan({ ...ok }))).toBeUndefined()
-    expect(stepProblem('objectives', plan({ ...ok, objectives: ['Identify where customers hesitate', ''] }))).toMatch(/at least 2/)
-    expect(stepProblem('objectives', plan({ ...ok, objectives: ['Identify where customers hesitate', 'Understand what would make them finish'] }))).toBeUndefined()
+    expect(planReady(plan({ name: 'Checkout feedback' }))).toBe(false)
   })
 
   it('builds the study with what was filled in and the questions from the file, as written', () => {
@@ -106,50 +97,5 @@ Some questions I had in mind:
     const read = await analyzeImport(file, { fromDocument: async () => { throw new Error('no model') } })
     expect(read.goal).not.toMatch(/Who:|questions I had in mind/i)
     expect(read.goal).toMatch(/keep investing in it\.$/)
-  })
-})
-
-describe('drafting the learning objectives from the confirmed goal and audience', () => {
-  it('sends the goal and audience as already known with the file, and keeps only the objectives', async () => {
-    const fromDocument = vi.fn(async () => ({ name: 'ignored', goal: '', audience: '', objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], links: [] }))
-    const drafted = await draftObjectives({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers', file: { name: 'g.txt', type: 'TXT', text: 'A guide' } }, { fromDocument })
-    expect((fromDocument.mock.calls[0] as unknown[])[0]).toMatchObject({ name: 'g.txt' })
-    expect((fromDocument.mock.calls[0] as unknown[])[2]).toMatchObject({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers' })
-    expect(drafted).toEqual({ objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], rulesOnly: false })
-  })
-
-  it('reads the goal and audience themselves when there is no file, and starts empty when no model answers', async () => {
-    const fromDocument = vi.fn(async () => ({ name: '', goal: '', audience: '', objectives: ['Identify a', 'Understand b'], links: [] }))
-    await draftObjectives({ goal: 'Understand checkout drop-off', audience: 'US mobile shoppers' }, { fromDocument })
-    expect(((fromDocument.mock.calls[0] as unknown[])[0] as { text: string }).text).toContain('Understand checkout drop-off')
-    const failed = await draftObjectives({ goal: 'g', audience: 'a' }, { fromDocument: async () => { throw new Error('no model') } })
-    expect(failed).toEqual({ objectives: [], rulesOnly: true })
-  })
-})
-
-describe('the research methods offered in the last step', () => {
-  const confirmed = { name: 'Mobile checkout abandonment reasons', goal: 'Understand why customers abandon the checkout on mobile', audience: 'US mobile shoppers', objectives: ['Identify where shoppers stop', 'Understand what would make them pay'], questions: [{ text: 'What made you stop before paying?', kind: 'open-end' as const }] }
-
-  it('offers at most three, the AI’s order first with its reason, from everything the researcher confirmed', async () => {
-    const rank = vi.fn(async () => ({ order: ['usability-testing', 'website-digital-journeys', 'prototype-testing', 'concept-testing'] as const, reason: 'You want to watch shoppers check out.' }))
-    const picks = await rankMethods(confirmed, { rank: rank as never })
-    expect(picks.ids).toEqual(['usability-testing', 'website-digital-journeys', 'prototype-testing'])
-    expect(picks.ids.length).toBeLessThanOrEqual(MAX_METHOD_PICKS)
-    expect(picks).toMatchObject({ reason: 'You want to watch shoppers check out.', recommended: true, rulesOnly: false })
-    const brief = (rank.mock.calls[0] as unknown[])[0] as string
-    for (const part of ['Mobile checkout abandonment reasons', 'US mobile shoppers', 'Identify where shoppers stop', 'What made you stop before paying?']) expect(brief).toContain(part)
-  })
-
-  it('ends with Custom when fewer than three fit, and ranks by rules when no model answers', async () => {
-    const one = await rankMethods({ ...confirmed, goal: 'Learn about zzz', objectives: [], questions: [], name: 'Zzz' }, { rank: async () => ({ order: ['concept-testing'] }) })
-    expect(one.ids[0]).toBe('concept-testing')
-    expect(one.ids.at(-1)).toBe('unknown')
-    expect(one.ids.length).toBeLessThanOrEqual(MAX_METHOD_PICKS)
-    const none = await rankMethods({ ...confirmed, name: 'Zzz', goal: 'Zzz qqq', audience: 'Zzz', objectives: [], questions: [] }, { rank: async () => ({ order: [] }) })
-    expect(none).toMatchObject({ ids: ['unknown'], recommended: false })
-    const rules = await rankMethods(confirmed, { rank: async () => { throw new Error('no model') } })
-    expect(rules.rulesOnly).toBe(true)
-    expect(rules.ids.length).toBeGreaterThan(0)
-    expect(rules.ids.length).toBeLessThanOrEqual(MAX_METHOD_PICKS)
   })
 })
