@@ -8,7 +8,7 @@ import { defaultScale } from '../intake/system'
 import { blankQuestion, newId } from '../data/seed'
 import { render } from '../../server/template'
 import { MAX_QUESTIONS, METHODS, targetCount } from '../methods'
-import { researchTypeInfo, researchTypeLine } from '../researchTypes'
+import { rankResearchTypes, researchTypeInfo, researchTypeLine } from '../researchTypes'
 import { tidy } from '../suggestionText'
 import { evaluate } from '../quality/evaluate'
 import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question, type QuestionKind } from '../types'
@@ -138,7 +138,10 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
     // No model answers: the template as it is.
     console.error(err)
   }
-  return (type.template ?? []).slice(0, MAX_QUESTIONS).map((tq, i) => {
+  // Custom has no template of its own: with no model, the template of the method the rules find closest to the goal stands in, else Consumer Empathy (broad and about the person), so the
+  // Study Plan always has a question list (Tamy, 2026-11-12).
+  const template = type.template?.length ? type.template : researchTypeInfo(rankResearchTypes(`${activity.goal} ${objectives.map((o) => o.text).join(' ')}`, activity.method).find((id) => researchTypeInfo(id).template?.length) ?? 'consumer-empathy').template ?? []
+  return template.slice(0, MAX_QUESTIONS).map((tq, i) => {
     const kind = kinds.includes(tq.kind) ? tq.kind : 'open-end'
     const choice = kind === 'select-one' || kind === 'select-multiple'
     const closed = choice || kind === 'rating'
@@ -215,7 +218,7 @@ function ratingOf(scale: { max?: unknown; lowLabel?: unknown; highLabel?: unknow
 export { SYSTEM as POPULATE_SYSTEM }
 
 /** A question the AI wrote, as the setup's Study Plan shows it (`ProposedQuestion`): marked as written by the AI, so it carries the Inferred tag there. */
-export const proposedFrom = (q: Question): ProposedQuestion => ({
+export const proposedFrom = (q: Question, objectiveIds: string[] = []): ProposedQuestion => ({
   text: q.text,
   kind: q.kind,
   ...(q.options.length ? { options: q.options } : {}),
@@ -223,5 +226,6 @@ export const proposedFrom = (q: Question): ProposedQuestion => ({
   ...(q.label ? { label: q.label } : {}),
   ...(q.aiContext ? { context: q.aiContext } : {}),
   followUps: q.followUps,
+  ...(q.objectiveId && objectiveIds.includes(q.objectiveId) ? { objective: objectiveIds.indexOf(q.objectiveId) + 1 } : {}),
   byAssistant: true,
 })

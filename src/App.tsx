@@ -822,6 +822,8 @@ export default function App() {
       // A newer plan was drafted meanwhile: this answer is for an older one.
       if (planDraftRef.current?.key !== key) return
       setPlanDraft({ key, status: 'done', activity: optimized })
+      // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it (QA, 2026-11-12). Build study then builds from the plan.
+      intake.addDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))))
     })()
   }
   // A new conversation starts with no drafted questions.
@@ -839,7 +841,8 @@ export default function App() {
     const draft = planDraftRef.current
     const reuse = draft?.status === 'done' && draft.key === planKey(confirmed) ? draft.activity : undefined
     let created = reuse ?? buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    const fromTemplate = !!reuse || canPopulate(created)
+    // Questions the AI drafted into the plan are built like a study filled from its method (messages written from them, tidied, not improved again).
+    const fromTemplate = !!reuse || canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     if (fromTemplate && !reuse) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
@@ -1119,7 +1122,7 @@ export default function App() {
                 onCancel={() => intake.reset()}
                 onPlanReady={draftPlanQuestions}
                 drafting={plannedDraft?.status === 'running' || plannedDraft?.status === 'optimizing'}
-                draftedQuestions={plannedDraft && plannedDraft.status !== 'running' ? plannedDraft.activity.questions.map(proposedFrom) : undefined}
+                draftedQuestions={plannedDraft && plannedDraft.status !== 'running' ? plannedDraft.activity.questions.map((q) => proposedFrom(q, objectivesOf(plannedDraft.activity).map((o) => o.id))) : undefined}
               />
             )
           ) : stage === 'launch' ? (

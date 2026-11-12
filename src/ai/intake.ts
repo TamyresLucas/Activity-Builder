@@ -102,6 +102,8 @@ export interface Proposal {
   modelInferred?: BriefField[]
   /** The researcher said, with the questions they brought, to build them exactly as written: nothing is reviewed or suggested (`as_written` in the reply of new-activity-intake). */
   asWritten?: boolean
+  /** The questions were drafted by the AI from the research method once it was settled (`questions-from-type`, reviewed), and put in the plan so the chat can change them (Tamy, 2026-11-12). */
+  draftedFromMethod?: boolean
   /** What the researcher chose when a guardrail stopped the intake (an unsupported country or language), remembered so it is never asked twice. */
   guardrails?: import('../intake/guardrails').GuardMemory
   /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */

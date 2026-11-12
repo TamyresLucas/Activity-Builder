@@ -155,3 +155,15 @@ describe('how many questions the AI is asked for', () => {
   })
 })
 
+
+// Tamy, 2026-11-12: the Study Plan always has a question list, also for Custom when no model answers.
+describe('a Custom study with no model', () => {
+  it('starts from the template of the closest method by the rules, else Consumer Empathy', async () => {
+    vi.mocked(askJson).mockRejectedValue(new Error('offline'))
+    const custom = await populateFromType(blank({ researchType: 'unknown' }))
+    expect(custom.length).toBeGreaterThan(0)
+    expect(custom.every((q) => q.inferred?.includes('text'))).toBe(true)
+    const vague = await populateFromType(blank({ researchType: 'unknown', goal: 'Learn about people.', learningObjectives: [] }))
+    expect(vague.length).toBeGreaterThan(0)
+  })
+})

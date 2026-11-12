@@ -1,6 +1,6 @@
 import { takeIntakeLogId } from './votes'
 import { useCallback, useRef, useState } from 'react'
-import { clarifyIntake, converseIntake, inferFromDocument, planText, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal } from './intake'
+import { clarifyIntake, converseIntake, inferFromDocument, planText, inferResearchType, intakeErrorMessage, proposeActivity, proposeOptions, rankResearchTypesWithAI, type IntakeFile, type IntakeMode, type IntakeSource, type Proposal, type ProposedQuestion } from './intake'
 import { advanceIntake, briefWithTurn, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { briefOf, chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
@@ -503,5 +503,17 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     setStatus('idle')
   }, [setMethod, setTypeRanking])
 
-  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink }
+  /**
+   * The questions the AI drafted for the Study Plan go into the plan itself (Tamy, 2026-11-12, from the QA pass: a thumbs down on a drafted question reached a chat that saw no questions). Only
+   * while the plan still has none, so nothing the researcher or the chat wrote is replaced.
+   */
+  const addDraftedQuestions = useCallback((questions: ProposedQuestion[]) => {
+    const current = proposalRef.current
+    if (!current || current.questions.length || !questions.length) return
+    const next = { ...current, questions, draftedFromMethod: true }
+    proposalRef.current = next
+    setProposal(next)
+  }, [])
+
+  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, addDraftedQuestions }
 }
