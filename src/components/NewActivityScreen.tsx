@@ -89,7 +89,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         <div className="flex flex-col gap-2">
           <h1 className="text-heading-h1 text-surface-foreground">Let’s turn your questions into insights</h1>
           {/* The only instruction, file first; the placeholder is an example, not a second instruction (Tamy, 2026-11-12, after the usability test with Felipe: he did not notice he could attach a file). */}
-          <p className="text-body-base text-secondary-muted-foreground">Attach a brief or discussion guide, or describe what you want to learn.</p>
+          <p className="text-body-base text-secondary-muted-foreground">Get started by attaching a discussion guide, or by describing what you want to learn.</p>
         </div>
         <input
           ref={picker}
