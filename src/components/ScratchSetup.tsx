@@ -97,8 +97,8 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
                     'Reading the file…'
                   ) : (
                     <>
-                      {/* "click to upload" in the ghost button's label style (Tamy, 2026-11-12). */}
-                      Drag a brief or discussion guide here, or <span className="text-ui-label text-surface-foreground">click to upload</span>
+                      {/* "click to upload" in the ghost button's label style, accent on hover (Tamy, 2026-11-12). */}
+                      Drag a brief or discussion guide here, or <span className="text-ui-label text-surface-foreground transition-colors hover:text-accent-foreground">click to upload</span>
                     </>
                   )
                 }

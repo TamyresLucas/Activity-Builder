@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- In Create from scratch's upload zone, "click to upload" turns the accent colour on hover.
 - In Create from scratch's upload zone, "click to upload" uses the ghost button's label style.
 - Create from scratch's upload zone now says "Drag a brief or discussion guide here, or click to upload", so it is clear a file can be dropped on it.
 - The app opens on the New study screen (how do you want to create your study?) instead of the last study; existing studies are still a pick away in the study menu.
