@@ -17,21 +17,19 @@ interface Props {
 
 /**
  * Create from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting; it had four steps since 2026-11-09). The study name and research goal are required,
- * the audience profile and a file to import are optional. The button always reads Create study (Tamy, 2026-11-12). With a file, clicking it analyzes the file (`analyzeImport`, Tamy
- * 2026-11-12: on Create study, not when it is attached): the name, goal and audience fill the fields the researcher left empty (so with a file they may be left empty), and the builder
- * opens with the file's questions and the learning objectives the AI read from it. When the name or goal is still missing after the reading, the page shows what to fill in. The
- * research method is Custom, picked later in Settings.
+ * the audience profile and a file to import are optional. The button always reads Create study and stays disabled until the name and goal are filled in, also with a file
+ * (Tamy, 2026-11-12). With a file, clicking it analyzes the file (`analyzeImport`, Tamy 2026-11-12: on Create study, not when it is attached): the audience fills the field if it was
+ * left empty, and the builder opens with the file's questions and the learning objectives the AI read from it. The research method is Custom, picked later in Settings.
  */
 export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   const [plan, setPlan] = useState<ScratchPlan>(EMPTY_SCRATCH_PLAN)
-  // A problem is shown once the researcher tried to go on with it, not while they type.
-  const [tried, setTried] = useState(false)
   const [fileNote, setFileNote] = useState<string | undefined>()
   const [reading, setReading] = useState(false)
   const [analysis, setAnalysis] = useState<'running' | ImportReading | undefined>()
 
   const problems = detailsProblems(plan)
-  const shown = (key: keyof typeof problems) => (tried ? problems[key] : undefined)
+  // An empty required field only keeps Create study disabled; a problem with what was typed (too short, too long) shows under its field.
+  const shown = (key: keyof typeof problems) => (plan[key].trim() ? problems[key] : undefined)
   const analyzed = analysis && analysis !== 'running' ? analysis : undefined
   const update = (changes: Partial<ScratchPlan>) => setPlan((p) => ({ ...p, ...changes }))
 
@@ -54,29 +52,16 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   }
 
   const create = async () => {
-    if (!plan.file) {
-      if (!planReady(plan)) return setTried(true)
-      return onCreate({ ...plan, researchType: undefined })
-    }
-    // With a file: read it now (once per file), fill what the researcher left empty, and open the builder with its questions and objectives.
+    if (!planReady(plan)) return
+    if (!plan.file) return onCreate({ ...plan, researchType: undefined })
+    // With a file: read it now (once per file) and open the builder with its questions and objectives; the name and goal are the researcher's, the audience comes from it only if left empty.
     let read = analyzed
     if (!read) {
       setAnalysis('running')
       read = await analyzeImport(plan.file, undefined, studyNames)
       setAnalysis(read)
     }
-    const filled: ScratchPlan = {
-      ...plan,
-      name: plan.name.trim() ? plan.name : read.name,
-      goal: plan.goal.trim() ? plan.goal : read.goal,
-      audience: plan.audience.trim() ? plan.audience : read.audience,
-      objectives: read.objectives,
-      questions: read.questions,
-      researchType: undefined,
-    }
-    setPlan(filled)
-    if (!planReady(filled)) return setTried(true)
-    onCreate(filled)
+    onCreate({ ...plan, audience: plan.audience.trim() ? plan.audience : read.audience, objectives: read.objectives, questions: read.questions, researchType: undefined })
   }
 
   return (
@@ -141,7 +126,7 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           <Button type="button" variant="outline" onClick={onBack}>
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
-          <Button type="submit" disabled={reading || analysis === 'running'}>
+          <Button type="submit" disabled={!planReady(plan) || reading || analysis === 'running'}>
             {analysis === 'running' ? 'Creating…' : 'Create study'}
           </Button>
         </div>
