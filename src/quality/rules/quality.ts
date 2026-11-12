@@ -104,9 +104,16 @@ export const MAX_LIST_NOTE = 140
 const wholeText = (text: string, replacement: string) => ({ text, replacement, primary: true })
 
 /** The AI review's note on a question (until the AI-judged checks replace it): a medium quality issue with the AI's suggested wording. */
+/**
+ * A note the text has already taken: its suggested wording is the text now, or the words it quotes are gone with nothing else to offer (Tamy's test, 2026-11-12: a drafted question showed the note
+ * that its own wording had answered). It no longer stands.
+ */
+const noteTaken = (q: { text: string; qualitySuggestion?: string; qualityQuote?: string }) =>
+  (!!q.qualitySuggestion && q.qualitySuggestion.trim() === q.text.trim()) || (!!q.qualityQuote && !q.text.includes(q.qualityQuote) && !q.qualitySuggestion)
+
 const aiNote: Rule = ({ activity }) =>
   activity.questions.flatMap((q) =>
-    q.qualityNote
+    q.qualityNote && !noteTaken(q)
       ? [finding({ rule: 'QLT-AI', summary: q.qualityTitle ?? (q.qualityKind === 'engagement' ? 'Make the question more engaging.' : undefined), category: 'quality', impact: q.qualityKind === 'engagement' ? 'low' : 'medium', target: q.id, headline: q.qualityNote, inline: q.qualityQuote && q.qualityReplacement !== undefined && q.text.includes(q.qualityQuote) ? { text: q.qualityQuote, replacement: q.qualityReplacement, primary: true } : q.qualitySuggestion && q.text.trim() ? wholeText(q.text, q.qualitySuggestion) : undefined, suggestion: q.qualitySuggestion ? { field: 'text', value: q.qualitySuggestion, label: 'Use the suggested wording' } : undefined, fix: 'text', about: q.qualityNote })]
       : [],
   )

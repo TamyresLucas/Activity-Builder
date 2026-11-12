@@ -258,6 +258,7 @@ describe('quality issues', () => {
     expect(has(withQuestions({ text: 'Do you often use the app?' }), 'QLT-L5')).toBe(true)
     expect(none(withQuestions({ text: 'How often did you use the app in the last month?' }), 'QLT-L5')).toBe(true)
     expect(none(withQuestions({ text: 'Tell me about your last order.' }), 'QLT-L5')).toBe(true)
+    expect(none(withQuestions({ text: 'How has how often you order meal kits changed since your first few deliveries, if at all?' }), 'QLT-L5')).toBe(true)
   })
   it('QLT-L6 an abbreviation that is not explained', () => {
     expect(has(withQuestions({ text: 'How do you use the CRM at work?' }), 'QLT-L6')).toBe(true)
@@ -307,6 +308,11 @@ describe('quality issues', () => {
   it('QLT-AI carries the AI review note and its suggestion', () => {
     const f = allFindings(withQuestions({ qualityNote: 'Leading wording.', qualitySuggestion: 'How do you feel about it?' })).find((x) => x.rule === 'QLT-AI')
     expect(f?.suggestion).toMatchObject({ field: 'text', value: 'How do you feel about it?' })
+  })
+  it('QLT-AI does not stand once the text has taken its wording (Tamy, 2026-11-12)', () => {
+    const text = 'How has how often you order meal kits changed since your first few deliveries, if at all?'
+    expect(none(withQuestions({ text, qualityNote: 'Use conversational words.', qualitySuggestion: text, qualityQuote: 'the pace of your meal kit orders', qualityReplacement: 'how often you order meal kits' }), 'QLT-AI')).toBe(true)
+    expect(none(withQuestions({ text, qualityNote: 'Use conversational words.', qualityQuote: 'the pace of your meal kit orders', qualityReplacement: 'how often you order meal kits' }), 'QLT-AI')).toBe(true)
   })
 })
 

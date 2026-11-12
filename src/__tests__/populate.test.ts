@@ -108,7 +108,10 @@ describe('what the AI writes needs no rewording', () => {
     vi.mocked(askJson)
       .mockResolvedValueOnce({ questions: [doubled] })
       .mockResolvedValueOnce({ fixes: [{ n: 1, text: 'What made you cancel, and why did you stay so long?' }] })
+      // A second request (up to two since 2026-11-12) still marked too.
+      .mockResolvedValueOnce({ fixes: [{ n: 1, text: 'What made you cancel, and what kept you?' }] })
     expect((await populateFromType(blank()))[0].text).toBe(doubled.text)
+    expect(vi.mocked(askJson)).toHaveBeenCalledTimes(3)
     vi.mocked(askJson).mockReset()
     vi.mocked(askJson).mockResolvedValueOnce({ questions: [doubled] }).mockRejectedValueOnce(new Error('busy'))
     expect((await populateFromType(blank()))[0].text).toBe(doubled.text)

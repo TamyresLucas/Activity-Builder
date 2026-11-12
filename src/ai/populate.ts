@@ -57,7 +57,7 @@ Before you reply, check every question against these rules and fix any that fail
  * wording review offered it to tell two questions apart (Tamy's test, 2026-11-12), so a rewrite that brings it in is not taken.
  */
 export const refersBack = (text: string) =>
-  /\b(haven[’']?t|have not|didn[’']?t)\s+(already\s+)?(mentioned|shared|told us|said|covered)\b|\byou[’']?ve\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bwhat you\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bas you\s+(said|mentioned)\b|\b(mentioned|shared|said)\s+(earlier|before|already)\b/i.test(text)
+  /\b(haven[’']?t|have not|didn[’']?t)\s+(already\s+)?(mentioned|shared|told us|said|covered)\b|\byou[’']?ve\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bwhat you\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bas you\s+(said|mentioned)\b|\b(mentioned|shared|said)\s+(earlier|before|already)\b|\b(other than|besides|apart from|beyond)\s+what you\b|\bthinking beyond\b/i.test(text)
 /** What the AI is told about the method when the study has none (Custom): there is no template to adapt. */
 const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
 
@@ -162,38 +162,45 @@ export const POPULATE_REPAIR = `You fix the wording of interview questions in a 
  * What the AI wrote is meant to need no rewording. The built-in checks read it once; a question they would still mark gets one more request, told what each note says, and its new text is used only
  * when the checks no longer mark it (the original is kept otherwise).
  */
+const REPAIR_ATTEMPTS = 2
+
 async function polished(written: Question[], activity: Activity): Promise<Question[]> {
   // A multiple-choice question with no way out gets "None of these" (mechanical, as the Fix button does it), so no note is left for it.
   const noWayOut = new Set(evaluate({ ...activity, questions: written }).findings.filter((f) => f.rule === 'QLT-L3').map((f) => f.target))
   const questions = written.map((q) => (noWayOut.has(q.id) && q.options.length < MAX_CHOICES ? { ...q, options: [...q.options, 'None of these'] } : q))
-  const flagged = wordingFindings(activity, questions)
-  if (!flagged.length) return questions
-  const ids = [...new Set(flagged.map((f) => f.target))]
-  const list = ids.map((id) => {
-    const q = questions.find((x) => x.id === id)!
-    return { n: questions.indexOf(q) + 1, text: q.text, notes: flagged.filter((f) => f.target === id).map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`) }
-  })
-  try {
-    const raw = await askJson<{ fixes?: { n?: unknown; text?: unknown }[] }>(
-      POPULATE_REPAIR,
-      [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing', { slug: 'populate-repair' },
-    )
-    const fixed = questions.map((q, i) => {
-      const fix = (raw.fixes ?? []).find((x) => x.n === i + 1)
+  // Up to two repair requests (Tamy, 2026-11-12: a long question still read at grade 12 after one); each is told the notes the checks still make.
+  let current = questions
+  for (let attempt = 0; attempt < REPAIR_ATTEMPTS; attempt++) {
+    const flagged = wordingFindings(activity, current)
+    if (!flagged.length) return current
+    const ids = [...new Set(flagged.map((f) => f.target))]
+    const list = ids.map((id) => {
+      const q = current.find((x) => x.id === id)!
+      return { n: current.indexOf(q) + 1, text: q.text, notes: flagged.filter((f) => f.target === id).map((f) => `${f.headline}${f.detail ? ` ${f.detail}` : ''}`) }
+    })
+    let raw: { fixes?: { n?: unknown; text?: unknown }[] }
+    try {
+      raw = await askJson<{ fixes?: { n?: unknown; text?: unknown }[] }>(
+        POPULATE_REPAIR,
+        [{ role: 'user', parts: [{ text: JSON.stringify(list) }] }] as Content[], false, 'writing', { slug: 'populate-repair' },
+      )
+    } catch (err) {
+      // No model answers: the questions stay as they are.
+      console.error(err)
+      return current
+    }
+    current = current.map((q, i) => {
+      const fix = (raw?.fixes ?? []).find((x) => x.n === i + 1)
       const text = typeof fix?.text === 'string' ? tidy(fix.text) : ''
       if (!text || text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH || !ids.includes(q.id)) return q
       const candidate = { ...q, text }
       return wordingFindings(activity, [candidate]).length || (refersBack(text) && !refersBack(q.text)) ? q : candidate
     })
-    return fixed
-  } catch (err) {
-    // No model answers: the questions stay as written.
-    console.error(err)
-    return questions
   }
+  return current
 }
 
-/** What the AI wrote, read by the built-in checks once and repaired once (see `polished`): also used for questions added after the study was written. */
+/** What the AI wrote, read by the built-in checks and repaired up to twice (see `polished`): also used for questions added after the study was written. */
 export const polishQuestions = polished
 
 /** The scale of a rating question the AI wrote: 3 or 5 points (the ones supported) with both ends named; the ends the question's wording suggests when the AI gave none. */

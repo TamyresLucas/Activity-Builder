@@ -96,7 +96,8 @@ const unanchoredScale: Rule = ({ activity }) =>
   })
 
 const VAGUE = /\b(?:regularly|frequently|often|recently|usually|sometimes|occasionally|lately)\b/i
-const TIMEFRAME = /\b(?:\d+|(?:day|week|month|year)s?|night|weeknight|weekend|morning|evening|last|past|previous|per|each|every|within|this (?:week|month|year)|today|yesterday|ever)\b/i
+// "since your first order" anchors the period too (Tamy's test, 2026-11-12).
+const TIMEFRAME = /\b(?:\d+|(?:day|week|month|year)s?|night|weeknight|weekend|morning|evening|last|past|previous|per|each|every|within|this (?:week|month|year)|today|yesterday|ever|since)\b/i
 
 /** QLT-L5: a vague frequency or time word with no timeframe, which every respondent reads differently (low). */
 const vagueTerms: Rule = ({ activity }) =>
