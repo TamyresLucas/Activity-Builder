@@ -4,9 +4,9 @@ import type { ResearchTypeId } from './researchTypes'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, NAME_LENGTH } from './types'
 
 /**
- * What the researcher fills in when they create a study from scratch (Tamy, 2026-11-09): the same parts as the Study Plan of the AI-guided setup. The first step only imports a file (optional),
- * which is analyzed to pre-fill the rest; the second takes the name, research goal and audience profile (all required); the third the learning objectives, which the AI drafts from them and the file; the fourth the research method (Tamy, 2026-11-09). The name,
- * goal, audience and research method are required; the learning objectives can be left for later (they are then empty in the builder).
+ * What the researcher fills in when they create a study from scratch: the same parts as the Study Plan of the AI-guided setup. Since 2026-11-12 (Zolin and Tamy, 2026-11-10 meeting) the
+ * first step is one page with the study name and research goal (required), the audience profile (optional) and a file to import (optional). With no file, Create study opens the builder
+ * straight away; with a file, Analyze pre-fills the page and the two next steps, the learning objectives and the research method, which can both be skipped (the method is then Custom).
  */
 export interface ScratchPlan {
   name: string
@@ -26,13 +26,12 @@ export interface ScratchPlan {
 
 export const EMPTY_SCRATCH_PLAN: ScratchPlan = { name: '', goal: '', objectives: ['', ''], audience: '' }
 
-export type ScratchStep = 'import' | 'details' | 'objectives' | 'method'
+export type ScratchStep = 'details' | 'objectives' | 'method'
 
 export const SCRATCH_STEPS: { id: ScratchStep; title: string; optional: boolean }[] = [
-  { id: 'import', title: 'Import a file', optional: true },
   { id: 'details', title: 'Study details', optional: false },
   { id: 'objectives', title: 'Learning objectives', optional: true },
-  { id: 'method', title: 'Research method', optional: false },
+  { id: 'method', title: 'Research method', optional: true },
 ]
 
 /** The shortest goal worth keeping: a few words that say what the study should learn. */
@@ -52,7 +51,8 @@ const goalProblem = (plan: ScratchPlan) => (!plan.goal.trim() ? 'Write the resea
 /** The shortest audience worth keeping: who takes part, in a few words. */
 export const MIN_AUDIENCE_LENGTH = 10
 
-const audienceProblem = (plan: ScratchPlan) => (!plan.audience.trim() ? 'Describe who will take part in this study.' : plan.audience.trim().length < MIN_AUDIENCE_LENGTH ? 'Say a little more about who will take part.' : undefined)
+/** The audience is optional (Zolin, 2026-11-10: only the name and goal are required); once typed it needs a few words. */
+const audienceProblem = (plan: ScratchPlan) => (plan.audience.trim() && plan.audience.trim().length < MIN_AUDIENCE_LENGTH ? 'Say a little more about who will take part, or leave it empty.' : undefined)
 
 function objectivesProblem(plan: ScratchPlan): string | undefined {
   const filled = filledObjectives(plan)
@@ -64,9 +64,7 @@ function objectivesProblem(plan: ScratchPlan): string | undefined {
   return undefined
 }
 
-const methodProblem = (plan: ScratchPlan) => (plan.researchType ? undefined : 'Choose a research method.')
-
-/** What is wrong with each field of the details step (name, research goal and audience profile, all required since 2026-11-09), by field, so each shows under its own control. Empty when it can go on. */
+/** What is wrong with each field of the details step (the name and research goal are required, the audience only checked once typed), by field, so each shows under its own control. Empty when it can go on. */
 export function detailsProblems(plan: ScratchPlan): Partial<Record<'name' | 'goal' | 'audience', string>> {
   const all = { name: nameProblem(plan), goal: goalProblem(plan), audience: audienceProblem(plan) }
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v)) as Partial<Record<'name' | 'goal' | 'audience', string>>
@@ -76,7 +74,7 @@ export function detailsProblems(plan: ScratchPlan): Partial<Record<'name' | 'goa
 export function stepProblem(step: ScratchStep, plan: ScratchPlan): string | undefined {
   if (step === 'details') return Object.values(detailsProblems(plan))[0]
   if (step === 'objectives') return objectivesProblem(plan)
-  if (step === 'method') return methodProblem(plan)
+  // The research method can be skipped: the study is then a general open-ended interview (Custom).
   return undefined
 }
 

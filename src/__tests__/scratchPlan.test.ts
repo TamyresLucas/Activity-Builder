@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { blankActivity } from '../blankActivity'
 import { analyzeImport, draftObjectives, MAX_METHOD_PICKS, rankMethods, type ImportAi } from '../scratchImport'
-import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, stepProblem, type ScratchPlan } from '../scratchPlan'
+import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, SCRATCH_STEPS, stepProblem, type ScratchPlan } from '../scratchPlan'
 
 const plan = (changes: Partial<ScratchPlan>): ScratchPlan => ({ ...EMPTY_SCRATCH_PLAN, ...changes })
 
@@ -12,14 +12,15 @@ const GUIDE = `Research goal: Understand why customers abandon the checkout on m
 3. How satisfied are you with our checkout? (1-5)`
 
 describe('create from scratch, in steps', () => {
-  it('can skip the import, needs a name, goal and audience in the details and a research method in the last step', () => {
-    const brief = { goal: 'Understand why customers abandon the checkout', audience: 'Online shoppers in the United States' }
-    expect(stepProblem('import', plan({}))).toBeUndefined()
-    expect(detailsProblems(plan({ name: 'ab', ...brief })).name).toMatch(/at least 3/)
-    expect(detailsProblems(plan({ name: 'Checkout feedback' }))).toMatchObject({ goal: expect.any(String), audience: expect.any(String) })
-    expect(detailsProblems(plan({ name: 'Checkout feedback', ...brief }))).toEqual({})
-    expect(stepProblem('method', plan({ name: 'Checkout feedback' }))).toMatch(/research method/)
-    expect(planReady(plan({ name: 'Checkout feedback', goal: 'Understand why customers abandon the checkout', audience: 'Online shoppers in the United States', researchType: 'usability-testing' }))).toBe(true)
+  it('needs only a name and goal on the first page; the audience, objectives and research method are optional', () => {
+    const goal = 'Understand why customers abandon the checkout'
+    expect(SCRATCH_STEPS.map((s) => s.id)).toEqual(['details', 'objectives', 'method'])
+    expect(detailsProblems(plan({ name: 'ab', goal })).name).toMatch(/at least 3/)
+    expect(Object.keys(detailsProblems(plan({ name: 'Checkout feedback' })))).toEqual(['goal'])
+    expect(detailsProblems(plan({ name: 'Checkout feedback', goal }))).toEqual({})
+    expect(detailsProblems(plan({ name: 'Checkout feedback', goal, audience: 'US' })).audience).toMatch(/leave it empty/)
+    expect(stepProblem('method', plan({ name: 'Checkout feedback', goal }))).toBeUndefined()
+    expect(planReady(plan({ name: 'Checkout feedback', goal }))).toBe(true)
     expect(planReady(plan({ name: 'Checkout feedback', researchType: 'usability-testing' }))).toBe(false)
   })
 

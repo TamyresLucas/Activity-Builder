@@ -19,10 +19,9 @@ interface Props {
 }
 
 const STEP_INTROS: Record<ScratchStep, string> = {
-  import: 'Have a brief or a discussion guide? Import it and I’ll analyze it to fill in the next steps for you. You can also skip this and start blank.',
-  details: 'Name your study, say what it should learn and who will take part.',
-  objectives: 'What the interview should cover, in the order it covers it.',
-  method: 'These research methods fit your study best. Pick one: it sets the study’s settings and its welcome and goodbye messages.',
+  details: 'Name your study and say what it should learn, then create it and add your questions in the builder. Have a brief or a discussion guide? Import it and I’ll analyze it to fill in your study plan.',
+  objectives: 'What the interview should cover, in the order it covers it. You can skip this and add them later.',
+  method: 'These research methods fit your study best. Pick one: it sets the study’s settings and its welcome and goodbye messages. You can skip this and pick one later in Settings.',
 }
 
 /** The numbers of a file's questions, as the builder's Summary shows a study's. */
@@ -44,10 +43,11 @@ function ImportStats({ reading }: { reading: ImportReading }) {
 }
 
 /**
- * Create from scratch (Tamy, 2026-11-09). Step 1 only imports a file (optional): its button reads Skip with no file, Analyze once a file is attached, and Next once the file is analyzed, which
- * shows the number of questions found in the builder's stat cards. Step 2 takes the study name, research goal and audience profile (a text box), all required, pre-filled from the file.
- * Next drafts the learning objectives for step 3 from the confirmed goal and audience and the file (`draftObjectives`); its Next ranks the research methods for step 4 (`rankMethods`),
- * shown as at most three cards, the first Recommended and chosen. No Study Plan is shown: Create study opens the builder with all of it, and the file's questions, already in the study.
+ * Create from scratch (Tamy, 2026-11-09; one first page since 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting). Step 1 takes the study name and research goal (required), the
+ * audience profile (optional) and a file to import (optional). Its button reads Create study with no file, which opens the builder straight away (Custom method, no objectives); Analyze
+ * once a file is attached, which fills in the empty fields and shows the number of questions found in the builder's stat cards; then Next. Next drafts the learning objectives for step 2
+ * from the confirmed goal and audience and the file (`draftObjectives`); its button reads Skip while they are all empty. Its Next ranks the research methods for step 3 (`rankMethods`),
+ * shown as at most three cards, the first Recommended and chosen; Skip creates the study with Custom. Create study opens the builder with all of it, and the file's questions.
  */
 /** A research method as a selectable card (the design system's topic card, reachable by keyboard): its name, what it is about, and Recommended with the AI's reason on the first. */
 function MethodCard({ id, selected, recommended, reason, onSelect }: { id: ResearchTypeId; selected: boolean; recommended: boolean; reason?: string; onSelect: () => void }) {
@@ -112,11 +112,11 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     setAnalysis('running')
     const read = await analyzeImport(plan.file, undefined, studyNames)
     setAnalysis(read)
-    // What the file says fills in the next steps; the researcher can change all of it there.
+    // What the file says fills in what the researcher left empty on this page and the next steps; what they typed is kept, and they can change all of it.
     const objectives = read.objectives.length ? [...read.objectives, ...Array(Math.max(0, 2 - read.objectives.length)).fill('')] : plan.objectives
-    const goal = read.goal || plan.goal
-    const audience = read.audience || plan.audience
-    update({ name: read.name || plan.name, goal, audience, objectives, questions: read.questions })
+    const goal = plan.goal.trim() ? plan.goal : read.goal
+    const audience = plan.audience.trim() ? plan.audience : read.audience
+    update({ name: plan.name.trim() ? plan.name : read.name, goal, audience, objectives, questions: read.questions })
     // The objectives the file reading wrote are already for this goal and audience: kept unless the researcher changes either.
     setDraftedFor(read.objectives.length ? briefKey(goal, audience) : undefined)
   }
@@ -148,9 +148,11 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
   }
 
   const next = () => {
-    if (step.id === 'import' && plan.file && !analyzed) return void analyze()
+    if (step.id === 'details' && plan.file && !analyzed) return void analyze()
     if (blocked) return setTried(true)
     setTried(false)
+    // No file: nothing to pre-fill the next steps with, so the study opens in the builder straight away (Zolin, 2026-11-10).
+    if (step.id === 'details' && !plan.file) return onCreate(plan)
     if (step.id === 'details') void draft()
     if (step.id === 'objectives') void rank()
     if (last) {
@@ -158,6 +160,10 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
       return
     }
     setAt(at + 1)
+  }
+  /** Skip the research method: the study is a general open-ended interview (Custom), and the method can be picked later in Settings. */
+  const skipMethod = () => {
+    if (planReady(plan)) onCreate({ ...plan, researchType: undefined })
   }
   const back = () => {
     setTried(false)
@@ -188,31 +194,6 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
 
   const body = (() => {
     switch (step.id) {
-      case 'import':
-        return (
-          <div className="flex flex-col gap-6">
-            {plan.file ? (
-              <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
-            ) : (
-              <FileUploadZone
-                title={reading ? 'Reading the file…' : 'Upload a brief or a discussion guide'}
-                hint="PDF, DOCX or TXT"
-                icon={<FileText size={24} aria-hidden />}
-                accept=".pdf,.docx,.txt,.md"
-                disabled={reading}
-                onFiles={([file]) => file && void importFile(file)}
-              />
-            )}
-            {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
-            {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
-            {analyzed && (
-              <div className="flex flex-col gap-3">
-                <ImportStats reading={analyzed} />
-                {analyzed.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
-              </div>
-            )}
-          </div>
-        )
       case 'details':
         return (
           <>
@@ -228,9 +209,9 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               status={shown('goal') ? 'error' : undefined}
               message={shown('goal')}
             />
-            {/* The audience is a text box under the research goal, required like it (Tamy, 2026-11-09). */}
+            {/* The audience is a text box under the research goal, optional (Zolin, 2026-11-10: only the name and goal are required). */}
             <Textarea
-              label="Audience profile"
+              label="Audience profile (optional)"
               rows={3}
               value={plan.audience}
               onChange={(e) => update({ audience: e.target.value })}
@@ -238,6 +219,30 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
               status={shown('audience') ? 'error' : undefined}
               message={shown('audience')}
             />
+            {/* The file to import is on the same page (Zolin, 2026-11-10), optional: attaching one turns Create study into Analyze. */}
+            <div className="flex flex-col gap-3">
+              <p className="text-body-base text-surface-foreground">Import a file (optional)</p>
+              {plan.file ? (
+                <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
+              ) : (
+                <FileUploadZone
+                  title={reading ? 'Reading the file…' : 'Upload a brief or a discussion guide'}
+                  hint="PDF, DOCX or TXT"
+                  icon={<FileText size={24} aria-hidden />}
+                  accept=".pdf,.docx,.txt,.md"
+                  disabled={reading}
+                  onFiles={([file]) => file && void importFile(file)}
+                />
+              )}
+              {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
+              {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
+              {analyzed && (
+                <div className="flex flex-col gap-3">
+                  <ImportStats reading={analyzed} />
+                  {analyzed.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
+                </div>
+              )}
+            </div>
           </>
         )
       case 'objectives':
@@ -288,9 +293,10 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
     }
   })()
 
-  // Step 1: Skip with no file, Analyze once one is attached, Next once it is analyzed (Tamy, 2026-11-09).
-  const primary = step.id === 'import' ? (!plan.file ? 'Skip' : analyzed ? 'Next' : analysis === 'running' ? 'Analyzing…' : 'Analyze') : last ? 'Create study' : 'Next'
-  const primaryIcon = primary === 'Analyze' ? <Sparkle size={16} aria-hidden /> : last || primary === 'Analyzing…' ? null : <ArrowRight size={16} aria-hidden />
+  // Step 1: Create study with no file, Analyze once one is attached, Next once it is analyzed (Zolin, 2026-11-10). The objectives step reads Skip while they are all empty.
+  const noObjectives = step.id === 'objectives' && !objectives.some((o) => o.trim())
+  const primary = step.id === 'details' ? (!plan.file ? 'Create study' : analyzed ? 'Next' : analysis === 'running' ? 'Analyzing…' : 'Analyze') : last ? 'Create study' : noObjectives ? 'Skip' : 'Next'
+  const primaryIcon = primary === 'Analyze' ? <Sparkle size={16} aria-hidden /> : primary === 'Create study' || primary === 'Analyzing…' ? null : <ArrowRight size={16} aria-hidden />
 
   return (
     <main className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
@@ -319,10 +325,18 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
           <Button type="button" variant="outline" onClick={back}>
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
-          <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running' || drafting || ranking}>
-            {primary}
-            {primaryIcon}
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* The research method can be skipped (Zolin, 2026-11-10): the study is then Custom, a general open-ended interview. */}
+            {step.id === 'method' && (
+              <Button type="button" variant="outline" disabled={ranking} onClick={skipMethod}>
+                Skip
+              </Button>
+            )}
+            <Button type="submit" variant={primary === 'Skip' ? 'outline' : 'default'} disabled={reading || analysis === 'running' || drafting || ranking}>
+              {primary}
+              {primaryIcon}
+            </Button>
+          </div>
         </div>
       </form>
     </main>

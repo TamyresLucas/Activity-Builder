@@ -73,7 +73,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <p className="text-body-base text-secondary-muted-foreground">Start from a blank study, or let the AI guide you through the setup.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Fill in your study plan step by step, then write the questions yourself." onSelect={() => setStep('scratch')} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Name your study and say what it should learn, then write the questions yourself." onSelect={() => setStep('scratch')} />
             <StartCard icon={<DownloadSimple size={24} aria-hidden />} title="Import from project" description="Coming soon: reuse a study from another project." disabled />
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-guided setup" description="Describe what you want to learn, or attach a file, and the AI drafts the study with you." onSelect={() => setStep('guided')} />
           </div>
