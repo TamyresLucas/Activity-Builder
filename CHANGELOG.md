@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- Prompt intake-agent edited in Braintrust: before a question, its reply says only what it understood ("Got it: …") and never why it is asking (it wrote "Understanding what decision the research will inform will help narrow the goal."); model gpt-6.1-terra, effort low. Claude doc updated.
 - The setup asks about a purpose or audience a file or message leaves unclear instead of assuming it (one question each, at most 3), as the document reading did before files went to the assistant, and a survey's instruction line ("Please answer the following questions.") is no longer read in as a question. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-13-6: 952926a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Before asking "Improve it, or build it as written?", the setup says what it would improve in the researcher's questions and why (or that it found nothing), so the choice is informed; nothing is changed until they choose. Claude doc updated.
