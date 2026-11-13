@@ -16,7 +16,7 @@ import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { statedMinutes } from './intake/length'
-import { improveWho } from './intake/improvePlan'
+import { improveWho, improvedNote } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applySuggestions } from './suggestions'
@@ -883,6 +883,16 @@ export default function App() {
         const was = proposal.questions[created.questions.findIndex((x) => x.id === q.id)]
         return { ...proposedFrom(q, ids), byAssistant: !before ? true : was?.byAssistant, ...(changed && before ? { improvedFrom: before.text } : {}), stated: was?.stated }
       }))
+      if (next) {
+        const changed: number[] = []
+        const added: number[] = []
+        done.questions.forEach((q, i) => {
+          const before = original.get(q.id)
+          if (!before) added.push(i + 1)
+          else if (before.text.trim() !== q.text.trim() || before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating)) changed.push(i + 1)
+        })
+        intake.noteImprovement(improvedNote(changed, added))
+      }
       setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: done })
     })()
   }

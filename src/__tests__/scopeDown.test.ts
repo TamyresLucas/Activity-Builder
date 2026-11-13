@@ -88,3 +88,13 @@ describe('a request to review the questions', () => {
     for (const t of ['Add a question about price', 'Check the welcome message spelling', 'Make question 3 shorter']) expect(isReviewRequest(t)).toBe(false)
   })
 })
+
+describe('improvedNote', () => {
+  it('says which questions Improve it changed, from what changed', async () => {
+    const { improvedNote } = await import('../intake/improvePlan')
+    expect(improvedNote([], [])).toBe('Your questions already work for an AI interview, so I kept their wording.')
+    expect(improvedNote([2], [])).toContain('I improved question 2; it is tagged Inferred')
+    expect(improvedNote([2, 3], [4])).toContain('I improved questions 2 and 3 and added question 4; they are tagged Inferred')
+    expect(improvedNote([1, 2, 3], [])).toContain('questions 1, 2 and 3')
+  })
+})

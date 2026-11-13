@@ -38,3 +38,15 @@ export function improveWho(created: Activity, proposal: Proposal, said: string, 
   }
   return who
 }
+
+const numbered = (n: number[]) => (n.length === 1 ? `question ${n[0]}` : `questions ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`)
+
+/**
+ * What the chat says once Improve it has improved the plan's questions, from what actually changed (Tamy, 2026-11-13: the assistant's reply, written before the improvement ran, said the
+ * questions stayed as written while two were reworded). `changed` and `added` are question numbers in the plan.
+ */
+export function improvedNote(changed: number[], added: number[]): string {
+  if (!changed.length && !added.length) return 'Your questions already work for an AI interview, so I kept their wording.'
+  const parts = [changed.length ? `improved ${numbered(changed)}` : '', added.length ? `added ${numbered(added)}` : ''].filter(Boolean).join(' and ')
+  return `To make them work in an AI interview, I ${parts}; ${changed.length + added.length === 1 ? 'it is' : 'they are'} tagged Inferred in the plan. Tell me if you’d rather keep any as you wrote it.`
+}

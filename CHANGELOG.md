@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- With Improve it, the setup's reply no longer says the questions stayed as written when the improvement then reworded them: a line under the reply now says which questions were improved or added (or that their wording was kept), worked out from what changed. Prompt intake-agent edited in Braintrust: in Improve it it leaves the questions' wording to the app's improvement step and never says whether they were kept or changed; model gpt-6.1-terra, effort low. Claude doc updated.
 - The AI-guided setup no longer says what it is about to do while it works: choosing Improve it or Build it as written, or picking the improvements, adds no "I will…" reply, and the assistant's reply waits until the questions are drafted, improved or updated, so only the working indicator shows meanwhile.
 - **Deployed** deploy-2026-11-13-2: bd14ffb to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.37.0 to 0.38.0: the new `QuestionNumberTag` lets the Study Plan number its questions with the same "Question N" tag as the builder.

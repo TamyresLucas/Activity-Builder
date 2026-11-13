@@ -45,6 +45,8 @@ export interface IntakeMessage {
   conversation?: boolean
   /** What the chat says next when it moves on by itself (the research method step), shown in the same message rather than a second one. */
   followUp?: string
+  /** What Improve it changed in the plan's questions, said under the reply once it is done. */
+  improvedNote?: string
   /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
   changes?: SuggestedChange[]
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
@@ -523,5 +525,13 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     return next
   }, [])
 
-  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions }
+  /** Says under the assistant's last reply what Improve it changed (the reply was written before it ran). */
+  const noteImprovement = useCallback((note: string) => {
+    setMessages((m) => {
+      const i = m.findLastIndex((x) => x.role === 'ai')
+      return i < 0 ? m : [...m.slice(0, i), { ...m[i], improvedNote: note }, ...m.slice(i + 1)]
+    })
+  }, [])
+
+  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

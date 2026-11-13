@@ -482,6 +482,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ) : (
                   (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
                 )}
+                {m.improvedNote && <p className="text-body-base text-surface-foreground">{m.improvedNote}</p>}
                 {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
                 {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">
