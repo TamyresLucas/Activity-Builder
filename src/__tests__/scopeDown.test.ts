@@ -4,7 +4,7 @@ import { buildActivity } from '../ai/intake'
 import { runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
 import { FEATURES } from '../features'
 import { settingsSteps } from '../intake/steps'
-import { OBJECTIVES_WHY, replyFor, emptyDraft } from '../intake/system'
+import { OBJECTIVES_WHY } from '../intake/system'
 import { FIRST_CHECK } from '../creationSummary'
 import { lengthPushback, planMinutes } from '../intake/length'
 import { isReviewRequest } from '../ai/reviewMode'
@@ -21,8 +21,8 @@ const PLAN = { goal: 'Learn why subscribers cancel in their first month, to deci
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
 
 describe('the scoped-down prototype', () => {
-  it('ships with the research method, the quality check and the objective picker off', () => {
-    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false })
+  it('ships with the research method, the quality check and the objective dropdown off, and asks what they want to learn', () => {
+    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true })
   })
 
   it('never asks for the research method, in any mode; only a language conflict is asked', () => {
@@ -38,18 +38,13 @@ describe('the scoped-down prototype', () => {
     expect(built.inferredResearchType).toBeUndefined()
   })
 
-  it('puts the objectives the assistant wrote in the plan instead of offering them to pick', async () => {
+  it('asks "What do you want to learn with this study?" with the objectives the assistant wrote, to pick one or several (Tamy, 2026-11-13)', async () => {
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))
-    expect(r.pending?.kind).not.toBe('objectives')
-    expect(r.proposal.objectives).toEqual(PLAN.objectives)
-    expect(r.proposal.suggested).toBeUndefined()
-    expect(r.proposal.intro).toContain(OBJECTIVES_WHY)
+    expect(r.pending?.kind).toBe('objectives')
+    expect(r.pending?.clarification).toMatchObject({ question: 'What do you want to learn with this study?', multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
+    expect(r.proposal.intro).not.toContain(OBJECTIVES_WHY)
     expect(r.proposal.intro).not.toContain('research method')
-  })
-
-  it('says what the learning objectives are for when it drafts them', () => {
-    expect(replyFor({ ...emptyDraft(), goal: PLAN.goal, objectives: PLAN.objectives }, null).intro).toContain(OBJECTIVES_WHY)
   })
 
   it('points to a review in the chat, not to Run quality check', () => {
@@ -126,9 +121,10 @@ describe('improvementsPreview', () => {
     const change = (n: number, reason: string) => ({ id: `c${n}`, key: `q:${n}:text`, label: `Question ${n}`, original: 'a', improved: 'b', reason, size: 'minor' as const })
     expect(improvementsPreview(null)).toBe('')
     expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
-    expect(improvementsPreview([change(2, 'Asks one thing at a time'), change(4, 'Works for everyone.')]).split('\n')).toEqual([
-      'I checked your questions against how an AI interview works and found 2 things I’d improve:',
-      '- Question 2: Asks one thing at a time.',
+    const options = { ...change(2, 'Makes the options consistent.'), label: 'Question 2: answer options' }
+    expect(improvementsPreview([change(2, 'Asks one thing at a time'), options, change(4, 'Works for everyone.')]).split('\n')).toEqual([
+      'I checked your questions against how an AI interview works and would improve 2 of them:',
+      '- Question 2: Asks one thing at a time. Makes the options consistent.',
       '- Question 4: Works for everyone.',
     ])
     expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'x'))).split('\n').pop()).toBe('- And 2 more.')

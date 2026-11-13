@@ -62,7 +62,18 @@ const PREVIEW_MAX = 5
 export function improvementsPreview(changes: SuggestedChange[] | null): string {
   if (!changes) return ''
   if (!changes.length) return 'I checked your questions against how an AI interview works and found nothing I’d change.'
-  const shown = changes.slice(0, PREVIEW_MAX).map((c) => `- ${c.label}: ${c.reason.replace(/\.?\s*$/, '.')}`)
-  const more = changes.length > PREVIEW_MAX ? [`- And ${changes.length - PREVIEW_MAX} more.`] : []
-  return [`I checked your questions against how an AI interview works and found ${changes.length === 1 ? 'one thing' : `${changes.length} things`} I’d improve:`, ...shown, ...more].join('\n')
+  // One line per question: a question's wording and its answer options ("Question 2: answer options") are one item, with each different reason once.
+  const byItem = new Map<string, string[]>()
+  for (const c of changes) {
+    const item = c.label.match(/^Question \d+/)?.[0] ?? c.label
+    const reason = c.reason.trim().replace(/\.?\s*$/, '.')
+    const reasons = byItem.get(item) ?? []
+    if (!reasons.includes(reason)) reasons.push(reason)
+    byItem.set(item, reasons)
+  }
+  const items = [...byItem]
+  const shown = items.slice(0, PREVIEW_MAX).map(([item, reasons]) => `- ${item}: ${reasons.join(' ')}`)
+  const more = items.length > PREVIEW_MAX ? [`- And ${items.length - PREVIEW_MAX} more.`] : []
+  const n = items.length
+  return [`I checked your questions against how an AI interview works and would improve ${n === 1 ? 'one of them' : `${n} of them`}:`, ...shown, ...more].join('\n')
 }

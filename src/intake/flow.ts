@@ -6,7 +6,7 @@ import { writtenBy } from './written'
 import { readReply } from './reply'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { lengthPushback } from './length'
-import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, OBJECTIVES_PICKED, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -218,7 +218,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
     // the ones drafted. For what they brought (questions or a file) and for a description the AI asked about first (clarifying questions).
     let suggested = previous?.suggested
-    if (FEATURES.objectivesPicker && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
+    if (FEATURES.askObjectives && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
       // What the AI wrote counts as drafted, whatever its own inferred list says.
       const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
       if (objectivesWrote) {
@@ -577,6 +577,9 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   }
   // With no model, the ticked ones are taken as if Use the selected had been clicked (the rest of the message waits).
   result ??= await advanceCore(taken ? { ...core, text: taken.objectives!.join('\n') } : core, ai, progress)
+  // The answer to "What do you want to learn with this study?" gets a short acknowledgement, not the reply that drafted the plan (Tamy, 2026-11-13: "Based on your 7 questions, I drafted…
+  // Let me know if I understood correctly" read oddly right after the pick, with the next question below it).
+  if (confirming && !result.pending && (result.proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES) result = { ...result, proposal: { ...result.proposal, intro: OBJECTIVES_PICKED, outro: '' } }
   // A stated length the questions don't fit is said once, with the choice to keep them all or cut (2026-11-13).
   result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.

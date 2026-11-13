@@ -9,6 +9,7 @@ import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { withAttachedFiles, type AttachedFile } from './attachedFile'
 import { studiesNote } from '../intake/projectStudies'
+import { withoutCallToAction } from '../intake/modeAsk'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
 
 /**
@@ -188,7 +189,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
     // Objectives the researcher picked from an earlier offer stay in the plan; ones the assistant wrote itself are offered to pick.
-    if (FEATURES.objectivesPicker && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
+    if (FEATURES.askObjectives && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
     }
@@ -199,7 +200,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined
   }
-  const proposal = await proposalFrom(state, turn, reply)
+  // With "What do you want to learn with this study?" still to come, the reply's call to action to click Build study waits (Tamy, 2026-11-13).
+  const proposal = await proposalFrom(state, turn, pendingKind === 'objectives' ? withoutCallToAction(reply) : reply)
   if (held) proposal.suggested = held
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
@@ -211,7 +213,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
 function withObjectivesWhy(intro: string, state: AgentState, turn: AgentTurn, inferred: BriefField[]): string {
   const before = turn.previous?.objectives?.length ?? 0
   const now = state.draft.objectives?.length ?? 0
-  if (FEATURES.objectivesPicker || state.ask || before >= MIN_OBJECTIVES || now < MIN_OBJECTIVES || !inferred.includes('objectives') || intro.includes(OBJECTIVES_WHY)) return intro
+  if (FEATURES.askObjectives || state.ask || before >= MIN_OBJECTIVES || now < MIN_OBJECTIVES || !inferred.includes('objectives') || intro.includes(OBJECTIVES_WHY)) return intro
   return [intro.trim(), OBJECTIVES_WHY].filter(Boolean).join('\n\n')
 }
 
