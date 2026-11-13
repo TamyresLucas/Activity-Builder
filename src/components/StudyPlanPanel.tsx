@@ -48,20 +48,14 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, improved, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
   const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
   const type = confirmed.researchType ?? aiType
   // The researcher's questions, or the ones the AI drafted for the plan when they brought none.
   const questions = proposal.questions.length ? proposal.questions : (draftedQuestions ?? [])
-  // Each question the AI wrote carries its own Inferred tag (Tamy, 2026-11-12: see which ones were written, or that all were); a thumbs up keeps it, a thumbs down says what to change.
-  // With none written by the AI, the whole list is tagged when the AI is to improve what the researcher brought (Improve it).
-  const written = questions.some((q) => q.byAssistant || q.improvedFrom)
-  // Improve it improved the questions in the plan (`improvedInPlan`): only the reworded ones are tagged; a list-level tag stands only before that, or without it.
-  const questionsInferred = !written && questions.length > 0 && !!improved && !proposal.improvedInPlan && !kept.includes('questions')
-  const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
-  const questionTag = (q: ProposedQuestion, i: number) =>
-    (q.byAssistant || q.improvedFrom) && !kept.includes(`question:${q.text}`) ? <InferredTag onConfirm={() => onKeep(`question:${q.text}`)} onReject={(wanted) => onAdjust(`Change question ${i + 1} (“${q.text}”): ${wanted}`)} /> : undefined
+  // No Inferred tags on the questions (Tamy, 2026-11-13): what Improve it changes is listed in the chat before the researcher chooses, so the plan does not mark them again. The builder
+  // keeps its per-question tag, where an improved question can be reverted to the original.
   const kindLabel = (k: QuestionKind) => (method ? METHODS[method].labels[k] : undefined) ?? QUESTION_KIND_LABELS[k]
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
@@ -79,15 +73,14 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           <PlanQuestionsCard
             title="Question list"
             questions={questions}
-            badge={questionsBadge}
-            questionBadge={questionTag}
             kinds={method ? METHODS[method].kinds : []}
             kindLabel={kindLabel}
             onChangeKind={building || drafting ? undefined : (i, k) => onAdjust(`Change question ${i + 1} (“${questions[i].text}”) to a ${kindLabel(k).toLowerCase()} question.`)}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />
+          {/* No Inferred tag on the goal (Tamy, 2026-11-13): the chat's clarifying questions settled it with the researcher. */}
+          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={proposal.goal} />
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />

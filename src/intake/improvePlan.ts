@@ -49,7 +49,8 @@ export function improvedNote(changed: number[], added: number[]): string {
   if (!changed.length && !added.length) return 'Your questions already work in an AI interview, so I kept their wording.'
   const parts = [changed.length ? `improved ${numbered(changed)}` : '', added.length ? `added ${numbered(added)}` : ''].filter(Boolean).join(' and ')
   const one = changed.length + added.length === 1
-  return `I ${parts} so ${one ? 'it works' : 'they work'} in an AI interview; ${one ? 'it’s' : 'they’re'} tagged Inferred in the plan if you’d rather keep your wording.`
+  // No mention of an Inferred tag: the plan no longer tags the questions (Tamy, 2026-11-13); the builder's tag can still revert each one.
+  return `I ${parts} so ${one ? 'it works' : 'they work'} in an AI interview. You can change any of them back in the builder.`
 }
 
 /**

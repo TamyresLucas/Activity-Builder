@@ -508,8 +508,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 ) : (
                   (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{composeReply(m.proposal?.intro ?? m.text, m.improvedNote)}</p>
                 )}
-                {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
-                {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
+                {/* The message ends with the question it asks, also when its choices sit above the input with the same question as their title (Tamy, 2026-11-13), unless the reply already says it. */}
+                {m.proposal?.clarifications.filter((c) => !(m.proposal?.intro ?? '').includes(c.question.trim())).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">
                     {c.question}
                   </p>

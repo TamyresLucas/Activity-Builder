@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- Before each clarifying question the setup sums up in a sentence or two what it understood so far, and the message ends with the question itself (the same one the choices show); the Study Plan no longer tags its questions or research goal Inferred (the changes are listed in the chat before the choice, and the goal comes from the clarifying questions), and the line after Improve it says the changes can be undone in the builder. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc needs update.
 - **Deployed** deploy-2026-11-13-11: 25f4a25 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The list before the build question has a heading per question that says what the changes do, as an instruction ("Question 2: Set a timeframe and make the answer options distinct."), and a bullet per change that starts with a verb (Reword to …, Change answer options to …, Add answer options …, Split into …).
 - **Deployed** deploy-2026-11-13-10: 1e2ea7b to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag

@@ -88,7 +88,7 @@ describe('improvedNote and composeReply', () => {
   it('says which questions Improve it changed, from what changed', async () => {
     const { improvedNote } = await import('../intake/improvePlan')
     expect(improvedNote([], [])).toBe('Your questions already work in an AI interview, so I kept their wording.')
-    expect(improvedNote([2], [])).toBe('I improved question 2 so it works in an AI interview; it’s tagged Inferred in the plan if you’d rather keep your wording.')
+    expect(improvedNote([2], [])).toBe('I improved question 2 so it works in an AI interview. You can change any of them back in the builder.')
     expect(improvedNote([2, 3], [4])).toContain('I improved questions 2 and 3 and added question 4 so they work')
     expect(improvedNote([1, 2, 3], [])).toContain('questions 1, 2 and 3')
   })
