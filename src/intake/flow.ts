@@ -32,7 +32,7 @@ export interface IntakeAi {
    * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails that the rules do not read first (see `advanceIntake`), when given. It throws when no model answers, and the rules flow
    * below takes the turn. A message with a file still goes to the document reading below.
    */
-  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
+  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean; attached?: string }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -564,9 +564,12 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const asWritten = !!input.seed && input.mode === 'as-written'
   // Anything else typed while the objectives are offered keeps the ones ticked (see `takeTicked`).
   const taken = core.previous && core.pending?.kind === 'objectives' && !confirming && !file ? takeTicked(core.previous, input.ticked) : null
-  if (ai.agent && !file && !confirming && !readable && !asWritten) {
+  // A file whose text was read in the browser goes to the assistant too (Tamy, 2026-11-13: a file sent with no message should get what the AI found in it, not a question about a scale);
+  // the assistant gets the file's text with every call. A file only a model can read as it is (a scanned PDF) still goes to the document reading.
+  const fileReadable = !file || !!file.text?.trim()
+  if (ai.agent && fileReadable && !confirming && !readable && !asWritten) {
     try {
-      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}) })
+      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}) })
       result = { ...turn, usedAi: ['agent'] }
     } catch {
       // The rules flow carries on.

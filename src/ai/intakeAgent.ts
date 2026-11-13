@@ -90,6 +90,8 @@ export interface AgentTurn {
   project?: string
   /** The learning objectives were offered as checkboxes and the researcher typed this message instead of clicking Use the selected: the ticked ones are in the plan as their pick (`takeTicked`). */
   objectivesTaken?: boolean
+  /** The name of the file attached to this message: the assistant starts by saying what it found in it. */
+  attached?: string
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
 }
@@ -110,9 +112,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
   let seeded = false
   // The first message too: questions pasted in it are read into the plan by rules even when the model makes no tool call (a live test on 2026-11-10 lost all six to the template).
-  if ((turn.seed || !turn.previous) && !draft.questions.length) {
+  // A file attached to this message is read the same way (Tamy, 2026-11-13: the assistant spent its rounds adding a file's questions and wrote no reply).
+  const attachedText = turn.attached ? (turn.files ?? []).filter((f) => f.name === turn.attached).map((f) => f.text).pop() ?? '' : ''
+  if ((turn.seed || !turn.previous || attachedText) && !draft.questions.length) {
     // The researcher's questions, welcome, goodbye and listed objectives are read by rules, word for word; the assistant writes around them.
-    const messages = extractMessages(turn.text)
+    const messages = extractMessages([turn.text, attachedText].filter((t) => t.trim()).join('\n\n'))
     const listed = extractObjectives(messages.rest)
     const read = readMessage(listed.rest).draft
     draft = {
@@ -137,8 +141,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.note ?? '',
     turn.objectivesTaken ? OBJECTIVES_TAKEN : '',
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
-    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this message ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
-    `The researcher says:\n${turn.text.trim()}`,
+    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
+    turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
   ].filter(Boolean)
   pushUser(history, [{ text: lead.join('\n\n') }])
   let reply = ''

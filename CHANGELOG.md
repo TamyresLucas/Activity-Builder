@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- A file sent in the setup, with or without a message, goes to the assistant, which says what it found in it (what it is about, the goal and audience if stated, how many questions, what is missing) before asking for anything; the file's questions are read into the plan word for word. A scanned PDF still goes to the document reading. Claude doc updated.
 - **Deployed** deploy-2026-11-13-5: 07ce6b3 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - "Improve it, or build it as written?" is now the last step before the Study Plan: a file or questions go straight into the conversation with their wording kept, the researcher can talk things through and make changes, and once the plan is ready the chat asks how to generate it; anything else typed while it waits is handled and the question comes back. Prompt intake-agent edited in Braintrust: it no longer asks this itself and doesn't say whether the questions stay as written before the choice; model gpt-6.1-terra, effort low. Claude doc updated.
 - A short English message is no longer taken for French (or another language) in the setup: a sentence full of English function words (I, you, why, would, the…) reads as English whatever the letter-pattern detector scores, and French, German and Spanish are still recognized.
