@@ -69,13 +69,12 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto p-5 @min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="order-last flex flex-col gap-4 @min-[760px]:order-none">
           {/* The questions so far, as the chat adds them; with none, the AI drafts them once the research method is settled (Tamy, 2026-11-12). */}
-          {/* Each question's type is a dropdown, as on the builder's card; a change goes to the chat, which also writes the answer options a choice question needs (Tamy, 2026-11-12). */}
           <PlanQuestionsCard
             title="Question list"
             questions={questions}
             kinds={method ? METHODS[method].kinds : []}
             kindLabel={kindLabel}
-            onChangeKind={building || drafting ? undefined : (i, k) => onAdjust(`Change question ${i + 1} (“${questions[i].text}”) to a ${kindLabel(k).toLowerCase()} question.`)}
+            // No type dropdown in the AI-guided setup (Tamy, 2026-11-13): the type is a plain tag, and the researcher asks the chat to change it.
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
