@@ -333,7 +333,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   }, [proposal, method, building, status, onChooseMethod])
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
-  }, [messages, status, method, error, building])
+  }, [messages, status, method, error, building, drafting])
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -417,6 +417,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const improving = !!drafting && mode === 'review' && !!proposal?.questions.length && !proposal.improvedInPlan && !proposal.draftedFromMethod
   const draftingFirst = !!drafting && (!proposal?.questions.length || improving)
   const showBrief = planBase && (planSeen || canBuild) && !draftingFirst
+  // While the questions are drafted, improved or updated, the reply written before that work waits: it shows when the work is done, and only the working indicator shows meanwhile
+  // (Tamy, 2026-11-13: the chat said what it was about to do while it was still doing it).
+  const lastMessage = messages[messages.length - 1]
+  const heldReply = drafting && !building && lastMessage?.role === 'ai' ? lastMessage.id : null
   const readyToBuild = canBuild && showBrief
   // Ready to build: the questions are drafted now, so the plan shows them before Build study (once per plan; App keys the draft by what is in the plan).
   const planReady = useRef(onPlanReady)
@@ -433,7 +437,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
-          {messages.map((m) =>
+          {messages.filter((m) => m.id !== heldReply).map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
                 <UserMessageBubble

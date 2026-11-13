@@ -204,17 +204,11 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: suggestionsText(next.changes), changes: next.changes }])
   }, [])
 
-  /** The researcher's answer (an option, or their own words already read): it reads as their message, and the AI says what it will do. */
+  /** The researcher's answer (an option, or their own words already read): it reads as their message; no "I will build…" reply while the study is built (Tamy, 2026-11-13). */
   const answerImprovements = useCallback((choice: ImprovementChoice, said: string) => {
     const current = improvementRef.current
     if (!current || current.choice) return
-    const text =
-      choice.kind === 'asWritten'
-        ? 'Understood: I will build your study exactly as you wrote it.'
-        : choice.kind === 'all'
-          ? 'Done: I will build your study with all the improvements.'
-          : `Done: I will build your study with ${choice.numbers.length === 1 ? 'improvement' : 'improvements'} ${choice.numbers.join(', ')} and leave the rest as you wrote it.`
-    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text }])
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }])
     const next = { ...current, choice }
     improvementRef.current = next
     setImprovement(next)
@@ -299,7 +293,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     }
   }, [])
 
-  /** The answer to "improve it, or build it as written?": it reads as the researcher's message, the assistant says what it will do, and the first message is then read in that mode. */
+  /** The answer to "improve it, or build it as written?": it reads as the researcher's message and the first message is then read in that mode. The assistant does not announce what it is about to do (Tamy, 2026-11-13): the working indicator shows it, and its reply comes when the work is done. */
   const answerMode = useCallback(async (picked: IntakeMode, said: string) => {
     const held = modeAskRef.current
     if (!held) return
@@ -308,7 +302,6 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     setMessages((m) => [
       ...m,
       { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said },
-      { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: picked === 'review' ? 'I will improve what you brought and fill in what is missing, and tell you what I changed.' : 'I will keep your wording exactly as you wrote it.' },
     ])
     await sendRef.current(held.text, held.file, picked, true)
   }, [])

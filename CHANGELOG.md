@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The AI-guided setup no longer says what it is about to do while it works: choosing Improve it or Build it as written, or picking the improvements, adds no "I will…" reply, and the assistant's reply waits until the questions are drafted, improved or updated, so only the working indicator shows meanwhile.
 - **Deployed** deploy-2026-11-13-2: bd14ffb to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.37.0 to 0.38.0: the new `QuestionNumberTag` lets the Study Plan number its questions with the same "Question N" tag as the builder.
 - Prompts chat-quality-review, intake-agent and chat-assistant edited in Braintrust: the review flags only what breaks an AI interview (assumptions, references to earlier answers or unseen lists, a pick with no options, overlapping questions or options) and never puts answer options in a suggested wording; the two assistants reply in at most about 60 words, ending with one next step, and intake-agent no longer mentions the research method step; models unchanged (gpt-6.1-terra, low). Claude doc needs update.
