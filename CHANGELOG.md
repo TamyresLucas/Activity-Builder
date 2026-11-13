@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- **Deployed** deploy-2026-11-12-2: 23214dd to https://activity-builder-blush.vercel.app, 22 commits since the last deploy tag
 - Run quality check no longer judges with AI what the AI wrote and nobody has edited (its questions, and a goal, audience, objectives, welcome or goodbye the AI or the app wrote): no AI notes show on it and no AI review is spent on it, the chat's reply leaves it out, and the chat's own reading is saved and reused while the study is unchanged; the built-in checks still read everything, and an edit brings the AI review back for that part. Claude doc updated.
 - Prompts questions-from-type, learning-objectives, intake-agent and populate-repair edited in Braintrust: what they write now meets the quality check's own criteria (the objectives check's standard; one focus not drawn out by an earlier question; options that leave out no obvious choice; no assumptions; never referring to earlier answers); models unchanged. Claude doc updated.
 - The AI-guided setup shows the Study Plan only once the AI has written the questions; meanwhile the chat says "Drafting your questions…" ("Updating your questions…" after a change), and the plan no longer shows a checking line.
