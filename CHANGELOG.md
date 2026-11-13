@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- **Deployed** deploy-2026-11-13-8: 108f301 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - "All of the above" sits under the last learning objective and ticks them all and sends; the "N selected" tag is gone, and ticking one objective still turns on the send button.
 - "What do you want to learn with this study?" has no buttons under it (None of the above, Use the selected): ticking at least one objective turns on the chat's send button (the box shows "N selected"), and sending with nothing typed sends the ticked ones; typing your own still works.
 - "What do you want to learn with this study?" starts with no objective ticked and has no Select all: the researcher ticks the ones they want.
