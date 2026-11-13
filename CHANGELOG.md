@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- "What do you want to learn with this study?" starts with no objective ticked and has no Select all: the researcher ticks the ones they want.
 - **Deployed** deploy-2026-11-13-7: 8b74a5f to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The setup's last clarifying question is "What do you want to learn with this study?", with the learning objectives to pick one or several (or type their own), when the researcher didn't state them; the pick gets a short acknowledgement, the improvements preview lists each question once, and the reply before the question no longer says to click Build study. Claude doc updated.
 - Prompt intake-agent edited in Braintrust: before a question, its reply says only what it understood ("Got it: …") and never why it is asking (it wrote "Understanding what decision the research will inform will help narrow the goal."); model gpt-6.1-terra, effort low. Claude doc updated.

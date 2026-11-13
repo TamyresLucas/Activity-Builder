@@ -256,17 +256,15 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 }
 
 /**
- * A question with several answers that may be picked together (the learning objectives): checkboxes, all ticked to start with, so the researcher unticks what they don't need (Tamy and Zolin,
- * 2026-11-05). "Select all" ticks or unticks every one (it sends nothing). "Use the selected" sends the ones ticked as the researcher's answer; "None of the above" is always there and asks for
+ * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
+ * Select all (Tamy, 2026-11-13; before, all came ticked under Select all). "Use the selected" sends the ones ticked as the researcher's answer; "None of the above" is always there and asks for
  * different ones. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
 function MultiChoices({ question, choices, disabled, onSend, onTicked }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onSend: (text: string) => void; onTicked: (picked: string[]) => void }) {
-  const [picked, setPicked] = useState<string[]>(() => choices.map((c) => c.label))
+  const [picked, setPicked] = useState<string[]>([])
   useEffect(() => onTicked(picked), [picked, onTicked])
-  const all = picked.length === choices.length
   return (
     <Choices title={question}>
-      <ChatOption kind="checkbox" title="Select all" disabled={disabled} checked={all} onCheckedChange={(on) => setPicked(on ? choices.map((c) => c.label) : [])} />
       {choices.map((c) => (
         <ChatOption
           key={`${c.label}-${c.description ?? ''}`}
