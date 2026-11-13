@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-12
+- With no AI model, the setup's drafted questions are shown at once (only the built-in checks' fixes) instead of the review retrying for minutes while Build study waits.
+- The question type badge on a builder card has a down chevron that opens the types to change it, and the Study Plan's question list shows the same type dropdown (instead of the icon) with the Inferred tag beside it; a type changed in the plan goes to the chat, which also writes a choice question's options.
 - The AI-guided setup reviews again any drafted question the chat changes (only the changed ones; the others keep their reviewed wording) before Build study, ends the draft review with a saved reading of the questions as they will land, and the builder reads the saved reviews fresh on every run, so Run quality check shows the same question notes the study landed with instead of reading every question again. Claude doc updated.
 - In the AI-guided setup, the drafted questions are put in the Study Plan itself once reviewed, so a thumbs down on one (or a request in the chat) changes it; a Custom study with no AI model starts from the template of the closest method, so the Study Plan always has a question list. Claude doc updated.
 - When no AI model answers, the AI-guided setup's Study Plan no longer stays on "Drafting the questions…" with Build study disabled: it shows none and Build study works (a draft that failed at once was mistaken for an outdated one).

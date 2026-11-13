@@ -57,6 +57,9 @@ export const noteAiResult = (error?: unknown) => {
 }
 
 /** An error for a reply the server function refused: the code it gave, and when the daily limit resets if that is the reason. */
+/** The last AI call failed (the service is unreachable or refused): work that only polishes what is already usable skips its calls instead of retrying through pauses. */
+export const aiFailingNow = () => problem !== null
+
 export const aiError = (reply: { error?: string; resetAt?: number }) => Object.assign(new Error(reply.error ?? 'upstream_failed'), reply.resetAt === undefined ? {} : { resetAt: reply.resetAt })
 
 /** When AI is available again, in the researcher's own time zone ("October 17, 3:00 AM PDT"). */

@@ -1,10 +1,11 @@
 import { type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, QuestionTypeIcon, StimulusCard, Tag } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
 import { ErrorBadge } from './ErrorBadge'
 import { InferredTag } from './InferredTag'
+import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
 import { withoutAiNotes } from '../quality/aiNotes'
@@ -14,8 +15,8 @@ import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, iconType, type Question, type QuestionKind } from '../types'
-import { METHODS, hasFollowUps } from '../methods'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, type Question, type QuestionKind } from '../types'
+import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -137,12 +138,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         }
         meta={
           <>
-            {/* The type, readable without opening the question's settings (feedback, 2026-11-05); the number of probes is at the bottom of the card. Changing them stays in the settings. */}
-            {/* The type, readable without opening the question's settings (feedback, 2026-11-05); it only informs (Tamy, 2026-11-06): the type is changed in the settings. */}
-            <Tag variant="default" className="cursor-default">
-              <QuestionTypeIcon type={iconType(question.kind)} size={14} aria-hidden />
-              {kindLabel(question.kind)}
-            </Tag>
+            {/* The type, readable without opening the question's settings (feedback, 2026-11-05), and changed from here with its down chevron (Tamy, 2026-11-12; it only informed since 2026-11-06). */}
+            <QuestionTypeMenu
+              kind={question.kind}
+              kinds={isKindAvailable(method, question.kind) ? METHODS[method].kinds : [question.kind, ...METHODS[method].kinds]}
+              label={kindLabel}
+              name={`Question ${index + 1} type`}
+              onChange={locked ? undefined : (kind) => dispatch({ type: 'CHANGE_KIND', id: question.id, kind })}
+            />
             {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); a click opens it in Optimize; no pop-up on hover. */}
             {errors.length > 0 && <ErrorBadge count={errors.length} number={index + 1} target={question.id} />}
             {METHODS[method].perQuestionTime && !locked && (

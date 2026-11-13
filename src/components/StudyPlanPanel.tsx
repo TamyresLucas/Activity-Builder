@@ -7,7 +7,8 @@ import { briefTag } from './BriefTag'
 import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal, ProposedQuestion } from '../ai/intake'
 import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import type { ResearchMethod } from '../types'
+import { QUESTION_KIND_LABELS, type QuestionKind, type ResearchMethod } from '../types'
+import { METHODS } from '../methods'
 
 interface Props {
   proposal: Proposal
@@ -59,6 +60,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
   const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
   const questionTag = (q: ProposedQuestion, i: number) =>
     q.byAssistant && !kept.includes(`question:${q.text}`) ? <InferredTag onConfirm={() => onKeep(`question:${q.text}`)} onReject={(wanted) => onAdjust(`Change question ${i + 1} (“${q.text}”): ${wanted}`)} /> : undefined
+  const kindLabel = (k: QuestionKind) => (method ? METHODS[method].labels[k] : undefined) ?? QUESTION_KIND_LABELS[k]
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -71,7 +73,17 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto p-5 @min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="order-last flex flex-col gap-4 @min-[760px]:order-none">
           {/* The questions so far, as the chat adds them; with none, the AI drafts them once the research method is settled (Tamy, 2026-11-12). */}
-          <PlanQuestionsCard title="Question list" questions={questions} badge={questionsBadge} questionBadge={questionTag} drafting={drafting} />
+          {/* Each question's type is a dropdown, as on the builder's card; a change goes to the chat, which also writes the answer options a choice question needs (Tamy, 2026-11-12). */}
+          <PlanQuestionsCard
+            title="Question list"
+            questions={questions}
+            badge={questionsBadge}
+            questionBadge={questionTag}
+            drafting={drafting}
+            kinds={method ? METHODS[method].kinds : []}
+            kindLabel={kindLabel}
+            onChangeKind={building || drafting ? undefined : (i, k) => onAdjust(`Change question ${i + 1} (“${questions[i].text}”) to a ${kindLabel(k).toLowerCase()} question.`)}
+          />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} badge={tag('goal', proposal.goal, 'research goal')} description={proposal.goal} />

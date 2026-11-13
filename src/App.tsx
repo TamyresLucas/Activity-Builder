@@ -34,6 +34,7 @@ import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
+import { aiFailingNow } from './ai/availability'
 import { finalWordingRead, perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
@@ -822,8 +823,11 @@ export default function App() {
       // Generated content meets the quality check's own requirements (Tamy, 2026-11-12): the question side of Run quality check (objectives' coverage with the chat check, the wording review
       // with its repeats) runs and what it offers is applied, then the built-in checks' fixes, then one last reading of the questions as they will land, kept, so Run quality check shows the
       // same notes. Every call degrades to the questions as written.
-      const fixed = tidyOnBuild(await perfectStudy({ ...created, questions }, { messages: false, only }).catch(() => ({ ...created, questions })))
-      const optimized = await finalWordingRead(fixed).catch(() => fixed)
+      // When the question-writing call just failed (no model answers), the review would only retry through its pauses for minutes while Build study waits: the built-in checks' fixes are
+      // made and the questions are shown as they are (QA, 2026-11-12).
+      const offline = aiFailingNow()
+      const fixed = tidyOnBuild(offline ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false, only }).catch(() => ({ ...created, questions })))
+      const optimized = offline ? fixed : await finalWordingRead(fixed).catch(() => fixed)
       if (planDraftRef.current?.key !== key) return
       // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it; the draft is keyed by the plan as it now is, so it is not reviewed twice.
       const next = intake.setDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))))
