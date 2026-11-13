@@ -8,7 +8,7 @@ import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
-import { MODE_QUESTION, asksMode, readModeReply, shouldAskMode } from '../intake/modeAsk'
+import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -123,10 +123,17 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     setMethodState(m)
   }, [])
   /** The first message, held while the researcher answers whether to improve what they brought or build it as written. */
-  const [modeAsk, setModeAsk] = useState<{ text: string; file: IntakeFile | null } | null>(null)
-  const modeAskRef = useRef<{ text: string; file: IntakeFile | null } | null>(null)
+  /** The question "Improve it, or build it as written?", asked once the plan is ready (the method it waits to go on with). */
+  const [modeAsk, setModeAsk] = useState<{ method: ResearchMethod } | null>(null)
+  const modeAskRef = useRef<{ method: ResearchMethod } | null>(null)
+  /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
+  const broughtRef = useRef(false)
+  const modeChosenRef = useRef(false)
+  /** The method the question waits to go on with, while a change asked in the meantime is made. */
+  const askAgainRef = useRef<ResearchMethod | null>(null)
   /** The first message was handled (or is being asked about): later ones are not asked how to treat. */
   const startedRef = useRef(false)
+  const chooseMethodRef = useRef<(picked: ResearchMethod, automatic?: boolean) => Promise<void>>(async () => undefined)
   const sendRef = useRef<(text: string, file?: IntakeFile | null, startMode?: IntakeMode, held?: boolean) => Promise<void>>(async () => undefined)
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
@@ -295,17 +302,25 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     }
   }, [])
 
-  /** The answer to "improve it, or build it as written?": it reads as the researcher's message and the first message is then read in that mode. The assistant does not announce what it is about to do (Tamy, 2026-11-13): the working indicator shows it, and its reply comes when the work is done. */
+  /**
+   * The answer to "improve it, or build it as written?", asked once the plan is ready: it reads as the researcher's message, sets how the plan is generated, and the chat goes on to the plan
+   * (Improve it improves the questions first, with only the working indicator showing). Asked last so the researcher can talk things through first (Tamy, 2026-11-13).
+   */
   const answerMode = useCallback(async (picked: IntakeMode, said: string) => {
     const held = modeAskRef.current
     if (!held) return
     modeAskRef.current = null
     setModeAsk(null)
+    modeChosenRef.current = true
+    setMode(picked)
+    modeRef.current = picked
+    const steps = proposalRef.current ? settingsSteps(held.method, proposalRef.current, picked) : []
     setMessages((m) => [
       ...m,
       { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said },
+      ...(steps.length ? [] : [{ id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai' as const, text: PLAN_READY }]),
     ])
-    await sendRef.current(held.text, held.file, picked, true)
+    await chooseMethodRef.current(held.method, true)
   }, [])
 
   /** The researcher sends a message: their first one (with an optional file) or a later request for changes. */
@@ -316,30 +331,31 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
         filesRef.current = withFile(filesRef.current, file)
         setFiles(filesRef.current)
       }
-      // The first message waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules.
+      // The plan waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules. Anything else (a change, a question about the plan) is a
+      // turn like any other: the choice waits, and the question comes back once the plan is ready again.
       const asking = modeAskRef.current
-      if (asking && !held) {
+      if (asking) {
         let picked = readModeReply(text)
-        const said = text.trim()
         if (!picked) {
           const talked = await talk(text, stepFor({ modeAsk: true }))
           if (talked.handled) return
           picked = readModeReply(talked.text)
         }
-        if (!picked) {
-          setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “improve it”, or “build it as written”.' }])
-          return
-        }
-        return answerMode(picked, said)
+        if (picked) return answerMode(picked, text.trim())
+        modeAskRef.current = null
+        setModeAsk(null)
+        askAgainRef.current = asking.method
       }
-      // A first message that brings questions or a file asks how to treat them before anything is read; a message that talks to the assistant ("can you help me…?") brings nothing to treat.
-      if (!held && !proposalRef.current && !pendingRef.current && !startedRef.current && shouldAskMode(text, file) && (!!file || !talksToAssistant(text))) {
-        startedRef.current = true
-        const next = { text, file }
-        modeAskRef.current = next
-        setModeAsk(next)
-        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: MODE_QUESTION }])
-        return
+      // A message that brings questions or a file: the chat goes on with the conversation, keeping their wording, and asks how to treat them once the plan is ready, unless the message says.
+      if (bringsMaterial(text, file) && (!!file || !talksToAssistant(text))) {
+        broughtRef.current = true
+        const stated = modeChosenRef.current ? null : statedMode(text)
+        if (stated) {
+          modeChosenRef.current = true
+          setMode(stated)
+          modeRef.current = stated
+          startMode = stated
+        }
       }
       // The study is waiting for the link to the site or prototype: what they write is read as that answer.
       const waitingLink = linkRef.current
@@ -374,6 +390,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
         setMode(nextMode)
         modeRef.current = nextMode
       }
+      if (picked) modeChosenRef.current = true
       setBriefConfirmed(false)
       // After a message that said another format, or not research, this one is a new request: nothing of the earlier one is carried over.
       if (pendingRef.current?.kind === 'unsupported') {
@@ -396,6 +413,12 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
       startedRef.current = true
       if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current, held, ticked)
+      // The choice set aside for a change comes back once the plan is ready again (after this turn, or a later one).
+      const again = askAgainRef.current
+      if (again && readyToChooseMode(proposalRef.current, methodRef.current, false, 'idle')) {
+        askAgainRef.current = null
+        await chooseMethodRef.current(again, true)
+      }
     },
     [ask, answerImprovements, answerLink, setMethod, status, answerMode],
   )
@@ -403,6 +426,20 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
 
   /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
   const chooseMethod = useCallback(async (picked: ResearchMethod, automatic = false) => {
+    // The plan is ready and the researcher brought a file or questions without saying how to treat them: the chat asks now, as the last step before the plan, in the same message as its
+    // reply (whose call to action to click Build study waits until the plan is shown).
+    if (automatic && broughtRef.current && !modeChosenRef.current && !modeAskRef.current) {
+      const next = { method: picked }
+      modeAskRef.current = next
+      setModeAsk(next)
+      setMessages((m) => {
+        const last = m[m.length - 1]
+        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: MODE_QUESTION }]
+        const text = withoutCallToAction(last.text)
+        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutCallToAction(last.proposal.intro) } } : {}), followUp: [last.followUp, MODE_QUESTION].filter(Boolean).join('\n\n') }]
+      })
+      return
+    }
     // Choosing the method also says the goal, audience and objectives are right.
     setBriefConfirmed(true)
     setMethod(picked)
@@ -459,6 +496,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
           : `Thanks. I have everything I need to build your ${label} study.`),
     })
   }, [setMethod, setTypeRanking])
+  chooseMethodRef.current = chooseMethod
 
   /** A pick in the settings steps (research method, language, recording): it reads as a message the researcher sent, and the assistant answers (a chat alternates, one from each). */
   const answerSetting = useCallback((picked: string, reply: string) => {
@@ -479,6 +517,9 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     setMessages([])
     modeAskRef.current = null
     setModeAsk(null)
+    broughtRef.current = false
+    modeChosenRef.current = false
+    askAgainRef.current = null
     startedRef.current = false
     improvementRef.current = null
     setImprovement(null)

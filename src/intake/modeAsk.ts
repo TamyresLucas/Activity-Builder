@@ -15,6 +15,23 @@ export const MODE_QUESTION = 'Do you want me to improve what you brought (fix th
 export const shouldAskMode = (text: string, file: IntakeFile | null): boolean =>
   !statesAsWritten(text) && !/\b(improve|review|polish|fix)\b/i.test(text) && (!!file || readMessage(text).draft.questions.length > 0)
 
+/** The message brings content to build from: a file, or questions in its text. */
+export const bringsMaterial = (text: string, file: IntakeFile | null): boolean => !!file || readMessage(text).draft.questions.length > 0
+
+/** How the message itself says to treat what it brings ("build it as written", "improve these"), or null when it does not say. */
+export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(text) ? 'as-written' : /\b(improve|review|polish|fix)\b/i.test(text) ? 'review' : null)
+
+/** What the chat says once the plan is ready, after the choice: the plan is shown and Build study is next. */
+export const PLAN_READY = 'Review the plan on the right and click Build study when you’re happy with it.'
+
+/** The reply without its call to action to click Build study: the plan is not shown yet, because the choice of how to build it comes first. */
+export const withoutCallToAction = (text: string): string =>
+  text
+    .split(/\n{2,}/)
+    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\bBuild study\b/i.test(sentence)).join(' ').trim())
+    .filter(Boolean)
+    .join('\n\n')
+
 /** Whether a question the assistant asked is that same choice, in its own words ("Should I build your questions as written, or improve them first?"). */
 export const asksMode = (question: string): boolean => /\bas (written|is)\b/i.test(question) && /\b(improv|review|polish)/i.test(question)
 

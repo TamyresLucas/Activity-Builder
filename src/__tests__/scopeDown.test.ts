@@ -104,3 +104,18 @@ describe('improvedNote and composeReply', () => {
     expect(composeReply('Just a reply.')).toBe('Just a reply.')
   })
 })
+
+describe('the build-as-written-or-improve question comes last', () => {
+  it('knows when a message brings material and whether it says how to treat it', async () => {
+    const { bringsMaterial, statedMode } = await import('../intake/modeAsk')
+    expect(bringsMaterial('Questions:\n1. Why did you cancel?\n2. What would bring you back?', null)).toBe(true)
+    expect(bringsMaterial('I want to learn why people cancel', null)).toBe(false)
+    expect(statedMode('Build these exactly as written')).toBe('as-written')
+    expect(statedMode('Please improve these questions')).toBe('review')
+    expect(statedMode('Here are my questions')).toBeNull()
+  })
+  it('drops the call to action from the reply while the plan waits for the choice', async () => {
+    const { withoutCallToAction } = await import('../intake/modeAsk')
+    expect(withoutCallToAction('I set the plan around cancellation. Review the plan on the right and click Build study when you’re happy with it.\n\nI split your goal into learning objectives.')).toBe('I set the plan around cancellation.\n\nI split your goal into learning objectives.')
+  })
+})
