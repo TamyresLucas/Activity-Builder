@@ -25,7 +25,6 @@ import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, suggestionsIntro, suggestion
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
-import { NONE_OF_THE_ABOVE } from '../intake/system'
 import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { readIntakeFile } from '../lib'
@@ -257,10 +256,9 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
- * Select all (Tamy, 2026-11-13; before, all came ticked under Select all). "Use the selected" sends the ones ticked as the researcher's answer; "None of the above" is always there and asks for
- * different ones. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
+ * Select all, None of the above or Use the selected under them (Tamy, 2026-11-13): the chat's own send button sends the ones ticked (the box shows how many), and typing their own works too. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
-function MultiChoices({ question, choices, disabled, onSend, onTicked }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onSend: (text: string) => void; onTicked: (picked: string[]) => void }) {
+function MultiChoices({ question, choices, disabled, onTicked }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
   useEffect(() => onTicked(picked), [picked, onTicked])
   return (
@@ -276,18 +274,6 @@ function MultiChoices({ question, choices, disabled, onSend, onTicked }: { quest
           onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
-      {/* Real buttons, not option rows: "Use the selected" drawn as one more row did not read as the way to send the ticks (feedback, 2026-11-05). */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-        <p className="text-ui-caption text-secondary-muted-foreground">{picked.length ? 'Or type your own below, one per line.' : 'Tick at least one, or type your own below, one per line.'}</p>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" disabled={disabled} onClick={() => onSend(NONE_OF_THE_ABOVE)}>
-            {NONE_OF_THE_ABOVE}
-          </Button>
-          <Button type="button" disabled={disabled || !picked.length} onClick={() => onSend(picked.join('\n'))}>
-            Use the selected
-          </Button>
-        </div>
-      </div>
     </Choices>
   )
 }
@@ -347,15 +333,17 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const pending = lastAi?.proposal?.clarifications[0]
   /** The learning objectives ticked in the checkbox list on screen (`MultiChoices`). */
   const ticked = useRef<string[]>([])
+  const [tickedCount, setTickedCount] = useState(0)
   const onTicked = useCallback((picked: string[]) => {
     ticked.current = picked
+    setTickedCount(picked.length)
   }, [])
   /** While the AI works on an answer the options are gone and the box looks as it does when none are offered. */
   const working = status !== 'idle' || building
   const awaitingAnswers = !!pending && !working
   /** With options on the screen the box points at them (Tamy, 2026-11-06); a question about the study's focus says what to type instead. */
   const optionsShown = awaitingAnswers && !!pending?.choices?.length
-  const optionsPlaceholder = /\bfocus\b/i.test(pending?.question ?? '') ? 'Select one of the options above or describe the focus of your new study' : 'Select one of the options above or type your own answer'
+  const optionsPlaceholder = pending?.multiple ? 'Tick what you want to learn and press send, or type your own, one per line' : /\bfocus\b/i.test(pending?.question ?? '') ? 'Select one of the options above or describe the focus of your new study' : 'Select one of the options above or type your own answer'
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
@@ -392,6 +380,11 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   /** The research method step is on screen, waiting for the researcher. */
   const awaitingMethod = !!proposal && !!method && !working && !settings && !pending && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && settingsSteps(method, proposal, mode)[0] === 'researchType' && !confirmed.researchType
   const send = (text: string) => {
+    // Send with nothing typed and objectives ticked: the ticked ones are the answer (there is no Use the selected button; Tamy, 2026-11-13).
+    if (!text.trim() && !file && pending?.multiple && ticked.current.length && status === 'idle') {
+      onSend(ticked.current.join('\n'), null, pickedMode, ticked.current)
+      return
+    }
     if ((!text.trim() && !file) || status !== 'idle') return
     // At the research method step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
     const reply = awaitingMethod && !file ? readMethodReply(text) : null
@@ -557,7 +550,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           addLabel="Attach a file"
           onAdd={() => picker.current?.click()}
           disabled={status !== 'idle' || building}
-          attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+          attachments={
+            file ? (
+              <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />
+            ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
+              // What Send will send when nothing is typed: the objectives ticked above.
+              <Badge type="secondary">{tickedCount} selected</Badge>
+            ) : undefined
+          }
           choices={
             working ? undefined : modeAsk ? (
               <Choices title="How should I treat what you brought?">
@@ -599,7 +599,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </Choices>
               )
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} onTicked={onTicked} /> : <Choices title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} /> : <Choices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption

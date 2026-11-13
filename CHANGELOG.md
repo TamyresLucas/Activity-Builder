@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- "What do you want to learn with this study?" has no buttons under it (None of the above, Use the selected): ticking at least one objective turns on the chat's send button (the box shows "N selected"), and sending with nothing typed sends the ticked ones; typing your own still works.
 - "What do you want to learn with this study?" starts with no objective ticked and has no Select all: the researcher ticks the ones they want.
 - **Deployed** deploy-2026-11-13-7: 8b74a5f to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The setup's last clarifying question is "What do you want to learn with this study?", with the learning objectives to pick one or several (or type their own), when the researcher didn't state them; the pick gets a short acknowledgement, the improvements preview lists each question once, and the reply before the question no longer says to click Build study. Claude doc updated.
