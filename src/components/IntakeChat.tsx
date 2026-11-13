@@ -411,14 +411,18 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const [planSeen, setPlanSeen] = useState(false)
   if (planBase && canBuild && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
-  const showBrief = planBase && (planSeen || canBuild)
+  // The plan shows once the AI has written its questions (Tamy, 2026-11-12): while the first draft is written and reviewed, the chat says so and the plan waits.
+  const draftingFirst = !!drafting && !proposal?.questions.length
+  const showBrief = planBase && (planSeen || canBuild) && !draftingFirst
   const readyToBuild = canBuild && showBrief
   // Ready to build: the questions are drafted now, so the plan shows them before Build study (once per plan; App keys the draft by what is in the plan).
   const planReady = useRef(onPlanReady)
   planReady.current = onPlanReady
+  // Not readyToBuild: the plan is hidden while the first draft is written, and the draft must start before it shows.
+  const draftReady = canBuild && planBase
   useEffect(() => {
-    if (readyToBuild && settings) planReady.current?.(settings)
-  }, [readyToBuild, settings, proposal])
+    if (draftReady && settings) planReady.current?.(settings)
+  }, [draftReady, settings, proposal])
   return (
     <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
@@ -509,6 +513,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
           {building && <AIMiniAvatar status="thinking" label="Building your study..." />}
+          {/* The questions are written (and reviewed to the quality check's rules) in the chat's time, not in the plan (Tamy, 2026-11-12). */}
+          {drafting && !building && <AIMiniAvatar status="thinking" label={proposal?.questions.length ? 'Updating your questions…' : 'Drafting your questions…'} />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed. Please try again in a moment.</p>

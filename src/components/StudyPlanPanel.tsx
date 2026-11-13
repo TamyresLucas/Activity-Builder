@@ -79,7 +79,6 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
             questions={questions}
             badge={questionsBadge}
             questionBadge={questionTag}
-            drafting={drafting}
             kinds={method ? METHODS[method].kinds : []}
             kindLabel={kindLabel}
             onChangeKind={building || drafting ? undefined : (i, k) => onAdjust(`Change question ${i + 1} (“${questions[i].text}”) to a ${kindLabel(k).toLowerCase()} question.`)}

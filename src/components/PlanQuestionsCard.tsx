@@ -1,4 +1,4 @@
-import { AIMiniAvatar, Badge, StatCard } from '@discuss-ds/ui'
+import { Badge, StatCard } from '@discuss-ds/ui'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
@@ -54,7 +54,7 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
  * per question, each with its Inferred tag when the AI wrote it. With none yet, the AI drafts them once the research method is settled (Tamy, 2026-11-12).
  * The questions are always shown, with no button to hide them (Tamy, 2026-11-06; they were behind "Show the questions" since 2026-11-05) and a line saying they are edited in the builder.
  */
-export function PlanQuestionsCard({ title, questions, badge, questionBadge, drafting, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The AI is drafting the questions. */ drafting?: boolean; /** The types a question can take in this data collection mode. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
+export function PlanQuestionsCard({ title, questions, badge, questionBadge, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The types a question can take in this data collection mode. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
   const openEnds = questions.filter((q) => q.kind === 'open-end').length
   return (
     <section aria-label="Questions" className="flex flex-col rounded-2xl border border-border bg-surface">
@@ -65,12 +65,8 @@ export function PlanQuestionsCard({ title, questions, badge, questionBadge, draf
         </div>
       </header>
       <div className="flex flex-col gap-2 p-4">
-        {drafting && !questions.length ? (
-          <AIMiniAvatar status="thinking" label="Drafting the questions…" />
-        ) : questions.length ? (
+        {questions.length ? (
           <>
-            {/* Written, and now reviewed against best practices before the study can be built (Tamy, 2026-11-12). */}
-            {drafting && <AIMiniAvatar status="thinking" label="Checking the questions against best practices…" />}
             <div className="grid grid-cols-2 gap-2">
               <StatCard label="Open-ends" value={openEnds} />
               <StatCard label="Closed-ends" value={questions.length - openEnds} />
