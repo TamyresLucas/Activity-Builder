@@ -134,3 +134,11 @@ describe('improvementsPreview', () => {
     expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'x'))).split('\n').pop()).toBe('- And 2 more.')
   })
 })
+
+describe('a survey instruction is not a question', () => {
+  it('leaves "Please answer the following questions." out of the questions', async () => {
+    const { readMessage } = await import('../intake/system')
+    const t = 'Survey Instrument\n\nPlease answer the following questions.\n\n1. How do you feel about things in general?\n2. Describe any interruptions to your workflow.'
+    expect(readMessage(t).draft.questions.map((q) => q.text)).toEqual(['How do you feel about things in general?', 'Describe any interruptions to your workflow.'])
+  })
+})

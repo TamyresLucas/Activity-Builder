@@ -131,6 +131,9 @@ export function splitInlineList(line: string): string[] {
 }
 
 /** A label on a line of its own that only says which question comes next ("Question 4", "Q4:"): the question is on the lines after it. */
+/** A line telling the respondent how to take the survey: answer, complete or fill in the questions, survey or form (the following ones, the ones below). */
+const SURVEY_INSTRUCTION = /^(?:please\s+)?(?:answer|complete|fill\s+(?:in|out)|read|respond\s+to)\b.*\b(?:questions?|survey|questionnaire|form|following|below)\b[^?]*$/i
+
 const QUESTION_LABEL = /^\s*(?:question|q)\s*\d{1,2}\s*[.:)\-–]?\s*$/i
 
 /**
@@ -232,6 +235,11 @@ function splitQuestions(text: string): { questions: RawQuestion[]; prose: string
     // An indented line, or a short unpunctuated line under a choice question, is one of its options.
     if (current && ((/^\s{2,}\S/.test(raw) && trimmed.length <= 80) || (isChoicePrompt(current.text) && trimmed.length <= 60 && !/[.!?]$/.test(trimmed) && !QUESTION_START.test(trimmed)))) {
       current.options.push(trimmed)
+      continue
+    }
+    // An instruction to the respondent about the survey itself ("Please answer the following questions.") is not a question (Tamy, 2026-11-13: a file's first line was read in as one).
+    if (SURVEY_INSTRUCTION.test(trimmed)) {
+      prose.push(trimmed)
       continue
     }
     if (QUESTION_START.test(trimmed) && /^(?:describe|tell|explain|rate|rank|select|choose|list|name|share|please)\b/i.test(trimmed)) {
