@@ -118,28 +118,30 @@ describe('the build-as-written-or-improve question comes last', () => {
 })
 
 describe('improvementsPreview', () => {
-  it('lists the changes it would make before the choice, one line per question, or says it found nothing', async () => {
+  const change = (key: string, label: string, improved: string, reason: string) => ({ id: key, key, label, original: 'old', improved, reason, size: 'minor' as const })
+  it('shows each change itself and why, one block per question, or says it found nothing', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
-    const change = (n: number, reason: string, label = `Question ${n}`) => ({ id: `c${n}${label}`, key: `q:${n}:text`, label, original: 'a', improved: 'b', reason, size: 'minor' as const })
     expect(improvementsPreview(null)).toBe('')
     expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
     expect(
       improvementsPreview([
-        change(2, 'Makes the answer options consistent measures of frequency.', 'Question 2: answer options'),
-        change(3, 'Asks one thing at a time. Separates changes in interruptions from arrangement preference.'),
-        change(5, 'Removes an undefined timeframe.'),
-        change(7, 'Removes an unclear reference and works for all respondents.'),
-        change(8, 'Clarifies the timeframe.'),
-      ]).split('\n'),
+        change('q:b:options', 'Question 2: answer options', 'Never\nOnce a month\nEvery week', 'Makes the response choices consistent and mutually exclusive.'),
+        change('split:c', 'Question 3', 'What interrupts your work?\nHow do you prefer to be notified?', 'Asks one thing at a time.'),
+        change('q:e:text', 'Question 5', 'How, if at all, did the updates change your work?', 'Allows respondents to say the updates did not help'),
+      ]).split('\n\n'),
     ).toEqual([
       'Here’s what I’d change so your questions work in an AI interview:',
-      '- Question 2: make the answer options consistent measures of frequency.',
-      '- Question 3: ask one thing at a time; separate changes in interruptions from arrangement preference.',
-      '- Question 5: remove an undefined timeframe.',
-      '- Question 7: remove an unclear reference and work for all respondents.',
-      '- Question 8: clarify the timeframe.',
+      'Question 2: New answer options: Never / Once a month / Every week.\nWhy: Makes the response choices consistent and mutually exclusive.',
+      'Question 3: Split into “What interrupts your work?” and “How do you prefer to be notified?”\nWhy: Asks one thing at a time.',
+      'Question 5: New wording “How, if at all, did the updates change your work?”\nWhy: Allows respondents to say the updates did not help.',
     ])
-    expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'Fixes it.'))).split('\n').slice(-2)).toEqual(['- Question 5: fix it.', '- And 2 more.'])
+  })
+  it('keeps a question’s wording and options in one block, and counts what is past five', async () => {
+    const { improvementsPreview } = await import('../intake/improvements')
+    const both = improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clearer.'), change('q:a:options', 'Question 1: answer options', 'A\nB', 'Distinct.')]).split('\n\n')
+    expect(both[1]).toBe('Question 1: New wording “What did you order?”. New answer options: A / B.\nWhy: Clearer. Distinct.')
+    const many = improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(`q:${n}:text`, `Question ${n}`, 'X?', 'Y.'))).split('\n\n')
+    expect(many.pop()).toBe('And 2 more.')
   })
 })
 

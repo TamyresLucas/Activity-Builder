@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The list before the build question shows each change itself: the new wording in quotes, the new answer options, or the split, with a short Why under it and a blank line between questions, instead of generic reasons.
 - **Deployed** deploy-2026-11-13-9: 2d5d9ab to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The list before the build question reads as changes to make ("Here’s what I’d change so your questions work in an AI interview: Question 3: replace an unclear timeframe…") and the question after it is "Do you want me to make these improvements, or build it as written?"; typing "make these improvements" counts as Improve it.
 - The note the assistant gets when the researcher types instead of sending the ticked objectives no longer mentions a Use the selected button.

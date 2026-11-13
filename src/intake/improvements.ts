@@ -55,48 +55,47 @@ export function chosenIds(choice: ImprovementChoice, changes: SuggestedChange[])
 /** The most findings named before the choice; the rest are counted. */
 const PREVIEW_MAX = 5
 
-/**
- * A reason as improve-content writes it (what got better: "Makes the options consistent. Removes an undefined timeframe.") as the change to make ("make the options consistent; remove an
- * undefined timeframe"): each sentence's first word, a verb in the third person, in its base form.
- */
-const IRREGULAR: Record<string, string> = { Is: 'be', Has: 'have', Does: 'do', Goes: 'go', Uses: 'use', Focuses: 'focus', Clarifies: 'clarify', Specifies: 'specify', Applies: 'apply', Simplifies: 'simplify' }
-
-export function asChange(reason: string): string {
-  return reason
-    .split(/(?<=\.)\s+/)
-    .map((sentence) => sentence.trim().replace(/\.$/, ''))
-    .filter(Boolean)
-    .map((sentence) =>
-      sentence.replace(/^([A-Z][a-z]+)\b/, (word) => {
-        const base = IRREGULAR[word] ?? (/(?:ch|sh|ss|x|z)es$/.test(word) ? word.slice(0, -2) : /[^s]s$/.test(word) ? word.slice(0, -1) : word)
-        return base.charAt(0).toLowerCase() + base.slice(1)
-      })
-        // "… and works for everyone": a second verb joined to the first takes its base form too (only the verbs the reasons use, so a noun such as "options" is left alone).
-        .replace(/\band (works|makes|asks|removes|adds|keeps|allows|avoids|uses|gives|lets|fits)\b/g, (_, verb: string) => `and ${verb.slice(0, -1)}`),
-    )
-    .join('; ')
-}
-
-/**
- * What the chat proposes to change, just before it asks "Improve it, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed; and say them as
- * changes, not as what got better): one line per question, its wording and answer options together, or that it found nothing. Empty when no model answered (the question is asked on its own).
- */
 /** The question once the chat has listed what it would change. */
 export const MODE_QUESTION_AFTER_CHANGES = 'Do you want me to make these improvements, or build it as written?'
 
+/** A quoted piece of the new wording, cut to stay readable at a glance. */
+const quote = (text: string, max = 140) => {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return `“${t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t}”`
+}
+
+/** The change itself, in a few words and the new wording: what the researcher would see in the plan. */
+function concrete(c: SuggestedChange): string {
+  if (c.key.startsWith('split:')) return `Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}`
+  if (c.key.startsWith('combine:')) return `Combine into ${quote(c.improved)}`
+  if (c.key.endsWith(':options')) return `New answer options: ${c.improved.split('\n').filter(Boolean).join(' / ')}`
+  if (c.key.endsWith(':focus')) return `New wording ${quote(c.improved)}, and the moderator asks the rest as follow-ups`
+  return `New wording ${quote(c.improved)}`
+}
+
+/**
+ * What the chat proposes to change, just before it asks "Make these improvements, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed;
+ * then: precise, not generic, and easy to scan). One block per question: the change itself (the new wording, answer options, a split) and why, with a blank line between blocks; at most
+ * PREVIEW_MAX blocks. Empty when no model answered (the question is asked on its own).
+ */
 export function improvementsPreview(changes: SuggestedChange[] | null): string {
   if (!changes) return ''
   if (!changes.length) return 'I checked your questions against how an AI interview works and found nothing I’d change.'
-  const byItem = new Map<string, string[]>()
+  const byItem = new Map<string, { lines: string[]; why: string[] }>()
   for (const c of changes) {
-    const item = c.label.match(/^Question \d+/)?.[0] ?? c.label
-    const change = asChange(c.reason)
-    const list = byItem.get(item) ?? []
-    if (change && !list.includes(change)) list.push(change)
-    byItem.set(item, list)
+    const item = c.label.match(/^Questions? \d+(?: and \d+)?/)?.[0] ?? c.label
+    const block = byItem.get(item) ?? { lines: [], why: [] }
+    block.lines.push(concrete(c))
+    const why = c.reason.trim().replace(/\.?\s*$/, '.')
+    if (why !== '.' && !block.why.includes(why)) block.why.push(why)
+    byItem.set(item, block)
   }
   const items = [...byItem]
-  const shown = items.slice(0, PREVIEW_MAX).map(([item, list]) => `- ${item}: ${list.join('; ')}.`)
-  const more = items.length > PREVIEW_MAX ? [`- And ${items.length - PREVIEW_MAX} more.`] : []
-  return ['Here’s what I’d change so your questions work in an AI interview:', ...shown, ...more].join('\n')
+  const blocks = items.slice(0, PREVIEW_MAX).map(([item, b]) => {
+    const said = b.lines.join('. ')
+    // No full stop after a closing quote (“…?”.) or a sentence that already ends.
+    return [`${item}: ${said}${/[”.?!]$/.test(said) ? '' : '.'}`, ...(b.why.length ? [`Why: ${b.why.join(' ')}`] : [])].join('\n')
+  })
+  const more = items.length > PREVIEW_MAX ? [`And ${items.length - PREVIEW_MAX} more.`] : []
+  return ['Here’s what I’d change so your questions work in an AI interview:', ...blocks, ...more].join('\n\n')
 }
