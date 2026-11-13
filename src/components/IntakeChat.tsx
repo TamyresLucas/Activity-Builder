@@ -256,9 +256,10 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
- * Select all, None of the above or Use the selected under them (Tamy, 2026-11-13): the chat's own send button sends the ones ticked (the box shows how many), and typing their own works too. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
+ * Select all, None of the above or Use the selected (Tamy, 2026-11-13): the chat's own send button sends the ones ticked (the box shows how many), "All of the above" under the last one ticks
+ * them all and sends, and typing their own works too. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
-function MultiChoices({ question, choices, disabled, onTicked }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void }) {
+function MultiChoices({ question, choices, disabled, onTicked, onAll }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; onAll: (labels: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
   useEffect(() => onTicked(picked), [picked, onTicked])
   return (
@@ -274,6 +275,16 @@ function MultiChoices({ question, choices, disabled, onTicked }: { question: str
           onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
+      {/* Ticks every objective and sends them at once (Tamy, 2026-11-13: Select all at the top became this row at the bottom). */}
+      <ChatOption
+        title="All of the above"
+        disabled={disabled}
+        onClick={() => {
+          const all = choices.map((c) => c.label)
+          setPicked(all)
+          onAll(all)
+        }}
+      />
     </Choices>
   )
 }
@@ -542,6 +553,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           }}
         />
         <ChatInput
+          // The empty attachment that turns on Send for the ticked objectives takes no space (the box would grow by its gap).
+          className="[&_.flex-wrap:empty]:hidden"
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
@@ -554,8 +567,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             file ? (
               <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />
             ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
-              // What Send will send when nothing is typed: the objectives ticked above.
-              <Badge type="secondary">{tickedCount} selected</Badge>
+              // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).
+              <></>
             ) : undefined
           }
           choices={
@@ -599,7 +612,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </Choices>
               )
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} /> : <Choices title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
                 {pending.choices?.map((c) => (
                   <ChatOption
