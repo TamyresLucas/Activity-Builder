@@ -34,7 +34,7 @@ import type { NewQuestionNote } from './quality/optimize'
 import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
-import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
+import { finalWordingRead, perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -794,10 +794,8 @@ export default function App() {
     planDraftRef.current = next
     setPlanDraftState(next)
   }
-  const planKey = (confirmed: ConfirmedSettings) => {
-    const p = intake.proposal
-    return JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.questions.length, confirmed])
-  }
+  const planKey = (confirmed: ConfirmedSettings, p: Proposal | null = intake.proposal) =>
+    JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.questions.map((q) => [q.text, q.kind, q.options, q.scale, q.context, q.followUps, q.objective]), confirmed])
   /** The settings the Study Plan was last ready to build with: the drafted questions show only while they were drafted for the plan as it is now. */
   const [planConfirmed, setPlanConfirmed] = useState<ConfirmedSettings | null>(null)
   const plannedDraft = planDraft && planConfirmed && planDraft.key === planKey(planConfirmed) ? planDraft : null
@@ -808,22 +806,28 @@ export default function App() {
     const key = planKey(confirmed)
     if (planDraftRef.current?.key === key) return
     const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    if (!canPopulate(created)) return setPlanDraft(null)
-    setPlanDraft({ key, status: 'running' })
+    // The drafted questions the chat changed since (a thumbs down, a request) are reviewed again: what the plan shows is always what the quality check passed (Tamy, 2026-11-12).
+    const redo = !!intake.proposal.draftedFromMethod && created.questions.length > 0
+    if (!canPopulate(created) && !redo) return setPlanDraft(null)
+    // A re-review changes only the questions the chat wrote or changed since: the ones the last review passed keep their wording (QA, 2026-11-12: a re-review reworded them all).
+    const before = planDraftRef.current && planDraftRef.current.status !== 'running' ? new Set(planDraftRef.current.activity.questions.map((q) => q.text.trim())) : null
+    const only = redo && before ? new Set(created.questions.filter((q) => !before.has(q.text.trim())).map((q) => q.id)) : undefined
+    setPlanDraft(redo ? { key, status: 'optimizing', activity: created } : { key, status: 'running' })
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     void (async () => {
-      const questions = await populateFromType(created, { minutes: statedMinutes(said) })
+      const questions = redo ? created.questions : await populateFromType(created, { minutes: statedMinutes(said) })
       // Shown at once while they are reviewed (the review takes about a minute); Build study waits for the reviewed ones.
       if (planDraftRef.current?.key !== key) return
       setPlanDraft({ key, status: 'optimizing', activity: { ...created, questions } })
-      // Already optimized when the plan shows them (Tamy, 2026-11-12): the question side of Run quality check (objectives' coverage, the wording review with its repeats) runs now and what
-      // it offers is applied, then the built-in checks' own fixes. Its reads are kept on the study, so Run quality check finds them remembered. Every call degrades to the questions as written.
-      const optimized = tidyOnBuild(await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
-      // A newer plan was drafted meanwhile: this answer is for an older one.
+      // Generated content meets the quality check's own requirements (Tamy, 2026-11-12): the question side of Run quality check (objectives' coverage with the chat check, the wording review
+      // with its repeats) runs and what it offers is applied, then the built-in checks' fixes, then one last reading of the questions as they will land, kept, so Run quality check shows the
+      // same notes. Every call degrades to the questions as written.
+      const fixed = tidyOnBuild(await perfectStudy({ ...created, questions }, { messages: false, only }).catch(() => ({ ...created, questions })))
+      const optimized = await finalWordingRead(fixed).catch(() => fixed)
       if (planDraftRef.current?.key !== key) return
-      setPlanDraft({ key, status: 'done', activity: optimized })
-      // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it (QA, 2026-11-12). Build study then builds from the plan.
-      intake.addDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))))
+      // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it; the draft is keyed by the plan as it now is, so it is not reviewed twice.
+      const next = intake.setDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))))
+      setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: optimized })
     })()
   }
   // A new conversation starts with no drafted questions.

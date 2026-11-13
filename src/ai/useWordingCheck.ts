@@ -29,7 +29,9 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     running.current = true
     try {
       while (queue.current.length && gen === generation.current) {
-        cache.current ??= loadStore()
+        // Read the saved reviews again for every run: the setup's draft review saves its readings there after this hook first loaded them, and an old copy would miss them, then
+        // overwrite them when it saves (QA, 2026-11-12: Run quality check read every drafted question again).
+        cache.current = loadStore()
         await runWordingReview({ ids: queue.current.splice(0), current: () => gen === generation.current, latest: () => latest.current, cache: cache.current, dispatch, handled: (id, watched) => handled.current.set(id, watched) })
       }
     } finally {

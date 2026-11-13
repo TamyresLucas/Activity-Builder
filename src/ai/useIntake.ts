@@ -265,6 +265,8 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
       // "Drafting your research goal" stays up long enough to be read, even when the AI answers faster.
       if (draftingSince) await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_DRAFTING_MS - (Date.now() - draftingSince))))
       pendingRef.current = pending
+      // The questions the AI drafted stay marked as drafted while the chat keeps or changes them (they are all the assistant's), so a change is reviewed again before Build study (QA, 2026-11-12).
+      if (previous?.draftedFromMethod && next.questions.length && next.questions.every((q) => q.byAssistant)) next.draftedFromMethod = true
       if (confirmed && modeRef.current !== 'review') next.intro = `${confirmed} ${next.intro}`
       // Auto, with no questions given: the goal, the audience and the objectives are shown in the message for the researcher to confirm (the plan panel is for Manual).
       if (modeRef.current === 'review' && next.agentAsked === undefined && !next.clarifications.length && !next.questions.length) {
@@ -504,16 +506,17 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
   }, [setMethod, setTypeRanking])
 
   /**
-   * The questions the AI drafted for the Study Plan go into the plan itself (Tamy, 2026-11-12, from the QA pass: a thumbs down on a drafted question reached a chat that saw no questions). Only
-   * while the plan still has none, so nothing the researcher or the chat wrote is replaced.
+   * The questions the AI drafted for the Study Plan go into the plan itself (Tamy, 2026-11-12, from the QA pass: a thumbs down on a drafted question reached a chat that saw no questions), and
+   * their reviewed wording replaces them after the chat changed one. Only while the plan has none or holds the drafted ones, so the researcher's own questions are never replaced. Returns the plan.
    */
-  const addDraftedQuestions = useCallback((questions: ProposedQuestion[]) => {
+  const setDraftedQuestions = useCallback((questions: ProposedQuestion[]): Proposal | null => {
     const current = proposalRef.current
-    if (!current || current.questions.length || !questions.length) return
+    if (!current || (current.questions.length && !current.draftedFromMethod) || !questions.length) return null
     const next = { ...current, questions, draftedFromMethod: true }
     proposalRef.current = next
     setProposal(next)
+    return next
   }, [])
 
-  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, addDraftedQuestions }
+  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions }
 }

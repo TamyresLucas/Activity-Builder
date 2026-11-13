@@ -27,6 +27,8 @@ export interface PerfectOptions {
   refresh?: (a: Activity) => Activity
   /** Also review the welcome and goodbye (default). The setup's Study Plan reviews only the questions it drafted: the messages are written again from them when the study is built. */
   messages?: boolean
+  /** Change only these questions (the ones the chat wrote or changed since the last review); the others are already reviewed and are only read, for context. */
+  only?: ReadonlySet<string>
 }
 
 /** An activity held in memory, changed the way the builder's reducer would for the updates the reviews make. */
@@ -59,13 +61,15 @@ async function readWording(a: Activity): Promise<{ activity: Activity; local: Se
 }
 
 /** Applies what the wording review offered for each question, when it is clean and does not add a finding the built-in checks would make; the notes of a question that changed are dropped (it is read again). */
-function resolveNotes(a: Activity, local: ReadonlySet<string>): { activity: Activity; changed: boolean } {
+function resolveNotes(a: Activity, local: ReadonlySet<string>, only?: ReadonlySet<string>): { activity: Activity; changed: boolean } {
   let changed = false
   const removed = new Set<string>()
   let questions = a.questions.map((q) => ({ ...q }))
   const at = (id: string) => questions.findIndex((x) => x.id === id)
   const clean = (candidate: Question, original: Question) => noBackReference(candidate.text, original.text) && wordingFindings(a, [candidate]).length <= wordingFindings(a, [original]).length
   for (const original of a.questions) {
+    // Only the questions in `only` are changed (the others are already reviewed and stay as they are; they are still read, for context).
+    if (only && !only.has(original.id)) continue
     const i = at(original.id)
     if (i < 0 || removed.has(original.id)) continue
     let q = questions[i]
@@ -133,7 +137,7 @@ async function questionFor(a: Activity, objectiveId: string, recs: Recommendatio
  * Links the questions that serve no objective and gives every objective without a question one (the objectives' coverage, the chat's first check); applies the chat check's rewordings. Returns the study, and
  * the coverage reading when it still describes it.
  */
-async function readCoverage(a: Activity, keep: boolean): Promise<Activity> {
+async function readCoverage(a: Activity, keep: boolean, only?: ReadonlySet<string>): Promise<Activity> {
   if (stop()) return a
   const [cov, rev] = await Promise.allSettled([reviewCoverage(a), keep ? Promise.resolve(null) : reviewActivity(a)])
   let next = a
@@ -148,6 +152,7 @@ async function readCoverage(a: Activity, keep: boolean): Promise<Activity> {
   if (rev.status === 'fulfilled' && rev.value) {
     for (const issue of rev.value.issues) {
       const q = next.questions[issue.number - 1]
+      if (q && only && !only.has(q.id)) continue
       const text = usable('text', issue.suggestion ?? (issue.quote && issue.replacement && q?.text.includes(issue.quote) ? q.text.replace(issue.quote, issue.replacement) : undefined))
       if (q && text && text !== q.text.trim() && noBackReference(text, q.text) && wordingFindings(next, [{ ...q, text }]).length <= wordingFindings(next, [q]).length) next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? { ...x, text, ...CLEARED } : x)) }
     }
@@ -166,12 +171,12 @@ async function readCoverage(a: Activity, keep: boolean): Promise<Activity> {
 }
 
 /** What the built-in checks can fix on their own: the one-click fixes they offer, repeated questions, and a repair request for wording they still mark. */
-async function enforceRules(a: Activity): Promise<Activity> {
+async function enforceRules(a: Activity, only?: ReadonlySet<string>): Promise<Activity> {
   let next = a
   for (let pass = 0; pass < 3; pass++) {
     let changed = false
     const ids = new Set(next.questions.map((q) => q.id))
-    const findings = evaluate(next).findings.filter((f) => ids.has(f.target) || f.target === 'welcome' || f.target === 'goodbye')
+    const findings = evaluate(next).findings.filter((f) => (ids.has(f.target) && (!only || only.has(f.target))) || f.target === 'welcome' || f.target === 'goodbye')
     for (const f of findings) {
       const q = next.questions.find((x) => x.id === f.target)
       const s = f.suggestion
@@ -191,15 +196,25 @@ async function enforceRules(a: Activity): Promise<Activity> {
       }
     }
     // Wording the checks still mark gets one more repair request.
-    if (wordingFindings(next, next.questions).length) {
+    const mine = only ? next.questions.filter((q) => only.has(q.id)) : next.questions
+    if (wordingFindings(next, mine).length) {
       const before = questionsKey(next)
-      const questions = await polishQuestions(next.questions, next)
+      const polished = await polishQuestions(mine, next)
+      const questions = next.questions.map((q) => polished.find((x) => x.id === q.id) ?? q)
       next = { ...next, questions }
       if (questionsKey(next) !== before) changed = true
     }
     if (!changed) break
   }
   return next
+}
+
+/**
+ * The last reading of the questions, kept: run on the study as it will land (after the review's changes and the built-in checks' fixes), it saves each question's review under the key the builder
+ * looks up, so Run quality check shows what the study landed with instead of reading every question again (QA, 2026-11-12). Its notes stay on the questions; nothing is changed.
+ */
+export async function finalWordingRead(a: Activity): Promise<Activity> {
+  return (await readWording(a)).activity
 }
 
 type MessageField = 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye'
@@ -258,21 +273,21 @@ async function readMessages(a: Activity): Promise<Activity> {
  * The study as the researcher should find it. Rounds of (coverage and chat check, wording review with repeats, apply what they offer), then the built-in checks' own fixes, the welcome and goodbye
  * written again from the final questions, one more reading of the objectives' coverage, and the message review.
  */
-export async function perfectStudy(activity: Activity, { refresh, messages = true }: PerfectOptions = {}): Promise<Activity> {
+export async function perfectStudy(activity: Activity, { refresh, messages = true, only }: PerfectOptions = {}): Promise<Activity> {
   if (!activity.questions.length) return activity
   let a = activity
   for (let round = 0; round < ROUNDS && !stop(); round++) {
-    if (round === 0) a = await readCoverage(a, false)
+    if (round === 0) a = await readCoverage(a, false, only)
     const read = await readWording(a)
-    const next = resolveNotes(read.activity, read.local)
+    const next = resolveNotes(read.activity, read.local, only)
     a = next.activity
     if (!next.changed) break
   }
-  a = await enforceRules(a)
+  a = await enforceRules(a, only)
   // The messages follow the questions the study ended up with (their number, time and structure).
   if (refresh && questionsKey(a) !== questionsKey(activity)) a = refresh(a)
   // The final reading of the objectives' coverage, for the questions as they are now; one for an objective still without a question is added.
-  a = await readCoverage(a, true)
+  a = await readCoverage(a, true, only)
   if (refresh && questionsKey(a) !== questionsKey(activity)) a = refresh(a)
   return messages ? readMessages(a) : a
 }
