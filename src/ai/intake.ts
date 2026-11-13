@@ -53,6 +53,8 @@ export interface ProposedQuestion {
   byAssistant?: boolean
   /** Built as written, the question talks about respondents as "they" and the researcher chose to keep it so: the chat does not offer "you" for it again. */
   keepPerson?: boolean
+  /** Improve it reworded this question in the setup: the researcher's original wording (the plan tags it Inferred). */
+  improvedFrom?: string
 }
 
 /** An activity option the AI proposes, and whether the researcher asked for it directly. */
@@ -104,6 +106,8 @@ export interface Proposal {
   asWritten?: boolean
   /** The questions were drafted by the AI from the research method once it was settled (`questions-from-type`, reviewed), and put in the plan so the chat can change them (Tamy, 2026-11-12). */
   draftedFromMethod?: boolean
+  /** Improve it already improved the researcher's questions for the Study Plan (Tamy, 2026-11-13): Build study builds what the plan shows. */
+  improvedInPlan?: boolean
   /** What the researcher chose when a guardrail stopped the intake (an unsupported country or language), remembered so it is never asked twice. */
   guardrails?: import('../intake/guardrails').GuardMemory
   /** The AI was already asked to write the goal and the audience (it answered, or no model could): the rules carry on and ask for what is missing, without trying it again on every message. */

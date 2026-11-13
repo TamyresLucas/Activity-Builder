@@ -639,6 +639,21 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
 }
 
 /** The ends of a rating scale chosen from the question's wording (Auto mode, when nothing was stated). */
+/**
+ * The end labels of a rating do not fit its wording: a satisfaction question with agree / disagree ends, or ends in the wrong order (the positive end first). Only for wordings the default
+ * scale knows (satisfied, likely, easy, important, agree, useful); anything else is left as it is (Tamy, 2026-11-13: Improve it kept "Strongly Agree … Strongly Disagree" on "How satisfied").
+ */
+export function scaleMisfits(text: string, low: string, high: string): boolean {
+  const fit = defaultScale(text)
+  if (fit.lowLabel === 'Poor') return false
+  const stem = (label: string) => label.toLowerCase().replace(/^(very|strongly|not at all|extremely)\s+/, '').replace(/^(dis|un)/, '')
+  const want = stem(fit.highLabel ?? "")
+  const words = (label: string) => label.toLowerCase()
+  if (!words(low).includes(want) && !words(high).includes(want)) return true
+  // The positive end first: the low label is the default's high one.
+  return words(low).trim() === words(fit.highLabel ?? "").trim()
+}
+
 export function defaultScale(text: string, max = 5): Scale {
   const t = text.toLowerCase()
   const ends: [RegExp, string, string][] = [

@@ -18,3 +18,17 @@ describe('a question that points back at earlier answers', () => {
     expect(refersBack('How many meal kits have you ordered so far this year?')).toBe(false)
   })
 })
+
+// Tamy, 2026-11-13: Improve it kept "Strongly Agree … Strongly Disagree" on a satisfaction question.
+import { scaleMisfits } from '../intake/system'
+describe('a rating scale whose ends do not fit its wording', () => {
+  it('is recognized', () => {
+    expect(scaleMisfits('How satisfied are you with the processing speed?', 'Strongly Agree', 'Strongly Disagree')).toBe(true)
+    expect(scaleMisfits('How satisfied are you with the processing speed?', 'Very satisfied', 'Very dissatisfied')).toBe(true)
+  })
+  it('leaves a fitting scale and an unknown wording alone', () => {
+    expect(scaleMisfits('How satisfied are you with the processing speed?', 'Very dissatisfied', 'Very satisfied')).toBe(false)
+    expect(scaleMisfits('How would you rate the onboarding?', 'Poor', 'Excellent')).toBe(false)
+    expect(scaleMisfits('How likely are you to recommend it?', 'Very unlikely', 'Very likely')).toBe(false)
+  })
+})

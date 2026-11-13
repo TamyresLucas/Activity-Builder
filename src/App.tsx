@@ -21,7 +21,7 @@ import { applyAndRecord, applySuggestions } from './suggestions'
 import { blankActivity } from './blankActivity'
 import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
-import { ruleNamed } from './intake/system'
+import { defaultScale, ruleNamed, scaleMisfits } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
@@ -800,6 +800,46 @@ export default function App() {
   /** The settings the Study Plan was last ready to build with: the drafted questions show only while they were drafted for the plan as it is now. */
   const [planConfirmed, setPlanConfirmed] = useState<ConfirmedSettings | null>(null)
   const plannedDraft = planDraft && planConfirmed && planDraft.key === planKey(planConfirmed) ? planDraft : null
+  /**
+   * Improve it, before the plan shows: the same improvement Build study made (`improveContent` with `improveWho`, every answer checked, each change recorded so the builder's Inferred tag can
+   * revert it), on the researcher's questions as the plan holds them. The improved wording goes into the plan, each changed question tagged; Build study then builds this study as it is.
+   */
+  const improveForPlan = (created: Activity, confirmed: ConfirmedSettings, key: string) => {
+    const proposal = intake.proposal
+    if (!proposal) return
+    setPlanDraft({ key, status: 'running' })
+    const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
+    void (async () => {
+      const improvedOnce = applyAndRecord(await improveContent(created, improveWho(created, proposal, said, intake.mode, false)).catch(() => created))
+      // Then the same quality pass the drafted questions get (objectives' coverage with the chat check, the wording review with its repeats, the built-in checks' repairs and fixes), so
+      // what the plan shows meets the quality check (Tamy, 2026-11-13: one improvement pass left a double question and a reversed scale).
+      const checked = tidyOnBuild(aiFailingNow() ? improvedOnce : await perfectStudy({ ...improvedOnce, suggestedChanges: undefined }, { messages: false }).catch(() => improvedOnce))
+      // A rating whose end labels do not fit its wording gets the ends its words call for (no check reads that).
+      const reviewed = { ...checked, questions: checked.questions.map((q) => (q.kind === 'rating' && scaleMisfits(q.text, q.rating.lowLabel, q.rating.highLabel) ? { ...q, rating: { ...q.rating, ...defaultScale(q.text, q.rating.max) } } : q)) }
+      if (planDraftRef.current?.key !== key) return
+      const ids = objectivesOf(reviewed).map((o) => o.id)
+      const original = new Map(created.questions.map((q) => [q.id, q]))
+      // Matched by id (a split or a merge shifts the positions): a question whose wording or options changed is the AI's wording now, tagged, with the researcher's original kept so the
+      // builder's Inferred tag can revert it; a question the review added is the AI's own.
+      const improvements = { ...reviewed.improvements }
+      const questions = reviewed.questions.map((q) => {
+        const before = original.get(q.id)
+        const textChanged = !before || before.text.trim() !== q.text.trim()
+        const optionsChanged = !!before && (before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating))
+        if (before && textChanged) improvements[`q:${q.id}:text`] = { original: improvements[`q:${q.id}:text`]?.original ?? before.text, improved: q.text, reason: improvements[`q:${q.id}:text`]?.reason ?? 'Reworded to follow research best practice.' }
+        if (before && optionsChanged) improvements[`q:${q.id}:options`] = { original: improvements[`q:${q.id}:options`]?.original ?? before.options.join('\n'), improved: q.options.join('\n'), reason: improvements[`q:${q.id}:options`]?.reason ?? 'Answer options adjusted to fit the question.' }
+        return textChanged || optionsChanged ? { ...q, inferred: [...new Set([...(q.inferred ?? []), 'text' as const])] } : q
+      })
+      const done = { ...reviewed, questions, improvements, suggestedChanges: undefined }
+      const next = intake.setImprovedQuestions(done.questions.map((q) => {
+        const before = original.get(q.id)
+        const changed = !before || before.text.trim() !== q.text.trim() || before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating)
+        const was = proposal.questions[created.questions.findIndex((x) => x.id === q.id)]
+        return { ...proposedFrom(q, ids), byAssistant: !before ? true : was?.byAssistant, ...(changed && before ? { improvedFrom: before.text } : {}), stated: was?.stated }
+      }))
+      setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: done })
+    })()
+  }
   const draftPlanQuestions = (confirmed: ConfirmedSettings | null) => {
     const method = intake.method
     if (!confirmed || !intake.proposal || !method) return
@@ -809,6 +849,9 @@ export default function App() {
     const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
     // The drafted questions the chat changed since (a thumbs down, a request) are reviewed again: what the plan shows is always what the quality check passed (Tamy, 2026-11-12).
     const redo = !!intake.proposal.draftedFromMethod && created.questions.length > 0
+    // Improve it: the researcher's questions are improved now, so the plan shows them improved (Tamy, 2026-11-13), once per plan.
+    const improve = intake.mode === 'review' && created.questions.length > 0 && !intake.proposal.draftedFromMethod && !intake.proposal.improvedInPlan
+    if (improve) return improveForPlan(created, confirmed, key)
     if (!canPopulate(created) && !redo) return setPlanDraft(null)
     // A re-review changes only what the quality check notes: the questions it passed keep their wording, and their readings are saved, so they are not asked about again.
     setPlanDraft(redo ? { key, status: 'optimizing', activity: created } : { key, status: 'running' })
@@ -844,13 +887,14 @@ export default function App() {
     const reuse = draft?.status === 'done' && draft.key === planKey(confirmed) ? draft.activity : undefined
     let created = reuse ?? buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
     // Questions the AI drafted into the plan are built like a study filled from its method (messages written from them, tidied, not improved again).
-    const fromTemplate = !!reuse || canPopulate(created) || !!intake.proposal.draftedFromMethod
+    const fromTemplate = canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     if (fromTemplate && !reuse) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
     const url = intake.link?.url ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
-    created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
+    // What the plan showed was already improved (or drafted and reviewed): it is built as it is.
+    if (!reuse) created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
     return { created, fromTemplate }
   }
   /** The settings the researcher confirmed, kept while the study waits for the link a research method asks for. */

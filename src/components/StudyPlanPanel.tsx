@@ -55,11 +55,12 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
   const questions = proposal.questions.length ? proposal.questions : (draftedQuestions ?? [])
   // Each question the AI wrote carries its own Inferred tag (Tamy, 2026-11-12: see which ones were written, or that all were); a thumbs up keeps it, a thumbs down says what to change.
   // With none written by the AI, the whole list is tagged when the AI is to improve what the researcher brought (Improve it).
-  const written = questions.some((q) => q.byAssistant)
-  const questionsInferred = !written && questions.length > 0 && !!improved && !kept.includes('questions')
+  const written = questions.some((q) => q.byAssistant || q.improvedFrom)
+  // Improve it improved the questions in the plan (`improvedInPlan`): only the reworded ones are tagged; a list-level tag stands only before that, or without it.
+  const questionsInferred = !written && questions.length > 0 && !!improved && !proposal.improvedInPlan && !kept.includes('questions')
   const questionsBadge = questionsInferred ? <InferredTag onConfirm={() => onKeep('questions')} onReject={(wanted) => onAdjust(`Change the questions: ${wanted}`)} /> : undefined
   const questionTag = (q: ProposedQuestion, i: number) =>
-    q.byAssistant && !kept.includes(`question:${q.text}`) ? <InferredTag onConfirm={() => onKeep(`question:${q.text}`)} onReject={(wanted) => onAdjust(`Change question ${i + 1} (“${q.text}”): ${wanted}`)} /> : undefined
+    (q.byAssistant || q.improvedFrom) && !kept.includes(`question:${q.text}`) ? <InferredTag onConfirm={() => onKeep(`question:${q.text}`)} onReject={(wanted) => onAdjust(`Change question ${i + 1} (“${q.text}”): ${wanted}`)} /> : undefined
   const kindLabel = (k: QuestionKind) => (method ? METHODS[method].labels[k] : undefined) ?? QUESTION_KIND_LABELS[k]
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (

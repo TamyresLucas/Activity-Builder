@@ -519,5 +519,15 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     return next
   }, [])
 
-  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions }
+  /** Improve it's improved questions go into the plan in place of the researcher's (Tamy, 2026-11-13: the plan showed the file's questions unimproved). Returns the plan. */
+  const setImprovedQuestions = useCallback((questions: ProposedQuestion[]): Proposal | null => {
+    const current = proposalRef.current
+    if (!current || !current.questions.length || !questions.length) return null
+    const next = { ...current, questions, improvedInPlan: true }
+    proposalRef.current = next
+    setProposal(next)
+    return next
+  }, [])
+
+  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions }
 }

@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-13
+- With Improve it, the AI-guided setup improves the researcher's questions before showing the Study Plan (the chat says "Improving your questions…"): the improvement step, then the quality check's question pass, and a rating whose end labels do not fit its wording gets fitting ones; each changed question is tagged Inferred in the plan, Build study builds exactly that, and in the builder its tag can revert to the original. Claude doc needs update (improve-content now runs in the setup).
+
 ## 2026-11-12
 - **Deployed** deploy-2026-11-12-2: 23214dd to https://activity-builder-blush.vercel.app, 22 commits since the last deploy tag
 - Run quality check no longer judges with AI what the AI wrote and nobody has edited (its questions, and a goal, audience, objectives, welcome or goodbye the AI or the app wrote): no AI notes show on it and no AI review is spent on it, the chat's reply leaves it out, and the chat's own reading is saved and reused while the study is unchanged; the built-in checks still read everything, and an edit brings the AI review back for that part. Claude doc updated.

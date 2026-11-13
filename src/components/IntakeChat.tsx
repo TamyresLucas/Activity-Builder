@@ -412,7 +412,9 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   if (planBase && canBuild && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
   // The plan shows once the AI has written its questions (Tamy, 2026-11-12): while the first draft is written and reviewed, the chat says so and the plan waits.
-  const draftingFirst = !!drafting && !proposal?.questions.length
+  // Improve it: the researcher's questions are improved before the plan shows them (Tamy, 2026-11-13).
+  const improving = !!drafting && mode === 'review' && !!proposal?.questions.length && !proposal.improvedInPlan && !proposal.draftedFromMethod
+  const draftingFirst = !!drafting && (!proposal?.questions.length || improving)
   const showBrief = planBase && (planSeen || canBuild) && !draftingFirst
   const readyToBuild = canBuild && showBrief
   // Ready to build: the questions are drafted now, so the plan shows them before Build study (once per plan; App keys the draft by what is in the plan).
@@ -514,7 +516,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
           {building && <AIMiniAvatar status="thinking" label="Building your study..." />}
           {/* The questions are written (and reviewed to the quality check's rules) in the chat's time, not in the plan (Tamy, 2026-11-12). */}
-          {drafting && !building && <AIMiniAvatar status="thinking" label={proposal?.questions.length ? 'Updating your questions…' : 'Drafting your questions…'} />}
+          {drafting && !building && <AIMiniAvatar status="thinking" label={improving ? 'Improving your questions…' : proposal?.questions.length ? 'Updating your questions…' : 'Drafting your questions…'} />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed. Please try again in a moment.</p>
