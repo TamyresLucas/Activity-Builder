@@ -6,7 +6,7 @@ import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
 import { aiError, formatReset, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
-import { reviewActivity, typeProblems } from './review'
+import { chatReviewKey, reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
 import { withAttachedFiles, withFile } from './attachedFile'
@@ -317,8 +317,18 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       try {
         // The research goal and the audience profile are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
         const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))
-        const [review, brief] = await Promise.all([reviewActivity(created), briefDone])
-        if (brief && brief !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: brief } })
+        // The chat's review is asked again only when the study changed since its last reading (the setup saves the reading its drafted questions passed: Tamy, 2026-11-12).
+        const saved = created.chatReview?.key === chatReviewKey(created) ? created.chatReview : null
+        const [read, briefRead] = await Promise.all([saved ? Promise.resolve(saved) : reviewActivity(created), briefDone])
+        if (!saved) dispatch({ type: 'UPDATE_META', updates: { chatReview: { key: chatReviewKey(created), issues: read.issues, recommendations: read.recommendations } } })
+        if (briefRead && briefRead !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: briefRead } })
+        // What the AI wrote and nobody edited is not judged again, in the chat either (Tamy, 2026-11-12; `onUneditedAiContent`): its issues, a missing question for objectives and questions
+        // that are all still the AI's, and notes on a goal or audience it wrote are left out of the reply.
+        const aiQuestion = (n: number) => !!created.questions[n - 1]?.inferred?.includes('text')
+        const allAi = !!created.aiWritten?.includes('objectives') && created.questions.every((q) => q.inferred?.includes('text'))
+        const review = { issues: read.issues.filter((i) => !aiQuestion(i.number)), recommendations: allAi ? [] : read.recommendations }
+        const written = new Set(created.aiWritten ?? [])
+        const brief = briefRead ? { ...briefRead, goal: written.has('goal') ? undefined : briefRead.goal, audience: written.has('audience') ? undefined : briefRead.audience } : briefRead
         for (const issue of review.issues) {
           const question = created.questions[issue.number - 1]
           if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewVerified: true, reviewNote: issue.note, reviewSuggestion: issue.suggestion, reviewTitle: issue.title, reviewQuote: issue.quote, reviewReplacement: issue.replacement } })

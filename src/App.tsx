@@ -35,7 +35,7 @@ import { QualityContext, type QualityState } from './quality/QualityContext'
 import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
 import { aiFailingNow } from './ai/availability'
-import { finalWordingRead, perfectStudy, reviewWrittenMessages } from './ai/perfect'
+import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -810,9 +810,7 @@ export default function App() {
     // The drafted questions the chat changed since (a thumbs down, a request) are reviewed again: what the plan shows is always what the quality check passed (Tamy, 2026-11-12).
     const redo = !!intake.proposal.draftedFromMethod && created.questions.length > 0
     if (!canPopulate(created) && !redo) return setPlanDraft(null)
-    // A re-review changes only the questions the chat wrote or changed since: the ones the last review passed keep their wording (QA, 2026-11-12: a re-review reworded them all).
-    const before = planDraftRef.current && planDraftRef.current.status !== 'running' ? new Set(planDraftRef.current.activity.questions.map((q) => q.text.trim())) : null
-    const only = redo && before ? new Set(created.questions.filter((q) => !before.has(q.text.trim())).map((q) => q.id)) : undefined
+    // A re-review changes only what the quality check notes: the questions it passed keep their wording, and their readings are saved, so they are not asked about again.
     setPlanDraft(redo ? { key, status: 'optimizing', activity: created } : { key, status: 'running' })
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     void (async () => {
@@ -820,17 +818,13 @@ export default function App() {
       // Shown at once while they are reviewed (the review takes about a minute); Build study waits for the reviewed ones.
       if (planDraftRef.current?.key !== key) return
       setPlanDraft({ key, status: 'optimizing', activity: { ...created, questions } })
-      // Generated content meets the quality check's own requirements (Tamy, 2026-11-12): the question side of Run quality check (objectives' coverage with the chat check, the wording review
-      // with its repeats) runs and what it offers is applied, then the built-in checks' fixes, then one last reading of the questions as they will land, kept, so Run quality check shows the
-      // same notes. Every call degrades to the questions as written.
-      // When the question-writing call just failed (no model answers), the review would only retry through its pauses for minutes while Build study waits: the built-in checks' fixes are
-      // made and the questions are shown as they are (QA, 2026-11-12).
-      const offline = aiFailingNow()
-      const fixed = tidyOnBuild(offline ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false, only }).catch(() => ({ ...created, questions })))
-      const optimized = offline ? fixed : await finalWordingRead(fixed).catch(() => fixed)
+      // Written to the quality check's own criteria (the prompts share them), then one pass of the question side of the quality check (objectives' coverage with the chat check, the
+      // wording review with its repeats) and the built-in checks' fixes. The AI review does not judge these questions again while nobody edits them (`onUneditedAiContent`; Tamy,
+      // 2026-11-12: a read-and-fix loop never reached zero notes). When no model answers, only the built-in checks' fixes are made.
+      const optimized = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
       if (planDraftRef.current?.key !== key) return
       // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it; the draft is keyed by the plan as it now is, so it is not reviewed twice.
-      const next = intake.setDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))))
+      const next = intake.setDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))), { goal: optimized.goal, audience: optimized.audienceDescription, objectives: objectivesOf(optimized).map((o) => o.text) })
       setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: optimized })
     })()
   }

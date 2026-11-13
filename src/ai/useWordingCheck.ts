@@ -12,6 +12,9 @@ import type { WordingReview } from './wording'
  * remembered in a single request. Reviews are remembered by wording (also across visits), so a question whose wording was already reviewed costs nothing, and a busy service is retried.
  * Notes land on the question and the quality rules show them; nothing is changed without the researcher.
  */
+/** The AI wrote this question's wording and nobody has edited it since. */
+const aiWrittenText = (q: { inferred?: string[] }) => !!q.inferred?.includes('text')
+
 export function useWordingCheck(activity: Activity, dispatch: (action: ActivityAction) => void, enabled: boolean, runs = 0) {
   /** The wording each question had when last handled (opened with, or checked). */
   const handled = useRef(new Map<string, string>())
@@ -55,7 +58,7 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     if (!enabled || hinted.current.has(activity.id)) return
     const a = latest.current
     const english = (a.options?.language ?? 'en-US').toLowerCase().startsWith('en')
-    const ids = a.questions.filter((q) => q.text.trim() && !q.qualitySuggestion && !q.reviewSuggestion && readingHints(q.text, METHODS[a.method].aiModerator, english).length).map((q) => q.id)
+    const ids = a.questions.filter((q) => q.text.trim() && !aiWrittenText(q) && !q.qualitySuggestion && !q.reviewSuggestion && readingHints(q.text, METHODS[a.method].aiModerator, english).length).map((q) => q.id)
     if (!ids.length) return
     hinted.current.add(activity.id)
     for (const id of ids) if (!queue.current.includes(id)) queue.current.push(id)
@@ -69,7 +72,8 @@ export function useWordingCheck(activity: Activity, dispatch: (action: ActivityA
     if (!enabled || runs === lastRun.current) return
     lastRun.current = runs
     // All of them are queued before the run starts, so they go out together.
-    for (const q of latest.current.questions) if (!queue.current.includes(q.id)) queue.current.push(q.id)
+    // A question the AI wrote and nobody edited is not read: its notes would not show (`onUneditedAiContent`), so the call would be spent for nothing.
+    for (const q of latest.current.questions) if (!aiWrittenText(q) && !queue.current.includes(q.id)) queue.current.push(q.id)
     void runQueue(generation.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs, enabled])

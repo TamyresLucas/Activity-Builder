@@ -26,7 +26,9 @@ export function useCoverageReview(activity: Activity, dispatch: (action: Activit
     const clicked = runs !== handledRuns.current
     // The click is spent whether or not there is anything to read.
     handledRuns.current = runs
-    if (!clicked || !ready || reading?.assignments) return
+    // Objectives and questions all still the AI's: its notes would not show (`onUneditedAiContent`), so nothing is read.
+    const allAi = !!activity.aiWritten?.includes('objectives') && activity.questions.every((q) => q.inferred?.includes('text'))
+    if (!clicked || !ready || allAi || reading?.assignments) return
     const gen = (generation.current += 1)
     const timer = window.setTimeout(async () => {
       for (let attempt = 0; attempt <= RETRIES; attempt++) {

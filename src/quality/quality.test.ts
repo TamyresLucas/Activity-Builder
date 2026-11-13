@@ -309,6 +309,14 @@ describe('quality issues', () => {
     const f = allFindings(withQuestions({ qualityNote: 'Leading wording.', qualitySuggestion: 'How do you feel about it?' })).find((x) => x.rule === 'QLT-AI')
     expect(f?.suggestion).toMatchObject({ field: 'text', value: 'How do you feel about it?' })
   })
+  it('the AI review does not judge a question the AI wrote until someone edits it (Tamy, 2026-11-12)', () => {
+    const note = { qualityNote: 'Use plainer words.', qualitySuggestion: 'What did you like?' }
+    expect(none(withQuestions({ ...note, inferred: ['text'] }), 'QLT-AI')).toBe(true)
+    // Edited: the text is the researcher's now, and the note stands.
+    expect(has(withQuestions({ ...note, inferred: ['kind'] }), 'QLT-AI')).toBe(true)
+    // The built-in checks still read it.
+    expect(has(withQuestions({ text: 'Do you often use the app?', inferred: ['text'] }), 'QLT-L5')).toBe(true)
+  })
   it('QLT-AI does not stand once the text has taken its wording (Tamy, 2026-11-12)', () => {
     const text = 'How has how often you order meal kits changed since your first few deliveries, if at all?'
     expect(none(withQuestions({ text, qualityNote: 'Use conversational words.', qualitySuggestion: text, qualityQuote: 'the pace of your meal kit orders', qualityReplacement: 'how often you order meal kits' }), 'QLT-AI')).toBe(true)

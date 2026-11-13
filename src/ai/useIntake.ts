@@ -509,10 +509,11 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
    * The questions the AI drafted for the Study Plan go into the plan itself (Tamy, 2026-11-12, from the QA pass: a thumbs down on a drafted question reached a chat that saw no questions), and
    * their reviewed wording replaces them after the chat changed one. Only while the plan has none or holds the drafted ones, so the researcher's own questions are never replaced. Returns the plan.
    */
-  const setDraftedQuestions = useCallback((questions: ProposedQuestion[]): Proposal | null => {
+  const setDraftedQuestions = useCallback((questions: ProposedQuestion[], brief?: { goal: string; audience: string; objectives: string[] }): Proposal | null => {
     const current = proposalRef.current
     if (!current || (current.questions.length && !current.draftedFromMethod) || !questions.length) return null
-    const next = { ...current, questions, draftedFromMethod: true }
+    // The goal, audience and objectives the quality check's fixes changed go into the plan with the questions, so the plan shows what was checked.
+    const next = { ...current, ...(brief ? { goal: brief.goal, audience: brief.audience, objectives: brief.objectives } : {}), questions, draftedFromMethod: true }
     proposalRef.current = next
     setProposal(next)
     return next

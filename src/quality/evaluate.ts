@@ -6,6 +6,7 @@ import { makeCtx, severityOf, type Rule } from './rules/helpers'
 import { qualityRules } from './rules/quality'
 import { BAND_MESSAGES, bandOf, scoreOf } from './score'
 import { isInlineWording } from './inline'
+import { onUneditedAiContent } from './aiNotes'
 import type { Finding, Impact, Report } from './types'
 
 const RULES: Rule[] = [...errorRules, ...contentRules, ...qualityRules, ...localRules]
@@ -31,7 +32,7 @@ const withSeverity = (f: Finding, activity: Activity): Finding => {
 /** Every finding on the written-language activity, dismissed or not. Pass the activity as written, never a translated view. */
 export function allFindings(activity: Activity): Finding[] {
   const ctx = makeCtx(activity)
-  return RULES.flatMap((rule) => rule(ctx)).map((f) => withSeverity(f, activity)).sort(bySeverity)
+  return RULES.flatMap((rule) => rule(ctx)).filter((f) => !onUneditedAiContent(activity, f)).map((f) => withSeverity(f, activity)).sort(bySeverity)
 }
 
 /** Runs every check. Warnings and advisories the researcher dismissed (for the text they are still about) stay out of the score; Blocking findings can't be dismissed. */

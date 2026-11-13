@@ -24,7 +24,9 @@ export function useMessageReview(activity: Activity, dispatch: (action: Activity
     if (!enabled || runs === handledRuns.current) return
     // The click is spent whether or not there is anything to read, so later edits never start a review on their own.
     handledRuns.current = runs
-    if (!ready || activity.messageReview?.key === key) return
+    // Messages the app wrote and nobody edited are not reviewed: their notes would not show (`onUneditedAiContent`).
+    const appWritten = activity.aiWritten?.includes('welcome') && activity.aiWritten?.includes('goodbye')
+    if (!ready || appWritten || activity.messageReview?.key === key) return
     const gen = (generation.current += 1)
     const timer = window.setTimeout(async () => {
       for (let attempt = 0; attempt <= RETRIES; attempt++) {

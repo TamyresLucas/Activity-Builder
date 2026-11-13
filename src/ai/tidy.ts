@@ -16,7 +16,12 @@ import { coverageKey } from './wording'
 const TIDY_RULES = new Set(['ERR-5', 'ERR-6', 'ERR-8', 'ERR-9', 'ERR-16', 'CNT-6', 'QLT-4', 'QLT-DEV', 'QLT-L1', 'QLT-L3', 'QLT-L4', 'QLT-OBJSPLIT', 'QLT-WEL'])
 const PASSES = 3
 
-const run = (activity: Activity, actions: ActivityAction[]): Activity => actions.reduce((state, action) => activityReducer(state, action), { activity, past: [] as Activity[] }).activity
+const run = (activity: Activity, actions: ActivityAction[]): Activity => {
+  const done = actions.reduce((state, action) => activityReducer(state, action), { activity, past: [] as Activity[] }).activity
+  // A fix the app makes is not the researcher's edit: what the AI wrote stays marked as the AI's (its Inferred tags, and what the AI review skips).
+  const inferredOf = new Map(activity.questions.map((q) => [q.id, q.inferred]))
+  return { ...done, inferred: activity.inferred, aiWritten: activity.aiWritten, questions: done.questions.map((q) => (inferredOf.has(q.id) ? { ...q, inferred: inferredOf.get(q.id) } : q)) }
+}
 
 /** The reducer actions that carry out a fix (as the builder's Fix button does), on the study as it is now. */
 function actionsFor(activity: Activity, result: FixResult): ActivityAction[] {
@@ -52,10 +57,22 @@ function actionsFor(activity: Activity, result: FixResult): ActivityAction[] {
         }),
       ]
     }
+    // The rest as the builder's Fix applies them (App.tsx), so a fix made before landing is the one the researcher would get (Tamy, 2026-11-12).
+    case 'question-context':
+      return [{ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } }]
+    case 'remove-question':
+      return [{ type: 'DELETE_QUESTION', id: result.questionId }]
+    case 'merge-questions':
+      return [{ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } }, { type: 'DELETE_QUESTION', id: result.removeId }]
+    case 'add-question':
+      return [{ type: 'ADD_QUESTION', question: result.question }]
     default:
       return []
   }
 }
+
+/** A fix carried out on the study, as the builder's Fix button would carry it out. */
+export const applyFix = (activity: Activity, result: FixResult): Activity => run(activity, actionsFor(activity, result))
 
 /** A question's words about its scale ("On a scale of 1 to 10", "0-10", "a 10-point scale") said for the new number of points, so the text matches the scale. */
 export function withScaleSize(text: string, from: number, to: number): string {

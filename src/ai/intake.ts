@@ -457,6 +457,17 @@ export function inferredBriefOf(proposal: Pick<Proposal, 'inferredBrief' | 'infe
   return fields.length ? fields : undefined
 }
 
+/** What the AI or the app's template wrote in the brief and messages, tagged or not (see `Activity.aiWritten`). */
+function aiWrittenOf(proposal: Proposal): InferredField[] | undefined {
+  const fields = new Set<InferredField>()
+  if (proposal.inferredBrief) for (const f of proposal.inferredFields ?? ['goal', 'objectives']) if (f !== 'audience') fields.add(f)
+  if (proposal.inferredAudience && proposal.audience.trim()) fields.add('audience')
+  if (proposal.objectivesPicked) fields.add('objectives')
+  if (!proposal.welcome?.trim()) fields.add('welcome')
+  if (!proposal.goodbye?.trim()) fields.add('goodbye')
+  return fields.size ? [...fields] : undefined
+}
+
 /** The welcome and goodbye the AI wrote (the researcher gave none) join the list of what the AI wrote: a change to them is a minor one, and one to a message the researcher gave is a major one. */
 function withMessageFields(fields: InferredField[] | undefined, proposal: Pick<Proposal, 'welcome' | 'goodbye'>): InferredField[] | undefined {
   const messages: InferredField[] = [...(proposal.welcome?.trim() ? [] : ['welcome' as const]), ...(proposal.goodbye?.trim() ? [] : ['goodbye' as const])]
@@ -557,6 +568,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     // questions, so the AI wrote the brief silently), they stay tagged so the researcher confirms them in the builder.
     aiGoal: proposal.inferredBrief && (proposal.inferredFields ?? ['goal', 'objectives']).includes('goal') && proposal.goal.trim() ? proposal.goal : undefined,
     inferred: withMessageFields(inferredBriefOf(proposal, mode, learningObjectives.length > 0), proposal),
+    aiWritten: aiWrittenOf(proposal),
     redirectUrl: '',
     collectInterest: false,
     updatedAt: new Date().toISOString(),

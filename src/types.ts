@@ -281,6 +281,11 @@ export interface Activity {
   aiGoal?: string
   /** What the AI wrote that the researcher has neither edited nor confirmed (a thumbs up): the goal, the audience profile, the learning objectives and the welcome and goodbye messages. A change to any of them is a minor one. */
   inferred?: InferredField[]
+  /**
+   * What the AI (or the app's template) wrote and nobody has edited since, whether or not it is still tagged Inferred (objectives picked from the AI's draft are the researcher's choice, untagged,
+   * but still the AI's words). The quality check's AI review skips it: it was written to the same criteria (Tamy, 2026-11-12). An edit takes the field out.
+   */
+  aiWritten?: InferredField[]
   /** The content the AI improved in Auto mode, by field (`goal`, `objectives`, `welcome`, `goodbye`, `q:<question id>:text`, `q:<question id>:options`): shown as an Inferred tag with the original and a way back. */
   improvements?: Record<string, Improvement>
   /** The improvements the AI suggested for what the researcher wrote and that wait for their answer in the chat (see `SuggestedChange`). */
@@ -318,6 +323,8 @@ export interface Activity {
   briefReview?: BriefReview
   /** The AI's reading of whether the questions cover every learning objective (Run quality check). */
   coverageReview?: CoverageReview
+  /** The chat's quality review (chat-quality-review) as it was read for the study as it is now (`key`, `chatReviewKey`): Run quality check reuses it instead of asking again (Tamy, 2026-11-12). */
+  chatReview?: { key: string; issues: import('./ai/review').QualityIssue[]; recommendations: import('./ai/review').Recommendation[] }
   /** The `coverageKey` the AI could not read the questions against the objectives for (no model answered): only then does the rule-based note for an objective with no linked question show. */
   coverageFailedKey?: string
   questions: Question[]

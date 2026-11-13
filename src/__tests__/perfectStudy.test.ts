@@ -183,25 +183,6 @@ describe('the welcome and goodbye the app wrote are reviewed before landing', ()
   })
 })
 
-// QA, 2026-11-12: the last reading of the drafted questions is kept, so Run quality check finds every question read and asks the model nothing again.
-import { finalWordingRead } from '../ai/perfect'
-import { loadStore } from '../ai/wordingRun'
-describe('the last reading of the drafted questions', () => {
-  it('is saved under the keys the builder looks up, so a second run reads nothing again', async () => {
-    // The browser's storage, in memory (the tests run without one).
-    const mem = new Map<string, string>()
-    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k), clear: () => mem.clear() })
-    const a = filled()
-    play()
-    await finalWordingRead(a)
-    const calls = vi.mocked(askJson).mock.calls.length
-    expect(loadStore().size).toBeGreaterThanOrEqual(a.questions.length)
-    await finalWordingRead(a)
-    expect(vi.mocked(askJson).mock.calls.length).toBe(calls)
-    vi.unstubAllGlobals()
-  })
-})
-
 // QA, 2026-11-12: a re-review after the chat changed one drafted question changes only that one; the questions the last review passed keep their wording.
 describe('a re-review limited to the changed questions', () => {
   it('leaves the other questions as they are', async () => {

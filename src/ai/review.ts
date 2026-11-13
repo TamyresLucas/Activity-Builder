@@ -135,3 +135,7 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
 }
 
 export const kindLabel = (activity: Activity, kind: QuestionKind) => METHODS[activity.method].labels[kind] ?? QUESTION_KIND_LABELS[kind]
+
+/** What the chat's quality review depends on: the brief and every question as respondents and the moderator get it. Unchanged, its reading still stands. */
+export const chatReviewKey = (a: Activity) =>
+  JSON.stringify([a.method, a.goal.trim(), a.audienceDescription.trim(), (a.learningObjectives ?? []).map((o) => o.text), a.questions.map((q) => [q.text, q.kind, q.options, q.aiContext, q.followUps, q.objectiveId ?? null])])

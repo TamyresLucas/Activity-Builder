@@ -209,14 +209,6 @@ async function enforceRules(a: Activity, only?: ReadonlySet<string>): Promise<Ac
   return next
 }
 
-/**
- * The last reading of the questions, kept: run on the study as it will land (after the review's changes and the built-in checks' fixes), it saves each question's review under the key the builder
- * looks up, so Run quality check shows what the study landed with instead of reading every question again (QA, 2026-11-12). Its notes stay on the questions; nothing is changed.
- */
-export async function finalWordingRead(a: Activity): Promise<Activity> {
-  return (await readWording(a)).activity
-}
-
 type MessageField = 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye'
 /** The built-in checks' findings on the welcome and goodbye. */
 const messageFindings = (a: Activity) => evaluate(a).findings.filter((f) => f.target === 'welcome' || f.target === 'goodbye').length
