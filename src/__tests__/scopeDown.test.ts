@@ -118,30 +118,30 @@ describe('the build-as-written-or-improve question comes last', () => {
 })
 
 describe('improvementsPreview', () => {
-  const change = (key: string, label: string, improved: string, reason: string) => ({ id: key, key, label, original: 'old', improved, reason, size: 'minor' as const })
-  it('shows each change itself and why, one block per question, or says it found nothing', async () => {
-    const { improvementsPreview } = await import('../intake/improvements')
+  const change = (key: string, label: string, improved: string, reason: string, original = 'old') => ({ id: key, key, label, original, improved, reason, size: 'minor' as const })
+  it('heads each question with what the changes do, as an instruction, and lists each change as a step that starts with a verb (Tamy, 2026-11-13)', async () => {
+    const { previewItems, improvementsPreview } = await import('../intake/improvements')
+    const { items } = previewItems([
+      change('q:b:text', 'Question 2', 'On how many of the past 7 days did you use secondary protocols through the primary interface?', 'Sets a timeframe.'),
+      change('q:b:options', 'Question 2: answer options', '7 days\n4–6 days\n1–3 days\n0 days', 'Makes response options distinct.', ''),
+      change('split:c', 'Question 3', 'What interrupts your work?\nHow do you prefer to be notified?', 'Asks one thing at a time.'),
+      change('q:e:options', 'Question 5: answer options', 'Yes\nNo\nNot sure', 'Removes an unclear reference and works for everyone.'),
+    ])
+    expect(items).toEqual([
+      { title: 'Question 2: Set a timeframe and make response options distinct.', steps: ['Reword to “On how many of the past 7 days did you use secondary protocols through the primary interface?”.', 'Add answer options: 7 days / 4–6 days / 1–3 days / 0 days.'] },
+      { title: 'Question 3: Ask one thing at a time.', steps: ['Split into “What interrupts your work?” and “How do you prefer to be notified?”.'] },
+      { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
+    ])
     expect(improvementsPreview(null)).toBe('')
     expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
-    expect(
-      improvementsPreview([
-        change('q:b:options', 'Question 2: answer options', 'Never\nOnce a month\nEvery week', 'Makes the response choices consistent and mutually exclusive.'),
-        change('split:c', 'Question 3', 'What interrupts your work?\nHow do you prefer to be notified?', 'Asks one thing at a time.'),
-        change('q:e:text', 'Question 5', 'How, if at all, did the updates change your work?', 'Allows respondents to say the updates did not help'),
-      ]).split('\n\n'),
-    ).toEqual([
-      'Here’s what I’d change so your questions work in an AI interview:',
-      'Question 2: New answer options: Never / Once a month / Every week.\nWhy: Makes the response choices consistent and mutually exclusive.',
-      'Question 3: Split into “What interrupts your work?” and “How do you prefer to be notified?”\nWhy: Asks one thing at a time.',
-      'Question 5: New wording “How, if at all, did the updates change your work?”\nWhy: Allows respondents to say the updates did not help.',
-    ])
+    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')])).toBe('Here’s what I’d change so your questions work in an AI interview:\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.')
   })
-  it('keeps a question’s wording and options in one block, and counts what is past five', async () => {
-    const { improvementsPreview } = await import('../intake/improvements')
-    const both = improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clearer.'), change('q:a:options', 'Question 1: answer options', 'A\nB', 'Distinct.')]).split('\n\n')
-    expect(both[1]).toBe('Question 1: New wording “What did you order?”. New answer options: A / B.\nWhy: Clearer. Distinct.')
-    const many = improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(`q:${n}:text`, `Question ${n}`, 'X?', 'Y.'))).split('\n\n')
-    expect(many.pop()).toBe('And 2 more.')
+  it('lists five questions and counts the rest', async () => {
+    const { previewItems } = await import('../intake/improvements')
+    const r = previewItems([1, 2, 3, 4, 5, 6, 7].map((n) => change(`q:${n}:text`, `Question ${n}`, 'X?', 'Fixes it.')))
+    expect(r.items).toHaveLength(5)
+    expect(r.more).toBe(2)
+    expect(r.items[0].title).toBe('Question 1: Fix it.')
   })
 })
 

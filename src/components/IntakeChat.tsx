@@ -21,7 +21,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, PREVIEW_INTRO, PREVIEW_NONE, previewItems, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -34,7 +34,7 @@ import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
 import { BUILD_IT_AS_IS, IMPROVE_IT, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { MIN_OBJECTIVES, type ResearchMethod } from '../types'
+import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 
 interface Props {
   messages: IntakeMessage[]
@@ -289,6 +289,28 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
   )
 }
 
+/** The changes Improve it would make, listed before the researcher chooses (Tamy, 2026-11-13): easy to scan, a heading per question and a bullet per change, each starting with a verb. */
+function ChangesPreview({ changes }: { changes: SuggestedChange[] }) {
+  if (!changes.length) return <p className="text-body-base text-surface-foreground">{PREVIEW_NONE}</p>
+  const { items, more } = previewItems(changes)
+  return (
+    <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
+      <p>{PREVIEW_INTRO}</p>
+      {items.map((item) => (
+        <section key={item.title} className="flex flex-col gap-1">
+          <h4 className="text-body-section text-surface-foreground">{item.title}</h4>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            {item.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {more > 0 && <p>And {more} more.</p>}
+    </div>
+  )
+}
+
 /** Past this, a message of the researcher's (a pasted brief) starts collapsed to its first lines, with Show all (feedback, 2026-11-05: the long pasted brief filled the chat). */
 const LONG_MESSAGE = 600
 
@@ -505,6 +527,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     {m.proposal.outro && <p className="text-body-base text-surface-foreground">{m.proposal.outro}</p>}
                   </>
                 )}
+                {/* What Improve it would change, before "Make these improvements, or build it as written?": a heading per question that says what the changes do, and the changes as steps. */}
+                {m.preview && <ChangesPreview changes={m.preview} />}
                 {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
                 {m.followUp && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.followUp}</p>}
                 <Timestamp time={time(m.at)} timePosition="after">

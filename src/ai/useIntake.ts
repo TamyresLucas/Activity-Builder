@@ -47,6 +47,8 @@ export interface IntakeMessage {
   followUp?: string
   /** What Improve it changed in the plan's questions, said under the reply once it is done. */
   improvedNote?: string
+  /** What Improve it would change, listed before "Make these improvements, or build it as written?" (empty: it found nothing). Shown as a heading per question with its steps. */
+  preview?: SuggestedChange[]
   /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
   changes?: SuggestedChange[]
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
@@ -86,7 +88,7 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 export const conversationText = (messages: IntakeMessage[]) =>
   messages
     .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.followUp].filter(Boolean).join(' ')}`)
+    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview) : '', m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
 
 export function useIntake(
@@ -449,13 +451,15 @@ export function useIntake(
         }
       }
       setModeAsk(next)
-      // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one.
-      const asked = [improvementsPreview(changes), changes?.length ? MODE_QUESTION_AFTER_CHANGES : MODE_QUESTION].filter(Boolean).join('\n\n')
+      // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one. The list goes on the message as data (a heading per question with
+      // its steps) and the question after it.
+      const asked = changes?.length ? MODE_QUESTION_AFTER_CHANGES : MODE_QUESTION
+      const preview = changes ? { preview: changes } : {}
       setMessages((m) => {
         const last = m[m.length - 1]
-        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: asked }]
+        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: '', ...preview, followUp: asked }]
         const text = withoutCallToAction(last.text)
-        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutCallToAction(last.proposal.intro) } } : {}), followUp: [last.followUp, asked].filter(Boolean).join('\n\n') }]
+        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutCallToAction(last.proposal.intro) } } : {}), ...preview, followUp: [last.followUp, asked].filter(Boolean).join('\n\n') }]
       })
       return
     }

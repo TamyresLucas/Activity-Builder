@@ -64,38 +64,74 @@ const quote = (text: string, max = 140) => {
   return `“${t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t}”`
 }
 
-/** The change itself, in a few words and the new wording: what the researcher would see in the plan. */
-function concrete(c: SuggestedChange): string {
-  if (c.key.startsWith('split:')) return `Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}`
-  if (c.key.startsWith('combine:')) return `Combine into ${quote(c.improved)}`
-  if (c.key.endsWith(':options')) return `New answer options: ${c.improved.split('\n').filter(Boolean).join(' / ')}`
-  if (c.key.endsWith(':focus')) return `New wording ${quote(c.improved)}, and the moderator asks the rest as follow-ups`
-  return `New wording ${quote(c.improved)}`
+const IRREGULAR: Record<string, string> = { Is: 'be', Has: 'have', Does: 'do', Goes: 'go', Uses: 'use', Focuses: 'focus', Clarifies: 'clarify', Specifies: 'specify', Applies: 'apply', Simplifies: 'simplify' }
+const toBase = (word: string) => IRREGULAR[word.charAt(0).toUpperCase() + word.slice(1)] ?? (/(?:ch|sh|ss|x|z)es$/.test(word) ? word.slice(0, -2) : /[^s]s$/.test(word) ? word.slice(0, -1) : word)
+
+/**
+ * A reason as improve-content writes it (what got better: "Sets a timeframe. Makes the options distinct.") as an instruction ("set a timeframe and make the options distinct"): each sentence's
+ * first word, a verb in the third person, and a verb joined to it by "and", in the base form.
+ */
+export function asInstruction(reason: string): string {
+  return reason
+    .split(/(?<=\.)\s+/)
+    .map((sentence) => sentence.trim().replace(/\.$/, ''))
+    .filter(Boolean)
+    .map((sentence) =>
+      sentence
+        .replace(/^([A-Z][a-z]+)\b/, (word) => toBase(word).toLowerCase())
+        .replace(/\band (works|makes|asks|removes|adds|keeps|allows|avoids|uses|gives|lets|fits|sets|separates|replaces|clarifies)\b/g, (_, verb: string) => `and ${toBase(verb)}`),
+    )
+    .join(' and ')
+}
+
+/** One question in the list of changes: a heading that says what the changes do, and each change as a step that starts with a verb. */
+export interface PreviewItem {
+  /** "Question 2: Set a timeframe and make response options distinct." */
+  title: string
+  /** "Reword to “…”", "Change answer options to: …", "Split into “…” and “…”". */
+  steps: string[]
+}
+
+/** The change itself as a step that starts with a verb, with the new wording: what the researcher would see in the plan. */
+function step(c: SuggestedChange): string[] {
+  const options = (text: string) => text.split('\n').filter(Boolean).join(' / ')
+  if (c.key.startsWith('split:')) return [`Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}.`]
+  if (c.key.startsWith('combine:')) return [`Combine them into ${quote(c.improved)}.`]
+  if (c.key.endsWith(':options')) return [c.original.trim() ? `Change answer options to: ${options(c.improved)}.` : `Add answer options: ${options(c.improved)}.`]
+  if (c.key.endsWith(':focus')) return [`Reword to ${quote(c.improved)}.`, 'Let the moderator ask the rest as follow-ups.']
+  return [`Reword to ${quote(c.improved)}.`]
 }
 
 /**
  * What the chat proposes to change, just before it asks "Make these improvements, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed;
- * then: precise, not generic, and easy to scan). One block per question: the change itself (the new wording, answer options, a split) and why, with a blank line between blocks; at most
- * PREVIEW_MAX blocks. Empty when no model answered (the question is asked on its own).
+ * precise, easy to scan; each question as a heading that says what the changes do, as an instruction, and the changes as steps that start with a verb). At most PREVIEW_MAX questions.
  */
-export function improvementsPreview(changes: SuggestedChange[] | null): string {
-  if (!changes) return ''
-  if (!changes.length) return 'I checked your questions against how an AI interview works and found nothing I’d change.'
-  const byItem = new Map<string, { lines: string[]; why: string[] }>()
+export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]; more: number } {
+  const byItem = new Map<string, { steps: string[]; why: string[] }>()
   for (const c of changes) {
     const item = c.label.match(/^Questions? \d+(?: and \d+)?/)?.[0] ?? c.label
-    const block = byItem.get(item) ?? { lines: [], why: [] }
-    block.lines.push(concrete(c))
-    const why = c.reason.trim().replace(/\.?\s*$/, '.')
-    if (why !== '.' && !block.why.includes(why)) block.why.push(why)
+    const block = byItem.get(item) ?? { steps: [], why: [] }
+    for (const s of step(c)) if (!block.steps.includes(s)) block.steps.push(s)
+    const why = asInstruction(c.reason)
+    if (why && !block.why.includes(why)) block.why.push(why)
     byItem.set(item, block)
   }
-  const items = [...byItem]
-  const blocks = items.slice(0, PREVIEW_MAX).map(([item, b]) => {
-    const said = b.lines.join('. ')
-    // No full stop after a closing quote (“…?”.) or a sentence that already ends.
-    return [`${item}: ${said}${/[”.?!]$/.test(said) ? '' : '.'}`, ...(b.why.length ? [`Why: ${b.why.join(' ')}`] : [])].join('\n')
+  const all = [...byItem].map(([item, b]) => {
+    const why = b.why.join(' and ')
+    return { title: why ? `${item}: ${why.charAt(0).toUpperCase()}${why.slice(1)}.` : `${item}:`, steps: b.steps }
   })
-  const more = items.length > PREVIEW_MAX ? [`And ${items.length - PREVIEW_MAX} more.`] : []
-  return ['Here’s what I’d change so your questions work in an AI interview:', ...blocks, ...more].join('\n\n')
+  return { items: all.slice(0, PREVIEW_MAX), more: Math.max(0, all.length - PREVIEW_MAX) }
+}
+
+/** The line before the list. */
+export const PREVIEW_INTRO = 'Here’s what I’d change so your questions work in an AI interview:'
+/** What the chat says when it found nothing to change. */
+export const PREVIEW_NONE = 'I checked your questions against how an AI interview works and found nothing I’d change.'
+
+/** The list as plain text (copied, and read by the assistant as the conversation). Empty when no model answered. */
+export function improvementsPreview(changes: SuggestedChange[] | null): string {
+  if (!changes) return ''
+  if (!changes.length) return PREVIEW_NONE
+  const { items, more } = previewItems(changes)
+  return [PREVIEW_INTRO, ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')), ...(more ? [`And ${more} more.`] : [])].join('\n\n')
 }

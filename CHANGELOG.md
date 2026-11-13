@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The list before the build question has a heading per question that says what the changes do, as an instruction ("Question 2: Set a timeframe and make the answer options distinct."), and a bullet per change that starts with a verb (Reword to …, Change answer options to …, Add answer options …, Split into …).
 - **Deployed** deploy-2026-11-13-10: 1e2ea7b to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The list before the build question shows each change itself: the new wording in quotes, the new answer options, or the split, with a short Why under it and a blank line between questions, instead of generic reasons.
 - **Deployed** deploy-2026-11-13-9: 2d5d9ab to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
