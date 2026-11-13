@@ -51,3 +51,18 @@ export function chosenIds(choice: ImprovementChoice, changes: SuggestedChange[])
   if (choice.kind === 'asWritten') return []
   return choice.numbers.map((n) => changes[n - 1]?.id).filter((id): id is string => !!id)
 }
+
+/** The most findings named before the choice; the rest are counted. */
+const PREVIEW_MAX = 5
+
+/**
+ * What the chat says it would improve, just before it asks "Improve it, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed): the
+ * researcher's questions improve-content would change, each with its reason, or that it found nothing. Empty when no model answered (the question is asked on its own).
+ */
+export function improvementsPreview(changes: SuggestedChange[] | null): string {
+  if (!changes) return ''
+  if (!changes.length) return 'I checked your questions against how an AI interview works and found nothing I’d change.'
+  const shown = changes.slice(0, PREVIEW_MAX).map((c) => `- ${c.label}: ${c.reason.replace(/\.?\s*$/, '.')}`)
+  const more = changes.length > PREVIEW_MAX ? [`- And ${changes.length - PREVIEW_MAX} more.`] : []
+  return [`I checked your questions against how an AI interview works and found ${changes.length === 1 ? 'one thing' : `${changes.length} things`} I’d improve:`, ...shown, ...more].join('\n')
+}

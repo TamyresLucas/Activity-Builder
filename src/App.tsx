@@ -135,7 +135,14 @@ export default function App() {
   )
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
-  const intake = useIntake({ name: activity.projectName, studies: otherStudies(activities, activity) })
+  // Before "Improve it, or build it as written?": what improve-content would change in the researcher's own questions, as suggestions only (nothing is applied; Tamy, 2026-11-13).
+  const intake = useIntake({ name: activity.projectName, studies: otherStudies(activities, activity) }, async (proposal, method) => {
+    const created = buildActivity(proposal, method, activity.projectName, undefined, 'review')
+    const theirs = created.questions.filter((q) => q.text.trim() && !q.inferred?.includes('text')).map((q) => `q:${q.id}` as const)
+    if (!theirs.length || aiFailingNow()) return null
+    const out = await improveContent(created, { record: [], silent: [], suggest: theirs })
+    return out.suggestedChanges ?? []
+  })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).
   const projectStudyNames = activities.filter((a) => a.projectName === activity.projectName).map((a) => a.name)
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.

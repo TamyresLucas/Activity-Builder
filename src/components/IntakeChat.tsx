@@ -318,6 +318,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'reading-questions': 'Reading your questions...',
   'clarifying': 'Checking what I need to know...',
   'drafting-goal': 'Drafting your research goal...',
+  'checking-questions': 'Checking your questions...',
 }
 
 export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, onCancel, building, onPlanReady, drafting, draftedQuestions }: Props) {

@@ -119,3 +119,18 @@ describe('the build-as-written-or-improve question comes last', () => {
     expect(withoutCallToAction('I set the plan around cancellation. Review the plan on the right and click Build study when you’re happy with it.\n\nI split your goal into learning objectives.')).toBe('I set the plan around cancellation.\n\nI split your goal into learning objectives.')
   })
 })
+
+describe('improvementsPreview', () => {
+  it('says what it would improve before the choice, or that it found nothing', async () => {
+    const { improvementsPreview } = await import('../intake/improvements')
+    const change = (n: number, reason: string) => ({ id: `c${n}`, key: `q:${n}:text`, label: `Question ${n}`, original: 'a', improved: 'b', reason, size: 'minor' as const })
+    expect(improvementsPreview(null)).toBe('')
+    expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
+    expect(improvementsPreview([change(2, 'Asks one thing at a time'), change(4, 'Works for everyone.')]).split('\n')).toEqual([
+      'I checked your questions against how an AI interview works and found 2 things I’d improve:',
+      '- Question 2: Asks one thing at a time.',
+      '- Question 4: Works for everyone.',
+    ])
+    expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'x'))).split('\n').pop()).toBe('- And 2 more.')
+  })
+})

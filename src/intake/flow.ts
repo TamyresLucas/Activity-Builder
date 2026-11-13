@@ -47,7 +47,7 @@ export interface FlowResult {
 
 /** What the chat shows while a turn runs: which step the system is on, and the confirmation of the questions it read before it goes on to the goal. */
 /** `clarifying`: the AI decides whether what was said is enough, or the one question to ask next (the status says so instead of "Drafting your research goal", Tamy 2026-11-05). */
-export type IntakePhase = 'reading-document' | 'reading-questions' | 'clarifying' | 'drafting-goal'
+export type IntakePhase = 'reading-document' | 'reading-questions' | 'clarifying' | 'drafting-goal' | 'checking-questions'
 export interface Progress {
   phase: (phase: IntakePhase) => void
   /** The questions were read and nothing needs clarifying: shown while the goal, audience and objectives are drafted (the status line), then opens the reply, so the researcher can see they were understood. */
