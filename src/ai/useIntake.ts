@@ -6,7 +6,7 @@ import { briefOf, chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
 import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
-import { improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
+import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
@@ -438,18 +438,19 @@ export function useIntake(
       const next = { method: picked }
       modeAskRef.current = next
       // What it would improve comes first, so the choice is informed (Tamy, 2026-11-13): improve-content reads the researcher's questions and only suggests.
-      let preview = ''
+      let changes: SuggestedChange[] | null = null
       const plan = proposalRef.current
       if (previewRef.current && plan?.questions.some((q) => !q.byAssistant)) {
         setStatus('checking-questions')
         try {
-          preview = improvementsPreview(await previewRef.current(plan, picked).catch(() => null))
+          changes = await previewRef.current(plan, picked).catch(() => null)
         } finally {
           setStatus('idle')
         }
       }
       setModeAsk(next)
-      const asked = [preview, MODE_QUESTION].filter(Boolean).join('\n\n')
+      // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one.
+      const asked = [improvementsPreview(changes), changes?.length ? MODE_QUESTION_AFTER_CHANGES : MODE_QUESTION].filter(Boolean).join('\n\n')
       setMessages((m) => {
         const last = m[m.length - 1]
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: asked }]

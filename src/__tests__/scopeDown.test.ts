@@ -108,6 +108,8 @@ describe('the build-as-written-or-improve question comes last', () => {
     expect(statedMode('Build these exactly as written')).toBe('as-written')
     expect(statedMode('Please improve these questions')).toBe('review')
     expect(statedMode('Here are my questions')).toBeNull()
+    const { readModeReply } = await import('../intake/modeAsk')
+    expect(readModeReply('Yes, make these improvements')).toBe('review')
   })
   it('drops the call to action from the reply while the plan waits for the choice', async () => {
     const { withoutCallToAction } = await import('../intake/modeAsk')
@@ -116,18 +118,28 @@ describe('the build-as-written-or-improve question comes last', () => {
 })
 
 describe('improvementsPreview', () => {
-  it('says what it would improve before the choice, or that it found nothing', async () => {
+  it('lists the changes it would make before the choice, one line per question, or says it found nothing', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
-    const change = (n: number, reason: string) => ({ id: `c${n}`, key: `q:${n}:text`, label: `Question ${n}`, original: 'a', improved: 'b', reason, size: 'minor' as const })
+    const change = (n: number, reason: string, label = `Question ${n}`) => ({ id: `c${n}${label}`, key: `q:${n}:text`, label, original: 'a', improved: 'b', reason, size: 'minor' as const })
     expect(improvementsPreview(null)).toBe('')
     expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
-    const options = { ...change(2, 'Makes the options consistent.'), label: 'Question 2: answer options' }
-    expect(improvementsPreview([change(2, 'Asks one thing at a time'), options, change(4, 'Works for everyone.')]).split('\n')).toEqual([
-      'I checked your questions against how an AI interview works and would improve 2 of them:',
-      '- Question 2: Asks one thing at a time. Makes the options consistent.',
-      '- Question 4: Works for everyone.',
+    expect(
+      improvementsPreview([
+        change(2, 'Makes the answer options consistent measures of frequency.', 'Question 2: answer options'),
+        change(3, 'Asks one thing at a time. Separates changes in interruptions from arrangement preference.'),
+        change(5, 'Removes an undefined timeframe.'),
+        change(7, 'Removes an unclear reference and works for all respondents.'),
+        change(8, 'Clarifies the timeframe.'),
+      ]).split('\n'),
+    ).toEqual([
+      'Here’s what I’d change so your questions work in an AI interview:',
+      '- Question 2: make the answer options consistent measures of frequency.',
+      '- Question 3: ask one thing at a time; separate changes in interruptions from arrangement preference.',
+      '- Question 5: remove an undefined timeframe.',
+      '- Question 7: remove an unclear reference and work for all respondents.',
+      '- Question 8: clarify the timeframe.',
     ])
-    expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'x'))).split('\n').pop()).toBe('- And 2 more.')
+    expect(improvementsPreview([1, 2, 3, 4, 5, 6, 7].map((n) => change(n, 'Fixes it.'))).split('\n').slice(-2)).toEqual(['- Question 5: fix it.', '- And 2 more.'])
   })
 })
 

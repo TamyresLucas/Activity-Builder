@@ -56,24 +56,47 @@ export function chosenIds(choice: ImprovementChoice, changes: SuggestedChange[])
 const PREVIEW_MAX = 5
 
 /**
- * What the chat says it would improve, just before it asks "Improve it, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed): the
- * researcher's questions improve-content would change, each with its reason, or that it found nothing. Empty when no model answered (the question is asked on its own).
+ * A reason as improve-content writes it (what got better: "Makes the options consistent. Removes an undefined timeframe.") as the change to make ("make the options consistent; remove an
+ * undefined timeframe"): each sentence's first word, a verb in the third person, in its base form.
  */
+const IRREGULAR: Record<string, string> = { Is: 'be', Has: 'have', Does: 'do', Goes: 'go', Uses: 'use', Focuses: 'focus', Clarifies: 'clarify', Specifies: 'specify', Applies: 'apply', Simplifies: 'simplify' }
+
+export function asChange(reason: string): string {
+  return reason
+    .split(/(?<=\.)\s+/)
+    .map((sentence) => sentence.trim().replace(/\.$/, ''))
+    .filter(Boolean)
+    .map((sentence) =>
+      sentence.replace(/^([A-Z][a-z]+)\b/, (word) => {
+        const base = IRREGULAR[word] ?? (/(?:ch|sh|ss|x|z)es$/.test(word) ? word.slice(0, -2) : /[^s]s$/.test(word) ? word.slice(0, -1) : word)
+        return base.charAt(0).toLowerCase() + base.slice(1)
+      })
+        // "… and works for everyone": a second verb joined to the first takes its base form too (only the verbs the reasons use, so a noun such as "options" is left alone).
+        .replace(/\band (works|makes|asks|removes|adds|keeps|allows|avoids|uses|gives|lets|fits)\b/g, (_, verb: string) => `and ${verb.slice(0, -1)}`),
+    )
+    .join('; ')
+}
+
+/**
+ * What the chat proposes to change, just before it asks "Improve it, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed; and say them as
+ * changes, not as what got better): one line per question, its wording and answer options together, or that it found nothing. Empty when no model answered (the question is asked on its own).
+ */
+/** The question once the chat has listed what it would change. */
+export const MODE_QUESTION_AFTER_CHANGES = 'Do you want me to make these improvements, or build it as written?'
+
 export function improvementsPreview(changes: SuggestedChange[] | null): string {
   if (!changes) return ''
   if (!changes.length) return 'I checked your questions against how an AI interview works and found nothing I’d change.'
-  // One line per question: a question's wording and its answer options ("Question 2: answer options") are one item, with each different reason once.
   const byItem = new Map<string, string[]>()
   for (const c of changes) {
     const item = c.label.match(/^Question \d+/)?.[0] ?? c.label
-    const reason = c.reason.trim().replace(/\.?\s*$/, '.')
-    const reasons = byItem.get(item) ?? []
-    if (!reasons.includes(reason)) reasons.push(reason)
-    byItem.set(item, reasons)
+    const change = asChange(c.reason)
+    const list = byItem.get(item) ?? []
+    if (change && !list.includes(change)) list.push(change)
+    byItem.set(item, list)
   }
   const items = [...byItem]
-  const shown = items.slice(0, PREVIEW_MAX).map(([item, reasons]) => `- ${item}: ${reasons.join(' ')}`)
+  const shown = items.slice(0, PREVIEW_MAX).map(([item, list]) => `- ${item}: ${list.join('; ')}.`)
   const more = items.length > PREVIEW_MAX ? [`- And ${items.length - PREVIEW_MAX} more.`] : []
-  const n = items.length
-  return [`I checked your questions against how an AI interview works and would improve ${n === 1 ? 'one of them' : `${n} of them`}:`, ...shown, ...more].join('\n')
+  return ['Here’s what I’d change so your questions work in an AI interview:', ...shown, ...more].join('\n')
 }

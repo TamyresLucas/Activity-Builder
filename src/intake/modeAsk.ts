@@ -39,7 +39,7 @@ export const asksMode = (question: string): boolean => /\bas (written|is)\b/i.te
 export function readModeReply(text: string): IntakeMode | null {
   const t = text.trim()
   if (!t) return null
-  if (t === IMPROVE_IT || /\b(improve|review|polish|fix|better|rewrite|reword)\b/i.test(t)) return 'review'
+  if (t === IMPROVE_IT || /\b(improve|improvements?|review|polish|fix|better|rewrite|reword)\b/i.test(t)) return 'review'
   if (t === BUILD_IT_AS_IS || statesAsWritten(t) || /\b(as (written|is)|exactly|unchanged|don(?:'|’)t change)\b/i.test(t)) return 'as-written'
   return null
 }

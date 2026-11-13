@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The list before the build question reads as changes to make ("Here’s what I’d change so your questions work in an AI interview: Question 3: replace an unclear timeframe…") and the question after it is "Do you want me to make these improvements, or build it as written?"; typing "make these improvements" counts as Improve it.
 - The note the assistant gets when the researcher types instead of sending the ticked objectives no longer mentions a Use the selected button.
 - **Deployed** deploy-2026-11-13-8: 108f301 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - "All of the above" sits under the last learning objective and ticks them all and sends; the "N selected" tag is gone, and ticking one objective still turns on the send button.
