@@ -321,7 +321,7 @@ describe('the flow with the agent', () => {
       const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${ask}` }, rulesAi(agent))
       expect(agent).toHaveBeenCalledOnce()
       expect(agent.mock.calls[0][0]).toMatchObject({ objectivesTaken: true, pending: null })
-      expect(JSON.stringify(history)).toContain('Use the selected')
+      expect(JSON.stringify(history)).toContain('instead of sending the ones they ticked')
       expect(r.proposal.objectives).toEqual(PLAN.objectives)
       expect(r.proposal.objectivesPicked).toBe(true)
       expect(r.proposal.questions).toHaveLength(1)

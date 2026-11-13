@@ -71,7 +71,7 @@ const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').repl
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Told to the assistant when the objectives ticked in the chat were taken as the researcher's pick because they typed a message instead of clicking (user, 2026-11-09). */
-export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of clicking Use the selected, so the ones they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
+export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of sending the ones they ticked, so those they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
 
 export interface AgentTurn {
   text: string
