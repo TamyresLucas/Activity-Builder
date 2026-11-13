@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- **Deployed** deploy-2026-11-13-4: 78de888 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - Improve it keeps what the researcher's questions ask: a question is no longer reworded only because an earlier one may cover the same topic (it turned "How would you rate the coffee you received?" into a question about flavor against expectations), and the setup's reply reads as one message: the line on what was improved sits before the call to action to click Build study, the leftover AI-led interview and project settings notes are gone, and the objectives line is reworded. Claude doc updated.
 - **Deployed** deploy-2026-11-13-3: c32ec8a to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - With Improve it, the setup's reply no longer says the questions stayed as written when the improvement then reworded them: a line under the reply now says which questions were improved or added (or that their wording was kept), worked out from what changed. Prompt intake-agent edited in Braintrust: in Improve it it leaves the questions' wording to the app's improvement step and never says whether they were kept or changed; model gpt-6.1-terra, effort low. Claude doc updated.
