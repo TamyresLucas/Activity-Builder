@@ -1,5 +1,6 @@
 import { useWidePopups } from './components/useWidePopups'
 import { FEATURES } from './features'
+import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, Toast, ToastAction, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
@@ -56,7 +57,7 @@ import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
-import { PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
+import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, RIGHT_PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
@@ -95,6 +96,9 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
   ].filter(Boolean)
   return parts.length ? `${parts.join(', ')}: ` : ''
 }
+
+/** Where this viewer's right-column width is kept. */
+const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
 
 export default function App() {
   useWidePopups()
@@ -295,10 +299,50 @@ export default function App() {
     setActivityOpen(false)
   }
 
+  // Whether the sidebar chat gave its place to a question's settings: the settings offer "Back to chat", and closing them brings the chat back (2026-11-13: Lev thought the chat was gone).
+  const [chatSwapped, setChatSwapped] = useState(false)
   useEffect(() => {
     // Selecting a question swaps the sidebar chat for its settings; a floating or full-screen chat stays.
-    if (hasSettings && chatLayout === 'sidebar') setRightPanel('activity')
-  }, [hasSettings, chatLayout])
+    if (hasSettings && chatLayout === 'sidebar') {
+      if (rightPanel === 'chat') setChatSwapped(true)
+      setRightPanel('activity')
+    } else if (!hasSettings && chatSwapped) {
+      setChatSwapped(false)
+      if (chatLayout === 'sidebar') setRightPanel('chat')
+    }
+  }, [hasSettings, chatLayout, rightPanel, chatSwapped])
+
+  // The right column's width: dragged from its edge, kept for this viewer (2026-11-13).
+  const [panelWidth, setPanelWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY))
+      return saved >= MIN_RIGHT_PANEL && saved <= MAX_RIGHT_PANEL ? saved : DEFAULT_RIGHT_PANEL
+    } catch {
+      return DEFAULT_RIGHT_PANEL
+    }
+  })
+  const [resizing, setResizing] = useState(false)
+  const resizePanel = (width: number) => {
+    const next = Math.round(Math.min(MAX_RIGHT_PANEL, Math.max(MIN_RIGHT_PANEL, width)))
+    setPanelWidth(next)
+    try {
+      localStorage.setItem(PANEL_WIDTH_KEY, String(next))
+    } catch {
+      // The width is only a convenience.
+    }
+  }
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault()
+    setResizing(true)
+    const move = (ev: PointerEvent) => resizePanel(window.innerWidth - ev.clientX)
+    const up = () => {
+      setResizing(false)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   /** Scrolls the canvas to a part of the study; `select` also opens its settings (which take the sidebar chat's place, so the chat stepper only scrolls). */
@@ -1130,6 +1174,8 @@ export default function App() {
           onCollapse={closeChat}
           onSend={(text, file) => {
             setAskAiIds([])
+            // With Optimize off, a request to review the questions runs the review (answered one finding at a time), not a reply in prose (2026-11-13).
+            if (!FEATURES.qualityCheck && !file && isReviewRequest(text) && chat.status === 'idle') return void chat.runReview(latestActivity.current, text.trim())
             void chat.send(text, missing, file)
           }}
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
@@ -1149,7 +1195,7 @@ export default function App() {
         <ImprovementsContext.Provider value={improvementsApi}>
         <ProofreadContext.Provider value={proofread}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground">
+        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth}px` } as React.CSSProperties}>
           <TopBar
             activity={activity}
             activities={activities}
@@ -1256,7 +1302,25 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel open={rightOpen} side="right" width={PANEL_WIDTH}>
+            {/* The column's edge: drag it (or use the arrow keys) to make the column wider or narrower. */}
+            {rightOpen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize the side panel"
+                aria-valuemin={MIN_RIGHT_PANEL}
+                aria-valuemax={MAX_RIGHT_PANEL}
+                aria-valuenow={panelWidth}
+                tabIndex={0}
+                onPointerDown={startResize}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') resizePanel(panelWidth + 16)
+                  if (e.key === 'ArrowRight') resizePanel(panelWidth - 16)
+                }}
+                className={`relative z-10 -mr-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-border focus-visible:bg-accent-foreground focus-visible:outline-none ${resizing ? 'bg-accent-foreground' : ''}`}
+              />
+            )}
+            <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={resizing}>
             {!hasSettings && chatInColumn && renderChat()}
             {!hasSettings && !chatInColumn && (
               <ActivityPanel
@@ -1307,6 +1371,7 @@ export default function App() {
                 onConfirmInferred={(field) => confirmInferred(selected, field)}
                 onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
                 onClose={() => select(null)}
+                onBackToChat={chatSwapped ? () => select(null) : undefined}
               />
             )}
             </SlidePanel>

@@ -5,6 +5,7 @@ import { stepFor } from './converse'
 import { writtenBy } from './written'
 import { readReply } from './reply'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
+import { lengthPushback } from './length'
 import { NONE_OF_THE_ABOVE, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
@@ -573,6 +574,8 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   }
   // With no model, the ticked ones are taken as if Use the selected had been clicked (the rest of the message waits).
   result ??= await advanceCore(taken ? { ...core, text: taken.objectives!.join('\n') } : core, ai, progress)
+  // A stated length the questions don't fit is said once, with the choice to keep them all or cut (2026-11-13).
+  result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
   const proposal = { ...result.proposal }
   if (Object.keys(memory).length) proposal.guardrails = memory

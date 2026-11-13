@@ -16,7 +16,7 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
   const showInterest = METHODS[activity.method].aiModerator
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-surface" aria-label="Goodbye message settings">
+    <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label="Goodbye message settings">
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h2 className="text-base font-semibold">Goodbye Message</h2>
         <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>

@@ -125,6 +125,8 @@ export interface Proposal {
   incomplete?: boolean
   /** How many questions the intake assistant asked while the plan was not ready (at most three). */
   agentAsked?: number
+  /** The chat already said the questions don't fit the length the researcher asked for (`lengthPushback`): it is not said again. */
+  lengthAsked?: boolean
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]

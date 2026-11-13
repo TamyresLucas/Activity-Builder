@@ -165,7 +165,7 @@ Done in: (this commit)
 - Optimize tab and Run quality check hidden (`FEATURES.qualityCheck`); quality check gets its own roadmap item.
 - Learning objectives only in the conversation (`FEATURES.objectivesPicker`): no checkboxes, no per-question dropdown.
 - Several inputs asked one at a time in the chat stepper (`ChatStepper`).
-- Still to do from the same to-do: numbered questions in the Study Plan (same tag as the builder), keep the chat from disappearing and let it be resized and moved, shorter replies, push back on requests that don't fit, remove New chat, "Screen recording" label, type selector out of the sidebar, bullets on the plan's settings, and the review prompt limited to AI interview guardrails (Braintrust).
+- Then the rest of the to-do, same day: numbered questions in the Study Plan (`QuestionNumberTag` from the design system, PR #141), Back to chat and a resizable column, a draggable floating chat, one chat per study, the length pushback (`lengthPushback`), "Screen recording", the type changed only from the card, typed review requests run the review (`isReviewRequest`) with the built-in checks' notes in it, and the three prompt edits (chat-quality-review, intake-agent, chat-assistant). The settings bullets were on the research method card, which is hidden, so nothing was changed there.
 
 ## Suggested order
 1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).

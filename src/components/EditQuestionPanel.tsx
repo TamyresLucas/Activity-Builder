@@ -3,7 +3,6 @@ import {
   Field,
   Input,
   NumberInput,
-  QuestionTypeIcon,
   Select,
   SelectContent,
   SelectItem,
@@ -14,19 +13,18 @@ import {
   TooltipTrigger,
 } from '@discuss-ds/ui'
 import { FEATURES } from '../features'
-import { X } from '@phosphor-icons/react'
+import { ChatCircleDots, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
 import { StimulusSection } from './StimulusSection'
-import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { METHODS, hasFollowUps } from '../methods'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
   MAX_LABEL_LENGTH,
   QUESTION_KIND_LABELS,
   VIDEO_LENGTHS,
-  iconType,
   videoMinutesOf,
   type LearningObjective,
   type Question,
@@ -47,18 +45,19 @@ interface Props {
   onConfirmInferred?: (field: QuestionField) => void
   onRejectInferred?: (field: QuestionField, wanted: string) => void
   onClose: () => void
+  /** The chat was open in this column before the question was selected: a button goes back to it, and closing returns to it too (2026-11-13: Lev thought the chat was gone). */
+  onBackToChat?: () => void
 }
 
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, onChangeKind, objectives = [], onConfirmInferred, onRejectInferred, onClose }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
-  const kinds = isKindAvailable(method, question.kind) ? config.kinds : [question.kind, ...config.kinds]
   // The count shows only when it is an error (over the maximum), like the design system's counters.
   const counter = (n: number, max: number) =>
     n > max && (
@@ -66,18 +65,25 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
     )
 
   return (
-    <aside className="flex w-[419px] shrink-0 flex-col border-l border-border bg-surface" aria-label={`Edit question ${number}`}>
+    <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label={`Edit question ${number}`}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h2 className="text-base font-semibold">Edit Question {number}</h2>
+        <div className="flex items-center gap-1">
+        {onBackToChat && (
+          <Button variant="ghost" size="sm" onClick={onBackToChat}>
+            <ChatCircleDots size={16} aria-hidden /> Back to chat
+          </Button>
+        )}
         {/* Closing the question's settings brings back the study's Summary, Settings and AI Moderator tabs (feedback, 2026-11-05: the way back to the summary was not obvious). */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Close and show the study summary" onClick={onClose}>
+            <Button variant="ghost" size="icon" aria-label={onBackToChat ? 'Close and go back to the chat' : 'Close and show the study summary'} onClick={onClose}>
               <X size={18} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Close and show the study summary</TooltipContent>
+          <TooltipContent>{onBackToChat ? 'Close and go back to the chat' : 'Close and show the study summary'}</TooltipContent>
         </Tooltip>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
@@ -92,29 +98,13 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
             />
             {counter(question.label.length, MAX_LABEL_LENGTH)}
           </div>
-          {kinds.length > 1 && (
-            <div className="flex flex-col gap-2">
-            {inferred.has('kind') && (
+          {/* The type is changed from its tag on the question card, the one place for it (2026-11-13: people looked for it in two places). Only the AI's choice of type is confirmed here. */}
+          {inferred.has('kind') && (
+            <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2 text-ui-label text-surface-foreground">
-                Question type {tag('kind')}
+                Question type: {kindLabel(question.kind)} {tag('kind')}
               </div>
-            )}
-            <Select value={question.kind} onValueChange={(v) => onChangeKind(v as QuestionKind)}>
-              <SelectTrigger aria-label="Question type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {kinds.map((k) => (
-                  <SelectItem key={k} value={k}>
-                    <span className="flex items-center gap-2">
-                      <QuestionTypeIcon type={iconType(k)} size={16} aria-hidden />
-                      {kindLabel(k)}
-                      {!isKindAvailable(method, k) && <span className="text-secondary-muted-foreground">(not available in this method)</span>}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <p className="text-ui-caption text-secondary-muted-foreground">Change it from the type tag on the question card.</p>
             </div>
           )}
           {/* Off for now (`FEATURES.objectivesPicker`, 2026-11-13): the AI links each question to its objective itself. */}

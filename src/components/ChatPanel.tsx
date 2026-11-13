@@ -23,10 +23,10 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, Lightbulb, Minus, Plus, Target, Warning } from '@phosphor-icons/react'
+import { Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
-import { PANEL_WIDTH } from './SlidePanel'
+import { RIGHT_PANEL_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
 import { iconType, type SuggestedChange } from '../types'
@@ -156,6 +156,9 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: 
   return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} />
 }
 
+/** Where this viewer's floating chat was dragged to. */
+const FLOAT_KEY = 'activity-builder:floating-chat'
+
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 function Blocks({
@@ -227,8 +230,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
-  const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
+export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
   const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -240,6 +242,42 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
 
   // Switching or starting a conversation while the AI is working would send its reply to the wrong one.
   const busy = status !== 'idle'
+  // Where the floating chat was dragged to, from its corner (bottom right), kept for this viewer; it never leaves the page (2026-11-13: Lev asked to move it).
+  const panel = useRef<HTMLElement>(null)
+  const [offset, setOffset] = useState<{ x: number; y: number }>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FLOAT_KEY) ?? 'null') as { x?: unknown; y?: unknown } | null
+      return saved && typeof saved.x === 'number' && typeof saved.y === 'number' ? { x: saved.x, y: saved.y } : { x: 0, y: 0 }
+    } catch {
+      return { x: 0, y: 0 }
+    }
+  })
+  const startDrag = (e: React.PointerEvent) => {
+    const box = panel.current
+    const area = box?.offsetParent as HTMLElement | null
+    if (!box || !area) return
+    e.preventDefault()
+    const from = { x: e.clientX - offset.x, y: e.clientY - offset.y }
+    // From the corner it is anchored to, it can move left and up until it reaches the other edges (16px margin on each side).
+    const maxLeft = -(area.clientWidth - box.offsetWidth - 32)
+    const maxUp = -(area.clientHeight - box.offsetHeight - 32)
+    let last = offset
+    const move = (ev: PointerEvent) => {
+      last = { x: Math.min(0, Math.max(maxLeft, ev.clientX - from.x)), y: Math.min(0, Math.max(maxUp, ev.clientY - from.y)) }
+      setOffset(last)
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      try {
+        localStorage.setItem(FLOAT_KEY, JSON.stringify(last))
+      } catch {
+        // The position is only a convenience.
+      }
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
   return (
@@ -251,35 +289,20 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
             ? 'absolute right-4 bottom-4 z-20 flex h-[min(640px,calc(100%-2rem))] w-105 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-lg'
             : 'absolute inset-0 z-20 flex flex-col bg-background'
       }
-      style={layout === 'sidebar' ? { width: PANEL_WIDTH } : undefined}
+      ref={panel}
+      style={layout === 'sidebar' ? { width: RIGHT_PANEL_WIDTH } : layout === 'floating' && (offset.x || offset.y) ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       <div className="flex min-w-0 items-center justify-between gap-2 px-4 pt-3">
-        {/* The conversation's name takes all the room the controls on the right leave; a name that is too long ends in an ellipsis and shows in full on hover. */}
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="min-w-0 shrink flex-1 justify-between" aria-label={`Switch conversation: ${activeTitle}`}>
-                  <span className="min-w-0 flex-1 truncate text-left">{activeTitle}</span>
-                  <CaretDown size={16} className="shrink-0" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-80 break-words">{activeTitle}</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="start" className="w-72">
-            <DropdownMenuLabel>Conversations</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={activeId} onValueChange={onSelectConversation}>
-              {conversations.map((c) => (
-                <DropdownMenuRadioItem key={c.id} value={c.id} disabled={busy} title={c.title}>
-                  <span className="truncate">{c.title}</span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
+        <p
+          className={`min-w-0 flex-1 truncate px-2 text-ui-label text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
+          title={layout === 'floating' ? 'Drag to move the chat' : undefined}
+          onPointerDown={layout === 'floating' ? startDrag : undefined}
+        >
+          AI assistant
+        </p>
         <div className="flex shrink-0 items-center">
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
           <DropdownMenu>
@@ -311,14 +334,6 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="New chat" disabled={busy} onClick={onNewConversation}>
-                <Plus size={16} aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>New chat</TooltipContent>
-          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Hide chat" onClick={onCollapse}>

@@ -6,6 +6,8 @@ import { FEATURES } from '../features'
 import { settingsSteps } from '../intake/steps'
 import { OBJECTIVES_WHY, replyFor, emptyDraft } from '../intake/system'
 import { FIRST_CHECK } from '../creationSummary'
+import { lengthPushback, planMinutes } from '../intake/length'
+import { isReviewRequest } from '../ai/reviewMode'
 
 // The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no research method, no quality check, no objective picker.
 
@@ -53,5 +55,36 @@ describe('the scoped-down prototype', () => {
   it('points to a review in the chat, not to Run quality check', () => {
     expect(FIRST_CHECK).not.toContain('Run quality check')
     expect(FIRST_CHECK).toContain('one at a time')
+  })
+})
+
+describe('a length the questions do not fit', () => {
+  const q = (text: string) => ({ text, kind: 'open-end' as const })
+  const result = (n: number) => ({ proposal: proposal({ questions: Array.from({ length: n }, (_, i) => q(`Question ${i + 1}?`)) }), pending: null, usedAi: [] })
+
+  it('is said once, with the choice to keep every question or cut to what fits', () => {
+    const r = lengthPushback('I want a 5 minute interview with 10 questions.', result(10))
+    expect(r?.pending?.kind).toBe('clarify')
+    expect(r?.proposal.lengthAsked).toBe(true)
+    const [keep, cut] = r!.pending!.clarification.choices!
+    expect(keep.label).toBe('Keep all 10 questions')
+    const fits = Number(cut.label.match(/\d+/)![0])
+    expect(fits).toBeGreaterThan(0)
+    expect(fits).toBeLessThan(10)
+    expect(planMinutes(Array.from({ length: fits }, () => q('x')))).toBeLessThanOrEqual(5)
+    expect(lengthPushback('5 minute interview', { ...r!, pending: null })).toBeNull()
+  })
+
+  it('says nothing when the plan fits, no length was stated, or the turn asks something else', () => {
+    expect(lengthPushback('A 30 minute interview, please.', result(4))).toBeNull()
+    expect(lengthPushback('Ask about cancellations.', result(10))).toBeNull()
+    expect(lengthPushback('a 5 minute interview', { ...result(10), pending: { kind: 'clarify', intro: '', clarification: { question: 'Which?' } } })).toBeNull()
+  })
+})
+
+describe('a request to review the questions', () => {
+  it('is read by rules, so the chat runs the review instead of answering in prose', () => {
+    for (const t of ['Review my questions', 'can you check the questions?', 'Run a quality check', 'please look over my interview']) expect(isReviewRequest(t)).toBe(true)
+    for (const t of ['Add a question about price', 'Check the welcome message spelling', 'Make question 3 shorter']) expect(isReviewRequest(t)).toBe(false)
   })
 })

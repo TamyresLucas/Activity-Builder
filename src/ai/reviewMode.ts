@@ -14,3 +14,10 @@ export function useAiReviewMode(): AiReviewMode {
   const run = useCallback(() => setRuns((n) => n + 1), [])
   return { runs, run }
 }
+
+/** A message asking for the questions to be reviewed or checked ("review my questions", "can you check the questions?", "run a quality check"): read by rules, no model call. */
+export const isReviewRequest = (text: string): boolean => {
+  const t = text.trim().toLowerCase()
+  return t.length <= 120 && (/\b(review|check|audit|look over|go over)\b.{0,40}\b(questions?|study|guide|interview)\b/.test(t) || /\bquality check\b/.test(t))
+}
+

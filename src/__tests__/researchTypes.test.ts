@@ -305,7 +305,7 @@ describe('quality rules from the research method', () => {
     const f = allFindings(withKind('test-mobile')).find((x) => x.rule === 'QLT-RT')
     expect(f?.severity).toBe('warning')
     expect(f?.target).toBe('s')
-    expect(f?.headline).toBe('A Screen recorded study question doesn’t suit Mobile Pack Testing.')
+    expect(f?.headline).toBe('A Screen recording question doesn’t suit Mobile Pack Testing.')
     expect(rules(withKind('unknown'))).toContain('QLT-RT')
   })
   it('QLT-RT is quiet for a desktop type, with no type, and for questions the type allows', () => {

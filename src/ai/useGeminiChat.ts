@@ -6,6 +6,7 @@ import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
 import { aiError, formatReset, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
+import { FEATURES } from '../features'
 import { chatReviewKey, reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
@@ -22,6 +23,28 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 export type ChatBlock =
   | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
+
+/**
+ * The built-in checks' notes on the questions, as review findings: the first open, non-advisory note on each question not in `skip` (at most 10), with the question's text as it would read
+ * after the note's fix when the fix is a rewording. Used by the chat review while Optimize is off (`FEATURES.qualityCheck`).
+ */
+export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string }[] {
+  const findings = allFindings(activity)
+  const out: { number: number; note: string; suggestion?: string }[] = []
+  activity.questions.forEach((q, i) => {
+    if (out.length >= 10 || skip.includes(i + 1) || !q.text.trim()) return
+    const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K')
+    if (!f) return
+    const reworded =
+      f.suggestion?.field === 'text' && typeof f.suggestion.value === 'string'
+        ? f.suggestion.value
+        : f.inline?.replacement !== undefined && !f.inline.fixOnApply && f.option === undefined && q.text.includes(f.inline.text)
+          ? q.text.replace(f.inline.text, f.inline.replacement)
+          : undefined
+    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : {}) })
+  })
+  return out
+}
 
 export interface ChatMessage {
   id: string
@@ -96,6 +119,8 @@ interface Conversation {
 
 /** The conversation that led to an activity being built has a fixed id, so it is found again. */
 const creationId = (activityId: string) => `creation:${activityId}`
+/** The one chat a study shows: the conversation that created it, or one of its own when it has none. */
+const chatIdFor = (a: Pick<Activity, 'id' | 'creationChat'>) => (a.creationChat?.length ? creationId(a.id) : `study:${a.id}`)
 
 let counter = 0
 const newId = () => `chat-${Date.now()}-${counter++}`
@@ -126,9 +151,10 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     const own = sources.find((s) => s.id === activity.id)
     const ordered = own ? [own, ...sources.filter((s) => s.id !== activity.id)] : sources
     const made = ordered.filter((s) => s.creationChat?.length).map((s): Conversation => ({ id: creationId(s.id), activityId: s.id, messages: fromStored(s.creationChat ?? []) }))
-    return made.length ? made : [{ id: newId(), messages: [] }]
+    // One chat per study (2026-11-13: "New chat" and the switcher are gone): a study with no creation chat gets its own, empty.
+    return made.some((c) => c.id === chatIdFor(activity)) ? made : [{ id: chatIdFor(activity), activityId: activity.id, messages: [] }, ...made]
   })
-  const [activeId, setActiveId] = useState(() => convos[0].id)
+  const [activeId, setActiveId] = useState(() => chatIdFor(activity))
   const activeRef = useRef(activeId)
   activeRef.current = activeId
   const histories = useRef<Record<string, Content[]>>({})
@@ -137,12 +163,11 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   useEffect(() => {
     if (shownActivity.current === activity.id) return
     shownActivity.current = activity.id
-    const id = creationId(activity.id)
-    setConvos((all) => (all.some((c) => c.id === id) || !activity.creationChat?.length ? all : [...all, { id, activityId: activity.id, messages: fromStored(activity.creationChat) }]))
-    if (activity.creationChat?.length) {
-      activeRef.current = id
-      setActiveId(id)
-    }
+    // Each study shows only its own chat: the one that created it, or one of its own.
+    const id = chatIdFor(activity)
+    setConvos((all) => (all.some((c) => c.id === id) ? all : [...all, { id, activityId: activity.id, messages: activity.creationChat?.length ? fromStored(activity.creationChat) : [] }]))
+    activeRef.current = id
+    setActiveId(id)
   }, [activity.id, activity.creationChat])
   const messages = convos.find((c) => c.id === activeId)?.messages ?? []
   const setMessages = useCallback((update: (all: ChatMessage[]) => ChatMessage[]) => {
@@ -333,16 +358,23 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         // that are all still the AI's, and notes on a goal or audience it wrote are left out of the reply.
         const aiQuestion = (n: number) => !!created.questions[n - 1]?.inferred?.includes('text')
         const allAi = !!created.aiWritten?.includes('objectives') && created.questions.every((q) => q.inferred?.includes('text'))
-        const review = { issues: read.issues.filter((i) => !aiQuestion(i.number)), recommendations: allAi ? [] : read.recommendations }
+        const aiIssues = read.issues.filter((i) => !aiQuestion(i.number))
+        // With Optimize off (2026-11-13), the built-in checks' notes on the questions (double-barrelled, leading, vague time words …) are only seen here: one per question the AI said nothing about.
+        const review = { issues: FEATURES.qualityCheck ? aiIssues : [...aiIssues, ...builtInIssues(created, aiIssues.map((i) => i.number))].sort((a, b) => a.number - b.number), recommendations: allAi ? [] : read.recommendations }
         const written = new Set(created.aiWritten ?? [])
         const brief = briefRead ? { ...briefRead, goal: written.has('goal') ? undefined : briefRead.goal, audience: written.has('audience') ? undefined : briefRead.audience } : briefRead
-        for (const issue of review.issues) {
+        for (const issue of aiIssues) {
           const question = created.questions[issue.number - 1]
           if (question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { reviewVerified: true, reviewNote: issue.note, reviewSuggestion: issue.suggestion, reviewTitle: issue.title, reviewQuote: issue.quote, reviewReplacement: issue.replacement } })
         }
         const parts: string[] = []
         if (brief?.goal || brief?.audience) parts.push(`I also left ${brief.goal && brief.audience ? 'notes' : 'a note'} on your ${[brief.goal && 'research goal', brief.audience && 'audience profile'].filter(Boolean).join(' and ')} (on the Summary tab).`)
-        if (review.issues.length) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
+        if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
+        // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
+        if (!FEATURES.qualityCheck && (review.issues.length || review.recommendations.length))
+          parts.push(
+            `${[review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter(Boolean).join(' and ').replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
+          )
         const blocks: ChatBlock[] = []
         if (review.issues.length)
           blocks.push({
@@ -356,7 +388,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           })
         }
         add({
-          text: review.recommendations.length
+          text: review.recommendations.length && FEATURES.qualityCheck
             ? `${parts.join(' ')}${parts.length ? '\n\n' : ''}Some of your learning objectives have no question yet. Would you like me to create a question for each of them?`
             : parts.length
               ? parts.join(' ')

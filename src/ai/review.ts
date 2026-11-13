@@ -82,6 +82,9 @@ const serialize = (a: Activity) =>
   ].join('\n')
 
 /** Asks the AI for quality issues and missing questions. Throws when the service can't be reached. */
+/** A suggested wording that carries answer options ("(options: A | B)"): applying it would write them into the question's text, so it is dropped (live test, 2026-11-13). */
+const LISTS_OPTIONS = /\(options?:|\s\|\s/i
+
 export async function reviewActivity(activity: Activity): Promise<Review> {
   const raw = await askJson<{ issues?: QualityIssue[]; recommendations?: Recommendation[] }>(system(activity), [
     { role: 'user', parts: [{ text: serialize(activity) }] },
@@ -109,7 +112,7 @@ export async function reviewActivity(activity: Activity): Promise<Review> {
       })
       .filter((i) => isKindAvailable(activity.method, activity.questions[i.number - 1].kind))
       .slice(0, 4)
-      .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), ...spanOf(i.quote, i.replacement, activity.questions[i.number - 1].text), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() ? i.suggestion.trim() : undefined })),
+      .map((i) => ({ number: i.number, note: i.note.trim(), title: cleanTitle(i.title), ...spanOf(i.quote, i.replacement, activity.questions[i.number - 1].text), suggestion: typeof i.suggestion === 'string' && i.suggestion.trim() && !LISTS_OPTIONS.test(i.suggestion) ? i.suggestion.trim() : undefined })),
     // Rooted in the learning objectives: one question for each objective that is not addressed yet, and none for anything else.
     recommendations: (raw.recommendations ?? []).flatMap((r) => {
       const all = objectivesOf(activity)

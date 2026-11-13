@@ -1,4 +1,4 @@
-import { Badge, StatCard } from '@discuss-ds/ui'
+import { Badge, QuestionNumberTag, StatCard } from '@discuss-ds/ui'
 import { FEATURES } from '../features'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import type { ProposedQuestion } from '../ai/intake'
@@ -15,6 +15,8 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
     <div className="flex flex-col rounded-sm border border-border bg-surface">
       <div className="flex flex-col gap-2 p-2">
         <div className="flex flex-wrap items-center gap-2">
+          {/* The builder's own "Question N" tag, so the plan and the builder number questions the same way and the chat can be told "question 3" (Lev, 2026-11-13). */}
+          <QuestionNumberTag number={number} showDragHandle={false} />
           <QuestionTypeMenu kind={q.kind} kinds={kinds.includes(q.kind) ? kinds : [q.kind, ...kinds]} label={kindLabel} name={`Question ${number} type`} onChange={onChangeKind} />
           {badge}
         </div>
