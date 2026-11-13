@@ -127,6 +127,19 @@ describe('a blank study lands with nothing left to fix', () => {
     expect(seen.get('chat-quality-review')).toBe(1)
   })
 
+  it('keepMeaning: a same-topic overlap is not a reason to reword the researcher\'s question; without it the rewrite is applied', async () => {
+    const overlap = { 'wording-review': () => ({ reviews: Array.from({ length: 8 }, (_, i) => ({ number: i + 1, text: null, options: [], scope: null, focus: null, context: null })) }), 'repeated-questions': () => ({ repeats: [], topics: [{ number: 2, of: 1, note: 'Using a facility may shape what they like.', suggestion: 'What would make the facility you use most even better for you?' }] }), 'objective-coverage': () => ({ coverage: [1, 2, 3].map((objective) => ({ objective, covered: true })), assign: [] }) }
+    const base = filled()
+    const kept = base.questions.filter((x) => x.id !== 'q4')
+    const start = { ...base, questions: kept.map((x, i) => ({ ...x, objectiveId: objectivesOf(base)[[0, 1, 2, 1][i]].id })) }
+    play(overlap)
+    const kept2 = await perfectStudy(start, { keepMeaning: true, messages: false })
+    expect(kept2.questions.find((x) => x.id === 'q2')!.text).toBe('What do you like most about the facility you use most?')
+    play(overlap)
+    const changed = await perfectStudy(start, { messages: false })
+    expect(changed.questions.find((x) => x.id === 'q2')!.text).toBe('What would make the facility you use most even better for you?')
+  })
+
   it('degrades: when no model answers the study lands as it is', async () => {
     vi.mocked(askJson).mockRejectedValue(new Error('busy'))
     const start = filled()

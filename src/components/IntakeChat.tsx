@@ -24,6 +24,7 @@ import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
+import { composeReply } from '../intake/improvePlan'
 import { NONE_OF_THE_ABOVE } from '../intake/system'
 import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
@@ -480,9 +481,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     <p className="text-body-base text-surface-foreground">{suggestionsOutro(m.changes.length)}</p>
                   </>
                 ) : (
-                  (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.proposal?.intro ?? m.text}</p>
+                  (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{composeReply(m.proposal?.intro ?? m.text, m.improvedNote)}</p>
                 )}
-                {m.improvedNote && <p className="text-body-base text-surface-foreground">{m.improvedNote}</p>}
                 {/* A question with no answers to pick from (the goal, the audience, a list of options) is part of the message; the ones with choices sit above the input. */}
                 {m.proposal?.clarifications.filter((c) => !c.choices?.length).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">

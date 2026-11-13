@@ -29,6 +29,11 @@ export interface PerfectOptions {
   messages?: boolean
   /** Change only these questions (the ones the chat wrote or changed since the last review); the others are already reviewed and are only read, for context. */
   only?: ReadonlySet<string>
+  /**
+   * The researcher's own questions (Improve it): a question is not reworded only because an earlier one may have drawn out the same topic, since that rewrite asks something else (Tamy,
+   * 2026-11-13: "How would you rate the coffee you received?" came back asking how its flavor and freshness compared with what they expected). The overlap stays a note; true repeats are still combined.
+   */
+  keepMeaning?: boolean
 }
 
 /** An activity held in memory, changed the way the builder's reducer would for the updates the reviews make. */
@@ -265,13 +270,15 @@ async function readMessages(a: Activity): Promise<Activity> {
  * The study as the researcher should find it. Rounds of (coverage and chat check, wording review with repeats, apply what they offer), then the built-in checks' own fixes, the welcome and goodbye
  * written again from the final questions, one more reading of the objectives' coverage, and the message review.
  */
-export async function perfectStudy(activity: Activity, { refresh, messages = true, only }: PerfectOptions = {}): Promise<Activity> {
+export async function perfectStudy(activity: Activity, { refresh, messages = true, only, keepMeaning }: PerfectOptions = {}): Promise<Activity> {
   if (!activity.questions.length) return activity
   let a = activity
   for (let round = 0; round < ROUNDS && !stop(); round++) {
     if (round === 0) a = await readCoverage(a, false, only)
     const read = await readWording(a)
-    const next = resolveNotes(read.activity, read.local, only)
+    // keepMeaning: the same-topic note is dropped as soon as it is read, so neither its rewrite, the QLT-TOPIC fix nor the repair request it would trigger rewords the question.
+    const readActivity = keepMeaning ? { ...read.activity, questions: read.activity.questions.map((q) => (q.topicOverlap ? { ...q, topicOverlap: undefined } : q)) } : read.activity
+    const next = resolveNotes(readActivity, read.local, only)
     a = next.activity
     if (!next.changed) break
   }

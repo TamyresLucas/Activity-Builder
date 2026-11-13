@@ -409,7 +409,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     // The researcher is not asked for the mode: the assistant says what it sets up and what is not possible, instead of a message from them.
     // That statement leads the assistant's next message instead of being a message of its own (one reply, not two in a row).
     if (!automatic) push({ role: 'user', text: RESEARCH_METHOD_LABELS[picked] })
-    const lead = automatic ? `${MODE_STATEMENT}\n\n` : ''
+    const lead = automatic && FEATURES.researchMethod ? `${MODE_STATEMENT}\n\n` : ''
     const label = RESEARCH_METHOD_LABELS[picked]
     // Auto mode names the research type now that the method is known (build-list item 13): the AI reads the brief and rules stand in when no model answers; every type is available for every
     // method. Manual asks for it in the settings step instead.
@@ -441,6 +441,9 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
         setStatus('idle')
       }
     }
+    // With the research method step hidden (scoped down, 2026-11-13) and nothing left to confirm, the chat adds nothing: the assistant's reply already ends with the next step, and the
+    // mode and settings notes read as stray pieces under it (Tamy, 2026-11-13).
+    if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) return
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
     // When the chat moves on by itself, this is part of the assistant's last message, not a second one (user, 2026-11-03).
     ;(automatic ? join : push)({

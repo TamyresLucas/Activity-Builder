@@ -859,7 +859,7 @@ export default function App() {
       const improvedOnce = applyAndRecord(await improveContent(created, improveWho(created, proposal, said, intake.mode, false)).catch(() => created))
       // Then the same quality pass the drafted questions get (objectives' coverage with the chat check, the wording review with its repeats, the built-in checks' repairs and fixes), so
       // what the plan shows meets the quality check (Tamy, 2026-11-13: one improvement pass left a double question and a reversed scale).
-      const checked = tidyOnBuild(aiFailingNow() ? improvedOnce : await perfectStudy({ ...improvedOnce, suggestedChanges: undefined }, { messages: false }).catch(() => improvedOnce))
+      const checked = tidyOnBuild(aiFailingNow() ? improvedOnce : await perfectStudy({ ...improvedOnce, suggestedChanges: undefined }, { messages: false, keepMeaning: true }).catch(() => improvedOnce))
       // A rating whose end labels do not fit its wording gets the ends its words call for (no check reads that).
       const reviewed = { ...checked, questions: checked.questions.map((q) => (q.kind === 'rating' && scaleMisfits(q.text, q.rating.lowLabel, q.rating.highLabel) ? { ...q, rating: { ...q.rating, ...defaultScale(q.text, q.rating.max) } } : q)) }
       if (planDraftRef.current?.key !== key) return

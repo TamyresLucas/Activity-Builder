@@ -89,12 +89,18 @@ describe('a request to review the questions', () => {
   })
 })
 
-describe('improvedNote', () => {
+describe('improvedNote and composeReply', () => {
   it('says which questions Improve it changed, from what changed', async () => {
     const { improvedNote } = await import('../intake/improvePlan')
-    expect(improvedNote([], [])).toBe('Your questions already work for an AI interview, so I kept their wording.')
-    expect(improvedNote([2], [])).toContain('I improved question 2; it is tagged Inferred')
-    expect(improvedNote([2, 3], [4])).toContain('I improved questions 2 and 3 and added question 4; they are tagged Inferred')
+    expect(improvedNote([], [])).toBe('Your questions already work in an AI interview, so I kept their wording.')
+    expect(improvedNote([2], [])).toBe('I improved question 2 so it works in an AI interview; it’s tagged Inferred in the plan if you’d rather keep your wording.')
+    expect(improvedNote([2, 3], [4])).toContain('I improved questions 2 and 3 and added question 4 so they work')
     expect(improvedNote([1, 2, 3], [])).toContain('questions 1, 2 and 3')
+  })
+  it('puts the added line before the call to action, so the message ends with the next step', async () => {
+    const { composeReply } = await import('../intake/improvePlan')
+    const intro = 'I set the plan around cancellation.\n\nReview the plan on the right and click Build study when you’re happy with it.\n\nI split your goal into learning objectives.'
+    expect(composeReply(intro, 'I improved question 2.').split('\n\n')).toEqual(['I set the plan around cancellation.', 'I split your goal into learning objectives.', 'I improved question 2.', 'Review the plan on the right and click Build study when you’re happy with it.'])
+    expect(composeReply('Just a reply.')).toBe('Just a reply.')
   })
 })

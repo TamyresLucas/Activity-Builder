@@ -46,7 +46,20 @@ const numbered = (n: number[]) => (n.length === 1 ? `question ${n[0]}` : `questi
  * questions stayed as written while two were reworded). `changed` and `added` are question numbers in the plan.
  */
 export function improvedNote(changed: number[], added: number[]): string {
-  if (!changed.length && !added.length) return 'Your questions already work for an AI interview, so I kept their wording.'
+  if (!changed.length && !added.length) return 'Your questions already work in an AI interview, so I kept their wording.'
   const parts = [changed.length ? `improved ${numbered(changed)}` : '', added.length ? `added ${numbered(added)}` : ''].filter(Boolean).join(' and ')
-  return `To make them work in an AI interview, I ${parts}; ${changed.length + added.length === 1 ? 'it is' : 'they are'} tagged Inferred in the plan. Tell me if you’d rather keep any as you wrote it.`
+  const one = changed.length + added.length === 1
+  return `I ${parts} so ${one ? 'it works' : 'they work'} in an AI interview; ${one ? 'it’s' : 'they’re'} tagged Inferred in the plan if you’d rather keep your wording.`
+}
+
+/**
+ * The assistant's reply with what the app adds to it (what Improve it changed), as one message: the added line goes before the reply's call to action ("…click Build study…"), so the message
+ * ends with the next step instead of a stray note under it (Tamy, 2026-11-13).
+ */
+export function composeReply(intro: string, note?: string): string {
+  const paras = intro.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+  if (note) paras.push(note)
+  const close = paras.findIndex((p) => /\bBuild study\b/i.test(p))
+  if (close >= 0 && close < paras.length - 1) paras.push(...paras.splice(close, 1))
+  return paras.join('\n\n')
 }
