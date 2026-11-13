@@ -1,4 +1,5 @@
 import { useWidePopups } from './components/useWidePopups'
+import { FEATURES } from './features'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIMiniAvatar, Button, Toast, ToastAction, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
@@ -300,8 +301,9 @@ export default function App() {
   }, [hasSettings, chatLayout])
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
-  const scrollTo = (id: string) => {
-    setSelectedId(id)
+  /** Scrolls the canvas to a part of the study; `select` also opens its settings (which take the sidebar chat's place, so the chat stepper only scrolls). */
+  const scrollTo = (id: string, select = true) => {
+    if (select) setSelectedId(id)
     const container = scroller.current
     const target = document.getElementById(id === 'consent' || id === 'welcome' || id === 'goodbye' ? id : `question-${id}`)
     if (container && target) {
@@ -1017,12 +1019,31 @@ export default function App() {
   }
 
   // The AI's rewording is only used when the researcher presses Apply.
-  const applySuggestion = (messageId: string, number: number) => {
+  const applySuggestion = (messageId: string, number: number, suggestion?: string) => {
     const question = activity.questions[number - 1]
-    if (!question?.qualitySuggestion) return
-    dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: question.qualitySuggestion } })
+    const text = suggestion ?? question?.qualitySuggestion
+    if (!question || !text) return
+    dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })
     chat.markApplied(messageId, number)
     if (otherNames.length) chat.say(`I applied the suggested rewording to question ${number} in ${defaultName} (the language it is translated from). The ${otherNames.join(' and ')} ${otherNames.length > 1 ? 'versions are' : 'version is'} not changed yet: the new wording is translated when you switch to ${otherNames.length > 1 ? 'them' : 'it'}.`)
+  }
+
+  /** Done on a review's stepper (2026-11-13): the accepted rewordings are applied and the accepted questions added, together; then one short message says what changed. */
+  const resolveReview = (messageId: string, answers: Record<string, string>) => {
+    const message = chat.messages.find((m) => m.id === messageId)
+    if (!message) return
+    let reworded = 0
+    let added = 0
+    for (const block of message.blocks ?? []) {
+      if (block.type === 'issues') {
+        for (const i of block.items) if (answers[`issue:${i.number}`] === 'accept' && i.suggestion && !i.applied && (applySuggestion(messageId, i.number, i.suggestion), true)) reworded++
+      } else {
+        for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
+      }
+    }
+    chat.markResolved(messageId, answers)
+    const done = [reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
+    chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1061,7 +1082,13 @@ export default function App() {
   }
   const starters = locked
     ? []
-    : [
+    : !FEATURES.qualityCheck
+      ? [
+          // With the quality check off, the review is asked for here and answered one finding at a time (2026-11-13).
+          ...(activity.questions.length ? [{ title: 'Review my questions', description: 'Against how an AI interview works, one finding at a time', onClick: () => void chat.runReview(latestActivity.current, 'Review my questions') }] : []),
+          { title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) },
+        ]
+      : [
         ...(issueCount ? [{ title: 'Apply all fixes', description: `${issueCount} to fix before launch`, onClick: () => void fixAll('issues') }] : []),
         ...(recommendationCount ? [{ title: 'Apply all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
         ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
@@ -1070,10 +1097,14 @@ export default function App() {
   const renderChat = () => (
         <ChatPanel
           suggestions={activity.suggestedChanges}
-          onApplySuggestions={() => {
-            const n = activity.suggestedChanges?.length ?? 0
-            dispatch({ type: 'APPLY_SUGGESTIONS' })
-            chat.say(`Done: I applied the ${n === 1 ? 'suggestion' : `${n} suggestions`} that still fit what you have written. You can undo it.`)
+          onApplySuggestions={(ids) => {
+            const all = activity.suggestedChanges ?? []
+            const chosen = ids ?? all.map((c) => c.id)
+            const rest = all.filter((c) => !chosen.includes(c.id)).map((c) => c.id)
+            if (chosen.length) dispatch({ type: 'APPLY_SUGGESTIONS', ids: chosen })
+            if (rest.length) dispatch({ type: 'DISMISS_SUGGESTIONS', ids: rest })
+            const n = chosen.length
+            chat.say(n ? `Done: I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}. You can undo it.` : 'Understood: I kept what you wrote, exactly as it is.')
           }}
           onDismissSuggestions={() => {
             dispatch({ type: 'DISMISS_SUGGESTIONS' })
@@ -1102,8 +1133,10 @@ export default function App() {
             void chat.send(text, missing, file)
           }}
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
+          onShowQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id, false)}
           onApplySuggestion={applySuggestion}
           onCreateRecommendation={createRecommendation}
+          onResolveReview={resolveReview}
           starters={starters}
         />
   )

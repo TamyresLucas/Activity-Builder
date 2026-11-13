@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 import type { IntakeFile, Proposal } from '../ai/intake'
 import { advanceIntake, briefWithTurn, type IntakeAi } from '../intake/flow'
 import type { Ask } from '../intake/system'
+import { enableAllFeatures, restoreFeatures } from '../features'
+
+// These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
+beforeAll(enableAllFeatures)
+afterAll(restoreFeatures)
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { FEATURES } from '../features'
 import { DndContext, DragOverlay, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -77,7 +78,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
   const [filter, setFilter] = useState('all')
   const [seenRequest, setSeenRequest] = useState(noteRequest?.n)
   // The request switches to Optimize with every type of note shown; the note itself is opened by OptimizePanel.
-  if (noteRequest && noteRequest.n !== seenRequest) {
+  if (FEATURES.qualityCheck && noteRequest && noteRequest.n !== seenRequest) {
     setSeenRequest(noteRequest.n)
     setTab('optimize')
     setFilter('all')
@@ -171,6 +172,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
                 Outline
               </span>
             </TabItem>
+            {/* Optimize is off for now (`FEATURES.qualityCheck`, 2026-11-13): a review can be asked for in the chat. */}
+            {FEATURES.qualityCheck && (
             <TabItem value="optimize">
               <span className="flex items-center gap-1.5">
                 <Sparkle size={16} weight={tab === 'optimize' ? 'fill' : 'regular'} aria-hidden />
@@ -179,6 +182,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
                 {notes.all.length > 0 && <Badge type="count" className="border border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground">{notes.all.length}</Badge>}
               </span>
             </TabItem>
+            )}
           </TabNavigation>
         </Tabs>
         {tab === 'outline'

@@ -1,10 +1,14 @@
 import { LANGUAGES } from './options'
+import { FEATURES } from './features'
 import { METHODS } from './methods'
 import type { Activity, BriefField, InferredField } from './types'
 import { researchTypeInfo } from './researchTypes'
 
 /** The last thing the AI says on landing in the builder, when the activity has questions: no AI read runs before the researcher asks for one. */
-export const FIRST_CHECK = 'Click Run quality check whenever you want me to review it against your research goal and audience profile.'
+// With the quality check off (`FEATURES.qualityCheck`, 2026-11-13), the review is asked for in the chat.
+export const FIRST_CHECK = FEATURES.qualityCheck
+  ? 'Click Run quality check whenever you want me to review it against your research goal and audience profile.'
+  : 'Ask me to review your questions whenever you want: I’ll check them against how an AI interview works and go through what I find one at a time.'
 
 /**
  * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,

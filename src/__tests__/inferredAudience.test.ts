@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 
 const askJson = vi.fn()
 vi.mock('../ai/askJson', () => ({ askJson: (...args: unknown[]) => askJson(...args) }))
@@ -9,6 +9,11 @@ import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { activityReducer } from '../state/activityReducer'
 import { restore } from '../state/useActivity'
 import type { Activity } from '../types'
+import { enableAllFeatures, restoreFeatures } from '../features'
+
+// These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
+beforeAll(enableAllFeatures)
+afterAll(restoreFeatures)
 
 const GOAL = 'I want to understand why our subscribers stay with us instead of switching to a competing meal kit service'
 const file = { name: 'brief.docx', type: 'DOCX', text: 'We run a meal kit service. We want to know why people stay.' }

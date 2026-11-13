@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
+import { ChatStepper } from './ChatStepper'
 import {
   AIMiniAvatar,
   Badge,
@@ -564,10 +565,35 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
               </Choices>
             ) : improvement && !improvement.choice ? (
+              improvement.changes.length > 1 ? (
+                // Several suggestions: answered one at a time in the stepper, built on Done (2026-11-13). Typing "only 1 and 3" still works.
+                <ChatStepper
+                  title="Which improvements should I make?"
+                  doneLabel="Build study"
+                  disabled={status !== 'idle' || building}
+                  items={improvement.changes.map((c, i) => ({
+                    id: c.id,
+                    label: `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
+                    title: c.improved,
+                    detail: `Now: ${c.original}${c.reason ? `\n${c.reason}` : ''}`,
+                    choices: [
+                      { value: 'accept', title: 'Make this change' },
+                      { value: 'dismiss', title: 'Keep what I wrote' },
+                    ],
+                  }))}
+                  onDone={(answers) => {
+                    const numbers = improvement.changes.flatMap((c, i) => (answers[c.id] === 'accept' ? [i + 1] : []))
+                    if (!numbers.length) onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)
+                    else if (numbers.length === improvement.changes.length) onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)
+                    else onAnswerImprovement?.({ kind: 'some', numbers }, `Build with improvements ${numbers.join(', ')}`)
+                  }}
+                />
+              ) : (
               <Choices title="Shall I build your study as written, or with these improvements?">
                 <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
                 <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
               </Choices>
+              )
             ) : pending ? (
               !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onSend={(text) => onSend(text, null, pickedMode)} onTicked={onTicked} /> : <Choices title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it. */}

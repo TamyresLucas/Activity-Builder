@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 import type { Proposal } from '../ai/intake'
 import { settingsSteps } from '../intake/steps'
+import { enableAllFeatures, restoreFeatures } from '../features'
+
+// These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
+beforeAll(enableAllFeatures)
+afterAll(restoreFeatures)
 
 const proposal = (settings: Proposal['settings'] = {}, over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings, intro: '', outro: '', clarifications: [], ...over })
 

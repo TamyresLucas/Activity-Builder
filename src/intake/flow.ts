@@ -1,4 +1,5 @@
 import { MIN_OBJECTIVES, type BriefField } from '../types'
+import { FEATURES } from '../features'
 import { UNSUPPORTED_FORMAT_MESSAGE, planText, type Clarification, type ConverseResult, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
 import { stepFor } from './converse'
 import { writtenBy } from './written'
@@ -216,7 +217,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
     // the ones drafted. For what they brought (questions or a file) and for a description the AI asked about first (clarifying questions).
     let suggested = previous?.suggested
-    if ((!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
+    if (FEATURES.objectivesPicker && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
       // What the AI wrote counts as drafted, whatever its own inferred list says.
       const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
       if (objectivesWrote) {

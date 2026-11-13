@@ -1,8 +1,9 @@
 import { noteIntakeLogId } from './votes'
+import { FEATURES } from '../features'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -182,7 +183,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
     // Objectives the researcher picked from an earlier offer stay in the plan; ones the assistant wrote itself are offered to pick.
-    if (written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
+    if (FEATURES.objectivesPicker && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
     }
@@ -196,6 +197,17 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   const proposal = await proposalFrom(state, turn, reply)
   if (held) proposal.suggested = held
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
+}
+
+/**
+ * With the objective picker off (2026-11-13), the turn that first writes the learning objectives says what they are for (researchers didn't know): one line after the assistant's reply,
+ * only when the assistant wrote them and asks nothing else in the same turn.
+ */
+function withObjectivesWhy(intro: string, state: AgentState, turn: AgentTurn, inferred: BriefField[]): string {
+  const before = turn.previous?.objectives?.length ?? 0
+  const now = state.draft.objectives?.length ?? 0
+  if (FEATURES.objectivesPicker || state.ask || before >= MIN_OBJECTIVES || now < MIN_OBJECTIVES || !inferred.includes('objectives') || intro.includes(OBJECTIVES_WHY)) return intro
+  return [intro.trim(), OBJECTIVES_WHY].filter(Boolean).join('\n\n')
 }
 
 /** The plan as the chat shows it, with what the assistant wrote tagged Inferred and the language read from the questions. */
@@ -221,7 +233,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
   return {
     ...draft,
     name: draft.name || (draft.goal ? nameFromGoal(draft.goal) : '') || 'New research study',
-    intro: reply || (state.ask ? '' : incomplete ? 'I updated the study plan.' : 'The study plan is ready. Next, pick a research method.'),
+    intro: withObjectivesWhy(reply || (state.ask ? '' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
     outro: '',
     clarifications: state.ask ? [state.ask] : [],
     ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),

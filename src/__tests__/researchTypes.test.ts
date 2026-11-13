@@ -10,6 +10,11 @@ import { settingsSteps } from '../intake/steps'
 import { RESEARCH_TYPES, TYPE_TEMPLATES, addCustomResearchType, allResearchTypes, applyDevices, detectResearchType, deviceReason, fitsMode, isResearchTypeId, rankResearchTypes, researchTypeChoices, researchTypeInfo, researchTypeSummary, type ResearchTypeInfo } from '../researchTypes'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
 import type { Activity } from '../types'
+import { enableAllFeatures, restoreFeatures } from '../features'
+
+// These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
+beforeAll(enableAllFeatures)
+afterAll(restoreFeatures)
 
 /**
  * The built-in list has no device restriction and no desktop-only screen recording, so the tests of those rules register two types of their own (offered with every data collection mode, like a type the

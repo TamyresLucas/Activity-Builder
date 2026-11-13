@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
+import { FEATURES } from '../features'
 import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
@@ -116,7 +117,8 @@ export function EditQuestionPanel({ question, method, number, onChange, onChange
             </Select>
             </div>
           )}
-          {objectives.length > 0 && (
+          {/* Off for now (`FEATURES.objectivesPicker`, 2026-11-13): the AI links each question to its objective itself. */}
+          {FEATURES.objectivesPicker && objectives.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-ui-label text-surface-foreground">Learning objective</p>
               <Select value={question.objectiveId && objectives.some((o) => o.id === question.objectiveId) ? question.objectiveId : 'none'} onValueChange={(v) => onChange({ objectiveId: v === 'none' ? undefined : v })}>

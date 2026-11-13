@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FEATURES } from '../features'
 import {
   Button,
   CheckboxField,
@@ -111,7 +112,8 @@ export function ActivitySettings(props: Props) {
     <div className="flex flex-col gap-8" aria-label="Study settings" role="group">
         <section className="flex flex-col gap-4">
           {heading('General')}
-          {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). */}
+          {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). Off for now (`FEATURES.researchMethod`). */}
+          {FEATURES.researchMethod && (<>
           <Field
             label={<span className="flex items-center gap-2">Research method{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
           >
@@ -160,6 +162,7 @@ export function ActivitySettings(props: Props) {
               </div>
             </div>
           )}
+          </>)}
           {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
             <Field label="Research method" description="Choose the research method that best describes this study. It appears next to the study's name.">

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
 import { METHODS } from '../methods'
@@ -6,6 +6,11 @@ import { ACTIVITY_LABELS, DEFAULT_OPTIONS } from '../options'
 import { isResearchTypeId } from '../researchTypes'
 import { restore } from '../state/useActivity'
 import type { Activity } from '../types'
+import { enableAllFeatures, restoreFeatures } from '../features'
+
+// These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
+beforeAll(enableAllFeatures)
+afterAll(restoreFeatures)
 
 describe('every study has a research method', () => {
   it('the samples have one', () => {

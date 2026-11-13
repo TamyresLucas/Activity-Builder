@@ -33,6 +33,7 @@ import { iconType, type SuggestedChange } from '../types'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
+import { ChatStepper, type StepperItem } from './ChatStepper'
 
 export type ChatLayout = 'floating' | 'sidebar' | 'full'
 
@@ -75,6 +76,8 @@ interface Props {
   onCollapse: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
+  /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
+  onShowQuestion?: (number: number) => void
   /** Creates a suggested question in the activity. */
   /** Replaces a question's wording with the AI's suggestion (only when the researcher asks). */
   onApplySuggestion?: (messageId: string, number: number) => void
@@ -82,61 +85,107 @@ interface Props {
   activityId?: string
   onRestore?: (messageId: string) => void
   onCreateRecommendation?: (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => void
+  /** Done on a review's stepper: the answer to each finding (`accept` or `dismiss`, by step id: `issue:<number>` or `rec:<id>`). */
+  onResolveReview?: (messageId: string, answers: Record<string, string>) => void
   /** The improvements the AI suggested for what the researcher wrote, waiting for their answer: listed at the end of the conversation, with the two answers as buttons (they can also say it in the chat). */
   suggestions?: SuggestedChange[]
-  onApplySuggestions?: () => void
+  /** Applies the suggestions with these ids (all of them without ids), and dismisses the others. */
+  onApplySuggestions?: (ids?: string[]) => void
   onDismissSuggestions?: () => void
 }
 
-/** The suggested improvements waiting for an answer: what each changes, how it reads now, the suggestion and why. Nothing is changed until the researcher answers. */
-function SuggestionsCard({ changes, busy, onApply, onDismiss }: { changes: SuggestedChange[]; busy: boolean; onApply?: () => void; onDismiss?: () => void }) {
+/**
+ * The suggested improvements waiting for an answer, one at a time (the chat stepper, Tamy and Zolin 2026-11-13): what each changes, how it reads now, the suggestion and why. Nothing is
+ * changed until the researcher clicks Done; then the accepted ones are applied and the others dismissed.
+ */
+function SuggestionsCard({ changes, busy, onApply }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void }) {
+  const items: StepperItem[] = changes.map((c) => ({
+    id: c.id,
+    label: `${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
+    title: <>Suggested: {c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</>,
+    detail: `Now: ${c.original.replace(/\n/g, ' / ')}${c.reason ? `\n${c.reason}` : ''}`,
+    choices: [
+      { value: 'accept', title: 'Apply this change' },
+      { value: 'dismiss', title: 'Keep what I wrote' },
+    ],
+  }))
   return (
-    <div className="flex flex-col gap-3">
-      <TopicCard
-        icon={<Lightbulb size={24} aria-hidden />}
-        title={`Suggested improvements (${changes.length})`}
-        description={
-          <span className="flex flex-col gap-3">
-            {changes.map((c, i) => (
-              <span key={c.id} className="flex flex-col gap-1">
-                <span>
-                  {i + 1}. {c.label}
-                  {c.size === 'minor' ? ' (small fix)' : ''}
-                </span>
-                <span className="text-muted-foreground">Now: {c.original.replace(/\n/g, ' / ')}</span>
-                <span>Suggested: {c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</span>
-                <span className="text-muted-foreground">{c.reason}</span>
-              </span>
-            ))}
-          </span>
-        }
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy} onClick={onApply}>
-          Apply all
-        </Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={onDismiss}>
-          Keep as I wrote it
-        </Button>
-      </div>
-    </div>
+    <ChatStepper
+      title={`Suggested improvements (${changes.length})`}
+      items={items}
+      disabled={busy}
+      onDone={(answers) => onApply?.(changes.filter((c) => answers[c.id] === 'accept').map((c) => c.id))}
+    />
   )
 }
 
+/** A review's findings (the questions that could be stronger and the questions to add) as steps: one finding at a time, answered with Accept or Dismiss, all applied on Done. */
+function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview'] }) {
+  const items: StepperItem[] = []
+  for (const block of message.blocks ?? [])
+    if (block.type === 'issues')
+      for (const i of block.items.filter((x) => x.tone === 'quality'))
+        items.push({
+          id: `issue:${i.number}`,
+          label: `Question ${i.number}`,
+          title: i.text,
+          detail: i.suggestion ? `${i.note}\nSuggested wording: “${i.suggestion}”` : i.note,
+          onShow: onShowQuestion ? () => onShowQuestion(i.number) : undefined,
+          choices: i.suggestion
+            ? [
+                { value: 'accept', title: 'Use the suggested wording' },
+                { value: 'dismiss', title: 'Keep my wording' },
+              ]
+            : [
+                { value: 'noted', title: 'Got it, I’ll edit it myself' },
+                { value: 'dismiss', title: 'Dismiss' },
+              ],
+        })
+    else
+      for (const r of block.items)
+        items.push({
+          id: `rec:${r.id}`,
+          label: 'Question to add',
+          title: r.text,
+          detail: r.note,
+          choices: [
+            { value: 'accept', title: 'Add this question' },
+            { value: 'dismiss', title: 'Don’t add it' },
+          ],
+        })
+  return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} />
+}
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 function Blocks({
   message,
+  busy,
   onSelectQuestion,
   onCreate,
   onApply,
+  onResolve,
+  onShowQuestion,
 }: {
   message: ChatMessage
+  busy: boolean
+  onShowQuestion?: Props['onShowQuestion']
   onSelectQuestion?: Props['onSelectQuestion']
   onCreate?: Props['onCreateRecommendation']
   onApply?: Props['onApplySuggestion']
+  onResolve?: Props['onResolveReview']
 }) {
+  // A review's findings (quality notes and questions to add) are answered one at a time in the stepper (2026-11-13); errors (a type the method doesn't offer) stay listed.
+  const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+  if (reviewed) {
+    const errors = message.blocks!.flatMap((b) => (b.type === 'issues' ? [{ ...b, items: b.items.filter((i) => i.tone === 'error') }] : [])).filter((b) => b.items.length)
+    return (
+      <>
+        {errors.length > 0 && <Blocks message={{ ...message, blocks: errors }} busy={busy} onSelectQuestion={onSelectQuestion} onApply={onApply} />}
+        <ReviewStepper message={message} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolve} />
+      </>
+    )
+  }
   const render = (block: ChatBlock, index: number) =>
     block.type === 'issues' ? (
       <div key={index} className="flex flex-col gap-2">
@@ -178,7 +227,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestions, messages, status, draft, onDraftChange, onSend, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onApplySuggestion, onCreateRecommendation, starters, activityId, onRestore }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, conversations, activeId, onNewConversation, onSelectConversation, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
   const activeTitle = conversations.find((c) => c.id === activeId)?.title ?? 'New AI chat'
   const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
@@ -333,14 +382,14 @@ export function ChatPanel({ suggestions, onApplySuggestions, onDismissSuggestion
               )}
               {m.blocks && (
                 <div className="mt-4 flex flex-col gap-3">
-                  <Blocks message={m} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} />
+                  <Blocks message={m} busy={busy} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} onResolve={onResolveReview} onShowQuestion={onShowQuestion} />
                 </div>
               )}
               {votes.panel(m.id, m.logId) && <div className="mt-3">{votes.panel(m.id, m.logId)}</div>}
             </AIResponseContainer>
           ),
         )}
-        {suggestions?.length ? <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onDismiss={onDismissSuggestions} /> : null}
+        {suggestions?.length ? <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} /> : null}
         {status !== 'idle' && <AIMiniAvatar status={status} />}
       </div>
       <div className="p-6 pt-0">

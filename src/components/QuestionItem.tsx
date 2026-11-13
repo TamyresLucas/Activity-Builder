@@ -147,7 +147,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               onChange={locked ? undefined : (kind) => dispatch({ type: 'CHANGE_KIND', id: question.id, kind })}
             />
             {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); a click opens it in Optimize; no pop-up on hover. */}
-            {errors.length > 0 && <ErrorBadge count={errors.length} number={index + 1} target={question.id} />}
+            {errors.length > 0 && <ErrorBadge count={errors.length} number={index + 1} target={question.id} messages={errors.map((f) => f.headline)} />}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}

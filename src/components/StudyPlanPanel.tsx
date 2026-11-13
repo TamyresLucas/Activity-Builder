@@ -7,6 +7,7 @@ import { briefTag } from './BriefTag'
 import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal, ProposedQuestion } from '../ai/intake'
 import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { FEATURES } from '../features'
 import { QUESTION_KIND_LABELS, type QuestionKind, type ResearchMethod } from '../types'
 import { METHODS } from '../methods'
 
@@ -91,7 +92,7 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
           {/* The Research method card (Tamy, 2026-11-06; it replaces Setup), titled with the method's name: what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
-          {type && type !== 'unknown' && (
+          {FEATURES.researchMethod && type && type !== 'unknown' && (
             <TopicCard
               icon={<Flask size={24} aria-hidden />}
               title={researchTypeInfo(type).label}

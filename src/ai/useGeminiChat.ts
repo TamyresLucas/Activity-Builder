@@ -39,6 +39,8 @@ export interface ChatMessage {
   snapshot?: Activity
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
   logId?: string
+  /** The researcher's answer to each step of this message's stepper (a review's findings), once they clicked Done: by step id, `accept` or `dismiss`. */
+  resolved?: Record<string, string>
 }
 
 const MAX_TOOL_ROUNDS = 6
@@ -292,6 +294,11 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     )
   }, [setMessages])
 
+  /** Records the answers to a message's stepper (Done was clicked): the card then shows them instead of the steps. */
+  const markResolved = useCallback((messageId: string, answers: Record<string, string>) => {
+    setMessages((all) => all.map((m) => (m.id !== messageId ? m : { ...m, resolved: answers })))
+  }, [setMessages])
+
   /** Marks a suggested question as created. */
   const markAdded = useCallback((messageId: string, itemId: string) => {
     setMessages((all) =>
@@ -403,5 +410,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))
   const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && titles.get(c.activityId)) || conversationTitle(c.messages) }))
-  return { messages, status, send, say, act, seed, markAdded, markApplied, announce, runReview, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, send, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }

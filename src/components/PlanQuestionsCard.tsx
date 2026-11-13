@@ -1,4 +1,5 @@
 import { Badge, StatCard } from '@discuss-ds/ui'
+import { FEATURES } from '../features'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
@@ -76,7 +77,7 @@ export function PlanQuestionsCard({ title, questions, badge, questionBadge, kind
             ))}
           </>
         ) : (
-          <p className="text-body-small text-muted-foreground">None yet: the AI drafts them once the research method is settled, or ask the AI for them now.</p>
+          <p className="text-body-small text-muted-foreground">{FEATURES.researchMethod ? 'None yet: the AI drafts them once the research method is settled, or ask the AI for them now.' : 'None yet: the AI drafts them from your research goal, or ask the AI for them now.'}</p>
         )}
       </div>
     </section>

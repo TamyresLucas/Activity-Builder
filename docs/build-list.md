@@ -158,6 +158,15 @@ Why: the AI quota ran out (Gemini free tier is 20 requests a day per model, and 
 What Manual does now (`intake/flow.ts`): typed text is read by rules (goal, audience, questions, labelled welcome and goodbye). The AI is used for only three things: (1) writing the goal and the audience the researcher did not give (`ai.fromDocument`, one call, tried once: the next messages do not retry it, `Proposal.aiBriefTried`; when no model answers, the rules ask for them as before; what the AI wrote is confirmed by the researcher), (2) reading an attached document: its questions and its welcome and goodbye messages (a labelled one found by rules stays) and the goal, audience and name it does not state (`ai.full`, once; a PDF needs it; the rules read a text document when no model answers, with no second AI call), and (3) a request to change the goal or the audience. What is still missing about the questions (a rating's scale, a choice's options) is asked by rules and the answers are read by rules. The research type is asked, not inferred; the options for choice questions stay Auto-only. Auto is unchanged (it still reads a text document by rules first).
 Unchanged on purpose (user): the first quality check after creation runs in both modes, and the chatbot in the sidebar runs on the AI.
 
+## 15. Scope down after the Nov 13 usability session (Decided, Tamy and Zolin, huddle 2026-11-13) — DONE (items 1–4 of the to-do)
+
+Done in: (this commit)
+- Research method switched off (`FEATURES.researchMethod`): not asked, shown or set; every study is Custom. Item 13 above stays built behind the flag.
+- Optimize tab and Run quality check hidden (`FEATURES.qualityCheck`); quality check gets its own roadmap item.
+- Learning objectives only in the conversation (`FEATURES.objectivesPicker`): no checkboxes, no per-question dropdown.
+- Several inputs asked one at a time in the chat stepper (`ChatStepper`).
+- Still to do from the same to-do: numbered questions in the Study Plan (same tag as the builder), keep the chat from disappearing and let it be resized and moved, shorter replies, push back on requests that don't fit, remove New chat, "Screen recording" label, type selector out of the sidebar, bullets on the plan's settings, and the review prompt limited to AI interview guardrails (Braintrust).
+
 ## Suggested order
 1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).
 2. Decided, larger: item 3 (done), item 7.

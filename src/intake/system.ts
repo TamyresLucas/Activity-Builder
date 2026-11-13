@@ -1,4 +1,5 @@
 import { standardOptions } from './templates'
+import { FEATURES } from '../features'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
 import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
@@ -752,6 +753,9 @@ export function applyAnswer(draft: Draft, ask: Ask, text: string): Draft | null 
 export const NONE_OF_THE_ABOVE = 'None of the above'
 
 /** The question that offers the drafted learning objectives, all ticked to start with (Tamy and Zolin, 2026-11-05): the researcher unticks what they don't need, asks for others, or types their own. One line (Tamy, 2026-11-05). */
+/** What the learning objectives are for, said when the AI writes them (2026-11-13: researchers didn't know what they were or why they appeared). */
+export const OBJECTIVES_WHY = 'The learning objectives break your goal into what you want to learn, so each question covers one of them and none overlap. Tell me if you’d change any.'
+
 export const OBJECTIVES_QUESTION = 'Keep the learning objectives you want, or type your own.'
 
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
@@ -774,7 +778,7 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
   return {
     ...draft,
     name: draft.name || 'New research study',
-    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.` : 'I drafted the research goal, audience profile and learning objectives. You can review them in the Study Plan on the right.',
+    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : `${found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives.` : 'I drafted the research goal, audience profile and learning objectives.'} You can review them in the Study Plan on the right.${FEATURES.objectivesPicker ? '' : ` ${OBJECTIVES_WHY}`}`,
     outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],
   }

@@ -5,6 +5,7 @@ import { defaultScale } from '../intake/system'
 import { render } from '../../server/template'
 import { readInferredList } from '../intake/written'
 import { settingsSteps } from '../intake/steps'
+import { FEATURES } from '../features'
 import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
@@ -543,7 +544,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   // method cannot do is Not sure. It is Inferred until the researcher confirms or changes it, and the device restriction follows it where the method has devices.
   // Only a research method offered with this data collection mode counts; Custom when none fits.
   const named = researchTypeOf(proposal)
-  const researchType = confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown'
+  // With the research method off (`FEATURES.researchMethod`), every study is Custom.
+  const researchType = FEATURES.researchMethod ? confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown' : 'unknown'
   // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
   const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)
   const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))

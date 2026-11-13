@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import type { Proposal } from '../ai/intake'
+import { buildActivity } from '../ai/intake'
+import { runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
+import { FEATURES } from '../features'
+import { settingsSteps } from '../intake/steps'
+import { OBJECTIVES_WHY, replyFor, emptyDraft } from '../intake/system'
+import { FIRST_CHECK } from '../creationSummary'
+
+// The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no research method, no quality check, no objective picker.
+
+const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
+const say = (text: string): AgentReply => ({ content: { role: 'model', parts: [{ text }] }, text })
+const scripted = (...replies: AgentReply[]): AskAgent => {
+  const queue = [...replies]
+  return async () => queue.shift() ?? say('Done.')
+}
+const PLAN = { goal: 'Learn why subscribers cancel in their first month, to decide whether to redesign onboarding.', audience: 'US subscribers who cancelled within 30 days', objectives: ['Understand why they cancel.', 'Identify what onboarding misses.'] }
+const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
+
+describe('the scoped-down prototype', () => {
+  it('ships with the research method, the quality check and the objective picker off', () => {
+    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false })
+  })
+
+  it('never asks for the research method, in any mode; only a language conflict is asked', () => {
+    expect(settingsSteps('ai-interview', proposal())).toEqual([])
+    expect(settingsSteps('ai-interview', proposal({ researchType: 'unknown' }), 'review')).toEqual([])
+    expect(settingsSteps('ai-interview', proposal({ languageConflict: true }))).toEqual(['language'])
+    expect(settingsSteps('ai-interview', proposal({ languageConflict: true, settings: { language: { value: 'es-ES', stated: true } } }))).toEqual([])
+  })
+
+  it('builds every study as Custom, even when the AI named a method', () => {
+    const built = buildActivity(proposal({ goal: PLAN.goal, researchType: 'concept-testing' }), 'ai-interview', 'Project', { researchType: 'concept-testing', language: 'en-US' })
+    expect(built.researchType).toBe('unknown')
+    expect(built.inferredResearchType).toBeUndefined()
+  })
+
+  it('puts the objectives the assistant wrote in the plan instead of offering them to pick', async () => {
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))
+    expect(r.pending?.kind).not.toBe('objectives')
+    expect(r.proposal.objectives).toEqual(PLAN.objectives)
+    expect(r.proposal.suggested).toBeUndefined()
+    expect(r.proposal.intro).toContain(OBJECTIVES_WHY)
+    expect(r.proposal.intro).not.toContain('research method')
+  })
+
+  it('says what the learning objectives are for when it drafts them', () => {
+    expect(replyFor({ ...emptyDraft(), goal: PLAN.goal, objectives: PLAN.objectives }, null).intro).toContain(OBJECTIVES_WHY)
+  })
+
+  it('points to a review in the chat, not to Run quality check', () => {
+    expect(FIRST_CHECK).not.toContain('Run quality check')
+    expect(FIRST_CHECK).toContain('one at a time')
+  })
+})

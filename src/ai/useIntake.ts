@@ -4,6 +4,7 @@ import { clarifyIntake, converseIntake, inferFromDocument, planText, inferResear
 import { advanceIntake, briefWithTurn, type IntakeAi, type IntakePhase } from '../intake/flow'
 import { briefOf, chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
+import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
 import { parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
@@ -420,7 +421,7 @@ export function useIntake(project?: { name: string; studies: { name: string; goa
     let setWhy = ''
     // Improve it could not tell which method fits (Not sure): the chat asks instead, with every method that works with the mode.
     let asksType = false
-    if (modeRef.current === 'review' && proposalRef.current) {
+    if (FEATURES.researchMethod && modeRef.current === 'review' && proposalRef.current) {
       setStatus('thinking')
       try {
         const { type, reason } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
