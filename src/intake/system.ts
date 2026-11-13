@@ -1,3 +1,4 @@
+import { readsAsEnglish } from './englishWords'
 import { standardOptions } from './templates'
 import { FEATURES } from '../features'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
@@ -423,7 +424,7 @@ export async function languagesIn(text: string): Promise<DetectedLanguage[]> {
   for (const piece of text.split(/[\n.?!¿¡]+/)) {
     const clean = piece.replace(/\s+/g, ' ').trim()
     if (clean.length < MIN_LANGUAGE_CHARS) continue
-    const code = franc(clean, { minLength: MIN_LANGUAGE_CHARS })
+    const code = readsAsEnglish(clean) ? 'eng' : franc(clean, { minLength: MIN_LANGUAGE_CHARS })
     // A short English sentence the detector reads as another language only barely (English scores almost as high) is English: the detector is unreliable on short pieces.
     if (code !== 'und' && !ISO[code] && (francAll(clean, { minLength: MIN_LANGUAGE_CHARS }).find(([c]) => c === 'eng')?.[1] ?? 0) >= CLOSE_TO_ENGLISH) continue
     if (code !== 'und') chars.set(ISO[code] ?? 'other', (chars.get(ISO[code] ?? 'other') ?? 0) + clean.length)

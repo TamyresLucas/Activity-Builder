@@ -1,3 +1,4 @@
+import { readsAsEnglish } from './englishWords'
 import type { Clarification, IntakeFile, Proposal } from '../ai/intake'
 import { LANGUAGES, PROJECT_MARKET } from '../options'
 import type { Ask } from './system'
@@ -99,6 +100,8 @@ export async function unsupportedLanguage(text: string): Promise<{ name: string;
   for (const piece of text.split(/[\n.?!¿¡]+/)) {
     const clean = piece.replace(/\s+/g, ' ').trim()
     if (clean.length < 20) continue
+    // A sentence full of English function words is English, whatever its letter patterns score (short English sentences read as French).
+    if (readsAsEnglish(clean)) continue
     const code = franc(clean, { minLength: 20 })
     // A short English sentence the detector reads as another language only barely (English scores almost as high) is English, as in `languagesIn`: short chat messages are often misread.
     if (OTHER_LANGUAGES[code] && (francAll(clean, { minLength: 20 }).find(([c]) => c === 'eng')?.[1] ?? 0) >= CLOSE_TO_ENGLISH) continue
