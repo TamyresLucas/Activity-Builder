@@ -133,8 +133,13 @@ describe('improvementsPreview', () => {
       { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
     ])
     expect(improvementsPreview(null)).toBe('')
-    expect(improvementsPreview([])).toBe('I checked your questions against how an AI interview works and found nothing I’d change.')
-    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')])).toBe('Here’s what I’d change so your questions work in an AI interview:\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.')
+    expect(improvementsPreview([])).toBe('Before I set up the study, I checked your questions against how an AI interview works, and they’re ready as they are.')
+    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('Before I set up the study, I checked your questions against how an AI interview works. Here are the changes I’d suggest for 1 of the 7. Nothing changes unless you say so.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.')
+    const { previewIntro } = await import('../intake/improvements')
+    expect(previewIntro(3, 3)).toContain('for all 3.')
+    expect(previewIntro(1, 1)).toContain('suggest for it.')
+    const { asInstruction } = await import('../intake/improvements')
+    expect(asInstruction('Removes praise and does not assume the app helped.')).toBe('remove praise and don’t assume the app helped')
   })
   it('lists five questions and counts the rest', async () => {
     const { previewItems } = await import('../intake/improvements')

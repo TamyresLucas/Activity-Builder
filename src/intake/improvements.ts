@@ -79,7 +79,9 @@ export function asInstruction(reason: string): string {
     .map((sentence) =>
       sentence
         .replace(/^([A-Z][a-z]+)\b/, (word) => toBase(word).toLowerCase())
-        .replace(/\band (works|makes|asks|removes|adds|keeps|allows|avoids|uses|gives|lets|fits|sets|separates|replaces|clarifies)\b/g, (_, verb: string) => `and ${toBase(verb)}`),
+        .replace(/\band (works|makes|asks|removes|adds|keeps|allows|avoids|uses|gives|lets|fits|sets|separates|replaces|clarifies)\b/g, (_, verb: string) => `and ${toBase(verb)}`)
+        // "… and does not assume" in the same form: "and don't assume".
+        .replace(/\band (?:does not|doesn['’]t)\b/g, 'and don’t'),
     )
     .join(' and ')
 }
@@ -123,15 +125,21 @@ export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]
   return { items: all.slice(0, PREVIEW_MAX), more: Math.max(0, all.length - PREVIEW_MAX) }
 }
 
-/** The line before the list. */
-export const PREVIEW_INTRO = 'Here’s what I’d change so your questions work in an AI interview:'
+/**
+ * The line before the list: it closes the questions about the study, says what was checked, how many questions it is about and that nothing changes yet (Tamy, 2026-11-13: the list
+ * followed the objectives line with no transition). `suggested` counts the questions with a change; `total`, the researcher's questions.
+ */
+export function previewIntro(suggested: number, total: number): string {
+  const which = total <= suggested ? (total === 1 ? 'it' : `all ${total}`) : `${suggested} of the ${total}`
+  return `Before I set up the study, I checked your questions against how an AI interview works. Here are the changes I’d suggest for ${which}. Nothing changes unless you say so.`
+}
 /** What the chat says when it found nothing to change. */
-export const PREVIEW_NONE = 'I checked your questions against how an AI interview works and found nothing I’d change.'
+export const PREVIEW_NONE = 'Before I set up the study, I checked your questions against how an AI interview works, and they’re ready as they are.'
 
 /** The list as plain text (copied, and read by the assistant as the conversation). Empty when no model answered. */
-export function improvementsPreview(changes: SuggestedChange[] | null): string {
+export function improvementsPreview(changes: SuggestedChange[] | null, total = 0): string {
   if (!changes) return ''
   if (!changes.length) return PREVIEW_NONE
   const { items, more } = previewItems(changes)
-  return [PREVIEW_INTRO, ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')), ...(more ? [`And ${more} more.`] : [])].join('\n\n')
+  return [previewIntro(items.length + more, Math.max(total, items.length + more)), ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')), ...(more ? [`And ${more} more.`] : [])].join('\n\n')
 }

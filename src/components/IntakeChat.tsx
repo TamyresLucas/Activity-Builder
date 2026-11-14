@@ -21,7 +21,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, PREVIEW_INTRO, PREVIEW_NONE, previewItems, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, PREVIEW_NONE, previewIntro, previewItems, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -290,12 +290,12 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
 }
 
 /** The changes Improve it would make, listed before the researcher chooses (Tamy, 2026-11-13): easy to scan, a heading per question and a bullet per change, each starting with a verb. */
-function ChangesPreview({ changes }: { changes: SuggestedChange[] }) {
+function ChangesPreview({ changes, total = 0 }: { changes: SuggestedChange[]; total?: number }) {
   if (!changes.length) return <p className="text-body-base text-surface-foreground">{PREVIEW_NONE}</p>
   const { items, more } = previewItems(changes)
   return (
     <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
-      <p>{PREVIEW_INTRO}</p>
+      <p>{previewIntro(items.length + more, Math.max(total, items.length + more))}</p>
       {items.map((item) => (
         <section key={item.title} className="flex flex-col gap-1">
           <h4 className="text-body-section text-surface-foreground">{item.title}</h4>
@@ -528,7 +528,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   </>
                 )}
                 {/* What Improve it would change, before "Make these improvements, or build it as written?": a heading per question that says what the changes do, and the changes as steps. */}
-                {m.preview && <ChangesPreview changes={m.preview} />}
+                {m.preview && <ChangesPreview changes={m.preview} total={m.previewTotal} />}
                 {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
                 {m.followUp && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.followUp}</p>}
                 <Timestamp time={time(m.at)} timePosition="after">

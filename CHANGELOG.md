@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The list of suggested changes opens with a transition: "Before I set up the study, I checked your questions against how an AI interview works. Here are the changes I'd suggest for 2 of the 3. Nothing changes unless you say so." (or that they're ready as they are), and a heading reads "and don't assume" instead of "and does not assume".
 - **Deployed** deploy-2026-11-13-15: 23305b9 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The setup no longer says "Got it": each reply opens with what the answer adds (after the focus, what the study centres on; after the purpose, what the findings will help decide; after the audience, who you'll hear from), the objectives pick is answered with how many things the study covers and how many stay out, and a question with nothing to add before it is shown on its own. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-13-14: db50858 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag

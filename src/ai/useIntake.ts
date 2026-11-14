@@ -49,6 +49,8 @@ export interface IntakeMessage {
   improvedNote?: string
   /** What Improve it would change, listed before "Make these improvements, or build it as written?" (empty: it found nothing). Shown as a heading per question with its steps. */
   preview?: SuggestedChange[]
+  /** How many questions the researcher brought, for "the changes I’d suggest for 5 of the 7". */
+  previewTotal?: number
   /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
   changes?: SuggestedChange[]
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
@@ -88,7 +90,7 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 export const conversationText = (messages: IntakeMessage[]) =>
   messages
     .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview) : '', m.followUp].filter(Boolean).join(' ')}`)
+    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview, m.previewTotal) : '', m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
 
 export function useIntake(
@@ -455,7 +457,7 @@ export function useIntake(
       // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one. The list goes on the message as data (a heading per question with
       // its steps) and the question after it.
       const asked = changes?.length ? MODE_QUESTION_AFTER_CHANGES : MODE_QUESTION
-      const preview = changes ? { preview: changes } : {}
+      const preview = changes ? { preview: changes, previewTotal: plan?.questions.filter((q) => !q.byAssistant).length ?? 0 } : {}
       setMessages((m) => {
         const last = m[m.length - 1]
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: '', ...preview, followUp: asked }]
