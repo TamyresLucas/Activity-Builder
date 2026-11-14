@@ -808,6 +808,36 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
 // Without AI: what a document says about itself, and fallbacks for when no model can answer
 
 /** The goal, the audience and a name as the document itself states them ("Research goal: …", "Audience: …", "Title: …"), or, failing that, a goal-sounding paragraph and an audience phrase. Whatever it can't find is left empty (the chat then asks for it). */
+/**
+ * The research goal and audience a message or file states under an explicit label, word for word ("Research goal" on its own line with the paragraph under it, or "Audience: …" on one line),
+ * so they are kept as written (Tamy, 2026-11-13: a detailed brief built as written came out with its goal and audience slightly reworded). Empty when there is no such label.
+ */
+export function statedBrief(text: string): { goal: string; audience: string } {
+  const lines = text.split(/\r?\n/)
+  const section = (label: RegExp) => {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim()
+      const inline = line.match(new RegExp(`^(?:${label.source})\\s*[:\\-–]\\s*(\\S.*)$`, 'i'))
+      if (inline) return inline[1].trim()
+      if (!new RegExp(`^(?:${label.source})\\s*:?$`, 'i').test(line)) continue
+      const body: string[] = []
+      for (let j = i + 1; j < lines.length; j++) {
+        const next = lines[j].trim()
+        if (!next) {
+          if (body.length) break
+          continue
+        }
+        // The next heading ("Learning objectives") or a numbered list ends the section.
+        if (body.length && (NUMBERED.test(next) || (!/[.!?]$/.test(next) && next.split(/\s+/).length <= 4))) break
+        body.push(next)
+      }
+      return body.join(' ')
+    }
+    return ''
+  }
+  return { goal: section(/(?:research\s+)?goal/), audience: section(/(?:target\s+)?audience(?:\s+profile)?/) }
+}
+
 export function readDocumentBrief(text: string, fileName = ''): { goal: string; audience: string; name: string } {
   const labelled = (label: string) => text.match(new RegExp(`^\\s*(?:${label})\\s*[:\\-–]\\s*(\\S.*)$`, 'im'))?.[1].trim().replace(/[.;]+$/, '') ?? ''
   const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean)

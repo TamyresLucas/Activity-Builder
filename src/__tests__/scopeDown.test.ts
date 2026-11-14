@@ -180,3 +180,13 @@ describe('no "Got it" after the objectives pick', () => {
     expect(objectivesPicked(3, 2)).toBe('The study will cover these 3 things to learn.')
   })
 })
+
+describe('a stated goal and audience are kept word for word', () => {
+  it('reads them under their labels, on their own line or after a colon', async () => {
+    const { statedBrief } = await import('../intake/system')
+    const brief = 'Meal Kit Study\n\nResearch goal\nUnderstand why new FreshBox customers cancel within the first 30 days, so the product team can decide what to change.\n\nAudience\nUS FreshBox customers aged 18+ who cancelled within 30 days.\nLearning objectives\n1. Identify the main reasons.'
+    expect(statedBrief(brief)).toEqual({ goal: 'Understand why new FreshBox customers cancel within the first 30 days, so the product team can decide what to change.', audience: 'US FreshBox customers aged 18+ who cancelled within 30 days.' })
+    expect(statedBrief('Goal: Learn why people churn.\nTarget audience: Former subscribers')).toEqual({ goal: 'Learn why people churn.', audience: 'Former subscribers' })
+    expect(statedBrief('I want to learn why people cancel.')).toEqual({ goal: '', audience: '' })
+  })
+})

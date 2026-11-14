@@ -3,7 +3,7 @@ import { FEATURES } from '../features'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -117,6 +117,7 @@ function pushUser(history: Content[], parts: Part[]) {
 export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent, check: CheckPlatform = checkPlatform): Promise<{ proposal: Proposal; pending: Ask | null }> {
   let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
   let seeded = false
+  let stated = { goal: '', audience: '' }
   // The first message too: questions pasted in it are read into the plan by rules even when the model makes no tool call (a live test on 2026-11-10 lost all six to the template).
   // A file attached to this message is read the same way (Tamy, 2026-11-13: the assistant spent its rounds adding a file's questions and wrote no reply).
   const attachedText = turn.attached ? (turn.files ?? []).filter((f) => f.name === turn.attached).map((f) => f.text).pop() ?? '' : ''
@@ -134,6 +135,10 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
       ...(listed.objectives.length >= MIN_OBJECTIVES && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES ? { objectives: listed.objectives } : {}),
     }
     seeded = read.questions.length > 0
+    // A goal and an audience stated under their labels are the researcher's words: put in the plan as written, and kept through this turn (Tamy, 2026-11-13).
+    stated = statedBrief([turn.text, attachedText].filter((t) => t.trim()).join('\n\n'))
+    if (stated.goal && !draft.goal.trim()) draft = { ...draft, goal: stated.goal }
+    if (stated.audience && !draft.audience.trim()) draft = { ...draft, audience: stated.audience }
   }
   // A rating that came with its answers listed but no scale takes them as its scale, so the assistant never has to ask about it (Tamy, 2026-11-10).
   draft = withListedScales(draft)
@@ -149,6 +154,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
     turn.planShown === false ? PLAN_HIDDEN : '',
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
+    stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
     turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
   ].filter(Boolean)
@@ -189,6 +195,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // The objectives the assistant wrote (the researcher did not write them), whether they chose Keep as is or Improve it, are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
   // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`). The assistant may write them in a turn
   // that also asks something, so they are held whichever turn that is and offered once nothing else is asked.
+  // The stated goal and audience stay as written in the turn that read them, even if the assistant rewrote them.
+  if (stated.goal || stated.audience) state = { ...state, draft: { ...state.draft, ...(stated.goal ? { goal: stated.goal } : {}), ...(stated.audience ? { audience: stated.audience } : {}) } }
   let pendingKind: Ask['kind'] = 'clarify'
   let held: Proposal['suggested'] | undefined = turn.previous?.suggested
   {
