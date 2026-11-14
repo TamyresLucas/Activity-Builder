@@ -78,11 +78,11 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          {/* No Inferred tag on the goal (Tamy, 2026-11-13): the chat's clarifying questions settled it with the researcher. */}
+          {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. */}
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={proposal.goal} />
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
-          <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} badge={tag('audience', proposal.audience, 'audience profile')} />
+          <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} />
           {/* The Research method card (Tamy, 2026-11-06; it replaces Setup), titled with the method's name: what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
           {FEATURES.researchMethod && type && type !== 'unknown' && (
             <TopicCard

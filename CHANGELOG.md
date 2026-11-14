@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The Study Plan's audience profile no longer carries an Inferred tag: the clarifying questions settle it with the researcher.
 - **Deployed** deploy-2026-11-13-12: 7ecf223 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The setup's audience question collects what an audience profile needs (role or behaviour and a screening criterion, offered as concrete groups) and the profile it writes follows the audience checklist (market and language when they matter, conflicts of interest kept out); in the Study Plan a question's type is a plain tag, changed by asking the chat. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc updated.
 - Before each clarifying question the setup sums up in a sentence or two what it understood so far, and the message ends with the question itself (the same one the choices show); the Study Plan no longer tags its questions or research goal Inferred (the changes are listed in the chat before the choice, and the goal comes from the clarifying questions), and the line after Improve it says the changes can be undone in the builder. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc updated.
