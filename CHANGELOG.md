@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-14
+- A researcher who says to build as written before the build question is asked (in the first message, or in a plain "as written" later) gets the clarifying questions and then the Study Plan, with no list of changes and no build question; the chat now says to review the plan and click Build study whenever the plan appears. Claude doc updated.
 - Claude doc updated with the Nov 13 work: a 2026-11-13 brief under Daily sync (the setup step by step, how the chat writes, the Study Plan and builder changes, fixes, and the prompt edits saved in Braintrust to validate), with a section for Zolin on why "What do you want to learn with this study?" is back; item 16 on the Prompt edits for Zolin tab points to it; the Chat quality review and Chat assistant tabs have their current Braintrust text and a dated note.
 
 ## 2026-11-13

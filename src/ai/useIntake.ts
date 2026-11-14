@@ -8,6 +8,7 @@ import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
 import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
+import { statesAsWritten } from '../intake/asWritten'
 import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
@@ -325,12 +326,8 @@ export function useIntake(
     modeChosenRef.current = true
     setMode(picked)
     modeRef.current = picked
-    const steps = proposalRef.current ? settingsSteps(held.method, proposalRef.current, picked) : []
-    setMessages((m) => [
-      ...m,
-      { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said },
-      ...(steps.length ? [] : [{ id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai' as const, text: PLAN_READY }]),
-    ])
+    // The line about the plan comes from chooseMethod, once the plan shows.
+    setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }])
     await chooseMethodRef.current(held.method, true)
   }, [])
 
@@ -367,6 +364,12 @@ export function useIntake(
           modeRef.current = stated
           startMode = stated
         }
+      } else if (!modeChosenRef.current && statesAsWritten(text)) {
+        // Said later, before the question is asked ("keep my questions as they are"): only a plain "as written" counts, since "fix question 2" is a change, not a choice (Tamy, 2026-11-13).
+        modeChosenRef.current = true
+        setMode('as-written')
+        modeRef.current = 'as-written'
+        startMode = 'as-written'
       }
       // The study is waiting for the link to the site or prototype: what they write is read as that answer.
       const waitingLink = linkRef.current
@@ -506,7 +509,11 @@ export function useIntake(
     }
     // With the research method step hidden (scoped down, 2026-11-13) and nothing left to confirm, the chat adds nothing: the assistant's reply already ends with the next step, and the
     // mode and settings notes read as stray pieces under it (Tamy, 2026-11-13).
-    if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) return
+    if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) {
+      // The plan shows now: the chat says what to do with it, also when the researcher said how to build it up front (Tamy, 2026-11-13), so no question came before it.
+      join({ role: 'ai', text: PLAN_READY })
+      return
+    }
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.
     // When the chat moves on by itself, this is part of the assistant's last message, not a second one (user, 2026-11-03).
     ;(automatic ? join : push)({
