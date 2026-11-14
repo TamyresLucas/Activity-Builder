@@ -766,7 +766,7 @@ export const NONE_OF_THE_ABOVE = 'None of the above'
 export const OBJECTIVES_WHY = 'I split your goal into learning objectives so each question covers one of them and none overlap. Tell me if you’d change any.'
 
 /** What the chat says once the researcher picked what they want to learn. */
-export const OBJECTIVES_PICKED = 'Got it: those are the learning objectives in the plan now.'
+export const OBJECTIVES_PICKED = 'Got it: the study will focus on those.'
 
 export const OBJECTIVES_QUESTION = 'What do you want to learn with this study?'
 
@@ -790,7 +790,7 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
   return {
     ...draft,
     name: draft.name || 'New research study',
-    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : `${found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives.` : 'I drafted the research goal, audience profile and learning objectives.'} You can review them in the Study Plan on the right.${FEATURES.askObjectives ? '' : ` ${OBJECTIVES_WHY}`}`,
+    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : `${found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives.` : 'I drafted the research goal, audience profile and learning objectives.'}${FEATURES.askObjectives ? '' : ` ${OBJECTIVES_WHY}`}`,
     outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],
   }

@@ -71,6 +71,9 @@ const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').repl
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Told to the assistant when the objectives ticked in the chat were taken as the researcher's pick because they typed a message instead of clicking (user, 2026-11-09). */
+/** The Study Plan is not on screen yet: the reply talks about what the assistant understood, not about the plan (Tamy, 2026-11-13). */
+export const PLAN_HIDDEN = 'The study plan is not shown to the researcher yet: it appears only after they choose how to build it. Never mention the plan, the panel on the right, Build study, or that you added, wrote or changed anything in it; say what you understood from what they said or attached.'
+
 export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of sending the ones they ticked, so those they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
 
 export interface AgentTurn {
@@ -91,6 +94,8 @@ export interface AgentTurn {
   project?: string
   /** The learning objectives were offered as checkboxes and the researcher typed this message instead of clicking Use the selected: the ticked ones are in the plan as their pick (`takeTicked`). */
   objectivesTaken?: boolean
+  /** The Study Plan is on screen (after the researcher chose how to build it): before that the assistant does not mention the plan (Tamy, 2026-11-13). */
+  planShown?: boolean
   /** The name of the file attached to this message: the assistant starts by saying what it found in it. */
   attached?: string
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
@@ -142,6 +147,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.note ?? '',
     turn.objectivesTaken ? OBJECTIVES_TAKEN : '',
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
+    turn.planShown === false ? PLAN_HIDDEN : '',
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
     turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
@@ -240,7 +246,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
   return {
     ...draft,
     name: draft.name || (draft.goal ? nameFromGoal(draft.goal) : '') || 'New research study',
-    intro: withObjectivesWhy(reply || (state.ask ? '' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
+    intro: withObjectivesWhy(reply || (state.ask ? '' : turn.planShown === false ? 'Got it.' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
     outro: '',
     clarifications: state.ask ? [state.ask] : [],
     ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),

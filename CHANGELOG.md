@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- The setup doesn't mention the study plan before it is generated: while the plan is hidden, each assistant turn is told not to talk about the plan or what it added to it (it says what it understood instead), and the app's own lines no longer refer to the plan ("Got it: the study will focus on those.", "Before I set up your study, I need a bit more context."). Claude doc updated.
 - **Deployed** deploy-2026-11-13-13: 788b7ec to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The Study Plan's audience profile no longer carries an Inferred tag: the clarifying questions settle it with the researcher.
 - **Deployed** deploy-2026-11-13-12: 7ecf223 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag

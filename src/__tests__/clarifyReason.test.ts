@@ -15,7 +15,7 @@ describe('the reason intake-clarify gives for its question', () => {
     expect('reason' in (await clarifyIntake('x', 0))).toBe(false)
   })
 
-  it('opens the first clarifying message, before "Before I draft your study plan…"', async () => {
+  it('opens the first clarifying message, before "Before I set up your study…"', async () => {
     const ai: IntakeAi = {
       fromDocument: vi.fn(),
       options: vi.fn(),
@@ -23,6 +23,6 @@ describe('the reason intake-clarify gives for its question', () => {
       clarify: vi.fn(async () => ({ enough: false, question: 'Which area should the interview focus on?', reason: REASON })),
     } as unknown as IntakeAi
     const { pending } = await advanceIntake({ text: 'help me figure out my study', previous: null, pending: null, mode: 'as-written', source: 'x' } as never, ai)
-    expect(pending?.intro).toBe(`${REASON} Before I draft your study plan, I need a bit more context to get started.`)
+    expect(pending?.intro).toBe(`${REASON} Before I set up your study, I need a bit more context.`)
   })
 })

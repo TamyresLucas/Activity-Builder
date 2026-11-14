@@ -152,3 +152,16 @@ describe('a survey instruction is not a question', () => {
     expect(readMessage(t).draft.questions.map((q) => q.text)).toEqual(['How do you feel about things in general?', 'Describe any interruptions to your workflow.'])
   })
 })
+
+describe('the plan is not mentioned before it shows', () => {
+  it('tells the assistant the plan is hidden until the build question is answered (Tamy, 2026-11-13)', async () => {
+    const { PLAN_HIDDEN } = await import('../ai/intakeAgent')
+    const text = 'Why do people cancel in the first month?'
+    const hidden: Parameters<typeof runIntakeAgent>[1] = []
+    await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text, planShown: false }, hidden, scripted(say('Noted.')))
+    expect(JSON.stringify(hidden)).toContain(PLAN_HIDDEN)
+    const shown: Parameters<typeof runIntakeAgent>[1] = []
+    await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text, planShown: true }, shown, scripted(say('Noted.')))
+    expect(JSON.stringify(shown)).not.toContain(PLAN_HIDDEN)
+  })
+})

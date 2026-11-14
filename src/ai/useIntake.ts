@@ -177,7 +177,8 @@ export function useIntake(
     options: proposeOptions,
     clarify: clarifyIntake,
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current }, agentHistory.current),
+    // The plan shows once the method is set, which happens after the build question (or straight away when nothing was brought).
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: !!methodRef.current }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
