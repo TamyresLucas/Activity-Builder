@@ -6,7 +6,7 @@ import { writtenBy } from './written'
 import { readReply } from './reply'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { lengthPushback } from './length'
-import { NONE_OF_THE_ABOVE, OBJECTIVES_PICKED, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
+import { NONE_OF_THE_ABOVE, objectivesPicked, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
 const BRIEF_NAMES: Record<BriefField, string> = { goal: 'the research goal', objectives: 'the learning objectives', audience: 'the audience profile' }
@@ -306,7 +306,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       briefText = briefContext?.trim() || said
       return null
     }
-    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? (next.reason ? `${next.reason} ` : '') + 'Before I set up your study, I need a bit more context.' : 'Got it.', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
+    const ask: Ask = { kind: 'clarify', rounds: rounds + 1, intro: rounds === 0 ? (next.reason ? `${next.reason} ` : '') + 'Before I set up your study, I need a bit more context.' : '', clarification: { question: withoutDocumentName(next.question), choices: next.choices } }
     // The goal the rules read from a too-short message is dropped: it is written again from everything said once the AI has enough.
     return { proposal: replyFor({ ...d, goal: '' }, ask), pending: ask, usedAi }
   }
@@ -579,7 +579,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   result ??= await advanceCore(taken ? { ...core, text: taken.objectives!.join('\n') } : core, ai, progress)
   // The answer to "What do you want to learn with this study?" gets a short acknowledgement, not the reply that drafted the plan (Tamy, 2026-11-13: "Based on your 7 questions, I drafted…
   // Let me know if I understood correctly" read oddly right after the pick, with the next question below it).
-  if (confirming && !result.pending && (result.proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES) result = { ...result, proposal: { ...result.proposal, intro: OBJECTIVES_PICKED, outro: '' } }
+  if (confirming && !result.pending && (result.proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES) result = { ...result, proposal: { ...result.proposal, intro: objectivesPicked(result.proposal.objectives!.length, core.previous?.suggested?.objectives?.length ?? result.proposal.objectives!.length), outro: '' } }
   // A stated length the questions don't fit is said once, with the choice to keep them all or cut (2026-11-13).
   result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.

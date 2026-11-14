@@ -246,7 +246,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
   return {
     ...draft,
     name: draft.name || (draft.goal ? nameFromGoal(draft.goal) : '') || 'New research study',
-    intro: withObjectivesWhy(reply || (state.ask ? '' : turn.planShown === false ? 'Got it.' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
+    intro: withObjectivesWhy(reply || (state.ask ? '' : turn.planShown === false ? '' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
     outro: '',
     clarifications: state.ask ? [state.ask] : [],
     ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),

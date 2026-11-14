@@ -165,3 +165,13 @@ describe('the plan is not mentioned before it shows', () => {
     expect(JSON.stringify(shown)).not.toContain(PLAN_HIDDEN)
   })
 })
+
+describe('no "Got it" after the objectives pick', () => {
+  it('says how many things the study covers and how many stay out', async () => {
+    const { objectivesPicked } = await import('../intake/system')
+    expect(objectivesPicked(4, 4)).toBe('The study will cover these 4 things to learn.')
+    expect(objectivesPicked(2, 4)).toBe('The study will cover these 2 things to learn. The other 2 stay out.')
+    expect(objectivesPicked(1, 2)).toBe('The study will cover this one thing to learn. The other one stays out.')
+    expect(objectivesPicked(3, 2)).toBe('The study will cover these 3 things to learn.')
+  })
+})

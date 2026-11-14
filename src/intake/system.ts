@@ -766,7 +766,15 @@ export const NONE_OF_THE_ABOVE = 'None of the above'
 export const OBJECTIVES_WHY = 'I split your goal into learning objectives so each question covers one of them and none overlap. Tell me if you’d change any.'
 
 /** What the chat says once the researcher picked what they want to learn. */
-export const OBJECTIVES_PICKED = 'Got it: the study will focus on those.'
+/**
+ * What the chat says once the researcher picked what they want to learn: how many things the study will cover and how many stay out, with no "Got it" (Tamy, 2026-11-13: say what the
+ * answer adds, not that it arrived).
+ */
+export function objectivesPicked(picked: number, offered: number): string {
+  const covered = `The study will cover ${picked === 1 ? 'this one thing' : `these ${picked} things`} to learn.`
+  const out = offered - picked
+  return out > 0 ? `${covered} ${out === 1 ? 'The other one stays out.' : `The other ${out} stay out.`}` : covered
+}
 
 export const OBJECTIVES_QUESTION = 'What do you want to learn with this study?'
 
