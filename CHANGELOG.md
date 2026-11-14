@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-13
+- **Deployed** deploy-2026-11-13-15: 23305b9 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The setup no longer says "Got it": each reply opens with what the answer adds (after the focus, what the study centres on; after the purpose, what the findings will help decide; after the audience, who you'll hear from), the objectives pick is answered with how many things the study covers and how many stay out, and a question with nothing to add before it is shown on its own. Prompt intake-agent edited in Braintrust; model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-13-14: db50858 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The setup doesn't mention the study plan before it is generated: while the plan is hidden, each assistant turn is told not to talk about the plan or what it added to it (it says what it understood instead), and the app's own lines no longer refer to the plan ("Got it: the study will focus on those.", "Before I set up your study, I need a bit more context."). Claude doc updated.
