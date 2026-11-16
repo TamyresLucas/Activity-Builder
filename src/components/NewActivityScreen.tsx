@@ -1,7 +1,7 @@
 import { AttachButton } from './AttachButton'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, CopySimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import type { ScratchPlan } from '../scratchPlan'
 import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
@@ -52,11 +52,11 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
 }
 
 /**
- * The New study screen. It opens on three ways to create a study (Tamy and Zolin, 2026-11-05): from scratch (the study plan's parts in steps, `ScratchSetup`, then the study in the builder), from another project
- * (not available yet) or with the AI-guided setup (describe what you want to learn, or attach a file).
+ * The New study screen. It opens on four ways to create a study (Tamy, 2026-11-16; three since 2026-11-05): from an idea (the AI-guided setup: describe what you want to learn, or attach a file),
+ * from scratch and from a file (`ScratchSetup`, then the study in the builder), and from a copy of another project's study (not available yet).
  */
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
-  const [step, setStep] = useState<'choose' | 'scratch' | 'guided'>('choose')
+  const [step, setStep] = useState<'choose' | 'scratch' | 'file' | 'guided'>('choose')
   // A blank slate: nothing is typed or attached until the researcher does it.
   const [text, setText] = useState('')
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -87,23 +87,26 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
   if (step === 'choose')
     return (
       <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
-        <div className="flex w-full max-w-188 flex-col gap-6">
+        <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your study?</h1>
-            <p className="text-body-base text-secondary-muted-foreground">Start building right away, or plan your study with the AI first.</p>
+            <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {/* The two ways differ by who they are for (Tamy, in the 2026-11-16 chat with Amy): researchers who know what they want go straight to the builder, from blank or a file, and still use the AI there; the AI-guided setup is for brainstorming in a large chat with the plan at a glance. Some researchers want no AI at all, so only the AI-guided card leads with it and Create from scratch says it is optional (Tamy, 2026-11-16). */}
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Start in the builder, blank or from your discussion guide, with optional AI help. Best if you know what you want." onSelect={() => setStep('scratch')} />
-            {/* Named for what you get, a copy of a study you already have, with a copy icon: "Import" and a download tray read as uploading a file (Tamy, 2026-11-16). */}
-            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Copy a study" description="Coming soon. Start from a copy of a study in another project." disabled />
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Plan with AI" description="Shape the study with the AI and review the plan before you build. Best if you want help planning." onSelect={() => setStep('guided')} />
+          {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
+              ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
+              in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell the AI what you want to learn and shape the study together. Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder. Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit. Best if you already have a discussion guide." onSelect={() => setStep('file')} />
+            {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
           </div>
         </div>
       </main>
     )
 
-  if (step === 'scratch') return <ScratchSetup onCreate={onCreateBlank} onBack={() => setStep('choose')} studyNames={studyNames} />
+  if (step === 'scratch' || step === 'file') return <ScratchSetup key={step} fromFile={step === 'file'} onCreate={onCreateBlank} onBack={() => setStep('choose')} studyNames={studyNames} />
 
   return (
     <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
