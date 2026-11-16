@@ -18,8 +18,13 @@ export const AGENT_KINDS = METHODS['ai-interview'].kinds as QuestionKind[]
 const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
 export const MAX_OPEN_QUESTIONS = 15
 export const MAX_QUESTIONS = 40
-/** The most clarifying questions the assistant asks before the goal, the audience and the objectives are written (the product rule of 2026-11-02). */
-export const MAX_AGENT_ASKS = 3
+/** The clarifying questions about the focus, the purpose and the audience (the product rule of 2026-11-02). */
+export const MAX_BRIEF_ASKS = 3
+/**
+ * The most the code lets the assistant ask before the goal, the audience and the objectives are written: the three above, plus what the kind of study needs (the links and task length, or the
+ * wording of the taglines) and once more when there is no link (Zolin's intake-agent of 2026-11-14, kept by Tamy on 2026-11-16). The prompt says when each is asked; most studies need fewer.
+ */
+export const MAX_AGENT_ASKS = MAX_BRIEF_ASKS + 2
 const SCALE_POINTS = [3, 5, 7, 10]
 
 const questionProps = {
@@ -44,6 +49,11 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         goal: { type: Type.STRING, description: 'What the researcher wants to learn and why it matters or what decision it informs, in one or two sentences.' },
         audience: { type: Type.STRING, description: 'Who should take part: a segment, role, country or behaviour.' },
         objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The learning objectives, all of them (${MIN_OBJECTIVES} to ${MAX_OBJECTIVES}), each a sentence that starts with a verb.` },
+        learning_stated: {
+          type: Type.BOOLEAN,
+          description:
+            'Give it with the objectives. true when the researcher\'s own words (their messages, their answers to your questions, or their document) already say what they want to learn, so the objectives come straight from them. false when you worked out what to learn yourself: a document or questions with no stated aim, a vague topic, or they asked you to brainstorm or draft questions. When false, the app asks them which objectives to keep.',
+        },
       },
     },
   },
@@ -120,6 +130,8 @@ export interface AgentState {
   asked: number
   /** The researcher chose to build their questions as written (decided 2026-11-04): the text, order and presence of the questions they wrote are theirs, and only their details (scale, options, choice type) change without their say-so. */
   locked?: boolean
+  /** The assistant said, with update_plan, whether the researcher's own words state what they want to learn (then the objectives are not offered to pick from). */
+  learningStated?: boolean
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -208,7 +220,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         if (objectives.join('\n') !== (d.objectives ?? []).join('\n')) delete next.objectivesPicked
         next.objectives = objectives
       }
-      return done({ ...state, draft: next })
+      return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}) })
     }
     case 'add_questions': {
       const list = Array.isArray(args.questions) ? args.questions : []

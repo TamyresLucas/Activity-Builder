@@ -55,7 +55,7 @@ const SCALE_SIZES = [3, 5]
 export function EditQuestionPanel({ question, method, number, onChange, objectives = [], onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
-  const tag = (field: QuestionField) => <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
+  const tag = (field: QuestionField) => !FEATURES.builderInferredTags ? null : <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
   const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   // The count shows only when it is an error (over the maximum), like the design system's counters.

@@ -125,6 +125,8 @@ export interface Proposal {
   incomplete?: boolean
   /** How many questions the intake assistant asked while the plan was not ready (at most three). */
   agentAsked?: number
+  /** The researcher asked the chat to stop asking questions and fill in the rest itself (`skipsQuestions`): no clarifying question, nor "What do you want to learn", is asked again. */
+  skipQuestions?: boolean
   /** The chat already said the questions don't fit the length the researcher asked for (`lengthPushback`): it is not said again. */
   lengthAsked?: boolean
 }

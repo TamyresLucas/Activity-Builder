@@ -8,6 +8,11 @@ import { OBJECTIVES_WHY } from '../intake/system'
 import { FIRST_CHECK } from '../creationSummary'
 import { lengthPushback, planMinutes } from '../intake/length'
 import { isReviewRequest } from '../ai/reviewMode'
+import { skipsQuestions, SKIP_ASKED } from '../intake/skip'
+import { leavesItToTheAi } from '../intake/reply'
+import { statesWhatToLearn } from '../intake/learningStated'
+import { withQuestionDevices } from '../devices'
+import { blankActivity } from '../blankActivity'
 
 // The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no research method, no quality check, no objective picker.
 
@@ -22,7 +27,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal:
 
 describe('the scoped-down prototype', () => {
   it('ships with the research method, the quality check and the objective dropdown off, and asks what they want to learn', () => {
-    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true })
+    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true, builderInferredTags: false })
   })
 
   it('never asks for the research method, in any mode; only a language conflict is asked', () => {
@@ -188,5 +193,71 @@ describe('a stated goal and audience are kept word for word', () => {
     expect(statedBrief(brief)).toEqual({ goal: 'Understand why new FreshBox customers cancel within the first 30 days, so the product team can decide what to change.', audience: 'US FreshBox customers aged 18+ who cancelled within 30 days.' })
     expect(statedBrief('Goal: Learn why people churn.\nTarget audience: Former subscribers')).toEqual({ goal: 'Learn why people churn.', audience: 'Former subscribers' })
     expect(statedBrief('I want to learn why people cancel.')).toEqual({ goal: '', audience: '' })
+  })
+})
+
+describe('the researcher can skip the questions in their own words (Tamy, 2026-11-16)', () => {
+  it('reads the many ways of saying "stop asking, fill in the rest"', () => {
+    for (const t of ['Skip the questions', 'just build it', 'Can you just build the study?', 'no more questions please', 'Stop asking me questions', 'infer everything', 'Fill in the rest yourself',
+      'use your best guess', "I don't have time to answer", 'go ahead and build it', 'take me to the builder', "Let's move on", 'whatever you think is best', 'skip all of this', 'You can decide the rest yourself'])
+      expect(skipsQuestions(t), t).toBe(true)
+    for (const t of ['Why do customers move on to competitors?', 'I want to learn how people skip ads', 'Questions about the checkout', 'What do people assume about pricing?', 'We build furniture'])
+      expect(skipsQuestions(t), t).toBe(false)
+  })
+
+  it('reads a skip of one question too', () => {
+    for (const t of ['skip', 'Not sure', "I don't know", 'idk', 'you pick', 'up to you', 'no preference', 'hmm, either is fine', 'Pass', 'I’ll leave it to you']) expect(leavesItToTheAi(t), t).toBe(true)
+    expect(leavesItToTheAi('Not sure why they cancel, that is what I want to learn')).toBe(false)
+  })
+
+  it('tells the assistant, drops a question it still asks, and does not offer the objectives', async () => {
+    const text = 'Why do people cancel? Just build it, skip the questions.'
+    const history: Parameters<typeof runIntakeAgent>[1] = []
+    const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text, skip: true }, history, scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: false }), call('ask_researcher', { question: 'Which market?' }), say('I assumed US subscribers.')))
+    expect(JSON.stringify(history[0])).toContain(SKIP_ASKED)
+    expect(r.pending).toBeNull()
+    expect(r.proposal.objectives).toEqual(PLAN.objectives)
+  })
+})
+
+describe('"What do you want to learn with this study?" only when they did not say (Zolin and Tamy, 2026-11-16)', () => {
+  it('reads a stated aim in their own words', () => {
+    for (const t of ['I want to understand why people cancel', 'We need to find out whether the tagline works', 'The goal is to measure satisfaction', 'Research goal: see where shoppers get stuck', 'Help me learn what drives churn', 'Objectives:\n- Understand onboarding'])
+      expect(statesWhatToLearn(t), t).toBe(true)
+    for (const t of ['Here are my questions', 'Q1. How often do you shop?', 'Cancellations survey for US subscribers']) expect(statesWhatToLearn(t), t).toBe(false)
+  })
+
+  it('is not asked when the assistant says the aim was stated, or the words say it', async () => {
+    const said = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const byAi = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'review', source: said }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: true }), say('Drafted.')))
+    expect(byAi.pending).toBeNull()
+    expect(byAi.proposal.objectives).toEqual(PLAN.objectives)
+    const stated = 'I want to understand why US subscribers cancel in their first month.'
+    const byRule = await runIntakeAgent({ text: stated, previous: null, pending: null, mode: 'review', source: stated }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations' }), say('Drafted.')))
+    expect(byRule.pending).toBeNull()
+  })
+
+  it('is asked when the assistant worked out what to learn', async () => {
+    const said = 'Cancellations, US subscribers.'
+    const r = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'review', source: said }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: false }), say('Drafted.')))
+    expect(r.pending?.kind).toBe('objectives')
+  })
+})
+
+describe('a screen recording question makes the study desktop only (2026-11-16)', () => {
+  it('switches mobile off while one is in the study, and back on when the last one goes', () => {
+    const base = blankActivity('Study', 'unknown', 'Project')
+    const withRec = withQuestionDevices({ ...base, options: { ...base.options, computer: true, mobile: true }, questions: [{ ...(base.questions[0] ?? ({ id: 'q1', text: 'Open the site and buy a mug', options: [] } as unknown as (typeof base.questions)[number])), kind: 'screen-recording' }] })
+    expect(withRec.options).toMatchObject({ computer: true, mobile: false })
+    expect(withRec.mobileOffForRecording).toBe(true)
+    const without = withQuestionDevices({ ...withRec, questions: [] })
+    expect(without.options.mobile).toBe(true)
+    expect(without.mobileOffForRecording).toBeUndefined()
+  })
+
+  it('leaves mobile off when the researcher had switched it off themselves', () => {
+    const base = blankActivity('Study', 'unknown', 'Project')
+    const desktop = { ...base, options: { ...base.options, computer: true, mobile: false }, questions: [] }
+    expect(withQuestionDevices(desktop)).toBe(desktop)
   })
 })

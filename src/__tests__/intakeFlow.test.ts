@@ -101,7 +101,7 @@ describe('questions pasted, no goal', () => {
   })
 
   it('repeats a question that was not answered, with a note, and keeps asking until it is', async () => {
-    const { proposal, log } = await chat([{ text: '1. How satisfied are you with delivery?' }, { text: 'not sure' }, { text: '3 points' }], 'as-written', noAi())
+    const { proposal, log } = await chat([{ text: '1. How satisfied are you with delivery?' }, { text: 'the blue one' }, { text: '3 points' }], 'as-written', noAi())
     expect(log.map((l) => l.asked)).toEqual(['scale', 'scale', 'goal'])
     expect(proposal.questions[0].scale?.max).toBe(3)
   })
@@ -235,13 +235,12 @@ describe('nothing that states a goal', () => {
     ai.full = vi.fn(async () => ({ name: 'n', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
     ai.fromDocument = vi.fn(async () => ({ name: 'n', goal: 'AI goal', audience: 'AI audience', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [] }))
     const { proposal, log } = await chat([{ text: `${GOAL}. Audience profile: adults who subscribed this year.`, file: doc('1. Why did you subscribe?') }], 'as-written', ai)
-    // The goal and the audience are the researcher's: only the learning objectives, which they did not give, are asked (with the AI's draft to pick from).
-    expect(log).toEqual([{ asked: 'objectives', used: ['full', 'document'] }])
+    // The goal and the audience are the researcher's; the goal says what they want to learn, so the AI's learning objectives go in the plan without asking (2026-11-16).
+    expect(log).toEqual([{ asked: undefined, used: ['full', 'document'] }])
     expect(proposal.goal).toContain(GOAL)
     expect(proposal.goal).not.toContain('AI goal')
     expect(proposal.audience).toBe('adults who subscribed this year')
-    expect(proposal.objectives).toBeUndefined()
-    expect(proposal.clarifications[0].multiple).toBe(true)
+    expect(proposal.objectives).toHaveLength(2)
   })
 
   it('when the text states the goal but not the audience, the AI’s reading of the document supplies only the audience', async () => {
@@ -249,7 +248,7 @@ describe('nothing that states a goal', () => {
     ai.full = vi.fn(async () => ({ name: 'Meal kit retention', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
     ai.fromDocument = vi.fn(async () => ({ name: 'Meal kit retention', goal: 'ignored: already known', audience: 'US subscribers of 3+ months', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [] }))
     const { proposal, log } = await chat([{ text: GOAL, file: doc('1. Why did you subscribe?') }], 'as-written', ai)
-    expect(log).toEqual([{ asked: 'objectives', used: ['full', 'document'] }])
+    expect(log).toEqual([{ asked: undefined, used: ['full', 'document'] }])
     expect(ai.full).toHaveBeenCalledTimes(1)
     expect(proposal).toMatchObject({ goal: GOAL, audience: 'US subscribers of 3+ months', inferredAudience: true })
   })
@@ -588,7 +587,8 @@ describe('a message that says too little: the AI asks before it drafts anything 
   it('a one-line topic that the rules read as a goal still gets questions, and its goal is written again from everything said', async () => {
     const ai = withClarify([{ enough: false, question: 'What decision will this inform?' }, { enough: true }])
     const { proposal, log } = await talk(['Find out what people think about our pricing.', 'Whether to raise prices next quarter'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['clarify', 'objectives'])
+    // "Find out what people think…" says what they want to learn: the objectives are not asked about (2026-11-16).
+    expect(log.map((l) => l.asked)).toEqual(['clarify', undefined])
     expect(log[0].question).toBe('What decision will this inform?')
     expect(vi.mocked(ai.fromDocument).mock.calls[0][0].text ?? '').toContain('raise prices')
     expect(proposal.goal).toBe('Learn why subscribers stay.')
@@ -616,7 +616,7 @@ describe('a message that says too little: the AI asks before it drafts anything 
     const replies = [{ enough: false, question: 'A survey is not possible here today.', format: 'other_format' as const }, { enough: false, question: 'Which part matters most?' }, { enough: false, question: 'Who should take part?' }, { enough: false, question: 'Why does it matter?' }, { enough: false, question: 'A fourth?' }]
     const ai = withClarify(replies)
     const { log } = await talk(['Set up a survey', 'Find out what people think about our pricing.', 'x', 'y', 'z'], 'as-written', ai)
-    expect(log.map((l) => l.asked)).toEqual(['unsupported', 'clarify', 'clarify', 'clarify', 'objectives'])
+    expect(log.map((l) => l.asked)).toEqual(['unsupported', 'clarify', 'clarify', 'clarify', undefined])
     expect(vi.mocked(ai.clarify!).mock.calls[1]).toEqual(['Find out what people think about our pricing.', 0])
   })
   it('falls back to the usual order of asks when no model can answer', async () => {

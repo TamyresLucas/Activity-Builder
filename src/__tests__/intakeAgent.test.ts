@@ -55,13 +55,13 @@ describe('the tools of the intake agent', () => {
     expect(s.draft.questions.map((q) => q.text)).toEqual(['Which did you use?'])
   })
 
-  it('ask at most three questions before the plan is written', () => {
+  it('ask at most five questions before the plan is written (three about the brief, two about what the study needs)', () => {
     let s = start()
     for (let i = 0; i < MAX_AGENT_ASKS; i++) s = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: `Q${i}?`, choices: [{ label: 'A' }, { label: 'B' }] }).state
-    expect(s.asked).toBe(3)
+    expect(s.asked).toBe(5)
     expect(s.ask?.choices).toHaveLength(2)
-    const fourth = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: 'One more?' })
-    expect(fourth.result.error).toMatch(/write the plan now/)
+    const sixth = runAgentTool({ ...s, ask: null }, 'ask_researcher', { question: 'One more?' })
+    expect(sixth.result.error).toMatch(/write the plan now/)
   })
 })
 

@@ -2,7 +2,9 @@ import { noteIntakeLogId } from './votes'
 import { FEATURES } from '../features'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
-import { AGENT_KINDS, AGENT_TOOLS, MAX_AGENT_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
+import { SKIP_ASKED } from '../intake/skip'
+import { statesWhatToLearn } from '../intake/learningStated'
+import { AGENT_KINDS, AGENT_TOOLS, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
@@ -24,7 +26,7 @@ HOW TO WORK
 - Follow the researcher's lead, in any order. They may describe what they want to learn, paste questions, ask you to draft or suggest questions, brainstorm, ask about research or AI Interviews, or change anything in the plan. Answer and brainstorm in your reply; change the plan only with the tools, and never say you changed something you did not.
 - Write the goal, the audience and the objectives with update_plan as soon as what they said lets you write all of them with specifics from their own words, and name the study then. Never invent facts they did not give. A one-line topic is not enough. A specific behaviour, moment or hypothesis is specific enough, and so is a choice between named options. Treat a purpose that a problem they describe implies (usage lower than expected, people cancelling, a launch or redesign ahead) as known, and treat an audience you could name yourself from the focus as known.
 - When they ask for help deciding what to study, want to brainstorm or think out loud, explore with them before you write the plan: give a few concrete angles for their situation (what to focus on, what decision it could inform) and let them pick with ask_researcher. A request for help is not a request to write the plan; write it once they have chosen a direction or ask you to.
-- When something important is missing, ask ONE short question about one missing thing with ask_researcher, in this order: the focus (which part of the topic matters most: offer likely aspects as choices, never choose them yourself), then the purpose, then the audience. Before the goal, audience and objectives are written, ask at most ${MAX_AGENT_ASKS} such questions; after that, write them from what you have and say in your reply what you assumed. Never ask about something they already said.
+- When something important is missing, ask ONE short question about one missing thing with ask_researcher, in this order: the focus (which part of the topic matters most: offer likely aspects as choices, never choose them yourself), then the purpose, then the audience. Before the goal, audience and objectives are written, ask at most ${MAX_BRIEF_ASKS} such questions; after that, write them from what you have and say in your reply what you assumed. Never ask about something they already said.
 - Questions: add the researcher's own questions exactly as they wrote them (written_by "researcher"), with the type that fits: ${'{{{kinds}}}'}. Add questions you wrote (written_by "assistant") only when they ask for questions or agree to ones you suggested. Prefer open-ended questions, one idea each; at most ${MAX_OPEN_QUESTIONS} open-ended and ${MAX_QUESTIONS} in total.
 {{#improve}}- They asked you to improve what they brought: fill in what is missing (a rating's scale, a choice question's options) yourself with update_question. Leave the wording of their questions as it is unless they ask for a change: the app improves the wording after your reply and tells them what it changed, so never say in your reply whether their questions were kept, changed or left as written.
 {{/improve}}{{^improve}}- Keep their wording: change one of their questions only when they ask. A rating needs a scale (points and what its ends mean) and a choice question at least two options: when their message or document lists the answers, use those as they are; otherwise ask only for that detail, or propose it and add it only when they agree. Never suggest, offer or ask about rewording, splitting, merging or retyping their questions unless they ask you to review or improve them.
@@ -98,6 +100,8 @@ export interface AgentTurn {
   planShown?: boolean
   /** The name of the file attached to this message: the assistant starts by saying what it found in it. */
   attached?: string
+  /** The researcher asked to stop the questions (`skipsQuestions`), now or earlier: the assistant asks nothing more and fills in the rest itself. */
+  skip?: boolean
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
 }
@@ -153,6 +157,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.objectivesTaken ? OBJECTIVES_TAKEN : '',
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
     turn.planShown === false ? PLAN_HIDDEN : '',
+    turn.skip ? SKIP_ASKED : '',
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
     turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
@@ -197,13 +202,18 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // that also asks something, so they are held whichever turn that is and offered once nothing else is asked.
   // The stated goal and audience stay as written in the turn that read them, even if the assistant rewrote them.
   if (stated.goal || stated.audience) state = { ...state, draft: { ...state.draft, ...(stated.goal ? { goal: stated.goal } : {}), ...(stated.audience ? { audience: stated.audience } : {}) } }
+  // Asked to skip the questions: whatever the assistant still asked is dropped, and the plan is shown with what it filled in.
+  if (turn.skip && state.ask) state = { ...state, ask: null }
   let pendingKind: Ask['kind'] = 'clarify'
   let held: Proposal['suggested'] | undefined = turn.previous?.suggested
   {
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
     // Objectives the researcher picked from an earlier offer stay in the plan; ones the assistant wrote itself are offered to pick.
-    if (FEATURES.askObjectives && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
+    // Not offered when the researcher already said what they want to learn (the assistant says so with learning_stated; the rule reads their words when it does not), nor once they asked to
+    // skip the questions (Zolin and Tamy, 2026-11-16).
+    const learningStated = state.learningStated ?? statesWhatToLearn(turn.source)
+    if (FEATURES.askObjectives && !turn.skip && !learningStated && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
     }

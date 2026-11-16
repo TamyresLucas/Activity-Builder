@@ -3,7 +3,9 @@ import { FEATURES } from '../features'
 import { UNSUPPORTED_FORMAT_MESSAGE, planText, type Clarification, type ConverseResult, type IntakeFile, type IntakeFormat, type IntakeMode, type Proposal } from '../ai/intake'
 import { stepFor } from './converse'
 import { writtenBy } from './written'
-import { readReply } from './reply'
+import { leavesItToTheAi, readReply } from './reply'
+import { skipsQuestions } from './skip'
+import { statesWhatToLearn } from './learningStated'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { lengthPushback } from './length'
 import { NONE_OF_THE_ABOVE, objectivesPicked, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
@@ -32,7 +34,7 @@ export interface IntakeAi {
    * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails that the rules do not read first (see `advanceIntake`), when given. It throws when no model answers, and the rules flow
    * below takes the turn. A message with a file still goes to the document reading below.
    */
-  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean; attached?: string }) => Promise<{ proposal: Proposal; pending: Ask | null }>
+  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean; attached?: string; skip?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -70,6 +72,8 @@ interface Input {
   seed?: boolean
   /** The learning objectives ticked when the message was typed while they were offered (all of them unless the researcher unticked some). */
   ticked?: string[]
+  /** The researcher asked to stop the questions, in this message or earlier (`skipsQuestions`): nothing more is asked and the AI fills in the rest. Set by `advanceIntake`. */
+  skip?: boolean
 }
 
 /**
@@ -218,7 +222,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
     // is offered as checkboxes to pick from (or they type their own), and what they pick is theirs (user, 2026-11-04). The objective each question served is kept to put back when the objectives picked are
     // the ones drafted. For what they brought (questions or a file) and for a description the AI asked about first (clarifying questions).
     let suggested = previous?.suggested
-    if (FEATURES.askObjectives && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
+    // Not when the researcher's own words already say what they want to learn, nor once they asked to skip the questions (Zolin and Tamy, 2026-11-16).
+    const learningStated = statesWhatToLearn([context, text, file?.text, briefText].filter(Boolean).join('\n'))
+    if (FEATURES.askObjectives && !input.skip && !learningStated && (!!file || d.questions.length > 0 || !!briefText) && (wrote.includes('objectives') || briefMissing.includes('objectives') || objectivesFromAi)) {
       // What the AI wrote counts as drafted, whatever its own inferred list says.
       const objectivesWrote = (d.objectives?.length ?? 0) >= MIN_OBJECTIVES
       if (objectivesWrote) {
@@ -280,6 +286,11 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
    */
   const clarifyTurn = async (d: Draft, said: string, rounds: number): Promise<FlowResult | null> => {
     if (!ai.clarify || aiFailed) return null
+    // The researcher asked to skip the questions: what they said is taken as enough.
+    if (input.skip) {
+      briefText = briefContext?.trim() || said
+      return null
+    }
     progress?.phase('clarifying')
     usedAi.push('clarify')
     // Questions or a file were brought: they are what the AI Interview is built from, so the model is told that, and a "this is another format" verdict (a question list can read as a survey) is not
@@ -550,12 +561,19 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const ask = await guardAsk({ text, file, context }, memory, resume)
   if (ask) return stopped(ask, resumeFrom.previous)
 
-  const core = { ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
+  // Asked once, kept for the rest of the conversation (Tamy, 2026-11-16).
+  const skip = !!resumeFrom.previous?.skipQuestions || skipsQuestions(text)
+  const core = { ...input, text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context, skip }
   let result: FlowResult | null = null
   // A typed turn goes to the intake agent, which fills the plan in whatever order the conversation takes; with no model, or with a file, the rules flow takes it.
   // The answer to the choice of learning objectives (Keep as is) is read by the rules, which know the drafts it was offered from.
   // Only a reply the rules can read as the pick (the offered ones, objectives typed one per line, None of the above) is that answer: anything else ("Let's draft the questions") goes to the
   // assistant, which offers the objectives again once its turn asks nothing else (user, 2026-11-09: it was answered "I couldn't use that.").
+  // "Skip", "you decide" or "skip the questions" while the objectives are offered: all of them are kept, so the study covers the whole goal (Zolin, 2026-11-16: a partial pick leaves parts of it out).
+  if (core.pending?.kind === 'objectives' && core.previous?.suggested?.objectives?.length && !file && (leavesItToTheAi(text) || skipsQuestions(text))) {
+    text = core.previous.suggested.objectives.join('\n')
+    core.text = text
+  }
   const confirming = !!core.previous?.suggested && core.pending?.kind === 'objectives' && (norm(text) === norm(NONE_OF_THE_ABOVE) || !!readReply(draftOf(core.previous), core.pending, text))
   // Rules first (decided 2026-11-04, to cut the model calls of a turn): a reply the rules can read as the answer to a question they asked (the goal, the audience, a rating's scale, a choice's options,
   // typed objectives) is read by them, and so is the first message of questions to build as written (the rules read the questions word for word and ask what is missing one thing at a time). The
@@ -569,7 +587,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const fileReadable = !file || !!file.text?.trim()
   if (ai.agent && fileReadable && !confirming && !readable && !asWritten) {
     try {
-      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}) })
+      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}), ...(skip ? { skip: true } : {}) })
       result = { ...turn, usedAi: ['agent'] }
     } catch {
       // The rules flow carries on.
@@ -584,6 +602,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
   const proposal = { ...result.proposal }
+  if (skip) proposal.skipQuestions = true
   if (Object.keys(memory).length) proposal.guardrails = memory
   if (memory.language) {
     proposal.settings = { ...proposal.settings, language: { value: memory.language, stated: true } }

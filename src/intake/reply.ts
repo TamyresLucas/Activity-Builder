@@ -16,7 +16,10 @@ export const asksWhy = (text: string): boolean =>
   /\b(what (do you mean|does (that|this|it) mean|is (a|an|the) (learning objectives?|audience( profile)?|scale|research goal|goal|options?|answer options?))|what are (learning objectives|answer options|options)|why (do|are) you (need|ask)|can you explain|could you explain|explain (this|that|it)|i do(n['’]?t| not) (understand|get (it|this))|help me)\b/i.test(text)
 
 /** The researcher leaves it to the AI ("skip", "you decide", "your choice"). */
-export const leavesItToTheAi = (text: string): boolean => /^(skip( it| this)?|you decide|your choice|up to you|i don'?t mind|whatever( works)?|any( of them)?|surprise me)\b[.!]*$/i.test(text.trim())
+export const leavesItToTheAi = (text: string): boolean =>
+  /^(?:(?:ok(?:ay)?|hmm+|um+|well|no|nope|sorry|honestly)[,.! ]+)?(?:skip(?: it| this| that| this one| for now)?|next|pass|you decide|you pick|you choose|your (?:choice|call|pick)|up to you|(?:i'?ll )?leave it (?:to|with) you|i don'?t mind|doesn'?t matter|no preference|either(?: one| is fine| works)?|whatever(?: works| you think| is best)?|any(?: of them| is fine)?|surprise me|i(?:'?m| am) not sure|not sure|(?:i )?(?:don'?t|do not) know|no idea|idk|dunno|you know best)\b[.!]*$/i.test(
+    text.trim().replace(/[’‘]/g, "'"),
+  )
 
 /**
  * Reads the researcher's reply to the question the chat is waiting on, by rules. Beyond the plain answer (`applyAnswer`) it understands, in this order: a question about what is being asked (it is

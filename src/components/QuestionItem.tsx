@@ -1,3 +1,4 @@
+import { FEATURES } from '../features'
 import { type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
@@ -155,8 +156,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
               />
             )}
-            {written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}
-            {improvedKeys.length > 0 && (
+            {FEATURES.builderInferredTags && written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}
+            {FEATURES.builderInferredTags && improvedKeys.length > 0 && (
               <InferredTag
                 improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
                 onConfirm={() => keep(improvedKeys)}

@@ -5,15 +5,18 @@
  * - `objectivesPicker`: questions have no objective dropdown; the AI links each question itself.
  * - `askObjectives` (on): the learning objectives the AI writes, when the researcher's own words did not state them, are offered as the last clarifying question, "What do you want to learn
  *   with this study?", to pick one or several (Tamy, 2026-11-13; off earlier the same day, when the chat wrote them and said what they were for).
+ * - `builderInferredTags`: the Inferred tags show only in the Study Plan. In the builder the AI changes nothing without the researcher asking, and Build study confirmed what the plan held, so the
+ *   builder has none (Tamy, 2026-11-16).
  */
-export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean } = {
+export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean } = {
   researchMethod: false,
   qualityCheck: false,
   objectivesPicker: false,
   askObjectives: true,
+  builderInferredTags: false,
 }
 
 /** For tests of the switched-off parts: turns every one back on (call in `beforeAll`), and `restoreFeatures` puts the prototype's values back. */
 const SHIPPED = { ...FEATURES }
-export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true })
+export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true })
 export const restoreFeatures = () => Object.assign(FEATURES, SHIPPED)

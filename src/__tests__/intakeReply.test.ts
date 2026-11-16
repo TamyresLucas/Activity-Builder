@@ -36,8 +36,9 @@ describe('what the researcher says besides the plain answer', () => {
   it('knows a question about what is being asked, and a leave-it-to-you', () => {
     for (const t of ['what is a scale?', 'What do you mean?', 'why do you need this', 'I don’t understand', 'can you explain that']) expect(asksWhy(t), t).toBe(true)
     for (const t of ['5 points', 'Understand why subscribers cancel', 'Why do subscribers cancel?']) expect(asksWhy(t), t).toBe(false)
-    for (const t of ['skip', 'You decide', 'your choice.', 'up to you']) expect(leavesItToTheAi(t), t).toBe(true)
-    for (const t of ['not sure', '5 points', 'skip the second one']) expect(leavesItToTheAi(t), t).toBe(false)
+    // "Not sure" leaves it to the AI too (Tamy, 2026-11-16): a standard choice is made, not the question asked again.
+    for (const t of ['skip', 'You decide', 'your choice.', 'up to you', 'not sure']) expect(leavesItToTheAi(t), t).toBe(true)
+    for (const t of ['5 points', 'skip the second one', 'the blue one']) expect(leavesItToTheAi(t), t).toBe(false)
   })
 
   it('explains what a scale is and asks again, instead of "I couldn’t use that"', async () => {
@@ -75,7 +76,7 @@ describe('what the researcher says besides the plain answer', () => {
   })
 
   it('still repeats the question, with a note, when the reply is none of these', async () => {
-    const { log } = await chat([RATING, 'not sure', '3 points'])
+    const { log } = await chat([RATING, 'the blue one', '3 points'])
     expect(log.map((l) => l.asked)).toEqual(['scale', 'scale', 'goal'])
     expect(log[1].intro).toContain('I couldn’t use that')
   })

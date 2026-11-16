@@ -1,3 +1,4 @@
+import { withQuestionDevices } from '../devices'
 import { inferBackground } from '../background'
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
@@ -54,7 +55,7 @@ const MAX_HISTORY = 10
 /** The actions that keep a snapshot to go back to (see `UNDO`). */
 export const DESTRUCTIVE: ActivityAction['type'][] = ['DELETE_QUESTION', 'MOVE_QUESTION', 'CHANGE_KIND']
 
-const touch = (a: Activity): Activity => ({ ...a, updatedAt: new Date().toISOString() })
+const touch = (a: Activity): Activity => ({ ...withQuestionDevices(a), updatedAt: new Date().toISOString() })
 
 function applyAction(a: Activity, action: ActivityAction): Activity {
   switch (action.type) {
@@ -219,7 +220,7 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     const left = action.ids ? all.filter((c) => !action.ids!.includes(c.id)) : []
     return { ...state, activity: { ...state.activity, suggestedChanges: left.length ? left : undefined } }
   }
-  if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
+  if (action.type === 'LOAD_ACTIVITY') return { activity: withQuestionDevices(action.activity), past: [] }
   if (action.type === 'RESTORE_ACTIVITY') return action.activity.id === state.activity.id ? { activity: touch(action.activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : state
   const applied = applyAction(state.activity, action)
   if (applied === state.activity) return state

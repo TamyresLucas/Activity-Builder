@@ -272,6 +272,8 @@ export interface Activity {
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
   options: ActivityOptions
+  /** Mobile was switched off because the study has a screen recording question (`withQuestionDevices`): it comes back when the last one goes. */
+  mobileOffForRecording?: boolean
   /** The conversation that led to this activity being built: it opens the activity's chat. Kept with the activity; reconstructed for activities that were not made in the New activity chat. */
   creationChat?: CreationMessage[]
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */

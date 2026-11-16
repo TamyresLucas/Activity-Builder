@@ -1,3 +1,4 @@
+import { hasScreenRecording, SCREEN_RECORDING_DEVICE_REASON } from '../devices'
 import { useEffect, useRef, useState } from 'react'
 import { FEATURES } from '../features'
 import {
@@ -68,7 +69,7 @@ function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInfer
     const left = activity.inferredOptions?.filter((k) => !(k in patch) || JSON.stringify(patch[k]) === JSON.stringify(options[k]))
     onChange({ ...options, ...patch }, left?.length ? left : undefined)
   }
-  const tag = (key: keyof ActivityOptions) => (inferred.has(key) ? <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(key))} onReject={onRejectInferred && ((wanted) => onRejectInferred(key, wanted))} /> : null)
+  const tag = (key: keyof ActivityOptions) => (FEATURES.builderInferredTags && inferred.has(key) ? <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(key))} onReject={onRejectInferred && ((wanted) => onRejectInferred(key, wanted))} /> : null)
   return { options, set, tag }
 }
 
@@ -99,8 +100,10 @@ export function ActivitySettings(props: Props) {
   const { method } = activity
   const config = METHODS[method].options
   // The device restriction only means something where respondents choose devices (the AI interview).
-  const restriction = activity.researchType && config.devices ? researchTypeInfo(activity.researchType).device : 'any'
-  const reason = activity.researchType && config.devices ? deviceReason(activity.researchType) : null
+  // A screen recording question makes the study desktop only, whatever the research method (2026-11-16).
+  const recording = !!config.devices && hasScreenRecording(activity)
+  const restriction = recording ? 'desktop' : activity.researchType && config.devices ? researchTypeInfo(activity.researchType).device : 'any'
+  const reason = recording ? SCREEN_RECORDING_DEVICE_REASON : activity.researchType && config.devices ? deviceReason(activity.researchType) : null
   const { options, set, tag } = useOptionEditing(props)
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
@@ -115,7 +118,7 @@ export function ActivitySettings(props: Props) {
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). Off for now (`FEATURES.researchMethod`). */}
           {FEATURES.researchMethod && (<>
           <Field
-            label={<span className="flex items-center gap-2">Research method{activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
+            label={<span className="flex items-center gap-2">Research method{FEATURES.builderInferredTags && activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
           >
             {(control) => (
               <Select value={activity.researchType} onValueChange={(v) => (v === NEW_TYPE ? setDefining(true) : props.onResearchTypeChange?.(v as ResearchTypeId))} disabled={!props.onResearchTypeChange}>
@@ -424,7 +427,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         withNotes={false}
         placeholder="Add background context for the study"
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
-        tag={activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
+        tag={FEATURES.builderInferredTags && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
         action={
           <>
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
