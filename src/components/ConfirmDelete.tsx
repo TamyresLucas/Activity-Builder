@@ -26,7 +26,8 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
     <ConfirmDeleteContext.Provider value={confirm}>
       {children}
       <Dialog open={!!request} onOpenChange={(open) => !open && close()}>
-        <DialogContent className="max-w-110" closeLabel="Cancel">
+        {/* The design system's own width and layout (Tamy, 2026-11-16: a narrower override did not match); it has no alert dialog yet, so this is its Dialog with header and footer. */}
+        <DialogContent closeLabel="Cancel">
           <DialogHeader>
             <DialogTitle>{request?.title}</DialogTitle>
             {request?.description && <DialogDescription>{request.description}</DialogDescription>}

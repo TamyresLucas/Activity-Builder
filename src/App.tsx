@@ -3,7 +3,7 @@ import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AIMiniAvatar, Button, Toast, ToastAction, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -1404,20 +1404,27 @@ export default function App() {
           )}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
+        {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
+            not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <Toast
-            key={notice.n}
-            variant="success"
-            duration={8000}
-            title={notice.title}
-            closeLabel="Close"
-            onOpenChange={(open) => !open && setNotice(null)}
-            action={
-              <ToastAction altText="Undo this change" onClick={undoNotice}>
-                Undo
-              </ToastAction>
-            }
-          />
+          <div role="status" aria-live="polite" className="fixed bottom-4 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
+            <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
+            <ToastInline
+              variant="info"
+              actions={
+                <>
+                  <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>
+                    Dismiss
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={undoNotice}>
+                    Undo
+                  </Button>
+                </>
+              }
+            >
+              {notice.title}
+            </ToastInline>
+          </div>
         )}
         <ToastViewport />
         </TranslationSyncContext.Provider>
@@ -1429,4 +1436,14 @@ export default function App() {
       </ToastProvider>
     </TooltipProvider>
   )
+}
+
+/** Closes the change notice after a while, as a toast would; remounted (by key) for each new notice so its timer starts again. */
+function NoticeTimer({ onDone, ms = 8000 }: { onDone: () => void; ms?: number }) {
+  useEffect(() => {
+    const t = window.setTimeout(onDone, ms)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return null
 }

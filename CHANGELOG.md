@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- The delete confirmation and the "Question deleted" message follow the design system: the dialog keeps the Dialog's own width, and the message is the design system's persistent message (ToastInline, info variant) on one line with Dismiss and Undo, at the bottom center (clear of Ask AI), closing after 8 seconds.
 - The Start from an idea card ends with "Best if you'd like help figuring out the details."
 - A question that is still empty, an empty answer option, or a new choice question whose options are still empty no longer shows an error on its card or in the Outline; other missing required fields are still called out, and an empty question still keeps the study from launching.
 - The Start from a file card says it uses AI ("Upload your discussion guide and AI turns it into a study you can edit."), since the AI writes the name, goal, audience and objectives the file does not state.
