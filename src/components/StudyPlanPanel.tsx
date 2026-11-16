@@ -23,9 +23,7 @@ interface Props {
   /** What the researcher asks to change about the goal or the objectives (thumbs down): sent to the chat as their message. */
   onAdjust: (request: string) => void
   building: boolean
-  /** Drops the unfinished plan and returns to the initial intake screen. */
-  onCancel: () => void
-  /** Builds the study; set once everything is collected (the button sits right of Cancel, Tamy 2026-11-05). */
+  /** Builds the study; set once everything is collected (the only button in the footer since 2026-11-16, when Cancel was removed). */
   onBuild?: () => void
   /** The researcher asked the AI to improve what they brought (Improve it): the questions are tagged Inferred, as they are when the assistant wrote them. */
   improved?: boolean
@@ -48,7 +46,7 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onCancel, onBuild, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
+export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onBuild, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
   // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
   const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
   const type = confirmed.researchType ?? aiType
@@ -125,10 +123,8 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           )}
         </div>
       </div>
+      {/* No Cancel (Tamy, 2026-11-16): Build study is the one action here; leaving the setup is done from the study switcher in the top bar. */}
       <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
-        <Button variant="ghost" disabled={building} onClick={onCancel}>
-          Cancel
-        </Button>
         {onBuild && (
           <Button disabled={building || drafting} onClick={onBuild}>
             Build study

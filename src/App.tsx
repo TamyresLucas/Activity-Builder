@@ -1267,7 +1267,6 @@ export default function App() {
                 link={intake.link}
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
-                onCancel={() => intake.reset()}
                 onPlanReady={draftPlanQuestions}
                 drafting={plannedDraft?.status === 'running' || plannedDraft?.status === 'optimizing'}
                 draftedQuestions={plannedDraft && plannedDraft.status !== 'running' ? plannedDraft.activity.questions.map((q) => proposedFrom(q, objectivesOf(plannedDraft.activity).map((o) => o.id))) : undefined}
