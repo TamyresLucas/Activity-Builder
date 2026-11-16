@@ -49,7 +49,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
   const removeStimulus = () =>
-    confirmDelete({ title: `Remove the ${question.stimulus?.kind === 'video' ? 'video' : 'image'}?`, description: `It is removed from question ${index + 1}.`, confirmLabel: 'Remove', onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }) })
+    confirmDelete({
+      title: `Delete the ${question.stimulus?.kind === 'video' ? 'video' : 'image'}?`,
+      body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
+      onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
+    })
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const errors = findings.filter((f) => f.severity === 'blocking')

@@ -69,7 +69,7 @@ export function ConsentFormSection({ consentForm, selected, onSelect, onChange }
           thumbnail={consentForm.url}
           thumbnailAlt=""
           icon={<FileText size={24} aria-hidden />}
-          onRemove={() => confirmDelete({ title: 'Remove the consent form?', description: 'Respondents will no longer be asked to agree to it.', confirmLabel: 'Remove', onConfirm: () => onChange(undefined) })}
+          onRemove={() => confirmDelete({ title: 'Delete the consent form?', body: <>The consent form <strong>{consentForm.name}</strong> will be deleted from this study, and respondents will no longer be asked to agree to it.</>, onConfirm: () => onChange(undefined) })}
           removeLabel="Remove consent form"
         />
       </QuestionCard>
