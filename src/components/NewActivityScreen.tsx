@@ -97,7 +97,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Start in the builder, blank or from your discussion guide, with optional AI help. Best if you know what you want." onSelect={() => setStep('scratch')} />
             {/* Named for what you get, a copy of a study you already have, with a copy icon: "Import" and a download tray read as uploading a file (Tamy, 2026-11-16). */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Copy a study" description="Coming soon. Start from a copy of a study in another project." disabled />
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-guided setup" description="Shape the study with the AI and review the plan before you build. Best if you want help planning." onSelect={() => setStep('guided')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Plan with AI" description="Shape the study with the AI and review the plan before you build. Best if you want help planning." onSelect={() => setStep('guided')} />
           </div>
         </div>
       </main>

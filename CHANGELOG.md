@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- The "AI-guided setup" card is now "Plan with AI".
 - The coming-soon "Import from project" card is now "Copy a study" with a copy icon ("Coming soon. Start from a copy of a study in another project."), so it no longer reads as uploading a file.
 - The "How do you want to create your study?" cards say what each way does, then who it is for, without pushing AI on researchers who don't want it: Create from scratch starts in the builder "with optional AI help. Best if you know what you want."; AI-guided setup shapes the study with the AI first, "Best if you want help planning."
 - The chat's Attach button sits at the left of the message box, inside its row, as tall as Send (40px) with its proportions kept and fully rounded like Send, with Send on the right (the New activity screen, the setup chat and the builder chat).
