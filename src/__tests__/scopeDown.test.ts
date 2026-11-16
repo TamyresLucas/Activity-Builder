@@ -6,7 +6,7 @@ import { FEATURES } from '../features'
 import { settingsSteps } from '../intake/steps'
 import { OBJECTIVES_WHY } from '../intake/system'
 import { FIRST_CHECK } from '../creationSummary'
-import { lengthPushback, planMinutes } from '../intake/length'
+import { lengthNote, lengthPushback, planMinutes, statedMinutes } from '../intake/length'
 import { isReviewRequest } from '../ai/reviewMode'
 import { skipsQuestions, SKIP_ASKED } from '../intake/skip'
 import { leavesItToTheAi } from '../intake/reply'
@@ -79,6 +79,23 @@ describe('a length the questions do not fit', () => {
     expect(lengthPushback('A 30 minute interview, please.', result(4))).toBeNull()
     expect(lengthPushback('Ask about cancellations.', result(10))).toBeNull()
     expect(lengthPushback('a 5 minute interview', { ...result(10), pending: { kind: 'clarify', intro: '', clarification: { question: 'Which?' } } })).toBeNull()
+  })
+
+  it('explains the conflict in the question: the length asked for and how long the questions take (Tamy, 2026-11-16)', () => {
+    const r = lengthPushback('Make it a 10-minute interview.', result(14))
+    expect(r!.pending!.clarification.question).toMatch(/You asked for a 10-minute interview, but these 14 questions take about \d+ minutes/)
+    expect(r!.pending!.clarification.choices!.map((c) => c.description)).toEqual([expect.stringMatching(/instead of 10/), expect.stringMatching(/fits about 10 minutes/)])
+  })
+
+  it('takes the latest length the researcher stated', () => {
+    expect(statedMinutes('A 30-minute interview.\nActually, make the interview 10 minutes.')).toBe(10)
+  })
+
+  it('tells the assistant how many questions fit a stated length, and nothing when none was stated', () => {
+    const note = lengthNote('I need a 10 minute interview about cancellations.')
+    expect(note).toMatch(/10-minute interview: about 5 questions fit/)
+    expect(note).toMatch(/Never cut or drop the researcher's own questions/)
+    expect(lengthNote('Why do people cancel?')).toBe('')
   })
 })
 
