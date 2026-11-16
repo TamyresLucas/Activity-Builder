@@ -136,7 +136,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell the AI what you want to learn and shape the study together. Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together. Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder. Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
             <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit. Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
