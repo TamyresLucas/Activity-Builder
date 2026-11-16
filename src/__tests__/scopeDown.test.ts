@@ -81,10 +81,13 @@ describe('a length the questions do not fit', () => {
     expect(lengthPushback('a 5 minute interview', { ...result(10), pending: { kind: 'clarify', intro: '', clarification: { question: 'Which?' } } })).toBeNull()
   })
 
-  it('explains the conflict in the question: the length asked for and how long the questions take (Tamy, 2026-11-16)', () => {
-    const r = lengthPushback('Make it a 10-minute interview.', result(14))
-    expect(r!.pending!.clarification.question).toMatch(/You asked for a 10-minute interview, but these 14 questions take about \d+ minutes/)
-    expect(r!.pending!.clarification.choices!.map((c) => c.description)).toEqual([expect.stringMatching(/instead of 10/), expect.stringMatching(/fits about 10 minutes/)])
+  it('explains the conflict in the reply and keeps the title of the choices short (Tamy, 2026-11-16)', () => {
+    const base = result(14)
+    const r = lengthPushback('Make it a 10-minute interview.', { ...base, proposal: { ...base.proposal, intro: 'You will hear from US subscribers. A draft to review comes next; you can change anything by saying so.' } })
+    expect(r!.pending!.clarification.question).toBe('Keep all 14 questions or cut to 5 questions?')
+    expect(r!.proposal.intro).toMatch(/^You will hear from US subscribers\.\n\nYou asked for a 10-minute interview, but these 14 questions take about \d+ minutes .* or cut to the 5 questions that matter most for your goal so it fits 10 minutes\.$/s)
+    expect(r!.proposal.intro).not.toContain('comes next')
+    expect(r!.pending!.clarification.choices!.map((c) => c.label)).toEqual(['Keep all 14 questions', 'Cut to 5 questions'])
   })
 
   it('takes the latest length the researcher stated', () => {

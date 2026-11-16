@@ -1,5 +1,6 @@
 import type { FlowResult } from './flow'
 import type { ProposedQuestion } from '../ai/intake'
+import { withoutCallToAction } from './modeAsk'
 import { estimateMinutes, MINUTES_PER_QUESTION, targetCount } from '../methods'
 import { DEFAULT_FOLLOW_UPS } from '../types'
 
@@ -45,15 +46,23 @@ export function lengthPushback(said: string, result: FlowResult): FlowResult | n
   const n = proposal.questions.length
   let fits = n
   while (fits > 1 && planMinutes(proposal.questions.slice(0, fits)) > stated) fits--
-  // The conflict is explained in the question itself, and the two ways out are buttons (Tamy, 2026-11-16).
+  // The reply explains the conflict and both ways out; the choices' title stays a short question (Tamy, 2026-11-16). A line about what comes next, or Build study, waits for the answer.
+  const cut = `${fits} ${fits === 1 ? 'question' : 'questions'}`
+  const explained = `You asked for a ${stated}-minute interview, but these ${n} questions take about ${estimate} minutes with the AI moderator's follow-ups. I can keep all ${n} questions and run about ${estimate} minutes, or cut to the ${cut} that ${fits === 1 ? 'matters' : 'matter'} most for your goal so it fits ${stated} minutes.`
+  const before = withoutCallToAction(proposal.intro ?? '')
+    .split(/\n{2,}/)
+    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\b(comes next|next step)\b/i.test(sentence)).join(' ').trim())
+    .filter(Boolean)
+    .join('\n\n')
   const clarification = {
-    question: `You asked for a ${stated}-minute interview, but these ${n} questions take about ${estimate} minutes with the AI moderator's follow-ups. Which do you want to keep?`,
+    // Every number carries its unit (Tamy, 2026-11-16: "12 or 5" could mean anything).
+    question: `Keep all ${n} questions or cut to ${cut}?`,
     choices: [
-      { label: `Keep all ${n} questions`, description: `The interview runs about ${estimate} minutes instead of ${stated}.` },
-      { label: `Cut to ${fits} ${fits === 1 ? 'question' : 'questions'}`, description: `I keep the ${fits === 1 ? 'one' : fits} that matter most for your goal, so it fits about ${stated} minutes.` },
+      { label: `Keep all ${n} questions`, description: `About ${estimate} minutes` },
+      { label: `Cut to ${cut}`, description: `About ${stated} minutes` },
     ],
   }
-  return { ...result, proposal: { ...proposal, lengthAsked: true, clarifications: [clarification] }, pending: { kind: 'clarify', intro: '', clarification } }
+  return { ...result, proposal: { ...proposal, intro: [before, explained].filter(Boolean).join('\n\n'), lengthAsked: true, clarifications: [clarification] }, pending: { kind: 'clarify', intro: explained, clarification } }
 }
 
 /**
