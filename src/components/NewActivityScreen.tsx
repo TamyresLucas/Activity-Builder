@@ -1,7 +1,7 @@
 import { AttachButton } from './AttachButton'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, DownloadSimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, CopySimple, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import type { ScratchPlan } from '../scratchPlan'
 import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
@@ -95,7 +95,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {/* The two ways differ by who they are for (Tamy, in the 2026-11-16 chat with Amy): researchers who know what they want go straight to the builder, from blank or a file, and still use the AI there; the AI-guided setup is for brainstorming in a large chat with the plan at a glance. Some researchers want no AI at all, so only the AI-guided card leads with it and Create from scratch says it is optional (Tamy, 2026-11-16). */}
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Best if you know what you want. Start in the builder, blank or from your discussion guide. AI help is optional." onSelect={() => setStep('scratch')} />
-            <StartCard icon={<DownloadSimple size={24} aria-hidden />} title="Import from project" description="Coming soon: reuse a study from another project." disabled />
+            {/* Named for what you get, a copy of a study you already have, with a copy icon: "Import" and a download tray read as uploading a file (Tamy, 2026-11-16). */}
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Copy a study" description="Coming soon. Start from a copy of a study in another project." disabled />
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-guided setup" description="Best if you want help planning. Shape the study with the AI and review the plan before you build." onSelect={() => setStep('guided')} />
           </div>
         </div>
