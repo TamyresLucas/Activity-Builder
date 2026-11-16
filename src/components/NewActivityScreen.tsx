@@ -21,14 +21,25 @@ interface Props {
   studyNames?: string[]
 }
 
-/** A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. */
-function StartCard({ icon, title, description, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; disabled?: boolean; onSelect?: () => void }) {
+/**
+ * A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. The
+ * "Best if…" sentence is semibold, the only emphasis on the card, so the four can be compared at a glance (Tamy, 2026-11-16).
+ */
+function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestIf?: string; disabled?: boolean; onSelect?: () => void }) {
   const choose = () => !disabled && onSelect?.()
   return (
     <TopicCard
       icon={icon}
       title={title}
-      description={description}
+      description={
+        bestIf ? (
+          <>
+            {description} <span className="font-semibold">{bestIf}</span>
+          </>
+        ) : (
+          description
+        )
+      }
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
@@ -136,9 +147,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together. Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder. Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit. Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit." bestIf="Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
           </div>
