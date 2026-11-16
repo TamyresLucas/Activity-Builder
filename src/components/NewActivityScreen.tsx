@@ -149,7 +149,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit." bestIf="Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and AI turns it into a study you can edit." bestIf="Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
+            {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
           </div>

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- The Start from a file card says it uses AI ("Upload your discussion guide and AI turns it into a study you can edit."), since the AI writes the name, goal, audience and objectives the file does not state.
 - On the start cards the "Best if…" sentence is semibold, the only emphasis on each card, so the four ways can be compared at a glance.
 - The Start from an idea card reads "Tell AI what you want to learn…" (no "the").
 - Start from a file opens the file picker straight from its card, with no page of its own: once a discussion guide is picked, a "Building your study…" screen with a spinner shows while it is read, then the builder opens with its name, goal, audience, objectives and questions (a file with no readable text returns to the cards with a note).
