@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-14",
+  "syncedAt": "2026-11-16",
   "prompts": {
     "answer-options": "9641c8aa1fa5",
     "brief-review": "81d5814753ae",
@@ -9,7 +9,7 @@
     "fix": "d20bb1d95aa8",
     "improve-content": "2084b66c3628",
     "improve-repair": "58d2d929620b",
-    "intake-agent": "7afaf54c6dab",
+    "intake-agent": "1684988c7d54",
     "intake-clarify": "ca283a488431",
     "intake-conversation": "06b094bf3089",
     "learning-objectives": "98f1e52a196d",
@@ -17,7 +17,7 @@
     "objective-coverage": "18e71a1ef80b",
     "platform-facts": "b6a1af7ef9b6",
     "populate-repair": "01e7b75c056a",
-    "questions-from-type": "da77bd614ff9",
+    "questions-from-type": "ab8172966d18",
     "repeated-questions": "19089b033dda",
     "research-type-choice": "db9a393b7b79",
     "research-type-ranking": "07375b71110c",

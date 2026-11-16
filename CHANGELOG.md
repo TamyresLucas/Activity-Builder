@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- Claude doc updated, synced from Braintrust: intake-agent (Zolin's 2026-11-14 version: works out the research type and objectives itself, asks for what the type needs, 3 or 5 rating points, a Guide the researcher section) and questions-from-type (Zolin's 2026-11-13 version: Custom studies, one screen-recording question per link, quoted taglines, products on camera); Needs review notes added to their Flow tables.
 - Claude doc brought up to date where Zolin reads the flow: the AI flows tab's New activity text describes the current setup (clarifying questions first, "What do you want to learn with this study?", the list of changes and the build question last, the plan not mentioned before it shows), its part 2 diagram is redrawn and part 1's labels fixed, the Sync log has rows for 2026-11-13 and 2026-11-14, and the Study plan assistant tab notes Zolin's 2026-11-14 version and its conflict with the objectives question.
 
 ## 2026-11-14
