@@ -3,7 +3,7 @@ import { FEATURES } from '../features'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { SKIP_ASKED } from '../intake/skip'
-import { lengthNote } from '../intake/length'
+import { cutNote, lengthNote } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
 import { AGENT_KINDS, AGENT_TOOLS, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
@@ -160,6 +160,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.planShown === false ? PLAN_HIDDEN : '',
     turn.skip ? SKIP_ASKED : '',
     lengthNote([turn.source, turn.text].join('\n')),
+    cutNote(turn.pending?.clarification.question, turn.text),
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
     turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',

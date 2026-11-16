@@ -1,6 +1,6 @@
 import type { FlowResult } from './flow'
 import type { ProposedQuestion } from '../ai/intake'
-import { withoutCallToAction } from './modeAsk'
+import { withoutNextStep } from './modeAsk'
 import { estimateMinutes, MINUTES_PER_QUESTION, targetCount } from '../methods'
 import { DEFAULT_FOLLOW_UPS } from '../types'
 
@@ -49,11 +49,7 @@ export function lengthPushback(said: string, result: FlowResult): FlowResult | n
   // The reply explains the conflict and both ways out; the choices' title stays a short question (Tamy, 2026-11-16). A line about what comes next, or Build study, waits for the answer.
   const cut = `${fits} ${fits === 1 ? 'question' : 'questions'}`
   const explained = `You asked for a ${stated}-minute interview, but these ${n} questions take about ${estimate} minutes with the AI moderator's follow-ups. I can keep all ${n} questions and run about ${estimate} minutes, or cut to the ${cut} that ${fits === 1 ? 'matters' : 'matter'} most for your goal so it fits ${stated} minutes.`
-  const before = withoutCallToAction(proposal.intro ?? '')
-    .split(/\n{2,}/)
-    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\b(comes next|next step)\b/i.test(sentence)).join(' ').trim())
-    .filter(Boolean)
-    .join('\n\n')
+  const before = withoutNextStep(proposal.intro ?? '')
   const clarification = {
     // Every number carries its unit (Tamy, 2026-11-16: "12 or 5" could mean anything).
     question: `Keep all ${n} questions or cut to ${cut}?`,
@@ -63,6 +59,20 @@ export function lengthPushback(said: string, result: FlowResult): FlowResult | n
     ],
   }
   return { ...result, proposal: { ...proposal, intro: [before, explained].filter(Boolean).join('\n\n'), lengthAsked: true, clarifications: [clarification] }, pending: { kind: 'clarify', intro: explained, clarification } }
+}
+
+/** The question `lengthPushback` asks, "Keep all 12 questions or cut to 5 questions?": the answer to it is read by `cutNote`. */
+export const isLengthQuestion = (question: string): boolean => /^Keep all \d+ questions or cut to \d+ questions?\?$/.test(question.trim())
+
+/**
+ * The researcher chose to cut their questions to fit the length (Tamy, 2026-11-16: after a cut, the learning objectives stayed as they were, so one had no question left). The assistant is
+ * told to cut to that number and then rewrite the objectives so each one is covered by a question that is left. Empty for any other answer.
+ */
+export function cutNote(lastQuestion: string | undefined, answer: string): string {
+  if (!lastQuestion || !isLengthQuestion(lastQuestion)) return ''
+  const cut = /\bcut to (\d+)\b/i.exec(answer)
+  if (!cut) return ''
+  return `The researcher chose to cut the questions to ${cut[1]}, to fit the length they asked for. Remove the others with remove_questions and approved true (they asked for it), keeping the ${cut[1]} that matter most for the goal, word for word. Then send the learning objectives again with update_plan so each one is covered by at least one question that is left: drop or merge an objective no remaining question serves (keep at least 2). Say in one sentence which questions you kept and which objective you dropped, if any.`
 }
 
 /**

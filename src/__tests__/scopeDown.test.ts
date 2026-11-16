@@ -6,7 +6,8 @@ import { FEATURES } from '../features'
 import { settingsSteps } from '../intake/steps'
 import { OBJECTIVES_WHY } from '../intake/system'
 import { FIRST_CHECK } from '../creationSummary'
-import { lengthNote, lengthPushback, planMinutes, statedMinutes } from '../intake/length'
+import { cutNote, lengthNote, lengthPushback, planMinutes, statedMinutes } from '../intake/length'
+import { withoutNextStep } from '../intake/modeAsk'
 import { isReviewRequest } from '../ai/reviewMode'
 import { skipsQuestions, SKIP_ASKED } from '../intake/skip'
 import { leavesItToTheAi } from '../intake/reply'
@@ -279,5 +280,22 @@ describe('a screen recording question makes the study desktop only (2026-11-16)'
     const base = blankActivity('Study', 'unknown', 'Project')
     const desktop = { ...base, options: { ...base.options, computer: true, mobile: false }, questions: [] }
     expect(withQuestionDevices(desktop)).toBe(desktop)
+  })
+})
+
+describe('two reply fixes (Tamy, 2026-11-16)', () => {
+  it('drops the line about what comes next once the plan shows', () => {
+    expect(withoutNextStep("You'll hear from US subscribers.\n\nA draft to review comes next; you can change anything by saying so.\n\nReview the plan on the right and click Build study when you're happy with it.")).toBe("You'll hear from US subscribers.")
+    expect(withoutNextStep('The study centres on onboarding.')).toBe('The study centres on onboarding.')
+  })
+
+  it('tells the assistant to fix the objectives after a cut, and only after the cut was chosen', () => {
+    const asked = 'Keep all 12 questions or cut to 5 questions?'
+    const note = cutNote(asked, 'Cut to 5 questions: About 10 minutes')
+    expect(note).toMatch(/cut the questions to 5/)
+    expect(note).toMatch(/approved true/)
+    expect(note).toMatch(/learning objectives again with update_plan so each one is covered/)
+    expect(cutNote(asked, 'Keep all 12 questions')).toBe('')
+    expect(cutNote('Which area matters most?', 'Cut to 5 questions')).toBe('')
   })
 })

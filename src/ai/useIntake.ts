@@ -9,7 +9,7 @@ import type { Ask } from '../intake/system'
 import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction } from '../intake/modeAsk'
+import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -511,7 +511,13 @@ export function useIntake(
     // mode and settings notes read as stray pieces under it (Tamy, 2026-11-13).
     if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) {
       // The plan shows now: the chat says what to do with it, also when the researcher said how to build it up front (Tamy, 2026-11-13), so no question came before it.
-      join({ role: 'ai', text: PLAN_READY })
+      // The reply's own line about what comes next ("A draft to review comes next") is dropped: the plan is on screen now, and this line says what to do with it.
+      setMessages((m) => {
+        const last = m[m.length - 1]
+        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: PLAN_READY }]
+        const proposal = last.proposal ? { ...last.proposal, intro: withoutNextStep(last.proposal.intro ?? '') } : last.proposal
+        return [...m.slice(0, -1), { ...last, text: withoutNextStep(last.text), ...(proposal ? { proposal } : {}), followUp: [last.followUp ? withoutNextStep(last.followUp) : '', PLAN_READY].filter(Boolean).join('\n\n') }]
+      })
       return
     }
     // With nothing left to confirm (the language came from the researcher's own text), the activity is built straight away.

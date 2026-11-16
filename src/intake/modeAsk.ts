@@ -32,6 +32,17 @@ export const withoutCallToAction = (text: string): string =>
     .filter(Boolean)
     .join('\n\n')
 
+/**
+ * The reply without what it says about the next step ("A draft to review comes next", "click Build study"): the app says that itself when the plan shows (`PLAN_READY`) or asks a
+ * question first, so the assistant's own line would be wrong or said twice (Tamy, 2026-11-16).
+ */
+export const withoutNextStep = (text: string): string =>
+  withoutCallToAction(text)
+    .split(/\n{2,}/)
+    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\b(comes? next|next step|draft (to review|is coming|for you to review))\b/i.test(sentence)).join(' ').trim())
+    .filter(Boolean)
+    .join('\n\n')
+
 /** Whether a question the assistant asked is that same choice, in its own words ("Should I build your questions as written, or improve them first?"). */
 export const asksMode = (question: string): boolean => /\bas (written|is)\b/i.test(question) && /\b(improv|review|polish)/i.test(question)
 
