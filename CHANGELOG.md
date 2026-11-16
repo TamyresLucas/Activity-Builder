@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- Start from a file opens the file picker straight from its card, with no page of its own: once a discussion guide is picked, a "Building your study…" screen with a spinner shows while it is read, then the builder opens with its name, goal, audience, objectives and questions (a file with no readable text returns to the cards with a note).
 - The New study screen offers four ways in, in one row on a wide screen (two columns, then one, on narrower ones), each named for what you start from: Start from an idea (the AI-guided setup, best if you don't have all the details yet), Start from scratch (best if you want to create your study yourself: name, goal and audience, then a blank builder, no upload), Start from a file (best if you already have a discussion guide: upload your discussion guide first; name, goal and audience are optional and filled in from the file) and Start from a copy (coming soon).
 - The "AI-guided setup" card is now "Plan with AI".
 - The coming-soon "Import from project" card is now "Copy a study" with a copy icon ("Coming soon. Start from a copy of a study in another project."), so it no longer reads as uploading a file.

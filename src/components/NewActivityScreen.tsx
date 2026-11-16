@@ -1,7 +1,11 @@
 import { AttachButton } from './AttachButton'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, CircleNotch, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { withFile } from '../ai/attachedFile'
+import { analyzeImport } from '../scratchImport'
+import { EMPTY_SCRATCH_PLAN } from '../scratchPlan'
+import { fitName } from '../types'
 import type { ScratchPlan } from '../scratchPlan'
 import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
@@ -56,7 +60,33 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  * from scratch and from a file (`ScratchSetup`, then the study in the builder), and from a copy of another project's study (not available yet).
  */
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
-  const [step, setStep] = useState<'choose' | 'scratch' | 'file' | 'guided'>('choose')
+  const [step, setStep] = useState<'choose' | 'scratch' | 'guided'>('choose')
+  /**
+   * Start from a file (Tamy, 2026-11-16): the card opens the file picker at once, with no page of its own. Once a file is picked, a screen says "Building your study" while it is read (the same
+   * reading Create from scratch used for its upload: `analyzeImport`), then the builder opens with its name, goal, audience, objectives and questions. A file with no readable text returns here
+   * with a note under the cards.
+   */
+  const filePicker = useRef<HTMLInputElement>(null)
+  const [buildingFromFile, setBuildingFromFile] = useState(false)
+  const [fileNote, setFileNote] = useState<string | undefined>()
+  const startFromFile = async (picked: File) => {
+    setFileNote(undefined)
+    setBuildingFromFile(true)
+    try {
+      const kept = withFile(undefined, await readIntakeFile(picked))[0]
+      if (!kept) {
+        setBuildingFromFile(false)
+        return setFileNote(`I couldn’t read any text in ${picked.name}. Try a .docx, .txt or a PDF with selectable text.`)
+      }
+      const read = await analyzeImport(kept, undefined, studyNames)
+      // A file that gives no name is named after itself, so the study is never untitled.
+      const name = read.name || fitName(picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || 'New research study'
+      onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined })
+    } catch {
+      setBuildingFromFile(false)
+      setFileNote(`Something went wrong reading ${picked.name}. Try again, or start another way.`)
+    }
+  }
   // A blank slate: nothing is typed or attached until the researcher does it.
   const [text, setText] = useState('')
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -84,6 +114,16 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
     else setDropNote(`${dropped.name} can’t be attached. Use a PDF, DOCX or TXT file.`)
   }
 
+  // A screen of its own while the file is read, so picking a file visibly did something (no AI mark: this path does not lead with AI).
+  if (buildingFromFile)
+    return (
+      <main role="status" aria-live="polite" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-4 text-center">
+        <CircleNotch size={32} className="animate-spin text-primary" aria-hidden />
+        <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
+        <p className="max-w-110 text-body-base text-secondary-muted-foreground">Reading your discussion guide for its questions, goal and audience. The builder opens when it’s ready.</p>
+      </main>
+    )
+
   if (step === 'choose')
     return (
       <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -98,15 +138,29 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell the AI what you want to learn and shape the study together. Best if you don’t have all the details yet." onSelect={() => setStep('guided')} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder. Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit. Best if you already have a discussion guide." onSelect={() => setStep('file')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and we’ll turn it into a study you can edit. Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
           </div>
+          {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
+          <input
+            ref={filePicker}
+            type="file"
+            accept=".pdf,.doc,.docx,.txt,.md"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Choose a discussion guide"
+            onChange={(e) => {
+              const picked = e.target.files?.[0]
+              e.target.value = ''
+              if (picked) void startFromFile(picked)
+            }}
+          />
         </div>
       </main>
     )
 
-  if (step === 'scratch' || step === 'file') return <ScratchSetup key={step} fromFile={step === 'file'} onCreate={onCreateBlank} onBack={() => setStep('choose')} studyNames={studyNames} />
+  if (step === 'scratch') return <ScratchSetup onCreate={onCreateBlank} onBack={() => setStep('choose')} />
 
   return (
     <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
