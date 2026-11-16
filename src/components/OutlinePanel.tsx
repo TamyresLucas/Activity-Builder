@@ -163,6 +163,10 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
     <aside className="flex w-[419px] shrink-0 flex-col gap-4 overflow-hidden border-r border-border bg-surface p-4" aria-label="Outline and Optimize">
       {/* As tall as its button (Add Question or Apply all) even when Optimize has no Apply all, so the list below never jumps when switching tabs (Tamy, 2026-11-05). */}
       <div className="flex min-h-10 items-center justify-between gap-2">
+        {/* With Optimize off, a single tab read as a control with nothing to switch to (Tamy and Zolin, 2026-11-16): the panel has a plain heading instead. */}
+        {!FEATURES.qualityCheck ? (
+          <h2 className="text-base font-semibold text-surface-foreground">Outline</h2>
+        ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
           <TabNavigation aria-label="Left panel">
             {/* Each tab has an icon, line when not selected and fill when selected (Tamy, 2026-11-12). */}
@@ -185,6 +189,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
             )}
           </TabNavigation>
         </Tabs>
+        )}
         {tab === 'outline'
           ? !locked && (
               <Button variant="outline" onClick={() => onAddQuestion()}>

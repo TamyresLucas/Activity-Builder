@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
 } from '@discuss-ds/ui'
 import { FEATURES } from '../features'
-import { ChatCircleDots, X } from '@phosphor-icons/react'
+import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
@@ -23,7 +23,6 @@ import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
   MAX_LABEL_LENGTH,
-  QUESTION_KIND_LABELS,
   VIDEO_LENGTHS,
   videoMinutesOf,
   type LearningObjective,
@@ -56,7 +55,6 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   const tag = (field: QuestionField) => !FEATURES.builderInferredTags ? null : <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
-  const kindLabel = (k: QuestionKind) => config.labels[k] ?? QUESTION_KIND_LABELS[k]
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   // The count shows only when it is an error (over the maximum), like the design system's counters.
   const counter = (n: number, max: number) =>
@@ -69,11 +67,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h2 className="text-base font-semibold">Edit Question {number}</h2>
         <div className="flex items-center gap-1">
-        {onBackToChat && (
-          <Button variant="ghost" size="sm" onClick={onBackToChat}>
-            <ChatCircleDots size={16} aria-hidden /> Back to chat
-          </Button>
-        )}
+        {/* No "Back to chat" button (Tamy and Zolin, 2026-11-16: it read as redundant): closing the settings brings the chat back, and the close tooltip says so. */}
         {/* Closing the question's settings brings back the study's Summary, Settings and AI Moderator tabs (feedback, 2026-11-05: the way back to the summary was not obvious). */}
         <Tooltip>
           <TooltipTrigger asChild>
@@ -98,15 +92,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
             />
             {counter(question.label.length, MAX_LABEL_LENGTH)}
           </div>
-          {/* The type is changed from its tag on the question card, the one place for it (2026-11-13: people looked for it in two places). Only the AI's choice of type is confirmed here. */}
-          {inferred.has('kind') && (
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2 text-ui-label text-surface-foreground">
-                Question type: {kindLabel(question.kind)} {tag('kind')}
-              </div>
-              <p className="text-ui-caption text-secondary-muted-foreground">Change it from the type tag on the question card.</p>
-            </div>
-          )}
+          {/* The type is shown and changed only from its tag on the question card (2026-11-13: people looked for it in two places; 2026-11-16: the line here went too). */}
           {/* Off for now (`FEATURES.objectivesPicker`, 2026-11-13): the AI links each question to its objective itself. */}
           {FEATURES.objectivesPicker && objectives.length > 0 && (
             <div className="flex flex-col gap-2">

@@ -1,3 +1,4 @@
+import { AttachButton } from './AttachButton'
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
 import { ChatStepper } from './ChatStepper'
 import {
@@ -457,7 +458,14 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     if (draftReady && settings) planReady.current?.(settings)
   }, [draftReady, settings, proposal])
   return (
-    <main className="flex min-h-0 flex-1 pb-4 pl-6 pr-4">
+    <main className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
+      {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). */}
+      {building && (
+        <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-4 text-center">
+          <AIMiniAvatar status="thinking" label="Building your study…" />
+          <p className="max-w-110 text-body-base text-card-foreground">Setting up your questions, the AI moderator and the welcome and goodbye messages. The builder opens when it's ready.</p>
+        </div>
+      )}
       {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
       <div className={`flex min-h-0 min-w-0 flex-col ${showBrief ? 'flex-none shrink basis-188' : 'flex-1'}`}>
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
@@ -547,7 +555,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
-          {building && <AIMiniAvatar status="thinking" label="Building your study..." />}
           {/* The questions are written (and reviewed to the quality check's rules) in the chat's time, not in the plan (Tamy, 2026-11-12). */}
           {drafting && !building && <AIMiniAvatar status="thinking" label={improving ? 'Improving your questions…' : proposal?.questions.length ? 'Updating your questions…' : 'Drafting your questions…'} />}
           {error && status === 'idle' && (
@@ -584,8 +591,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           onSubmit={send}
           placeholder={optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
-          addLabel="Attach a file"
-          onAdd={() => picker.current?.click()}
+          trailing={<AttachButton onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}
           attachments={
             file ? (

@@ -63,6 +63,7 @@ import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { blankQuestion, newId } from './data/seed'
@@ -693,12 +694,15 @@ export default function App() {
     const title = changeHeadline(before, latestActivity.current)
     if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
   }
-  // Deleting a question from its card is announced with Undo too (the delete button sits next to Duplicate, so it is easy to hit by mistake).
+  // Deleting a question from its card (after the confirmation) and duplicating one are announced, with Undo: duplicating happens so fast that nothing else shows it worked
+  // (Zolin, 2026-11-16). The message names the question: "Question 3 deleted", "Question 3 duplicated".
   const canvasDispatch = (action: ActivityAction) => {
-    if (action.type !== 'DELETE_QUESTION') return viewDispatch(action)
+    if (action.type !== 'DELETE_QUESTION' && action.type !== 'DUPLICATE_QUESTION') return viewDispatch(action)
     const before = latestActivity.current
+    const n = before.questions.findIndex((q) => q.id === action.id) + 1
     viewDispatch(action)
-    window.setTimeout(() => announceChange(before), 50)
+    const title = n ? `Question ${n} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
+    window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before })) : announceChange(before)), 50)
   }
   const undoNotice = () => {
     if (!notice || notice.before.id !== latestActivity.current.id) return
@@ -1208,6 +1212,7 @@ export default function App() {
     <TooltipProvider>
       <ToastProvider>
         <HoverProvider>
+        <ConfirmDeleteProvider>
         <QualityContext.Provider value={quality}>
         <ImprovementsContext.Provider value={improvementsApi}>
         <ProofreadContext.Provider value={proofread}>
@@ -1418,6 +1423,7 @@ export default function App() {
         </ProofreadContext.Provider>
         </ImprovementsContext.Provider>
         </QualityContext.Provider>
+        </ConfirmDeleteProvider>
         </HoverProvider>
       </ToastProvider>
     </TooltipProvider>

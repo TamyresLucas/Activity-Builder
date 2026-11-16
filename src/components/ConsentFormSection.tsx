@@ -1,3 +1,4 @@
+import { useConfirmDelete } from './ConfirmDelete'
 import { useRef } from 'react'
 import { Badge, Button, QuestionCard, StimulusCard } from '@discuss-ds/ui'
 import { FileText, Plus } from '@phosphor-icons/react'
@@ -18,6 +19,7 @@ interface Props {
  * question order, so it can't be moved.
  */
 export function ConsentFormSection({ consentForm, selected, onSelect, onChange }: Props) {
+  const confirmDelete = useConfirmDelete()
   const { hoverProps } = useHover('consent')
   const input = useRef<HTMLInputElement>(null)
 
@@ -67,7 +69,7 @@ export function ConsentFormSection({ consentForm, selected, onSelect, onChange }
           thumbnail={consentForm.url}
           thumbnailAlt=""
           icon={<FileText size={24} aria-hidden />}
-          onRemove={() => onChange(undefined)}
+          onRemove={() => confirmDelete({ title: 'Remove the consent form?', description: 'Respondents will no longer be asked to agree to it.', confirmLabel: 'Remove', onConfirm: () => onChange(undefined) })}
           removeLabel="Remove consent form"
         />
       </QuestionCard>

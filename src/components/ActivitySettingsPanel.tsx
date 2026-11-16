@@ -1,3 +1,4 @@
+import { useConfirmDelete } from './ConfirmDelete'
 import { hasScreenRecording, SCREEN_RECORDING_DEVICE_REASON } from '../devices'
 import { useEffect, useRef, useState } from 'react'
 import { FEATURES } from '../features'
@@ -369,6 +370,7 @@ export function AiModeratorSettings(props: Props) {
 
 /** An uploaded document as a square card in a grid, like Claude's project files: its name, a glimpse of its text and its type. */
 function FileTile({ name, type, preview, onRemove }: { name: string; type: string; preview?: string; onRemove?: () => void }) {
+  const confirmDelete = useConfirmDelete()
   return (
     <li className="group/file relative flex aspect-square min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 text-card-foreground">
       <div className="flex min-h-0 flex-col gap-1">
@@ -377,7 +379,7 @@ function FileTile({ name, type, preview, onRemove }: { name: string; type: strin
       </div>
       <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-[10px] leading-none font-semibold text-muted-foreground">{type}</span>
       {onRemove && (
-        <Button size="sm" variant="ghost" className="absolute top-1 right-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100" aria-label={`Remove ${name}`} onClick={onRemove}>
+        <Button size="sm" variant="ghost" className="absolute top-1 right-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100" aria-label={`Remove ${name}`} onClick={() => confirmDelete({ title: `Remove ${name}?`, description: 'The AI no longer reads it as background for the study.', confirmLabel: 'Remove', onConfirm: onRemove })}>
           <X size={14} aria-hidden />
         </Button>
       )}

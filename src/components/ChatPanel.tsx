@@ -1,3 +1,4 @@
+import { AttachButton } from './AttachButton'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
 import {
@@ -429,8 +430,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
             onDraftChange('')
             setFile(null)
           }}
-          addLabel="Attach a file"
-          onAdd={() => picker.current?.click()}
+          trailing={<AttachButton onClick={() => picker.current?.click()} />}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"

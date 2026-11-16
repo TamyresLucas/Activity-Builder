@@ -1,3 +1,4 @@
+import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
@@ -46,6 +47,9 @@ interface Props {
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
 export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
   const { hovered, hoverProps } = useHover(question.id)
+  const confirmDelete = useConfirmDelete()
+  const removeStimulus = () =>
+    confirmDelete({ title: `Remove the ${question.stimulus?.kind === 'video' ? 'video' : 'image'}?`, description: `It is removed from question ${index + 1}.`, confirmLabel: 'Remove', onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }) })
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const errors = findings.filter((f) => f.severity === 'blocking')
@@ -109,28 +113,34 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           <>
             {!locked && (
               <>
-                <IconTip label="Duplicate question">
+                <IconTip label="Duplicate">
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
                     <Copy size={16} aria-hidden />
                   </Button>
                 </IconTip>
-                <IconTip label="Delete question">
+                <IconTip label="Delete">
                   <Button
                     type="button"
                     variant="destructive"
                     size="icon-sm"
                     aria-label={`Delete question ${index + 1}`}
-                    onClick={() => {
-                      dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                      if (active) onSelect(null)
-                    }}
+                    onClick={() =>
+                      confirmDelete({
+                        title: `Delete question ${index + 1}?`,
+                        description: 'The question and its settings are removed from the study.',
+                        onConfirm: () => {
+                          dispatch({ type: 'DELETE_QUESTION', id: question.id })
+                          if (active) onSelect(null)
+                        },
+                      })
+                    }
                   >
                     <Trash size={16} aria-hidden />
                   </Button>
                 </IconTip>
               </>
             )}
-            <IconTip label="Preview question (coming soon)">
+            <IconTip label="Preview (coming soon)">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
                 <Eye size={16} aria-hidden />
               </Button>
@@ -187,7 +197,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         {question.stimulus && !METHODS[method].aiModerator && (
           <Stimulus
             stimulus={question.stimulus}
-            onRemove={() => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
+            onRemove={removeStimulus}
           />
         )}
         {question.stimulus && METHODS[method].aiModerator && (
@@ -199,7 +209,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             maxLength={MAX_CAPTION_LENGTH}
             showCounter={active}
             onCaptionChange={locked ? undefined : (caption) => question.stimulus && dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: { ...question.stimulus, caption } } })}
-            onRemove={locked ? undefined : () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } })}
+            onRemove={locked ? undefined : removeStimulus}
           />
         )}
         <QuestionBody
@@ -217,7 +227,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       </QuestionEditorCard>
       {!overlay && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-          <IconTip label="Ask AI about this question">
+          <IconTip label="Ask AI">
             <AskAiToggle
               type="action"
               pressed={askAiPressed}
