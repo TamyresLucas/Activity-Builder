@@ -90,12 +90,13 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         <div className="flex w-full max-w-188 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your study?</h1>
-            <p className="text-body-base text-secondary-muted-foreground">Start from a blank study, or let the AI guide you through the setup.</p>
+            <p className="text-body-base text-secondary-muted-foreground">Start building right away, or plan your study with the AI first.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Name your study and say what it should learn, then write the questions yourself." onSelect={() => setStep('scratch')} />
+            {/* The two ways differ by who they are for (Tamy, in the 2026-11-16 chat with Amy): researchers who know what they want go straight to the builder, from blank or a file, and still use the AI there; the AI-guided setup is for brainstorming in a large chat with the plan at a glance. Some researchers want no AI at all, so only the AI-guided card leads with it and Create from scratch says it is optional (Tamy, 2026-11-16). */}
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Create from scratch" description="Best if you know what you want. Start in the builder, blank or from your discussion guide. AI help is optional." onSelect={() => setStep('scratch')} />
             <StartCard icon={<DownloadSimple size={24} aria-hidden />} title="Import from project" description="Coming soon: reuse a study from another project." disabled />
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-guided setup" description="Describe what you want to learn, or attach a file, and the AI drafts the study with you." onSelect={() => setStep('guided')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-guided setup" description="Best if you want help planning. Shape the study with the AI and review the plan before you build." onSelect={() => setStep('guided')} />
           </div>
         </div>
       </main>
