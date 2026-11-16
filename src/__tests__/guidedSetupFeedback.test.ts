@@ -68,8 +68,11 @@ const activity = (questions: Activity['questions']): Activity =>
 describe('a question just added', () => {
   it('shows no notes until it is written, but still holds launch', () => {
     const q = { ...blankQuestion('open-end'), id: newId() }
+    // An empty question is never called out on its card (Tamy, 2026-11-16), only kept from launching.
     const shown = evaluate(activity([q]))
-    expect(shown.byTarget[q.id]?.some((f) => f.rule === 'ERR-2')).toBe(true)
+    expect(shown.findings.some((f) => f.rule === 'ERR-2' && f.target === q.id)).toBe(true)
+    expect(shown.byTarget[q.id]?.some((f) => f.rule === 'ERR-2')).toBeFalsy()
+    expect(shown.canLaunch).toBe(false)
     const held = evaluate(activity([q]), undefined, q.id)
     expect(held.byTarget[q.id]).toBeUndefined()
     expect(held.canLaunch).toBe(false)

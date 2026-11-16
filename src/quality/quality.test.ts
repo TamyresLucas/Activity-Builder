@@ -368,7 +368,9 @@ describe('the quality score', () => {
     const report = evaluate(withQuestions({ text: 'Has it been long?', followUps: 2 }, { text: '' }))
     expect(report.byImpact.medium).toBe(1)
     expect(report.findings[0].category).toBe('error')
-    expect(worstOf(report.byTarget.t1)).toBe('error')
+    // An empty question holds launch but shows no error on its card (Tamy, 2026-11-16).
+    expect(report.byTarget.t1).toBeUndefined()
+    expect(report.canLaunch).toBe(false)
     expect(worstOf(report.byTarget.t0)).toBe('medium')
     expect(worstOf(undefined)).toBeNull()
   })

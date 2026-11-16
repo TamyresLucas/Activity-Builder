@@ -37,6 +37,8 @@ export const severityOf = (category: Category, impact: Impact): Severity => (cat
 
 interface Spec {
   rule: string
+  /** Not shown on the question's card or in the Outline (`Finding.unlisted`). */
+  unlisted?: boolean
   /** Overrides the rule's usual summary (a rule that finds several kinds of problem). */
   summary?: string
   category: Category

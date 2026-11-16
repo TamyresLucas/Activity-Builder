@@ -52,7 +52,8 @@ export function evaluate(activity: Activity, edited?: ReadonlySet<string>, fresh
   const findings = all.filter((f) => f.target !== fresh && (f.severity === 'blocking' || !skip.has(f.key)))
   const dismissed = all.filter((f) => f.severity !== 'blocking' && skip.has(f.key))
   const byTarget: Record<string, Finding[]> = {}
-  for (const f of findings) (byTarget[f.target] ??= []).push(f)
+  // An empty question or answer option is not called out on its card or in the Outline (`unlisted`); it still holds launch.
+  for (const f of findings) if (!f.unlisted) (byTarget[f.target] ??= []).push(f)
   const byImpact = { high: 0, medium: 0, low: 0 }
   for (const f of findings) if (f.severity !== 'blocking' && f.impact !== 'none') byImpact[f.impact] += 1
   const bySev = { blocking: 0, warning: 0, advisory: 0 }

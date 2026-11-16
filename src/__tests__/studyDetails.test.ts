@@ -83,3 +83,18 @@ describe('the Description element', () => {
     expect(added).toBeLessThanOrEqual(1)
   })
 })
+
+describe('empty fields the researcher has not filled yet (Tamy, 2026-11-16)', () => {
+  const base = () => ({ ...seedActivityFor('ai-interview'), dismissed: [] })
+  it('an empty question text or empty answer options show no error on the card, but hold launch', () => {
+    const empty = { ...blankQuestion('select-one'), text: '' }
+    const report = evaluate({ ...base(), questions: [empty] })
+    expect(report.byTarget[empty.id]).toBeUndefined()
+    expect(report.canLaunch).toBe(false)
+  })
+  it('a choice question with fewer than two options is still called out', () => {
+    const q = { ...blankQuestion('select-one'), text: 'Which of these plans did you choose last month?', options: ['Basic'] }
+    const report = evaluate({ ...base(), questions: [q] })
+    expect(report.byTarget[q.id]?.some((f) => f.rule === 'ERR-3')).toBe(true)
+  })
+})

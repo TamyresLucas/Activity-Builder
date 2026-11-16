@@ -54,6 +54,11 @@ export interface Finding {
   inline?: { text: string; replacement?: string; primary?: boolean; /** What the card on the words says, when it is not the finding's headline and detail (a long note moved off the list reads in full here). */ message?: string; /** Applying it on the text runs the finding's fix (it changes more than these words: splitting a question into two) instead of replacing the words. */ fixOnApply?: boolean }
   /** Stable id of this finding on this text: `rule|target|hash`. A dismissal is remembered by key, so it ends when the text changes (the PRD says it should last for the activity: a known difference). */
   key: string
+  /**
+   * Not shown on the question's card or in the Outline (Tamy, 2026-11-16: no error for a question that is still empty): an empty question text, an empty answer option, and "add at least 2
+   * options" while the options are there but empty. They still count toward launch, so a study never goes live with an empty question.
+   */
+  unlisted?: boolean
 }
 
 export type Band = 'high' | 'medium' | 'low'
