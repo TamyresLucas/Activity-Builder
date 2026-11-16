@@ -124,16 +124,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     variant="destructive"
                     size="icon-sm"
                     aria-label={`Delete question ${index + 1}`}
-                    onClick={() =>
-                      confirmDelete({
-                        title: isDescription(question) ? 'Delete this description?' : `Delete question ${index + 1}?`,
-                        description: isDescription(question) ? 'The text is removed from the study.' : 'The question and its settings are removed from the study.',
-                        onConfirm: () => {
-                          dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                          if (active) onSelect(null)
-                        },
-                      })
-                    }
+                    // Deleted at once, with Undo in the message that follows (Tamy, 2026-11-16, as study builders do it: undo beats a confirmation for a frequent, reversible action).
+                    onClick={() => {
+                      dispatch({ type: 'DELETE_QUESTION', id: question.id })
+                      if (active) onSelect(null)
+                    }}
                   >
                     <Trash size={16} aria-hidden />
                   </Button>
