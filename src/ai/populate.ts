@@ -11,7 +11,7 @@ import { MAX_QUESTIONS, METHODS, targetCount } from '../methods'
 import { rankResearchTypes, researchTypeInfo, researchTypeLine } from '../researchTypes'
 import { tidy } from '../suggestionText'
 import { evaluate } from '../quality/evaluate'
-import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question, type QuestionKind } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, studyDetailLines, type Activity, type Question, type QuestionKind } from '../types'
 
 /** Whether a blank study (no questions) has a research type to fill it from. */
 /**
@@ -50,7 +50,7 @@ FOLLOW-UPS: "followUps" is how many follow-up questions the moderator may ask (0
 
 AI INTERVIEW LIMITS (when the data collection mode is an AI Interview): at most 40 questions and no more than 15 open questions, about 30 minutes in all; only the question types listed for "kind" below; 0 to 5 follow-ups per question; no skip logic; no scripted transitions between questions (the moderator handles them).
 
-Before you reply, check every question against these rules and fix any that fails. In particular, read each question against the audience profile: when some respondents may not have had the experience it asks about (used a feature more than once, had a problem, changed brands, wanted something), word it so they can say so ("if anything", "if at all", "if you have"). Then compare every pair of questions: when a respondent could give the same answer to both, or a context points the moderator at what another question asks, replace one with a different angle on its objective. A closed question is optional; write one only when a count or comparison is truly needed. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null}]}`
+Before you reply, check every question against these rules and fix any that fails. In particular, read each question against the audience profile: when some respondents may not have had the experience it asks about (used a feature more than once, had a problem, changed brands, wanted something), word it so they can say so ("if anything", "if at all", "if you have"). Then compare every pair of questions: when a respondent could give the same answer to both, or a context points the moderator at what another question asks, replace one with a different angle on its objective. A closed question is optional; write one only when a count or comparison is truly needed. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null, "url": the link respondents open (only for a screen-recording question; omit it otherwise)}]}`
 
 /**
  * Wording that points back at the respondent's earlier answers ("that you haven't mentioned yet", "Thinking about what you've shared", "as you said"). The question-writing prompt forbids it, but the
@@ -70,7 +70,8 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
   const target = minutes ? targetCount(minutes) : undefined
   const objectives = objectivesOf(activity)
   const type = researchTypeInfo(activity.researchType ?? 'unknown')
-  const kinds = METHODS[activity.method].kinds
+  // A description is not written from a template: only the researcher's own text is one.
+  const kinds: QuestionKind[] = METHODS[activity.method].kinds.filter((k) => k !== 'description')
   const link = (i: number) => (objectives.length ? objectives[i % objectives.length].id : undefined)
   const build = (text: string, i: number, over: Partial<Question> = {}): Question => ({
     ...blankQuestion('open-end'),
@@ -83,7 +84,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
   })
   const vars = { kinds: kinds.join(', '), ...(target ? { target_count: String(target) } : {}) }
   try {
-    const raw = await askJson<{ questions?: { text?: unknown; kind?: unknown; options?: unknown; label?: unknown; context?: unknown; followUps?: unknown; objective?: unknown; scale?: { max?: unknown; lowLabel?: unknown; highLabel?: unknown } }[] }>(
+    const raw = await askJson<{ questions?: { text?: unknown; kind?: unknown; options?: unknown; label?: unknown; context?: unknown; followUps?: unknown; objective?: unknown; url?: unknown; scale?: { max?: unknown; lowLabel?: unknown; highLabel?: unknown } }[] }>(
       render(SYSTEM(['{{{kinds}}}' as QuestionKind]), vars),
       [
         {
@@ -94,6 +95,8 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
                 researchTypeLine(activity.researchType) || NO_TEMPLATE_LINE,
                 `Research goal: ${activity.goal || '(not given)'}`,
                 `Audience profile: ${activity.audienceDescription || '(not given)'}`,
+                // The study details, as their own lines (Zolin's item 3, 2026-11-16): links, material wording, stimuli, task length, device.
+                ...studyDetailLines(activity.studyDetails).map((l) => `Study detail: ${l}`),
                 ...backgroundLine(activity),
                 `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`,
                 `Method: ${activity.method}`,
@@ -130,6 +133,8 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
           followUps: typeof q.followUps === 'number' ? Math.max(0, Math.min(MAX_FOLLOW_UPS, Math.round(q.followUps))) : base.followUps,
           objectiveId: objectives[n]?.id ?? link(i),
           inferred: ['label', 'kind', 'followUps', 'aiContext', 'text'],
+          // The link goes in its own field on a screen recording question, not in the text (Zolin's item 4); else the study details' first link.
+          ...(kind === 'screen-recording' ? { url: (typeof q.url === 'string' && /^https?:\/\//.test(q.url.trim()) ? q.url.trim() : undefined) ?? activity.studyDetails?.links?.[0] } : {}),
         },
       ]
     })
@@ -228,4 +233,5 @@ export const proposedFrom = (q: Question, objectiveIds: string[] = []): Proposed
   followUps: q.followUps,
   ...(q.objectiveId && objectiveIds.includes(q.objectiveId) ? { objective: objectiveIds.indexOf(q.objectiveId) + 1 } : {}),
   byAssistant: true,
+  ...(q.url ? { url: q.url } : {}),
 })

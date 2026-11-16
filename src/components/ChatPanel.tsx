@@ -15,7 +15,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
   FileAttachment,
-  QuestionTypeIcon,
   Timestamp,
   Toggle,
   Tooltip,
@@ -30,7 +29,8 @@ import type { IntakeFile } from '../ai/intake'
 import { RIGHT_PANEL_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
-import { iconType, type SuggestedChange } from '../types'
+import { type SuggestedChange } from '../types'
+import { KindIcon } from './QuestionTypeMenu'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
@@ -216,7 +216,7 @@ function Blocks({
         {block.items.map((r) => (
           <Row
             key={r.id}
-            icon={<QuestionTypeIcon type={iconType(r.kind)} size={16} aria-hidden />}
+            icon={<KindIcon kind={r.kind} size={16} />}
             text={r.text}
             note={r.note}
             action={

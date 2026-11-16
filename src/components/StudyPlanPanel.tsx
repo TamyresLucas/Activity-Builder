@@ -1,5 +1,5 @@
 import { Button, TopicCard } from '@discuss-ds/ui'
-import { Flask, Target } from '@phosphor-icons/react'
+import { Flask, ListBullets, Target } from '@phosphor-icons/react'
 import { PlanQuestionsCard } from './PlanQuestionsCard'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -8,7 +8,7 @@ import { InferredTag } from './InferredTag'
 import type { ConfirmedSettings, Proposal, ProposedQuestion } from '../ai/intake'
 import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { FEATURES } from '../features'
-import { QUESTION_KIND_LABELS, type QuestionKind, type ResearchMethod } from '../types'
+import { QUESTION_KIND_LABELS, hasStudyDetails, studyDetailLines, type QuestionKind, type ResearchMethod } from '../types'
 import { METHODS } from '../methods'
 
 interface Props {
@@ -83,6 +83,21 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
           <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
           <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} />
+          {/* What the questions depend on, in their own fields (Zolin's item 3, 2026-11-16): links, the wording to test, how many images or videos, the task length and the device. */}
+          {hasStudyDetails(proposal.details) && (
+            <TopicCard
+              icon={<ListBullets size={24} aria-hidden />}
+              title="Study details"
+              className={WRAP_HEADER}
+              description={
+                <ul className="list-disc ps-5 text-body-base text-surface-foreground break-words">
+                  {studyDetailLines(proposal.details).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              }
+            />
+          )}
           {/* The Research method card (Tamy, 2026-11-06; it replaces Setup), titled with the method's name: what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
           {FEATURES.researchMethod && type && type !== 'unknown' && (
             <TopicCard

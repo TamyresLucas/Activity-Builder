@@ -28,6 +28,9 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
   // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
   const markFor = (i: number) => markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
 
+  // A description is read, not answered: nothing under its text.
+  if (kind === 'description') return null
+
   if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} videoMinutes={videoMinutesOf(question)} />
 
   if (kind === 'screen-recording') {

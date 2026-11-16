@@ -1,4 +1,4 @@
-import type { Activity } from '../types'
+import { asked, type Activity } from '../types'
 import { contentRules } from './rules/content'
 import { errorRules } from './rules/errors'
 import { localRules } from './rules/local'
@@ -31,7 +31,8 @@ const withSeverity = (f: Finding, activity: Activity): Finding => {
 
 /** Every finding on the written-language activity, dismissed or not. Pass the activity as written, never a translated view. */
 export function allFindings(activity: Activity): Finding[] {
-  const ctx = makeCtx(activity)
+  // A description asks nothing, so no question rule reads it (Tamy, 2026-11-16).
+  const ctx = makeCtx({ ...activity, questions: asked(activity.questions) })
   return RULES.flatMap((rule) => rule(ctx)).filter((f) => !onUneditedAiContent(activity, f)).map((f) => withSeverity(f, activity)).sort(bySeverity)
 }
 

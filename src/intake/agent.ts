@@ -1,7 +1,7 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
 import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, type QuestionKind } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, asked, fitName, studyDetailLines, type QuestionKind, type StudyDetails } from '../types'
 import { kindOf, withoutAnswers, type Draft } from './system'
 import { blankQuestion, seedActivityFor } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
@@ -25,7 +25,7 @@ export const MAX_BRIEF_ASKS = 3
  * wording of the taglines) and once more when there is no link (Zolin's intake-agent of 2026-11-14, kept by Tamy on 2026-11-16). The prompt says when each is asked; most studies need fewer.
  */
 export const MAX_AGENT_ASKS = MAX_BRIEF_ASKS + 2
-const SCALE_POINTS = [3, 5, 7, 10]
+const SCALE_POINTS = [3, 5]
 
 const questionProps = {
   text: { type: Type.STRING, description: 'The question as respondents read it.' },
@@ -34,6 +34,7 @@ const questionProps = {
   scale_points: { type: Type.INTEGER, description: `Rating only: points on the scale (${SCALE_POINTS.join(', ')}).` },
   scale_low: { type: Type.STRING, description: 'Rating only: what the lowest point means.' },
   scale_high: { type: Type.STRING, description: 'Rating only: what the highest point means.' },
+  url: { type: Type.STRING, description: 'Screen recording only: the link respondents open, in full (not in the question text).' },
 }
 
 const APPROVED = { type: Type.BOOLEAN, description: 'True only when the researcher asked for this change in their latest message. Never set it on your own.' }
@@ -41,7 +42,7 @@ const APPROVED = { type: Type.BOOLEAN, description: 'True only when the research
 export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
     name: 'update_plan',
-    description: 'Write or change the study name, research goal, audience profile or learning objectives. Give only the fields that change.',
+    description: 'Write or change the study name, research goal, audience profile, learning objectives or study details (links, material wording, stimuli, task length, device). Give only the fields that change.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -54,6 +55,12 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
           description:
             'Give it with the objectives. true when the researcher\'s own words (their messages, their answers to your questions, or their document) already say what they want to learn, so the objectives come straight from them. false when you worked out what to learn yourself: a document or questions with no stated aim, a vague topic, or they asked you to brainstorm or draft questions. When false, the app asks them which objectives to keep.',
         },
+        // The study details the questions depend on (Zolin's item 3, 2026-11-16): their own fields, never the goal's last sentence.
+        links: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Every link respondents open (site, app or prototype), in full. Give all of them each time.' },
+        material: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'The exact wording of each tagline, name or message to test, word for word. Give all of them each time.' },
+        stimuli: { type: Type.INTEGER, description: 'How many images or videos respondents are shown.' },
+        task_minutes: { type: Type.INTEGER, description: 'About how long the task on the site or prototype takes, in minutes. Not the interview length.' },
+        device: { type: Type.STRING, enum: ['any', 'desktop', 'mobile'], description: 'The device the study needs: desktop for screen recording, mobile to flip the camera, any otherwise.' },
       },
     },
   },
@@ -111,13 +118,15 @@ export function planGaps(draft: Draft): string[] {
 
 /** The plan as the assistant reads it at the start of a turn. */
 export function planForAgent(draft: Draft): string {
-  const questions = draft.questions.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}${q.options?.length ? ` (options: ${q.options.join(' | ')})` : ''}${q.scale ? ` (scale: ${q.scale.max} points, ${q.scale.lowLabel ?? ''} to ${q.scale.highLabel ?? ''})` : ''}`)
+  const questions = draft.questions.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}${q.options?.length ? ` (options: ${q.options.join(' | ')})` : ''}${q.scale ? ` (scale: ${q.scale.max} points, ${q.scale.lowLabel ?? ''} to ${q.scale.highLabel ?? ''})` : ''}${q.url ? ` (url: ${q.url})` : ''}`)
+  const details = studyDetailLines(draft.details)
   const gaps = planGaps(draft)
   return [
     `Name: ${draft.name || '(none)'}`,
     `Research goal: ${draft.goal || '(none)'}`,
     `Audience profile: ${draft.audience || '(none)'}`,
     `Learning objectives: ${draft.objectives?.length ? draft.objectives.map((o, i) => `${i + 1}. ${o}`).join(' ') : '(none)'}`,
+    `Study details: ${details.length ? details.join('; ') : '(none)'}`,
     `Questions: ${questions.length ? `\n${questions.join('\n')}` : '(none yet: they are drafted from the research method when the study is built, unless the researcher wants them now)'}`,
     `Still missing: ${gaps.length ? gaps.join('; ') : 'nothing, the plan is ready for the research method'}`,
   ].join('\n')
@@ -135,6 +144,21 @@ export interface AgentState {
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+const DEVICES = ['any', 'desktop', 'mobile'] as const
+
+/** The study details update_plan gives, over the ones the plan has (each field given replaces that field); undefined when it gives none. */
+function detailsFrom(args: Record<string, unknown>, base: StudyDetails | undefined): StudyDetails | undefined {
+  const list = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(str).filter(Boolean))] : undefined)
+  const count = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.round(v) : undefined)
+  const given: StudyDetails = {
+    ...(list(args.links) ? { links: list(args.links) } : {}),
+    ...(list(args.material) ? { material: list(args.material) } : {}),
+    ...(count(args.stimuli) ? { stimuli: count(args.stimuli) } : {}),
+    ...(count(args.task_minutes) ? { taskMinutes: Math.min(120, count(args.task_minutes)!) } : {}),
+    ...(DEVICES.includes(args.device as (typeof DEVICES)[number]) ? { device: args.device as StudyDetails['device'] } : {}),
+  }
+  return Object.keys(given).length ? { ...base, ...given } : undefined
+}
 /** The question is the researcher's own (not one the assistant wrote) and the plan is locked: it takes details only. */
 const lockedQuestion = (state: AgentState, q: Draft['questions'][number]) => !!state.locked && !q.byAssistant
 const SAME_CHOICE = (a: QuestionKind, b: QuestionKind) => a === b || (a !== 'ranking' && b !== 'ranking' && CHOICE_KINDS.includes(a) && CHOICE_KINDS.includes(b))
@@ -157,6 +181,8 @@ function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][nu
     kind,
     ...(CHOICE_KINDS.includes(kind) && options?.length ? { options } : { options: undefined }),
     ...(kind === 'rating' && scale ? { scale } : { scale: undefined }),
+    // A link goes only on a screen recording question, in its own field (Zolin's item 4, 2026-11-16).
+    ...(kind === 'screen-recording' && (str(raw.url) || base?.url) ? { url: str(raw.url) || base?.url } : { url: undefined }),
   }
 }
 
@@ -186,7 +212,8 @@ export function wordingNotes(draft: Draft): string[] {
 }
 
 /** Over the limits of an AI interview: more than 15 open-ended or 40 questions in all. */
-function overLimit(questions: Draft['questions']): string | null {
+function overLimit(all: Draft['questions']): string | null {
+  const questions = asked(all)
   if (questions.length > MAX_QUESTIONS) return `a study has at most ${MAX_QUESTIONS} questions`
   if (questions.filter((q) => q.kind === 'open-end').length > MAX_OPEN_QUESTIONS) return `a study has at most ${MAX_OPEN_QUESTIONS} open-ended questions`
   return null
@@ -220,6 +247,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         if (objectives.join('\n') !== (d.objectives ?? []).join('\n')) delete next.objectivesPicked
         next.objectives = objectives
       }
+      const details = detailsFrom(args, d.details)
+      if (details) next.details = details
       return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}) })
     }
     case 'add_questions': {

@@ -3,7 +3,7 @@ import { standardOptions } from './templates'
 import { FEATURES } from '../features'
 import { defaultContext, type Clarification, type IntakeMode, type Proposal, type ProposedQuestion, type ProposedSettings } from '../ai/intake'
 import { ALL_PROFILES_LABEL, PROJECT_AUDIENCE_PROFILES, audienceTextFor, selectionFrom } from '../projectAudiences'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, fitName, type BriefField, type QuestionKind, type StudyDetails } from '../types'
 
 /**
  * The system side of creating an activity: everything about the researcher's first message and the questions that follow that a rule can do, so the AI is
@@ -28,10 +28,12 @@ export interface Draft {
   /** The welcome (introduction) or goodbye message the researcher wrote themselves, kept as written; unset when they gave none. */
   welcome?: string
   goodbye?: string
+  /** Links, material wording, stimuli, task length and device (`StudyDetails`), written by the setup assistant. */
+  details?: StudyDetails
 }
 
 export const emptyDraft = (): Draft => ({ name: '', goal: '', audience: '', questions: [], settings: {} })
-export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), ...(p.objectivesPicked && p.objectives?.length ? { objectivesPicked: true } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}) })
+export const draftOf = (p: Proposal): Draft => ({ name: p.name, goal: p.goal, audience: p.audience, ...(p.audienceSelection ? { audienceSelection: p.audienceSelection } : {}), ...(p.objectives?.length ? { objectives: p.objectives } : {}), ...(p.objectivesPicked && p.objectives?.length ? { objectivesPicked: true } : {}), questions: p.questions, settings: p.settings, ...(p.welcome ? { welcome: p.welcome } : {}), ...(p.goodbye ? { goodbye: p.goodbye } : {}), ...(p.details ? { details: p.details } : {}) })
 
 /** Whether the name is only the one the rules took from the goal (or none): the researcher or a document did not give one, so the AI names the study. */
 export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() || d.name === 'New research study' || d.name === nameFromGoal(d.goal)

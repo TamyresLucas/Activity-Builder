@@ -12,6 +12,8 @@ export type QuestionKind =
   | 'upload-video'
   | 'upload-photo'
   | 'upload-document'
+  /** Not a question: text respondents read (instructions, a scenario, a concept), with nothing to answer, so it has no data collection settings (Tamy, 2026-11-16, to migrate existing studies). */
+  | 'description'
 
 export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
@@ -23,7 +25,13 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'upload-video': 'Video',
   'upload-photo': 'Photo',
   'upload-document': 'PDF, PPTX, or DOCX',
+  description: 'Description',
 }
+
+/** A description is read, not answered: it collects no data, so no follow-ups, Context for AI, learning objective, link or answer settings, and the question checks skip it. */
+export const isDescription = (q: { kind: QuestionKind }) => q.kind === 'description'
+/** The items that ask something (every item but descriptions). */
+export const asked = <T extends { kind: QuestionKind }>(questions: T[]): T[] => questions.filter((q) => !isDescription(q))
 
 /** How the activity is run; its name titles the summary card. */
 export type ResearchMethod = 'ai-interview' | 'live-interview' | 'self-paced'
@@ -307,6 +315,8 @@ export interface Activity {
   goodbyeTitle: string
   goodbye: string
   goal: string
+  /** Links, material wording, stimuli count, task length and device the setup assistant wrote (`StudyDetails`). */
+  studyDetails?: StudyDetails
   /** What the study sets out to learn, in the order the interview covers it: one or several (a study has one research goal). Each question points to the one it serves (`Question.objectiveId`). Unset means none. */
   learningObjectives?: LearningObjective[]
   audience: string[]
@@ -393,5 +403,36 @@ export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinu
 export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']
 export const isUploadKind = (kind: QuestionKind) => UPLOAD_KINDS.includes(kind)
 
-/** The design system's question-type icon for a kind: every kind has its own, a video file, an image and a document file for the three uploads. */
-export const iconType = (kind: QuestionKind): QuestionType => kind
+/** The design system's question-type icon for a kind: every kind has its own, a video file, an image and a document file for the three uploads. A description has none in the design system (QuestionTypeMenu draws a Phosphor icon), so it maps to open-end only as a fallback. */
+export const iconType = (kind: QuestionKind): QuestionType => (kind === 'description' ? 'open-end' : kind)
+
+/**
+ * Study details the questions depend on, as the setup assistant writes them (Zolin's item 3, built by Tamy's go-ahead on 2026-11-16): before, they sat in the research goal's last sentence and were
+ * lost when the goal was edited or reworded. The Study Plan shows them and questions-from-type reads them as their own lines.
+ */
+export interface StudyDetails {
+  /** Every link respondents open (the site, app or prototype). */
+  links?: string[]
+  /** The exact wording of what is tested (taglines, names, messages). */
+  material?: string[]
+  /** How many images or videos are shown. */
+  stimuli?: number
+  /** How long the task on the site or prototype takes, in minutes (not the interview's length). */
+  taskMinutes?: number
+  /** The device the study needs: desktop for screen recording, mobile to flip the camera. */
+  device?: 'any' | 'desktop' | 'mobile'
+}
+
+export const hasStudyDetails = (d?: StudyDetails): d is StudyDetails => !!d && (!!d.links?.length || !!d.material?.length || !!d.stimuli || !!d.taskMinutes || (!!d.device && d.device !== 'any'))
+
+/** The study details as lines: what the Study Plan lists and what questions-from-type reads. */
+export function studyDetailLines(d?: StudyDetails): string[] {
+  if (!d) return []
+  return [
+    ...(d.links?.length ? [`Links: ${d.links.join(', ')}`] : []),
+    ...(d.material?.length ? [`Material to test, word for word: ${d.material.map((m) => `"${m}"`).join('; ')}`] : []),
+    ...(d.stimuli ? [`Images or videos shown: ${d.stimuli}`] : []),
+    ...(d.taskMinutes ? [`Task length: about ${d.taskMinutes} minutes`] : []),
+    ...(d.device && d.device !== 'any' ? [`Device: ${d.device}`] : []),
+  ]
+}

@@ -17,7 +17,7 @@ import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../op
 import { seedActivityFor } from '../data/seed'
 import { METHODS, hasFollowUps } from '../methods'
 import { allResearchTypes, applyMethodSettings, detectResearchType, fitsMode, isResearchTypeId, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type InferredField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, OBJECTIVE_COUNT_RULE, QUESTION_KIND_LABELS, fitName, MAX_CHOICES, NAME_LENGTH, type Activity, type BriefField, type InferredField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type ResearchMethod, type StudyDetails } from '../types'
 
 /**
  * How the AI treats the researcher's wording. "as-written" builds the questions exactly as given and never critiques them;
@@ -56,6 +56,8 @@ export interface ProposedQuestion {
   keepPerson?: boolean
   /** Improve it reworded this question in the setup: the researcher's original wording (the plan tags it Inferred). */
   improvedFrom?: string
+  /** Screen recording only: the link respondents open (Zolin's item 4, 2026-11-16). */
+  url?: string
 }
 
 /** An activity option the AI proposes, and whether the researcher asked for it directly. */
@@ -129,6 +131,8 @@ export interface Proposal {
   skipQuestions?: boolean
   /** The chat already said the questions don't fit the length the researcher asked for (`lengthPushback`): it is not said again. */
   lengthAsked?: boolean
+  /** Links, material wording, stimuli, task length and device the setup assistant wrote (`StudyDetails`): shown in the Study Plan, kept on the built study. */
+  details?: StudyDetails
 }
 
 const KINDS = Object.keys(QUESTION_KIND_LABELS) as QuestionKind[]
@@ -494,6 +498,8 @@ function ratingFor(text: string, scale?: { max: number; lowLabel?: string; highL
 export function toQuestions(proposed: ProposedQuestion[], goal: string, method: ResearchMethod, mode: IntakeMode, learningObjectives: { id: string }[] = []): Question[] {
   return proposed.map((q): Question => {
     const blank = blankQuestion(q.kind)
+    // A description is text to read: no context for the moderator, no follow-ups, nothing inferred about how it is answered.
+    if (q.kind === 'description') return { ...blank, text: q.text, label: q.label?.trim() || labelFrom(q.text), followUps: 0, ...(q.byAssistant ? { inferred: ['text'] } : {}) }
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
     const label = q.label?.trim() || labelFrom(q.text)
@@ -513,6 +519,7 @@ export function toQuestions(proposed: ProposedQuestion[], goal: string, method: 
       followUps: METHODS[method].aiModerator && !hasFollowUps(method, q.kind) ? 0 : (q.followUps ?? DEFAULT_PROBES[q.kind] ?? 0),
       inferred: q.byAssistant ? [...new Set<QuestionField>([...(mode === 'review' ? inferred : []), 'text'])] : mode === 'review' && inferred.length ? inferred : undefined,
       objectiveId: q.objective ? learningObjectives[q.objective - 1]?.id : undefined,
+      ...(q.kind === 'screen-recording' && q.url ? { url: q.url } : {}),
     }
   })
 }
@@ -552,7 +559,10 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const researchType = FEATURES.researchMethod ? confirmed?.researchType ?? (named && fitsMode(named, method) ? named : undefined) ?? 'unknown' : 'unknown'
   // The method's own settings (end, recording, randomizing, devices), except what the researcher stated or confirmed.
   const stated = (Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]).filter(([, s]) => s.stated).map(([k]) => k as keyof ActivityOptions)
-  const typedOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))
+  const methodOptions = applyMethodSettings(options, undefined, researchType, method, [...stated, ...(confirmed?.recordVideo !== undefined ? (['recordVideo'] as const) : [])], cohortsOf(audienceSelection))
+  // The device the study details name (Zolin's item 3 and 5, 2026-11-16): desktop for screen recording, mobile to flip the camera. A screen recording question sets desktop on its own (`withQuestionDevices`).
+  const device = proposal.details?.device
+  const typedOptions = device === 'desktop' ? { ...methodOptions, computer: true, mobile: false } : device === 'mobile' ? { ...methodOptions, computer: false, mobile: true } : methodOptions
   const created: Activity = withBackground({
     ...base,
     // The sample's background and documents are not this study's: it gets its own inferred background (see withBackground).
@@ -562,6 +572,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     name: fitName(proposal.name) || 'New research study',
     projectName,
     goal: proposal.goal,
+    ...(proposal.details ? { studyDetails: proposal.details } : {}),
     audience: [],
     audienceSelection,
     audienceDescription: audienceTextFor(audienceSelection) || proposal.audience,

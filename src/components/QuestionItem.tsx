@@ -17,7 +17,7 @@ import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, type Question, type QuestionKind } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, isDescription, type Question, type QuestionKind } from '../types'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
@@ -97,7 +97,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
         hovered={hovered && !overlay}
-        titlePlaceholder="Type your question"
+        titlePlaceholder={isDescription(question) ? 'Type the text respondents read' : 'Type your question'}
         titlePlaceholderTone="muted"
         note={
           // The notes and the Quality check bar are no longer on the card: they are only in the Optimize tab (Tamy, 2026-11-06).
@@ -126,8 +126,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     aria-label={`Delete question ${index + 1}`}
                     onClick={() =>
                       confirmDelete({
-                        title: `Delete question ${index + 1}?`,
-                        description: 'The question and its settings are removed from the study.',
+                        title: isDescription(question) ? 'Delete this description?' : `Delete question ${index + 1}?`,
+                        description: isDescription(question) ? 'The text is removed from the study.' : 'The question and its settings are removed from the study.',
                         onConfirm: () => {
                           dispatch({ type: 'DELETE_QUESTION', id: question.id })
                           if (active) onSelect(null)

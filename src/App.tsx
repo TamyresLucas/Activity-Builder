@@ -10,7 +10,7 @@ import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { otherStudies } from './intake/projectStudies'
 import { fixableOn } from './quality/aiNotes'
-import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField } from './types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -701,7 +701,8 @@ export default function App() {
     const before = latestActivity.current
     const n = before.questions.findIndex((q) => q.id === action.id) + 1
     viewDispatch(action)
-    const title = n ? `Question ${n} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
+    const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
+    const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
     window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before })) : announceChange(before)), 50)
   }
   const undoNotice = () => {
@@ -816,9 +817,9 @@ export default function App() {
     } else if (key === 'goal' || key === 'welcome' || key === 'goodbye' || key === 'welcomeTitle' || key === 'goodbyeTitle') dispatch({ type: 'UPDATE_META', updates: { [key]: text } })
   }
 
-  const addQuestion = (index?: number) => {
-    // An AI interview is a conversation, so a new question starts open-ended (it was a checkbox question, which opened with blank options and their errors).
-    const question = blankQuestion(METHODS[latestActivity.current.method].kinds[0])
+  const addQuestion = (index?: number, kind?: QuestionKind) => {
+    // An AI interview is a conversation, so a new question starts open-ended (it was a checkbox question, which opened with blank options and their errors). A description is added the same way.
+    const question = blankQuestion(kind ?? METHODS[latestActivity.current.method].kinds[0])
     dispatch({ type: 'ADD_QUESTION', question, index })
     setFresh(question.id)
     setSelectedId(question.id)
@@ -853,7 +854,7 @@ export default function App() {
     setPlanDraftState(next)
   }
   const planKey = (confirmed: ConfirmedSettings, p: Proposal | null = intake.proposal) =>
-    JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.questions.map((q) => [q.text, q.kind, q.options, q.scale, q.context, q.followUps, q.objective]), confirmed])
+    JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.details, p?.questions.map((q) => [q.text, q.kind, q.options, q.scale, q.context, q.followUps, q.objective, q.url]), confirmed])
   /** The settings the Study Plan was last ready to build with: the drafted questions show only while they were drafted for the plan as it is now. */
   const [planConfirmed, setPlanConfirmed] = useState<ConfirmedSettings | null>(null)
   const plannedDraft = planDraft && planConfirmed && planDraft.key === planKey(planConfirmed) ? planDraft : null
@@ -958,7 +959,7 @@ export default function App() {
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     if (fromTemplate && !reuse) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
-    const url = intake.link?.url ?? findLink(said)
+    const url = intake.link?.url ?? intake.proposal.details?.links?.[0] ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
     // What the plan showed was already improved (or drafted and reviewed): it is built as it is.
     if (!reuse) created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))

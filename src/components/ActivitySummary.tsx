@@ -16,7 +16,7 @@ import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
-import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
+import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
   activity: Activity
@@ -236,14 +236,14 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
-          <StatCard variant="default" label="Questions" value={activity.questions.length} />
+          <StatCard variant="default" label="Questions" value={asked(activity.questions).length} />
           {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
           <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Expected completion time" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
         </div>
         {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
         <div className="grid grid-cols-2 gap-3">
           <StatCard variant="default" label="Open-ends" value={activity.questions.filter((q) => q.kind === 'open-end').length} />
-          <StatCard variant="default" label="Closed-ends" value={activity.questions.filter((q) => q.kind !== 'open-end').length} />
+          <StatCard variant="default" label="Closed-ends" value={asked(activity.questions).filter((q) => q.kind !== 'open-end').length} />
         </div>
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
         {listedActivity.length > 0 && (

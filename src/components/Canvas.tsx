@@ -14,12 +14,12 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, InlineEdit } from '@discuss-ds/ui'
-import { Plus } from '@phosphor-icons/react'
+import { Plus, TextAlignLeft } from '@phosphor-icons/react'
 import { ConsentFormSection } from './ConsentFormSection'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
-import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_OPTION_LENGTH, MIN_QUESTION_LENGTH, NAME_LENGTH, type Activity, type Question, type ResearchMethod } from '../types'
+import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_OPTION_LENGTH, MIN_QUESTION_LENGTH, NAME_LENGTH, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -34,7 +34,7 @@ interface Props {
   /** Opens the respondent preview. */
   onPreview: () => void
   dispatch: (a: ActivityAction) => void
-  onAddQuestion: (index?: number) => void
+  onAddQuestion: (index?: number, kind?: QuestionKind) => void
   /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
   locked?: boolean
 }
@@ -202,9 +202,17 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
 
       {!locked && (
         <div onClick={(e) => e.stopPropagation()}>
-          <Button variant="outline" onClick={() => onAddQuestion()}>
-            <Plus size={16} /> Add question
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => onAddQuestion()}>
+              <Plus size={16} /> Add question
+            </Button>
+            {/* Text respondents read, with nothing to answer (Tamy, 2026-11-16, to migrate existing studies). */}
+            {METHODS[activity.method].kinds.includes('description') && (
+              <Button variant="outline" onClick={() => onAddQuestion(undefined, 'description')}>
+                <TextAlignLeft size={16} /> Add description
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

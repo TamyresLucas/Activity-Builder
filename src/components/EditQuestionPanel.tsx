@@ -25,6 +25,7 @@ import {
   MAX_LABEL_LENGTH,
   VIDEO_LENGTHS,
   videoMinutesOf,
+  isDescription,
   type LearningObjective,
   type Question,
   type QuestionField,
@@ -54,6 +55,8 @@ const SCALE_SIZES = [3, 5]
 export function EditQuestionPanel({ question, method, number, onChange, objectives = [], onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
+  // A description collects no data: only its label and a stimulus to show with it (Tamy, 2026-11-16). The kinds below each check their own type, and follow-ups are for kinds that are answered.
+  const description = isDescription(question)
   const tag = (field: QuestionField) => !FEATURES.builderInferredTags ? null : <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
   // Keep a question's current type selectable even when this method doesn't offer it, so it isn't silently changed.
   // The count shows only when it is an error (over the maximum), like the design system's counters.
@@ -63,9 +66,9 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
     )
 
   return (
-    <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label={`Edit question ${number}`}>
+    <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label={description ? `Edit description ${number}` : `Edit question ${number}`}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h2 className="text-base font-semibold">Edit Question {number}</h2>
+        <h2 className="text-base font-semibold">{description ? 'Edit description' : `Edit Question ${number}`}</h2>
         <div className="flex items-center gap-1">
         {/* No "Back to chat" button (Tamy and Zolin, 2026-11-16: it read as redundant): closing the settings brings the chat back, and the close tooltip says so. */}
         {/* Closing the question's settings brings back the study's Summary, Settings and AI Moderator tabs (feedback, 2026-11-05: the way back to the summary was not obvious). */}
@@ -94,7 +97,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           </div>
           {/* The type is shown and changed only from its tag on the question card (2026-11-13: people looked for it in two places; 2026-11-16: the line here went too). */}
           {/* Off for now (`FEATURES.objectivesPicker`, 2026-11-13): the AI links each question to its objective itself. */}
-          {FEATURES.objectivesPicker && objectives.length > 0 && (
+          {FEATURES.objectivesPicker && !description && objectives.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-ui-label text-surface-foreground">Learning objective</p>
               <Select value={question.objectiveId && objectives.some((o) => o.id === question.objectiveId) ? question.objectiveId : 'none'} onValueChange={(v) => onChange({ objectiveId: v === 'none' ? undefined : v })}>

@@ -25,7 +25,7 @@ function Required({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Create from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting; it had four steps since 2026-11-09). The study name and research goal are required,
+ * Create from scratch: one page, the name, goal and audience first and the file to import under them (2026-11-16) (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting; it had four steps since 2026-11-09). The study name and research goal are required,
  * the audience profile and a file to import are optional. The button always reads Create study and stays disabled until the name and goal are filled in, also with a file
  * (Tamy, 2026-11-12). With a file, clicking it analyzes the file (`analyzeImport`, Tamy 2026-11-12: on Create study, not when it is attached): the audience fills the field if it was
  * left empty, and the builder opens with the file's questions and the learning objectives the AI read from it. The research method is Custom, picked later in Settings.
@@ -86,7 +86,30 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
         <h1 className="text-heading-h1 text-surface-foreground">Create from scratch</h1>
         {/* A page taller than the screen scrolls its fields and keeps the buttons in view; the scroll area has room around the fields for their focus outline (Tamy, 2026-11-09). */}
         <div className="-m-1 flex min-h-0 flex-col gap-8 overflow-y-auto p-1">
-          {/* The file to import comes first, with no label above it; its title says it can be dragged in (Tamy, 2026-11-12). */}
+          <Field label={<Required>Study name</Required>} status={shown('name') ? 'error' : undefined} message={shown('name')}>
+            {(control) => <Input {...control} aria-required autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
+          </Field>
+          <Textarea
+            label={<Required>Research goal</Required>}
+            aria-required
+            rows={3}
+            value={plan.goal}
+            onChange={(e) => update({ goal: e.target.value })}
+            placeholder="For example “Understand why customers abandon the checkout on mobile, so we can decide what to fix first.”"
+            status={shown('goal') ? 'error' : undefined}
+            message={shown('goal')}
+          />
+          {/* Optional (Zolin, 2026-11-10: only the name and goal are required). */}
+          <Textarea
+            label="Audience profile"
+            rows={3}
+            value={plan.audience}
+            onChange={(e) => update({ audience: e.target.value })}
+            placeholder="For example “Adults in the United States who shopped online in the last month”"
+            status={shown('audience') ? 'error' : undefined}
+            message={shown('audience')}
+          />
+          {/* The file to import, below the name, goal and audience (Tamy and Zolin, 2026-11-16; it came first since 2026-11-12), with no label above it; its title says it can be dragged in. */}
           <div className="flex flex-col gap-3">
             {plan.file ? (
               <FileUploadItem name={plan.file.name} status="complete" icon={<FileText size={24} aria-hidden />} onRemove={analysis === 'running' ? undefined : removeFile} removeLabel={`Remove ${plan.file.name}`} />
@@ -113,29 +136,6 @@ export function ScratchSetup({ onCreate, onBack, studyNames }: Props) {
             {analysis === 'running' && <AIMiniAvatar status="thinking" label="Analyzing your file…" />}
             {analyzed?.rulesOnly && <p className="text-body-small text-secondary-muted-foreground">No AI model answered, so only what could be read straight from the file is filled in.</p>}
           </div>
-          <Field label={<Required>Study name</Required>} status={shown('name') ? 'error' : undefined} message={shown('name')}>
-            {(control) => <Input {...control} aria-required autoFocus value={plan.name} maxLength={NAME_LENGTH.max} onChange={(e) => update({ name: e.target.value })} placeholder="For example “Checkout feedback”" />}
-          </Field>
-          <Textarea
-            label={<Required>Research goal</Required>}
-            aria-required
-            rows={3}
-            value={plan.goal}
-            onChange={(e) => update({ goal: e.target.value })}
-            placeholder="For example “Understand why customers abandon the checkout on mobile, so we can decide what to fix first.”"
-            status={shown('goal') ? 'error' : undefined}
-            message={shown('goal')}
-          />
-          {/* Optional (Zolin, 2026-11-10: only the name and goal are required). */}
-          <Textarea
-            label="Audience profile"
-            rows={3}
-            value={plan.audience}
-            onChange={(e) => update({ audience: e.target.value })}
-            placeholder="For example “Adults in the United States who shopped online in the last month”"
-            status={shown('audience') ? 'error' : undefined}
-            message={shown('audience')}
-          />
         </div>
         <div className="flex items-center justify-between gap-2">
           <Button type="button" variant="outline" onClick={onBack}>

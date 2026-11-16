@@ -47,7 +47,7 @@ export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'improve-content', docTab: 'Improve content', calledFrom: 'src/ai/improve.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: 'eae7ba7d88' },
   { slug: 'improve-repair', docTab: 'Improve content', calledFrom: 'src/ai/improve.ts', patterns: ['evaluator-optimizer', 'guardrail'], template: 'b269eadd57' },
   { slug: 'learning-objectives', docTab: 'Learning objectives', calledFrom: 'src/ai/objectives.ts', patterns: ['guardrail', 'fallback-chain', 'human-in-the-loop'], template: '1dfd127c80' },
-  { slug: 'questions-from-type', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'fallback-chain'], template: 'a039c71832' },
+  { slug: 'questions-from-type', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'fallback-chain'], template: 'e83762f793' },
   { slug: 'populate-repair', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['evaluator-optimizer', 'guardrail'], template: '10b7b0fe95' },
   { slug: 'chat-quality-review', docTab: 'Chat quality review', calledFrom: 'src/ai/review.ts', patterns: ['parallelization', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '798dcedfe6' },
   { slug: 'platform-facts', docTab: 'Platform facts', calledFrom: 'src/ai/platformFacts.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: '1443334ba0' },

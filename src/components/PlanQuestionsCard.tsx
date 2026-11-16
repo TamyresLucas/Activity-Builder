@@ -3,7 +3,7 @@ import { FEATURES } from '../features'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
-import { QUESTION_KIND_LABELS, type QuestionKind } from '../types'
+import { QUESTION_KIND_LABELS, asked, type QuestionKind } from '../types'
 
 /**
  * One question as the Study Plan shows it: a row with its type (a dropdown to change it, as on the builder's card) and, beside it, the Inferred tag when the AI wrote it (Tamy, 2026-11-12); then
@@ -21,6 +21,8 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
           {badge}
         </div>
         <p className="text-body-base text-card-foreground">{q.text}</p>
+        {/* A screen recording question's link, in its own field (Zolin's item 4, 2026-11-16). */}
+        {q.kind === 'screen-recording' && q.url && <p className="text-body-small break-words text-secondary-muted-foreground">Link: {q.url}</p>}
         {q.kind === 'rating' && q.scale ? (
           // The points of the scale as boxes, with the labels at its ends under them.
           <div className="flex flex-col gap-2">
@@ -58,13 +60,15 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
  * The questions are always shown, with no button to hide them (Tamy, 2026-11-06; they were behind "Show the questions" since 2026-11-05) and a line saying they are edited in the builder.
  */
 export function PlanQuestionsCard({ title, questions, badge, questionBadge, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The types a question can take in this data collection mode. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
-  const openEnds = questions.filter((q) => q.kind === 'open-end').length
+  // A description is not a question: it is listed, but not counted (Tamy, 2026-11-16).
+  const counted = asked(questions)
+  const openEnds = counted.filter((q) => q.kind === 'open-end').length
   return (
     <section aria-label="Questions" className="flex flex-col rounded-2xl border border-border bg-surface">
       <header className="flex items-center gap-2.5 border-b border-border p-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-2">
           <h3 className="text-heading-h4 text-foreground">{title}</h3>
-          {badge ?? <Badge type="secondary">{questions.length} {questions.length === 1 ? 'Question' : 'Questions'}</Badge>}
+          {badge ?? <Badge type="secondary">{counted.length} {counted.length === 1 ? 'Question' : 'Questions'}</Badge>}
         </div>
       </header>
       <div className="flex flex-col gap-2 p-4">
@@ -72,7 +76,7 @@ export function PlanQuestionsCard({ title, questions, badge, questionBadge, kind
           <>
             <div className="grid grid-cols-2 gap-2">
               <StatCard label="Open-ends" value={openEnds} />
-              <StatCard label="Closed-ends" value={questions.length - openEnds} />
+              <StatCard label="Closed-ends" value={counted.length - openEnds} />
             </div>
             {questions.map((q, i) => (
               <PlanQuestion key={`${i}-${q.text}`} q={q} number={i + 1} badge={questionBadge?.(q, i)} kinds={kinds} kindLabel={kindLabel} onChangeKind={onChangeKind && ((k) => onChangeKind(i, k))} />

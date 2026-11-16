@@ -1,5 +1,5 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, QuestionTypeIcon, Tag } from '@discuss-ds/ui'
-import { CaretDown } from '@phosphor-icons/react'
+import { CaretDown, TextAlignLeft } from '@phosphor-icons/react'
 import { iconType, type QuestionKind } from '../types'
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
 export function QuestionTypeMenu({ kind, kinds, label, onChange, name }: Props) {
   const tag = (chevron: boolean) => (
     <Tag variant="default" className={chevron ? 'cursor-pointer' : 'cursor-default'}>
-      <QuestionTypeIcon type={iconType(kind)} size={14} aria-hidden />
+      <KindIcon kind={kind} size={14} />
       {label(kind)}
       {chevron && <CaretDown size={12} aria-hidden />}
     </Tag>
@@ -38,7 +38,7 @@ export function QuestionTypeMenu({ kind, kinds, label, onChange, name }: Props) 
           {kinds.map((k) => (
             <DropdownMenuRadioItem key={k} value={k}>
               <span className="flex items-center gap-2">
-                <QuestionTypeIcon type={iconType(k)} size={16} aria-hidden />
+                <KindIcon kind={k} size={16} />
                 {label(k)}
               </span>
             </DropdownMenuRadioItem>
@@ -47,4 +47,9 @@ export function QuestionTypeMenu({ kind, kinds, label, onChange, name }: Props) 
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+/** The type's icon: the design system's, and for a description (which the design system has no icon for) Phosphor's left-aligned text lines, read as "text to read". */
+export function KindIcon({ kind, size }: { kind: QuestionKind; size: number }) {
+  return kind === 'description' ? <TextAlignLeft size={size} weight="duotone" aria-hidden /> : <QuestionTypeIcon type={iconType(kind)} size={size} aria-hidden />
 }
