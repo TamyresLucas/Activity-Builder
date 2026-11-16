@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- **Deployed** deploy-2026-11-16-3: 970d18f to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When the plan shows, the assistant's own "A draft to review comes next" line is dropped, so the reply ends with "Review the plan on the right and click Build study". After "Cut to N questions", the assistant also rewrites the learning objectives so each one still has a question, and says which it dropped. Claude doc updated.
 - **Deployed** deploy-2026-11-16-2: 8644a8d to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Deleting a question, removing a question's image or video, the consent form or a background document now asks first; deleting or duplicating a question shows "Question 3 deleted" or "Question 3 duplicated" with Undo. The chat's attach button is a paperclip with "Attach" beside Send (nobody clicked the "+"); Build study shows a full screen while the study is set up; the question settings no longer show "Back to chat" or the question type; the left panel has an Outline heading instead of a single tab; the card tooltips say Duplicate, Delete, Preview and Ask AI without repeating "question".
