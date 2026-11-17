@@ -8,7 +8,6 @@ import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
-import { otherStudies } from './intake/projectStudies'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind } from './types'
 import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
@@ -142,7 +141,9 @@ export default function App() {
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
   // Before "Improve it, or build it as written?": what improve-content would change in the researcher's own questions, as suggestions only (nothing is applied; Tamy, 2026-11-13).
-  const intake = useIntake({ name: activity.projectName, studies: otherStudies(activities, activity) }, async (proposal, method) => {
+  // The New study chat is not told the project's name or its other studies (Tamy, 2026-11-17): the prototype has one project holding unrelated studies, so neither may shape how a
+  // study's questions are suggested or reviewed.
+  const intake = useIntake(undefined, async (proposal, method) => {
     const created = buildActivity(proposal, method, activity.projectName, undefined, 'review')
     const theirs = created.questions.filter((q) => q.text.trim() && !q.inferred?.includes('text')).map((q) => `q:${q.id}` as const)
     if (!theirs.length || aiFailingNow()) return null
