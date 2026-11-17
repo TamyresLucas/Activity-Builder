@@ -22,7 +22,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, FIT_HEADING, fitLines, previewClose, previewIntro, previewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, FIT_HEADING, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -295,9 +295,10 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
  * every topic), then the changes for an AI interview (a heading per question, a bullet per change, each starting with a verb), then what each button does.
  */
 function ChangesPreview({ changes, total = 0, fit }: { changes: SuggestedChange[]; total?: number; fit?: PlanFit }) {
-  const { items, more } = previewItems(changes)
+  const { items, more, changed } = reviewItems(changes, fit)
   const fits = fitLines(fit)
-  const suggested = items.length + more
+  // A question kept so the interview runs long enough is listed but is not a change.
+  const suggested = changed
   return (
     <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
       <p>{previewIntro(suggested, Math.max(total, suggested), fits.length)}</p>

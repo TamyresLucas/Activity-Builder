@@ -39,7 +39,7 @@ import { tidyOnBuild } from './ai/tidy'
 import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { reviewCoverage } from './ai/wording'
-import type { PlanFit } from './intake/improvements'
+import { MIN_INTERVIEW_MINUTES, type PlanFit } from './intake/improvements'
 import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
@@ -54,7 +54,7 @@ import { planShorten } from './shorten'
 import { canPopulate, populateFromType } from './ai/populate'
 import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
-import { METHODS } from './methods'
+import { METHODS, estimateMinutes } from './methods'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
@@ -154,15 +154,28 @@ export default function App() {
       objectivesOf(created).length ? reviewCoverage(created).catch(() => null) : Promise.resolve(null),
     ])
     const topics = objectivesOf(created)
-    const off = new Set((coverage?.assignments ?? []).filter((a) => a.objectiveId === null).map((a) => a.questionId))
+    const outside = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null)
+    const missing = coverage ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
+    // Questions outside the topics are recommended for removal, but the interview keeps at least MIN_INTERVIEW_MINUTES (Tamy, 2026-11-17): counting the questions it would add, the last
+    // ones are kept, with the reason, until it does.
+    const adding = missing.filter((m) => m.question).map((m) => ({ ...blankQuestion('open-end'), text: m.question!, followUps: 2 }))
+    const minutesWithout = (gone: Set<string>) => estimateMinutes({ ...created, questions: [...created.questions.filter((q) => !gone.has(q.id)), ...adding] })
+    const removed = new Set(outside.map((a) => a.questionId))
+    for (const a of [...outside].reverse()) {
+      if (minutesWithout(removed) >= MIN_INTERVIEW_MINUTES) break
+      removed.delete(a.questionId)
+    }
     const fit: PlanFit | undefined = coverage
       ? {
-          missing: coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic),
-          offTopic: asked.flatMap((q, i) => (off.has(q.id) ? [{ number: i + 1, text: q.text }] : [])),
+          missing,
+          offTopic: asked.flatMap((q, i) => {
+            const a = outside.find((x) => x.questionId === q.id)
+            return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}), ...(removed.has(q.id) ? {} : { keep: true }) }] : []
+          }),
         }
       : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).
-    const changes = (out.suggestedChanges ?? []).filter((c) => ![...off].some((id) => c.key.split(':').includes(id)))
+    const changes = (out.suggestedChanges ?? []).filter((c) => ![...removed].some((id) => c.key.split(':').includes(id)))
     return { changes, fit }
   })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).

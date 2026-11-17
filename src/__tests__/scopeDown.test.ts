@@ -304,15 +304,26 @@ describe('two reply fixes (Tamy, 2026-11-16)', () => {
 })
 
 describe('the review checks the questions against what the researcher said (Tamy, 2026-11-17)', () => {
-  it('lists topics no question covers and questions off every topic first, then the changes, then what each button does', async () => {
+  it('lists topics no question covers first, then one item per question in order: the changes, and a question outside the topics with the reason to remove it', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
-    const text = improvementsPreview([], 4, { missing: [{ topic: 'Identify what would bring them back.', question: 'What, if anything, would make you subscribe again?' }], offTopic: [{ number: 3, text: 'How do you feel about our new logo?' }] })
+    const change = { id: 'q:b:text', key: 'q:b:text', label: 'Question 2', original: 'old', improved: 'What did you order?', reason: 'Clarifies the question.', size: 'minor' as const }
+    const text = improvementsPreview([change], 4, {
+      missing: [{ topic: 'Identify what would bring them back.', question: 'What, if anything, would make you subscribe again?' }],
+      offTopic: [{ number: 3, text: 'How do you feel about our new logo?', note: 'It asks about the logo, which none of the learning objectives cover.' }],
+    })
     expect(text).toBe([
-      'I checked your 4 questions against what you told me and against how AI interviews work. The wording works for an AI interview; here’s how they fit what you told me.',
-      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”\n- Question 3 isn’t about any of the topics in your plan, so I’d remove it.',
+      'I checked your 4 questions against what you told me and against how AI interviews work. I’d suggest changes to 2 of them.',
+      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
+      'Question 2: Clarify the question.\n- Reword to “What did you order?”.',
+      'Question 3: Keep to the topics in your plan.\n- Remove it. It asks about the logo, which none of the topics cover.',
       'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
     ].join('\n\n'))
-    expect(text).not.toMatch(/learning objective/i)
+    expect(text).not.toMatch(/objective/i)
+  })
+  it('keeps a question outside the topics when removing it would take the interview under 10 minutes, and says so', async () => {
+    const { improvementsPreview } = await import('../intake/improvements')
+    const text = improvementsPreview([], 3, { missing: [], offTopic: [{ number: 2, text: 'Q', keep: true }] })
+    expect(text).toContain('Question 2: Keep to the topics in your plan.\n- It asks about something none of your topics cover.\n- I’d keep it so the interview runs at least 10 minutes. Ask me to remove it if you don’t need it.')
   })
   it('reads only a short reply as the choice, so the researcher can keep chatting', async () => {
     const { readModeReply } = await import('../intake/modeAsk')
@@ -321,5 +332,16 @@ describe('the review checks the questions against what the researcher said (Tamy
     expect(readModeReply('build it as written')).toBe('as-written')
     expect(readModeReply('Can you reword question 3?')).toBeNull()
     expect(readModeReply('Please fix question 2 so it has a timeframe')).toBeNull()
+  })
+})
+
+describe('one item per question in the review (Tamy, 2026-11-17)', () => {
+  it('puts a kept question’s changes and the reason it is kept under one heading', async () => {
+    const { reviewItems } = await import('../intake/improvements')
+    const change = { id: 'q:e:text', key: 'q:e:text', label: 'Question 5', original: 'What is your favourite restaurant?', improved: 'What is your favorite restaurant?', reason: 'Uses American spelling.', size: 'minor' as const }
+    const { items } = reviewItems([change], { missing: [], offTopic: [{ number: 5, text: 'What is your favourite restaurant?', note: 'None of the topics is about restaurants.', keep: true }] })
+    expect(items).toHaveLength(1)
+    expect(items[0].title).toBe('Question 5: Use American spelling.')
+    expect(items[0].steps).toEqual(['Reword to “What is your favorite restaurant?”.', 'None of the topics is about restaurants.', 'I’d keep it so the interview runs at least 10 minutes. Ask me to remove it if you don’t need it.'])
   })
 })

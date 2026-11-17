@@ -108,7 +108,7 @@ function step(c: SuggestedChange): string[] {
  * What the chat proposes to change, just before it asks "Make these improvements, or build it as written?" (Tamy, 2026-11-13: say whether it found improvements, so the choice is informed;
  * precise, easy to scan; each question as a heading that says what the changes do, as an instruction, and the changes as steps that start with a verb). At most PREVIEW_MAX questions.
  */
-export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]; more: number } {
+export function previewItems(changes: SuggestedChange[], max = PREVIEW_MAX): { items: PreviewItem[]; more: number } {
   const byItem = new Map<string, { steps: string[]; why: string[] }>()
   for (const c of changes) {
     const item = c.label.match(/^Questions? \d+(?: and \d+)?/)?.[0] ?? c.label
@@ -122,7 +122,7 @@ export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]
     const why = b.why.join(' and ')
     return { title: why ? `${item}: ${why.charAt(0).toUpperCase()}${why.slice(1)}.` : `${item}:`, steps: b.steps }
   })
-  return { items: all.slice(0, PREVIEW_MAX), more: Math.max(0, all.length - PREVIEW_MAX) }
+  return { items: all.slice(0, max), more: Math.max(0, all.length - max) }
 }
 
 /**
@@ -132,18 +132,54 @@ export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]
  */
 export interface PlanFit {
   missing: { topic: string; question?: string }[]
-  offTopic: { number: number; text: string }[]
+  offTopic: { number: number; text: string; /** Why it is outside the topics, from the coverage check. */ note?: string; /** Kept so the interview runs at least MIN_INTERVIEW_MINUTES. */ keep?: boolean }[]
 }
 export const FIT_HEADING = 'How they fit what you told me'
 
-/** One line per finding of `PlanFit`, in the chat's plain words ("topics", never "learning objectives"). */
+/** The interview's shortest length: removing questions that are off the topics never takes it under this (Tamy, 2026-11-17). */
+export const MIN_INTERVIEW_MINUTES = 10
+
+/** One line per topic none of the questions covers, in the chat's plain words ("topics", never "learning objectives"). */
 export function fitLines(fit: PlanFit | undefined): string[] {
   if (!fit) return []
   const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
-  return [
-    ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`),
-    ...fit.offTopic.map((q) => `Question ${q.number} isn’t about any of the topics in your plan, so I’d remove it.`),
-  ]
+  return fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`)
+}
+
+/** Why a question is outside the topics, as a sentence in the chat's words (the coverage check's note says "objective"). */
+const outsideWhy = (note?: string) => {
+  const t = (note ?? '').trim().replace(/\blearning objectives?\b/gi, (m) => (/s$/i.test(m) ? 'topics' : 'topic')).replace(/\bobjectives\b/gi, 'topics').replace(/\bobjective\b/gi, 'topic')
+  if (!t) return 'It asks about something none of your topics cover.'
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? '' : '.'}`
+}
+
+/**
+ * The review's items, one per question in question order (Tamy, 2026-11-17): the changes for an AI interview, and a question outside the topics as its own item with the reason, whose
+ * recommendation is to remove it, or to keep it when removing it would take the interview under MIN_INTERVIEW_MINUTES.
+ */
+export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined): { items: PreviewItem[]; more: number; changed: number } {
+  const off = (fit?.offTopic ?? []).map((q) => ({
+    kept: !!q.keep,
+    title: `Question ${q.number}: Keep to the topics in your plan.`,
+    steps: q.keep
+      ? [outsideWhy(q.note), `I’d keep it so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes. Ask me to remove it if you don’t need it.`]
+      : [`Remove it. ${outsideWhy(q.note)}`],
+  }))
+  const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)
+  const all = previewItems(changes, Infinity).items
+  let keptOnly = 0
+  // A kept question that also has changes is one item: its changes, then why it is outside the topics and kept.
+  for (const item of off) {
+    const same = all.find((a) => number(a.title) === number(item.title) && !/ and \d+/.test(a.title))
+    if (same) same.steps = [...same.steps, ...item.steps]
+    else {
+      all.push(item)
+      if (item.kept) keptOnly++
+    }
+  }
+  all.sort((a, b) => number(a.title) - number(b.title))
+  const items = all.map(({ title, steps }) => ({ title, steps }))
+  return { items: items.slice(0, PREVIEW_MAX), more: Math.max(0, items.length - PREVIEW_MAX), changed: items.length - keptOnly }
 }
 
 /**
@@ -168,8 +204,8 @@ export const previewClose = (anything: boolean) =>
 export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit): string {
   if (!changes) return ''
   const fits = fitLines(fit)
-  const { items, more } = previewItems(changes)
-  const suggested = items.length + more
+  const { items, more, changed } = reviewItems(changes, fit)
+  const suggested = changed
   return [
     previewIntro(suggested, Math.max(total, suggested), fits.length),
     ...(fits.length ? [[FIT_HEADING, ...fits.map((f) => `- ${f}`)].join('\n')] : []),

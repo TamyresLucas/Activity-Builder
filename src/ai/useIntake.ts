@@ -339,7 +339,7 @@ export function useIntake(
     // Build with improvements also adds the questions the review suggested for topics none of theirs covers (Tamy, 2026-11-17), written by the assistant, under the topic they cover.
     // It also removes the questions the review recommended removing, those that serve none of the topics (Tamy, 2026-11-17).
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
-    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).map((q) => q.text.trim()) : [])
+    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => !q.keep).map((q) => q.text.trim()) : [])
     const plan = proposalRef.current
     if ((adds.length || drops.size) && plan) {
       const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
