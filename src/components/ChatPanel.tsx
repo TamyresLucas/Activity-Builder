@@ -149,7 +149,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { m
       ...(contextBy.has(number) ? { detail: `Recommended Context for AI: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
-        { value: 'improve', title: 'Improve it' },
+        { value: 'improve', title: 'Improve it', doneTitle: 'Improved' },
         { value: 'dismiss', title: 'Dismiss' },
       ],
     })
@@ -163,7 +163,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { m
           detail: r.note,
           onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
-            { value: 'accept', title: 'Add it' },
+            { value: 'accept', title: 'Add it', doneTitle: 'Added' },
             { value: 'dismiss', title: 'Dismiss' },
           ],
         })

@@ -6,6 +6,8 @@ export interface StepChoice {
   value: string
   title: string
   description?: string
+  /** What the summary says once applied, in the past tense ("Improved" for "Improve it"); the title when not given. */
+  doneTitle?: string
 }
 
 export interface StepperItem {
@@ -69,7 +71,7 @@ export function ChatStepper({
             return (
               <li key={item.id} className="flex items-start gap-3 text-body-small text-surface-foreground">
                 <span className="min-w-0 flex-1">{item.label ?? item.title}</span>
-                <span className="shrink-0 text-ui-caption text-secondary-muted-foreground">{picked?.title ?? 'No change'}</span>
+                <span className="shrink-0 text-ui-caption text-secondary-muted-foreground">{picked ? (picked.doneTitle ?? picked.title) : 'No change'}</span>
               </li>
             )
           })}
