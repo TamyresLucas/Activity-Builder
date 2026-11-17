@@ -327,7 +327,7 @@ describe('the review checks the questions against what the researcher said (Tamy
     const first = improvementsPreview([], 3, { missing: [], offTopic: [], extra: [{ question: 'Q?', topic: 'Topic A.', already: 0 }] })
     expect(first).toContain('It’s the first question on “Topic A”, and it keeps the interview at least 10 minutes.')
     expect(text).toContain('Add a question to reach a 10-minute interview\n- I’d also add')
-    expect(text).toContain('Question 2: Remove question\n- None of the topics is about what this question asks.')
+    expect(text).toContain('Question 2: Remove question\n- None of the topics is about what it asks: “Q”')
   })
   it('reads only a short reply as the choice, so the researcher can keep chatting', async () => {
     const { readModeReply } = await import('../intake/modeAsk')

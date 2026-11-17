@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- Prompt objective-coverage edited in Braintrust: a question outside the learning objectives always gets the note "None of the learning objectives is about <specific subject>.", never a general reason; model gpt-6.1-terra, effort low. The review flags only unlinked questions that come with that note, so standard demographic questions (age, income…) are never recommended for removal, and a note with no subject quotes the question. Claude doc updated.
 - In the review, every removal reads "None of the topics is about …" (the subject taken from the coverage check's note), and the heading over the questions to add sums them up ("Add 4 questions to address uncovered topics and reach a 10-minute interview") instead of "How they fit what you told me".
 - Each question the review adds to reach 10 minutes now says what it gives the plan first ("It's a second question on “…”, which has only one so far, so the AI moderator gets another way into it. It also keeps the interview at least 10 minutes."); the extra questions go to the topics with the fewest questions first. Claude doc updated.
 - The building checklist's current step spins a gradient ring in the orchid accent (fading to transparent), like Claude's spinner.

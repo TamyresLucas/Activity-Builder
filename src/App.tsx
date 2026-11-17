@@ -154,7 +154,8 @@ export default function App() {
       objectivesOf(created).length ? reviewCoverage(created).catch(() => null) : Promise.resolve(null),
     ])
     const topics = objectivesOf(created)
-    const outside = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null)
+    // A question outside the topics comes with a reason; a standard demographic question is unlinked with no reason and is never flagged (as the prompt says).
+    const outside = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null && !!a.note?.trim())
     const missing = coverage ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
     // Every question outside the topics is recommended for removal. When what is left (with the questions added for uncovered topics) would run under MIN_INTERVIEW_MINUTES, the
     // question writer suggests more from the study plan, told the questions it already has, and they are added one at a time until it does (Tamy, 2026-11-17).

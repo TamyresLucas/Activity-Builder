@@ -180,7 +180,7 @@ function extraWhy(e: { topic?: string; already?: number }): string {
  * Why a question is outside the topics, always as "None of the topics is about <subject>." (Tamy, 2026-11-17: one wording for every removal). The subject is read from the coverage
  * check's note, which words it many ways ("None of the topics concerns X", "It asks about X, which…", "X is not covered…"); a note that names none gets a general subject.
  */
-export const outsideWhy = (note?: string) => {
+export const outsideWhy = (note?: string, question?: string) => {
   const t = (note ?? '').trim().replace(/[.!]+$/, '')
   const patterns = [
     /\b(?:none of the|no) (?:learning )?(?:topics?|objectives?)\s+(?:is|are)?\s*(?:about|concerns?|covers?|addresses|address|relates? to|mentions?|deals? with|includes?)\s+(.+)$/i,
@@ -192,7 +192,8 @@ export const outsideWhy = (note?: string) => {
     const subject = t.match(p)?.[1]?.trim().replace(/^(?:the question|this question|it)\s+/i, '')
     if (subject && subject.split(/\s+/).length <= 8 && !/\b(topic|objective|information provided)\b/i.test(subject)) return `None of the topics is about ${subject.charAt(0).toLowerCase()}${subject.slice(1)}.`
   }
-  return 'None of the topics is about what this question asks.'
+  // A note that names no subject: the question itself says what it is about (Tamy, 2026-11-17: be specific).
+  return question?.trim() ? `None of the topics is about what it asks: “${question.trim()}”` : 'None of the topics is about what this question asks.'
 }
 
 /**
@@ -201,7 +202,7 @@ export const outsideWhy = (note?: string) => {
  */
 export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined): { items: PreviewItem[]; more: number; changed: number } {
   // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet. Every question outside the topics is removed; new questions keep the interview long enough (`extra`).
-  const off = (fit?.offTopic ?? []).map((q) => ({ title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note)] }))
+  const off = (fit?.offTopic ?? []).map((q) => ({ title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note, q.text)] }))
   const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)
   const all = previewItems(changes, Infinity).items
   // A kept question that also has changes is one item: its changes, then why it is outside the topics and kept.

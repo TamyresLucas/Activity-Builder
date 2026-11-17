@@ -8,6 +8,11 @@ describe('every removal says “None of the topics is about …” (Tamy, 2026-1
     ['It asks about the logo, which none of the learning objectives cover.', 'None of the topics is about the logo.'],
     ['Social media use is not covered by any objective.', 'None of the topics is about social media use.'],
     ['Its topic cannot be linked to a topic from the information provided.', 'None of the topics is about what this question asks.'],
+  ])('%s', (note, said) => expect(outsideWhy(note)).toBe(said))
+  it('quotes the question when the note names no subject', () => {
+    expect(outsideWhy('Its topic cannot be linked to a topic from the information provided.', 'What is your favourite restaurant?')).toBe('None of the topics is about what it asks: “What is your favourite restaurant?”')
+  })
+  it.each([
     [undefined, 'None of the topics is about what this question asks.'],
   ])('%s', (note, said) => expect(outsideWhy(note)).toBe(said))
 })
