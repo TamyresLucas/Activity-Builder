@@ -160,10 +160,11 @@ const outsideWhy = (note?: string) => {
 export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined): { items: PreviewItem[]; more: number; changed: number } {
   const off = (fit?.offTopic ?? []).map((q) => ({
     kept: !!q.keep,
-    title: `Question ${q.number}: Keep to the topics in your plan.`,
+    // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet; one kept to reach the shortest length says so the same way.
+    title: `Question ${q.number}: ${q.keep ? 'Keep question' : 'Remove question'}`,
     steps: q.keep
       ? [outsideWhy(q.note), `I’d keep it so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes. Ask me to remove it if you don’t need it.`]
-      : [`Remove it. ${outsideWhy(q.note)}`],
+      : [outsideWhy(q.note)],
   }))
   const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)
   const all = previewItems(changes, Infinity).items

@@ -315,7 +315,7 @@ describe('the review checks the questions against what the researcher said (Tamy
       'I checked your 4 questions against what you told me and against how AI interviews work. I’d suggest changes to 2 of them.',
       'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
       'Question 2: Clarify the question.\n- Reword to “What did you order?”.',
-      'Question 3: Keep to the topics in your plan.\n- Remove it. It asks about the logo, which none of the topics cover.',
+      'Question 3: Remove question\n- It asks about the logo, which none of the topics cover.',
       'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
     ].join('\n\n'))
     expect(text).not.toMatch(/objective/i)
@@ -323,7 +323,7 @@ describe('the review checks the questions against what the researcher said (Tamy
   it('keeps a question outside the topics when removing it would take the interview under 10 minutes, and says so', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
     const text = improvementsPreview([], 3, { missing: [], offTopic: [{ number: 2, text: 'Q', keep: true }] })
-    expect(text).toContain('Question 2: Keep to the topics in your plan.\n- It asks about something none of your topics cover.\n- I’d keep it so the interview runs at least 10 minutes. Ask me to remove it if you don’t need it.')
+    expect(text).toContain('Question 2: Keep question\n- It asks about something none of your topics cover.\n- I’d keep it so the interview runs at least 10 minutes. Ask me to remove it if you don’t need it.')
   })
   it('reads only a short reply as the choice, so the researcher can keep chatting', async () => {
     const { readModeReply } = await import('../intake/modeAsk')
