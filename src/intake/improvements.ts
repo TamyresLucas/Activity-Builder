@@ -126,20 +126,54 @@ export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]
 }
 
 /**
- * The line before the list: it closes the questions about the study, says what was checked, how many questions it is about and that nothing changes yet (Tamy, 2026-11-13: the list
- * followed the objectives line with no transition). `suggested` counts the questions with a change; `total`, the researcher's questions.
+ * How the researcher's questions fit what they told the chat (Tamy, 2026-11-17): the review checks them against the plan, not only against how AI interviews work. `missing` are topics no
+ * question covers, with a question to add; `offTopic` are questions (by number) that serve none of the topics. Found by the coverage check (`reviewCoverage`).
  */
-export function previewIntro(suggested: number, total: number): string {
-  const which = total <= suggested ? (total === 1 ? 'it' : `all ${total}`) : `${suggested} of the ${total}`
-  return `Before I set up the study, I checked your questions against how an AI interview works. Here are the changes I’d suggest for ${which}. Nothing changes unless you say so.`
+export interface PlanFit {
+  missing: { topic: string; question?: string }[]
+  offTopic: number[]
 }
-/** What the chat says when it found nothing to change. */
-export const PREVIEW_NONE = 'Before I set up the study, I checked your questions against how an AI interview works, and they’re ready as they are.'
+export const FIT_HEADING = 'How they fit what you told me'
+
+/** One line per finding of `PlanFit`, in the chat's plain words ("topics", never "learning objectives"). */
+export function fitLines(fit: PlanFit | undefined): string[] {
+  if (!fit) return []
+  const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
+  return [
+    ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet.${m.question ? ` I’d add “${m.question.trim()}”` : ''}`),
+    ...fit.offTopic.map((n) => `Question ${n} isn’t about any of the topics in your plan. Ask me to remove it if you don’t need it.`),
+  ]
+}
+
+/**
+ * The line before the list: what was checked (what the researcher told the chat and how AI interviews work) and how many of their questions get a change, always a number with its noun
+ * (Tamy, 2026-11-17). `suggested` counts the questions with a change; `total`, the researcher's questions; `fits`, the findings about how they fit the plan.
+ */
+export function previewIntro(suggested: number, total: number, fits = 0): string {
+  const yours = total === 1 ? 'your question' : `your ${total} questions`
+  const checked = `I checked ${yours} against what you told me and against how AI interviews work.`
+  if (suggested > 0) return `${checked} I’d suggest changes to ${total <= suggested ? (total === 1 ? 'it' : 'all of them') : `${suggested} of them`}.`
+  if (fits > 0) return `${checked} The wording works for an AI interview; here’s how ${total === 1 ? 'it fits' : 'they fit'} what you told me.`
+  return `${checked} ${total === 1 ? 'It’s ready as it is' : 'They’re ready as they are'}.`
+}
+/** What the chat says when it found nothing to change (no count known). */
+export const PREVIEW_NONE = 'I checked your questions against what you told me and against how AI interviews work. They’re ready as they are.'
+
+/** The line after the review: what each button does; both build the study (Tamy, 2026-11-17). */
+export const previewClose = (anything: boolean) =>
+  anything ? 'Choose Build with improvements to make these changes, or Build it as written to keep your wording.' : 'Choose Build it as written to go ahead, or Build with improvements to let me fill in anything missing.'
 
 /** The list as plain text (copied, and read by the assistant as the conversation). Empty when no model answered. */
-export function improvementsPreview(changes: SuggestedChange[] | null, total = 0): string {
+export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit): string {
   if (!changes) return ''
-  if (!changes.length) return PREVIEW_NONE
+  const fits = fitLines(fit)
   const { items, more } = previewItems(changes)
-  return [previewIntro(items.length + more, Math.max(total, items.length + more)), ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')), ...(more ? [`And ${more} more.`] : [])].join('\n\n')
+  const suggested = items.length + more
+  return [
+    previewIntro(suggested, Math.max(total, suggested), fits.length),
+    ...(fits.length ? [[FIT_HEADING, ...fits.map((f) => `- ${f}`)].join('\n')] : []),
+    ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')),
+    ...(more ? [`And ${more} more.`] : []),
+    previewClose(suggested + fits.length > 0),
+  ].join('\n\n')
 }

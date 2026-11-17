@@ -2,11 +2,12 @@ import type { IntakeFile, IntakeMode } from '../ai/intake'
 import { statesAsWritten } from './asWritten'
 import { readMessage } from './system'
 
-export const IMPROVE_IT = 'Improve it'
+/** The two answers to the review of what the researcher brought; both build the study (Tamy, 2026-11-17: "Build with improvements", not "Improve it"). */
+export const IMPROVE_IT = 'Build with improvements'
 export const BUILD_IT_AS_IS = 'Build it as written'
 
 /** What the chat says when the researcher brought something to build from. */
-export const MODE_QUESTION = 'Do you want me to improve what you brought (fix the wording and fill in what is missing), or build it as written?'
+export const MODE_QUESTION = 'Should I build your study with improvements (fixing the wording and filling in what’s missing), or build it as written?'
 
 /**
  * The first message brought content to build from (questions in the text, or a file) and did not already say how to treat it. Only then is the researcher asked whether to improve it or
@@ -65,9 +66,11 @@ export const asksMode = (question: string): boolean => /\bas (written|is)\b/i.te
 
 /** The answer to that question, read from what the researcher typed (the two buttons send the same words); null when it is neither. */
 export function readModeReply(text: string): IntakeMode | null {
-  const t = text.trim()
+  const t = text.trim().replace(/[.!]+$/, '')
   if (!t) return null
-  if (t === IMPROVE_IT || /\b(improve|improvements?|review|polish|fix|better|rewrite|reword)\b/i.test(t)) return 'review'
+  // The researcher keeps chatting while the two answers wait (Tamy, 2026-11-17), so only a short reply is an answer: "Can you reword question 3?" is a request, not "Build with improvements".
+  if (t !== IMPROVE_IT && t !== BUILD_IT_AS_IS && (t.split(/\s+/).length > 5 || /\?$/.test(t) || /\b(question|q)\s*\d+/i.test(t))) return null
+  if (t === IMPROVE_IT || t === 'Improve it' || /\b(improve|improvements?|review|polish|fix|better|rewrite|reword)\b/i.test(t)) return 'review'
   if (t === BUILD_IT_AS_IS || statesAsWritten(t) || /\b(as (written|is)|exactly|unchanged|don(?:'|’)t change)\b/i.test(t)) return 'as-written'
   return null
 }

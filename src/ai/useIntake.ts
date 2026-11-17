@@ -6,7 +6,7 @@ import { briefOf, chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
 import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
-import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
+import { improvementsPreview, type PlanFit, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
 import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
@@ -50,8 +50,10 @@ export interface IntakeMessage {
   improvedNote?: string
   /** What Improve it would change, listed before "Make these improvements, or build it as written?" (empty: it found nothing). Shown as a heading per question with its steps. */
   preview?: SuggestedChange[]
-  /** How many questions the researcher brought, for "the changes I’d suggest for 5 of the 7". */
+  /** How many questions the researcher brought, for "I’d suggest changes to 5 of them". */
   previewTotal?: number
+  /** How their questions fit what they told the chat: topics none covers, questions off every topic (shown before the changes). */
+  previewFit?: PlanFit
   /** The suggested improvements the message lists: shown as one card each (the text keeps them numbered, for copying and for the AI). */
   changes?: SuggestedChange[]
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
@@ -91,13 +93,16 @@ export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 export const conversationText = (messages: IntakeMessage[]) =>
   messages
     .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview, m.previewTotal) : '', m.followUp].filter(Boolean).join(' ')}`)
+    .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview, m.previewTotal, m.previewFit) : '', m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
+
+/** What the review of the researcher's questions was made for: their wording, types and options. */
+const reviewedKey = (p: Proposal | null) => JSON.stringify(p?.questions.map((q) => [q.text, q.kind, q.options, q.scale]) ?? [])
 
 export function useIntake(
   project?: { name: string; studies: { name: string; goal: string }[] },
   /** What improve-content would change in the researcher's questions, said before "Improve it, or build it as written?"; null when no model answered. */
-  previewImprovements?: (proposal: Proposal, method: ResearchMethod) => Promise<SuggestedChange[] | null>,
+  previewImprovements?: (proposal: Proposal, method: ResearchMethod) => Promise<{ changes: SuggestedChange[]; fit?: PlanFit } | null>,
 ) {
   const previewRef = useRef(previewImprovements)
   previewRef.current = previewImprovements
@@ -135,8 +140,8 @@ export function useIntake(
   }, [])
   /** The first message, held while the researcher answers whether to improve what they brought or build it as written. */
   /** The question "Improve it, or build it as written?", asked once the plan is ready (the method it waits to go on with). */
-  const [modeAsk, setModeAsk] = useState<{ method: ResearchMethod } | null>(null)
-  const modeAskRef = useRef<{ method: ResearchMethod } | null>(null)
+  const [modeAsk, setModeAsk] = useState<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
+  const modeAskRef = useRef<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
   /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
   const broughtRef = useRef(false)
   const modeChosenRef = useRef(false)
@@ -182,7 +187,7 @@ export function useIntake(
     clarify: clarifyIntake,
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
     // The plan shows once the method is set, which happens after the build question (or straight away when nothing was brought).
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: !!methodRef.current }, agentHistory.current),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: !!methodRef.current || !!modeAskRef.current }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -329,6 +334,16 @@ export function useIntake(
     modeJustAnsweredRef.current = true
     setMode(picked)
     modeRef.current = picked
+    // Build with improvements also adds the questions the review suggested for topics none of theirs covers (Tamy, 2026-11-17), written by the assistant, under the topic they cover.
+    const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
+    const plan = proposalRef.current
+    if (adds.length && plan) {
+      const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
+      const added: ProposedQuestion[] = adds.map((m) => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) }))
+      const next = { ...plan, questions: [...plan.questions, ...added] }
+      proposalRef.current = next
+      setProposal(next)
+    }
     // The line about the plan comes from chooseMethod, once the plan shows.
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said }])
     await chooseMethodRef.current(held.method, true)
@@ -345,6 +360,7 @@ export function useIntake(
       // The plan waits for the answer to "improve it, or build it as written?": what they write is read as that answer, by rules. Anything else (a change, a question about the plan) is a
       // turn like any other: the choice waits, and the question comes back once the plan is ready again.
       const asking = modeAskRef.current
+      const askedKey = reviewedKey(proposalRef.current)
       if (asking) {
         let picked = readModeReply(text)
         if (!picked) {
@@ -353,9 +369,8 @@ export function useIntake(
           picked = readModeReply(talked.text)
         }
         if (picked) return answerMode(picked, text.trim())
-        modeAskRef.current = null
-        setModeAsk(null)
-        askAgainRef.current = asking.method
+        // Anything else is a turn like any other, and the two answers stay on screen until the researcher picks one (Tamy, 2026-11-17). When the turn changes their questions, the
+        // review is made again for the new ones (below).
       }
       // A message that brings questions or a file: the chat goes on with the conversation, keeping their wording, and asks how to treat them once the plan is ready, unless the message says.
       if (bringsMaterial(text, file) && (!!file || !talksToAssistant(text))) {
@@ -430,6 +445,12 @@ export function useIntake(
       startedRef.current = true
       if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
       await ask(text, file, proposalRef.current, held, ticked)
+      // Their questions changed while the two answers waited: the review is made again for them, with the answers under it.
+      if (asking && modeAskRef.current && reviewedKey(proposalRef.current) !== askedKey) {
+        modeAskRef.current = null
+        setModeAsk(null)
+        await chooseMethodRef.current(asking.method, true)
+      }
       // The choice set aside for a change comes back once the plan is ready again (after this turn, or a later one).
       const again = askAgainRef.current
       if (again && readyToChooseMode(proposalRef.current, methodRef.current, false, 'idle')) {
@@ -446,24 +467,28 @@ export function useIntake(
     // The plan is ready and the researcher brought a file or questions without saying how to treat them: the chat asks now, as the last step before the plan, in the same message as its
     // reply (whose call to action to click Build study waits until the plan is shown).
     if (automatic && broughtRef.current && !modeChosenRef.current && !modeAskRef.current) {
-      const next = { method: picked }
+      const next: { method: ResearchMethod; fit?: PlanFit } = { method: picked }
       modeAskRef.current = next
-      // What it would improve comes first, so the choice is informed (Tamy, 2026-11-13): improve-content reads the researcher's questions and only suggests.
+      // What it would improve comes first, so the choice is informed (Tamy, 2026-11-13): improve-content reads the researcher's questions and only suggests; the coverage check says how
+      // they fit what the researcher told the chat (Tamy, 2026-11-17).
       let changes: SuggestedChange[] | null = null
       const plan = proposalRef.current
       if (previewRef.current && plan?.questions.some((q) => !q.byAssistant)) {
         setStatus('checking-questions')
         try {
-          changes = await previewRef.current(plan, picked).catch(() => null)
+          const reviewed = await previewRef.current(plan, picked).catch(() => null)
+          changes = reviewed?.changes ?? null
+          next.fit = reviewed?.fit
         } finally {
           setStatus('idle')
         }
       }
-      setModeAsk(next)
+      setModeAsk({ ...next })
       // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one. The list goes on the message as data (a heading per question with
       // its steps) and the question after it.
-      const asked = changes?.length ? MODE_QUESTION_AFTER_CHANGES : MODE_QUESTION
-      const preview = changes ? { preview: changes, previewTotal: plan?.questions.filter((q) => !q.byAssistant).length ?? 0 } : {}
+      // The review ends with what each button does (`previewClose`), so the question is asked only when no review could be made (Tamy, 2026-11-17).
+      const asked = changes ? '' : MODE_QUESTION
+      const preview = changes ? { preview: changes, previewTotal: plan?.questions.filter((q) => !q.byAssistant).length ?? 0, ...(next.fit ? { previewFit: next.fit } : {}) } : {}
       setMessages((m) => {
         const last = m[m.length - 1]
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: '', ...preview, followUp: asked }]

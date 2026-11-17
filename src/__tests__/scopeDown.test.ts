@@ -159,11 +159,12 @@ describe('improvementsPreview', () => {
       { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
     ])
     expect(improvementsPreview(null)).toBe('')
-    expect(improvementsPreview([])).toBe('Before I set up the study, I checked your questions against how an AI interview works, and they’re ready as they are.')
-    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('Before I set up the study, I checked your questions against how an AI interview works. Here are the changes I’d suggest for 1 of the 7. Nothing changes unless you say so.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.')
+    expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. They’re ready as they are.\n\nChoose Build it as written to go ahead, or Build with improvements to let me fill in anything missing.')
+    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.\n\nChoose Build with improvements to make these changes, or Build it as written to keep your wording.')
     const { previewIntro } = await import('../intake/improvements')
-    expect(previewIntro(3, 3)).toContain('for all 3.')
-    expect(previewIntro(1, 1)).toContain('suggest for it.')
+    expect(previewIntro(3, 3)).toContain('I’d suggest changes to all of them.')
+    expect(previewIntro(1, 1)).toContain('your question against')
+    expect(previewIntro(1, 1)).toContain('changes to it.')
     const { asInstruction } = await import('../intake/improvements')
     expect(asInstruction('Removes praise and does not assume the app helped.')).toBe('remove praise and don’t assume the app helped')
   })
@@ -299,5 +300,26 @@ describe('two reply fixes (Tamy, 2026-11-16)', () => {
     expect(note).toMatch(/learning objectives again with update_plan so each one is covered/)
     expect(cutNote(asked, 'Keep all 12 questions')).toBe('')
     expect(cutNote('Which area matters most?', 'Cut to 5 questions')).toBe('')
+  })
+})
+
+describe('the review checks the questions against what the researcher said (Tamy, 2026-11-17)', () => {
+  it('lists topics no question covers and questions off every topic first, then the changes, then what each button does', async () => {
+    const { improvementsPreview } = await import('../intake/improvements')
+    const text = improvementsPreview([], 4, { missing: [{ topic: 'Identify what would bring them back.', question: 'What, if anything, would make you subscribe again?' }], offTopic: [3] })
+    expect(text).toBe([
+      'I checked your 4 questions against what you told me and against how AI interviews work. The wording works for an AI interview; here’s how they fit what you told me.',
+      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”\n- Question 3 isn’t about any of the topics in your plan. Ask me to remove it if you don’t need it.',
+      'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
+    ].join('\n\n'))
+    expect(text).not.toMatch(/learning objective/i)
+  })
+  it('reads only a short reply as the choice, so the researcher can keep chatting', async () => {
+    const { readModeReply } = await import('../intake/modeAsk')
+    expect(readModeReply('Build with improvements')).toBe('review')
+    expect(readModeReply('Improve it')).toBe('review')
+    expect(readModeReply('build it as written')).toBe('as-written')
+    expect(readModeReply('Can you reword question 3?')).toBeNull()
+    expect(readModeReply('Please fix question 2 so it has a timeframe')).toBeNull()
   })
 })

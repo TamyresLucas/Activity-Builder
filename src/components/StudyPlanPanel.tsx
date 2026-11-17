@@ -30,7 +30,7 @@ export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
     <aside aria-label="Study plan" className="mt-4 ml-6 flex min-h-0 w-88 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:w-100 xl:w-120">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. Keep refining it in the chat, and tell me when you’re ready for me to build the study.</p>
+        <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. You can keep refining it in the chat.</p>
       </header>
       {/* The goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): no questions, no research method and no Build study; the chat asks whether to draft the
           interview. */}

@@ -15,14 +15,14 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target, CircleNotch } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, PREVIEW_NONE, previewIntro, previewItems, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, FIT_HEADING, fitLines, previewClose, previewIntro, previewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -285,13 +285,27 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
   )
 }
 
-/** The changes Improve it would make, listed before the researcher chooses (Tamy, 2026-11-13): easy to scan, a heading per question and a bullet per change, each starting with a verb. */
-function ChangesPreview({ changes, total = 0 }: { changes: SuggestedChange[]; total?: number }) {
-  if (!changes.length) return <p className="text-body-base text-surface-foreground">{PREVIEW_NONE}</p>
+/**
+ * The review of what the researcher brought, before they choose (Tamy, 2026-11-13; 2026-11-17): how their questions fit what they told the chat first (topics none covers, questions off
+ * every topic), then the changes for an AI interview (a heading per question, a bullet per change, each starting with a verb), then what each button does.
+ */
+function ChangesPreview({ changes, total = 0, fit }: { changes: SuggestedChange[]; total?: number; fit?: PlanFit }) {
   const { items, more } = previewItems(changes)
+  const fits = fitLines(fit)
+  const suggested = items.length + more
   return (
     <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
-      <p>{previewIntro(items.length + more, Math.max(total, items.length + more))}</p>
+      <p>{previewIntro(suggested, Math.max(total, suggested), fits.length)}</p>
+      {fits.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-body-section text-surface-foreground">{FIT_HEADING}</h4>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            {fits.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {items.map((item) => (
         <section key={item.title} className="flex flex-col gap-1">
           <h4 className="text-body-section text-surface-foreground">{item.title}</h4>
@@ -303,6 +317,7 @@ function ChangesPreview({ changes, total = 0 }: { changes: SuggestedChange[]; to
         </section>
       ))}
       {more > 0 && <p>And {more} more.</p>}
+      <p>{previewClose(suggested + fits.length > 0)}</p>
     </div>
   )
 }
@@ -435,7 +450,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   if (!proposal && planSeen) setPlanSeen(false)
   // The plan shows the goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready, so it shows
   // as soon as everything is collected.
-  const showBrief = planBase && (planSeen || canBuild)
+  // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
+  const showBrief = planBase && (planSeen || canBuild || !!modeAsk)
   const readyToBuild = canBuild && showBrief && !!settings
   /**
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without
@@ -462,9 +478,15 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). The questions are drafted and
           checked here now, not while the plan shows (2026-11-17), which took about 75 seconds in a live test, so it says how long to expect. */}
       {building && (
-        <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-4 text-center">
-          <AIMiniAvatar status="thinking" label="Building your study…" />
-          <p className="max-w-110 text-body-base text-card-foreground">Drafting your questions and checking them, then setting up the AI moderator and the welcome and goodbye messages. This can take about a minute; the builder opens when it's ready.</p>
+        <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-6 py-4 text-center">
+          {/* A spinner with the message below, as the file upload's screen (Tamy, 2026-11-17). */}
+          <CircleNotch size={32} className="animate-spin text-primary" aria-hidden />
+          <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
+          <p className="max-w-110 text-body-base text-secondary-muted-foreground">
+            {proposal?.questions.length
+              ? 'Setting up your questions, the AI moderator and the welcome and goodbye messages. The builder opens when it’s ready.'
+              : 'Drafting your questions and checking them, then setting up the AI moderator and the welcome and goodbye messages. This can take about a minute; the builder opens when it’s ready.'}
+          </p>
         </div>
       )}
       {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}
@@ -537,7 +559,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                   </>
                 )}
                 {/* What Improve it would change, before "Make these improvements, or build it as written?": a heading per question that says what the changes do, and the changes as steps. */}
-                {m.preview && <ChangesPreview changes={m.preview} total={m.previewTotal} />}
+                {m.preview && <ChangesPreview changes={m.preview} total={m.previewTotal} fit={m.previewFit} />}
                 {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
                 {m.followUp && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.followUp}</p>}
                 <Timestamp time={time(m.at)} timePosition="after">
@@ -612,8 +634,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </Choices>
             ) : modeAsk ? (
               <Choices title="How should I treat what you brought?">
-                <ChatOption title={IMPROVE_IT} description="Fixes the wording and fills in what is missing, and tells you what it changed." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
-                <ChatOption title={BUILD_IT_AS_IS} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
+                <ChatOption title={IMPROVE_IT} description="Builds your study with the changes described above." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
+                <ChatOption title={BUILD_IT_AS_IS} description="Builds your study with your goal, questions and messages as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
               </Choices>
             ) : link && !link.answered ? (
               <Choices title="Paste the link to the site or prototype, or skip it for now.">

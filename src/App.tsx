@@ -38,6 +38,8 @@ import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
 import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
+import { reviewCoverage } from './ai/wording'
+import type { PlanFit } from './intake/improvements'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -143,8 +145,21 @@ export default function App() {
     const created = buildActivity(proposal, method, activity.projectName, undefined, 'review')
     const theirs = created.questions.filter((q) => q.text.trim() && !q.inferred?.includes('text')).map((q) => `q:${q.id}` as const)
     if (!theirs.length || aiFailingNow()) return null
-    const out = await improveContent(created, { record: [], silent: [], suggest: theirs })
-    return out.suggestedChanges ?? []
+    // How the questions fit what the researcher told the chat is checked too (Tamy, 2026-11-17): the coverage check names topics no question covers (with a question to add) and questions
+    // that serve none of them. It runs beside the wording review; when it fails, the review shows without it.
+    const asked = created.questions.filter((q) => q.kind !== 'description')
+    const [out, coverage] = await Promise.all([
+      improveContent(created, { record: [], silent: [], suggest: theirs }),
+      objectivesOf(created).length ? reviewCoverage(created).catch(() => null) : Promise.resolve(null),
+    ])
+    const topics = objectivesOf(created)
+    const fit: PlanFit | undefined = coverage
+      ? {
+          missing: coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic),
+          offTopic: (coverage.assignments ?? []).filter((a) => a.objectiveId === null).map((a) => asked.findIndex((q) => q.id === a.questionId) + 1).filter((n) => n > 0),
+        }
+      : undefined
+    return { changes: out.suggestedChanges ?? [], fit }
   })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).
   const projectStudyNames = activities.filter((a) => a.projectName === activity.projectName).map((a) => a.name)
