@@ -78,7 +78,8 @@ interface Props {
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
-  onShowQuestion?: (number: number) => void
+  /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
+  onShowQuestion?: (number: number | null) => void
   /** Creates a suggested question in the activity. */
   /** Replaces a question's wording with the AI's suggestion (only when the researcher asks). */
   onApplySuggestion?: (messageId: string, number: number) => void
@@ -120,40 +121,42 @@ function SuggestionsCard({ changes, busy, onApply }: { changes: SuggestedChange[
   )
 }
 
-/** A review's findings (the questions that could be stronger and the questions to add) as steps: one finding at a time, answered with Accept or Dismiss, all applied on Done. */
+/** A review is waiting for the researcher's answers: it has findings to answer and was not resolved yet. */
+export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved && !!m.blocks?.some((b) => b.type === 'recommendations' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+
+/**
+ * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
+ * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Improve it (Add it for a question to add) or Dismiss.
+ */
 function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview'] }) {
   const items: StepperItem[] = []
+  const notesBy = new Map<number, string[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
-      for (const i of block.items.filter((x) => x.tone === 'quality'))
-        items.push({
-          id: `issue:${i.number}`,
-          label: `Question ${i.number}`,
-          chip: `Q${i.number}`,
-          title: i.text,
-          detail: i.suggestion ? `${i.note}\nSuggested wording: “${i.suggestion}”` : i.note,
-          onShow: onShowQuestion ? () => onShowQuestion(i.number) : undefined,
-          choices: i.suggestion
-            ? [
-                { value: 'accept', title: 'Use the suggested wording' },
-                { value: 'dismiss', title: 'Keep my wording' },
-              ]
-            : [
-                { value: 'noted', title: 'Got it, I’ll edit it myself' },
-                { value: 'dismiss', title: 'Dismiss' },
-              ],
-        })
-    else
+      for (const i of block.items.filter((x) => x.tone === 'quality')) notesBy.set(i.number, [...new Set([...(notesBy.get(i.number) ?? []), i.note.trim()])])
+  for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))
+    items.push({
+      id: `issue:${number}`,
+      label: `Question ${number}`,
+      title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
+      onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
+      choices: [
+        { value: 'improve', title: 'Improve it' },
+        { value: 'dismiss', title: 'Dismiss' },
+      ],
+    })
+  for (const block of message.blocks ?? [])
+    if (block.type === 'recommendations')
       for (const r of block.items)
         items.push({
           id: `rec:${r.id}`,
           label: 'Question to add',
-          chip: `New ${items.filter((x) => x.id.startsWith('rec:')).length + 1}`,
           title: r.text,
           detail: r.note,
+          onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
-            { value: 'accept', title: 'Add this question' },
-            { value: 'dismiss', title: 'Don’t add it' },
+            { value: 'accept', title: 'Add it' },
+            { value: 'dismiss', title: 'Dismiss' },
           ],
         })
   return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} />
@@ -170,16 +173,12 @@ function Blocks({
   onSelectQuestion,
   onCreate,
   onApply,
-  onResolve,
-  onShowQuestion,
 }: {
   message: ChatMessage
   busy: boolean
-  onShowQuestion?: Props['onShowQuestion']
   onSelectQuestion?: Props['onSelectQuestion']
   onCreate?: Props['onCreateRecommendation']
   onApply?: Props['onApplySuggestion']
-  onResolve?: Props['onResolveReview']
 }) {
   // A review's findings (quality notes and questions to add) are answered one at a time in the stepper (2026-11-13); errors (a type the method doesn't offer) stay listed.
   const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
@@ -188,7 +187,8 @@ function Blocks({
     return (
       <>
         {errors.length > 0 && <Blocks message={{ ...message, blocks: errors }} busy={busy} onSelectQuestion={onSelectQuestion} onApply={onApply} />}
-        <ReviewStepper message={message} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolve} />
+        {/* While it waits for answers the review is in the chat box (ChatInput's choices, as in the setup); once answered, the message shows what was chosen. */}
+        {message.resolved && <ReviewStepper message={message} busy={busy} />}
       </>
     )
   }
@@ -245,6 +245,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
 
   // Switching or starting a conversation while the AI is working would send its reply to the wrong one.
   const busy = status !== 'idle'
+  /** The latest review still waiting for answers: shown in the chat box. */
+  const openReview = [...messages].reverse().find(isOpenReview)
   // Where the floating chat was dragged to, from its corner (bottom right), kept for this viewer; it never leaves the page (2026-11-13: Lev asked to move it).
   const panel = useRef<HTMLElement>(null)
   const [offset, setOffset] = useState<{ x: number; y: number }>(() => {
@@ -402,7 +404,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
               )}
               {m.blocks && (
                 <div className="mt-4 flex flex-col gap-3">
-                  <Blocks message={m} busy={busy} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} onResolve={onResolveReview} onShowQuestion={onShowQuestion} />
+                  <Blocks message={m} busy={busy} onSelectQuestion={onSelectQuestion} onCreate={onCreateRecommendation} onApply={onApplySuggestion} />
                 </div>
               )}
               {votes.panel(m.id, m.logId) && <div className="mt-3">{votes.panel(m.id, m.logId)}</div>}
@@ -436,6 +438,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           }}
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+          // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
+          choices={openReview && <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} />}
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}

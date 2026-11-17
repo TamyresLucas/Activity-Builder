@@ -25,6 +25,8 @@ import type { ActivityAction } from '../state/activityReducer'
 interface Props {
   activity: Activity
   selectedId: string | null
+  /** A question shown as selected without its settings open: the one a review step in the chat is about. */
+  focusedId?: string | null
   onSelect: (id: string | null) => void
   /** Questions whose Ask AI toggle is on. */
   askAiIds: string[]
@@ -68,7 +70,7 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked }: Props) {
+export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -167,7 +169,7 @@ export function Canvas({ activity, selectedId, onSelect, askAiIds, onToggleAskAi
                 question={question}
                 method={activity.method}
                 index={index}
-                active={question.id === selectedId}
+                active={question.id === selectedId || question.id === focusedId}
                 askAiPressed={askAiIds.includes(question.id)}
                 dispatch={dispatch}
                 onSelect={onSelect}

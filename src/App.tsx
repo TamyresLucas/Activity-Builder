@@ -359,15 +359,19 @@ export default function App() {
 
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   /** Scrolls the canvas to a part of the study; `select` also opens its settings (which take the sidebar chat's place, so the chat stepper only scrolls). */
-  const scrollTo = (id: string, select = true) => {
+  const scrollTo = (id: string, select = true, center = false) => {
     if (select) setSelectedId(id)
     const container = scroller.current
     const target = document.getElementById(id === 'consent' || id === 'welcome' || id === 'goodbye' ? id : `question-${id}`)
     if (container && target) {
       const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top
-      container.scrollTo({ top: container.scrollTop + offset - 80, behavior: 'smooth' })
+      // Centered in the canvas (a review step's question), or near the top.
+      const lead = center ? (container.clientHeight - target.getBoundingClientRect().height) / 2 : 80
+      container.scrollTo({ top: container.scrollTop + offset - Math.max(16, lead), behavior: 'smooth' })
     }
   }
+  /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
+  const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
   // Launch can't be opened while a Blocking finding is open: the tab never leaves Design, which already shows each blocker on its card, message or goal. The first one
   // (welcome message, questions in order, goodbye message) is selected and scrolled to. The check is deterministic (no AI, nothing cached) on the activity as it is now.
@@ -1103,18 +1107,30 @@ export default function App() {
   const resolveReview = (messageId: string, answers: Record<string, string>) => {
     const message = chat.messages.find((m) => m.id === messageId)
     if (!message) return
+    setReviewFocus(null)
     let reworded = 0
     let added = 0
-    for (const block of message.blocks ?? []) {
-      if (block.type === 'issues') {
-        for (const i of block.items) if (answers[`issue:${i.number}`] === 'accept' && i.suggestion && !i.applied && (applySuggestion(messageId, i.number, i.suggestion), true)) reworded++
-      } else {
-        for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
-      }
+    // Improve it, per question (Tamy, 2026-11-16): a question whose only note comes with its exact wording gets that wording; any other is rewritten by the chat from all its notes, in one
+    // request after this. Dismissed or skipped questions are left as they are.
+    const issues = message.blocks?.flatMap((b) => (b.type === 'issues' ? b.items.filter((i) => i.tone === 'quality') : [])) ?? []
+    const toRewrite: { number: number; notes: string[] }[] = []
+    for (const number of [...new Set(issues.map((i) => i.number))].sort((a, b) => a - b)) {
+      if (answers[`issue:${number}`] !== 'improve') continue
+      const notes = issues.filter((i) => i.number === number)
+      const only = notes.length === 1 ? notes[0] : undefined
+      if (only?.suggestion && !only.applied) {
+        applySuggestion(messageId, number, only.suggestion)
+        reworded++
+      } else toRewrite.push({ number, notes: [...new Set(notes.map((n) => n.note.trim()))] })
     }
+    for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
     chat.markResolved(messageId, answers)
     const done = [reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
-    chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
+    if (toRewrite.length) {
+      if (done.length) chat.say(`I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.`)
+      const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)
+      void chat.send(`Improve ${asks.length === 1 ? asks[0] : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`}, following these recommendations. Keep what each question asks about.`, missing, null)
+    } else chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1212,7 +1228,12 @@ export default function App() {
             void chat.send(text, missing, file)
           }}
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
-          onShowQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id, false)}
+          onShowQuestion={(number) => {
+            // The question a review step is about is centered and highlighted on the canvas, without opening its settings (they would take the sidebar chat's place).
+            const question = number ? activity.questions[number - 1] : undefined
+            setReviewFocus(question?.id ?? null)
+            if (question) scrollTo(question.id, false, true)
+          }}
           onApplySuggestion={applySuggestion}
           onCreateRecommendation={createRecommendation}
           onResolveReview={resolveReview}
@@ -1322,6 +1343,7 @@ export default function App() {
                   activity={view}
                   locked={locked}
                   selectedId={selectedId}
+                  focusedId={reviewFocus}
                   onSelect={select}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
