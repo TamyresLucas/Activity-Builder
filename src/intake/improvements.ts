@@ -211,7 +211,8 @@ export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined
   all.push(...off)
   all.sort((a, b) => number(a.title) - number(b.title))
   const items = all.map(({ title, steps }) => ({ title, steps }))
-  return { items: items.slice(0, PREVIEW_MAX), more: Math.max(0, items.length - PREVIEW_MAX), changed: items.length }
+  // Every item is listed (Tamy, 2026-11-17: "And 2 more." hid questions the build would remove).
+  return { items, more: 0, changed: items.length }
 }
 
 /**

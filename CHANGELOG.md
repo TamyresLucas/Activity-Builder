@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The review lists every question it would change or remove; it no longer stops at five with "And 2 more."
 - After Build with improvements or Build it as written, the chat no longer says "That's everything I need. Building your study now.": the next reply says what was created. Fixed: Build it as written no longer adds the questions the review suggested to reach 10 minutes (only Build with improvements does).
 - The New study chat's Stop button is removed again (Tamy asked to go back to how it was); the chat works as before it. Claude doc updated.
 - While the AI works in the New study chat, a Stop button sits where Send is: stopping drops what it was doing, and the researcher's next message is sent together with the stopped one, so the step is redone with both (an answer already given is not asked for again); stopped during "Checking your questions…", the review is made again after the next message. The questions the review adds no longer each repeat "It also keeps the interview at least 10 minutes" (the heading says it). Claude doc updated.
