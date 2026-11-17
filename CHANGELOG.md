@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- In the chat review, one row under each step holds the back and next icons around the counter on the left and the answers as buttons on the right (Dismiss ghost, Improve it outline, pressed when chosen), with Done on the last step.
 - When the AI is busy, "Review my questions" still opens the review steps, from the built-in checks, and says the AI was busy; before, it only gave a count of notes "shown on your cards", which the cards no longer show.
 - In the chat review, a line sits above the first answer and under the Back / counter / Next row.
 - The chat review waits for answers in the chat box, like the setup's questions: one step per question (its notes combined into one recommendation, named by number only) and per question to add, answered Improve it (Add it) or Dismiss, with Back, the counter and Next or Done; the question is centered and highlighted on the canvas while its step is open, a chosen Improve it shows selected on return, and Dismiss or Next change nothing. Done applies exact rewordings and asks the chat to rewrite the other questions from their notes. Claude doc updated.

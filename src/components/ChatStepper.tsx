@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, ChatChoices, ChatOption } from '@discuss-ds/ui'
+import { Button, ChatChoices } from '@discuss-ds/ui'
 import { CaretDown, CaretLeft, CaretRight, CaretUp, Check } from '@phosphor-icons/react'
 
 export interface StepChoice {
@@ -24,9 +24,9 @@ export interface StepperItem {
 
 /**
  * Several things the researcher answers before anything changes, one at a time (Tamy and Zolin, 2026-11-13), in the chat box like the setup's choice lists (Tamy, 2026-11-16): the design
- * system's ChatChoices with a caret that hides it, the step's label and its text, then the answers as rows. Picking an answer moves on, and that answer shows selected when the researcher comes
- * back; Dismiss and Next change nothing (Dismiss clears an answer given before). The footer has Back, the counter ("2 / 7") in the middle and Next, which becomes Done on the last step; Done
- * applies what was chosen, together. Afterwards the card only shows what was chosen.
+ * system's ChatChoices with a caret that hides it, the step's label and its text, then one row: the back and next icons around the counter ("2 / 7") on the left, the answers as buttons on the
+ * right (Dismiss ghost, Improve it outline) and Done on the last step. Picking an answer moves on, and it shows pressed when the step is shown again; Dismiss and the next icon change nothing
+ * (Dismiss clears an answer given before). Done applies what was chosen, together. Afterwards the card only shows what was chosen.
  */
 export function ChatStepper({
   title,
@@ -108,42 +108,42 @@ export function ChatStepper({
             <p className="text-body-section text-surface-foreground">{current.title}</p>
             {current.detail && <div className="text-body-small whitespace-pre-line text-surface-foreground">{current.detail}</div>}
           </div>
-          {current.choices.map((c, i) => {
-            const selected = c.value !== 'dismiss' && answers[current.id] === c.value
-            return (
-              <ChatOption
-                key={c.value}
-                // A line above the first answer sets the answers apart from the step's text (Tamy, 2026-11-16).
-                className={[i === 0 ? 'border-t border-border' : '', selected ? 'bg-accent-soft' : ''].filter(Boolean).join(' ') || undefined}
-                title={
-                  <span className="flex items-center gap-2">
-                    {c.title}
-                    {selected && <Check size={16} className="text-success-foreground" aria-label="Selected" />}
-                  </span>
-                }
-                description={c.description}
-                disabled={disabled}
-                aria-pressed={selected}
-                onClick={() => pick(c.value)}
-              />
-            )
-          })}
-          {/* A line under the navigation separates it from the chat box's text field below (Tamy, 2026-11-16). */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border px-6 py-3">
-            <span>
-              <Button type="button" variant="ghost" size="sm" disabled={index === 0} onClick={() => go(index - 1)}>
-                <CaretLeft size={16} aria-hidden /> Back
+          {/* One row under the step (Tamy, 2026-11-16): on the left the back and next icons around the counter; on the right the answers as buttons, the one that changes something
+              (Improve it) as an outline button on the far right and Dismiss as a ghost button before it, then Done on the last step. A chosen answer shows pressed when the step is shown again. */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-border px-6 py-3">
+            <span className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous step" disabled={index === 0} onClick={() => go(index - 1)}>
+                <CaretLeft size={16} aria-hidden />
+              </Button>
+              <span className="min-w-10 text-center text-ui-caption text-secondary-muted-foreground" aria-live="polite">
+                {index + 1} / {items.length}
+              </span>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Next step" disabled={index === last} onClick={() => go(index + 1)}>
+                <CaretRight size={16} aria-hidden />
               </Button>
             </span>
-            <span className="text-ui-caption text-secondary-muted-foreground" aria-live="polite">
-              {index + 1} / {items.length}
-            </span>
-            <span className="flex justify-end">
-              {index < last ? (
-                <Button type="button" variant="outline" size="sm" onClick={() => go(index + 1)}>
-                  Next <CaretRight size={16} aria-hidden />
-                </Button>
-              ) : (
+            <span className="flex flex-wrap items-center justify-end gap-2">
+              {[...current.choices].sort((a, b) => Number(b.value === 'dismiss') - Number(a.value === 'dismiss')).map((c) => {
+                const dismiss = c.value === 'dismiss'
+                const selected = !dismiss && answers[current.id] === c.value
+                return (
+                  <Button
+                    key={c.value}
+                    type="button"
+                    size="sm"
+                    variant={dismiss ? 'ghost' : 'outline'}
+                    className={selected ? 'bg-accent-soft' : undefined}
+                    title={c.description}
+                    disabled={disabled}
+                    aria-pressed={dismiss ? undefined : selected}
+                    onClick={() => pick(c.value)}
+                  >
+                    {selected && <Check size={16} className="text-success-foreground" aria-hidden />}
+                    {c.title}
+                  </Button>
+                )
+              })}
+              {index === last && (
                 <Button type="button" size="sm" disabled={disabled} onClick={() => onDone(answers)}>
                   {doneLabel}
                 </Button>
