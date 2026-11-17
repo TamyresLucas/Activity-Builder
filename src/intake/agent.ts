@@ -211,11 +211,18 @@ export function wordingNotes(draft: Draft): string[] {
   })
 }
 
-/** Over the limits of an AI interview: more than 15 open-ended or 40 questions in all. */
-function overLimit(all: Draft['questions']): string | null {
-  const questions = asked(all)
-  if (questions.length > MAX_QUESTIONS) return `a study has at most ${MAX_QUESTIONS} questions`
-  if (questions.filter((q) => q.kind === 'open-end').length > MAX_OPEN_QUESTIONS) return `a study has at most ${MAX_OPEN_QUESTIONS} open-ended questions`
+/**
+ * A change that takes the plan past the limits of an AI interview: more than 40 questions in all (the platform's limit), or more than 15 open-ended (recommended, not a platform limit).
+ * Only a change that adds to a count already over it is refused: a plan that is over already (the researcher's own questions) can still be edited, and a question can still be turned
+ * closed-ended (Lev, 2026-11-17: with 17 open-ended questions from his file, every edit was refused and the assistant called it a platform limit).
+ */
+function overLimit(before: Draft['questions'], after: Draft['questions']): string | null {
+  const was = asked(before)
+  const now = asked(after)
+  if (now.length > MAX_QUESTIONS && now.length > was.length) return `an AI interview has at most ${MAX_QUESTIONS} questions in all; this is a platform limit`
+  const open = (qs: Draft['questions']) => qs.filter((q) => q.kind === 'open-end').length
+  if (open(now) > MAX_OPEN_QUESTIONS && open(now) > open(was))
+    return `more than ${MAX_OPEN_QUESTIONS} open-ended questions is not recommended (it tires respondents and answers get shorter), though it is not a platform limit: say so to the researcher and add it only if they ask for it, or convert or merge some first`
   return null
 }
 
@@ -259,7 +266,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       if (!made.length) return refuse('no questions given')
       const at = typeof args.position === 'number' ? Math.min(Math.max(args.position - 1, 0), d.questions.length) : d.questions.length
       const questions = [...d.questions.slice(0, at), ...(made as Draft['questions']), ...d.questions.slice(at)]
-      const over = overLimit(questions)
+      const over = overLimit(d.questions, questions)
       if (over) return refuse(over)
       return done({ ...state, draft: { ...d, questions: args.written_by === 'assistant' ? questions.map((q) => ((made as Draft['questions']).includes(q) ? { ...q, byAssistant: true } : q)) : questions } })
     }
@@ -278,7 +285,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       // New wording the assistant wrote is tagged as its own when the study is built.
       const reworded = !!str(args.text) && str(args.text) !== d.questions[i].text
       const questions = d.questions.map((q, n) => (n === i ? (reworded ? { ...changed, byAssistant: true } : changed) : q))
-      const over = overLimit(questions)
+      const over = overLimit(d.questions, questions)
       if (over) return refuse(over)
       return done({ ...state, draft: { ...d, questions } })
     }

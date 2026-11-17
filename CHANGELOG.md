@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The New study chat can edit a plan that already has more than 15 open-ended questions (it refused every change before); only a change that adds an open-ended question past 15 is held back, as a recommendation rather than a platform limit, and one past 40 questions as the platform's limit.
 - Start from an idea: the Study Plan shows only the research goal, learning objectives, audience and study details (no questions, research method or Build study); once the plan is complete the chat asks "Ready for me to draft the interview?" with Draft the interview and Add or change something (a typed yes works too), and the questions are drafted once, then the builder opens. After "Improve it, or build it as written?" the interview is drafted at once. The clarifying questions' choices say "Or type your own answer below."
 - The start options read Start from an idea, Start from a file, Start from scratch; every chat box has "AI can make mistakes. Check its answers before you accept them." under it; and the chat review's Improve it button says Accept (Accepted once done).
 - Deleting a question or description that has text asks first ("Delete question 3?", no checkbox), and a blank one is deleted at once; a delete no longer shows an Undo message, since the first release won't have undo.

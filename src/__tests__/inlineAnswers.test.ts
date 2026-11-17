@@ -35,3 +35,30 @@ describe('a question the study plan assistant adds or changes', () => {
     expect(qs.map((q) => q.text)).toEqual(['How intuitive were the control podiums and AV touch panels to operate during the last 6 months?', 'Was the room ready on time?'])
   })
 })
+
+describe('the open-ended recommendation in the study plan assistant (Lev, 2026-11-17)', () => {
+  const plan = async (open: number) => {
+    const { runAgentTool } = await import('../intake/agent')
+    const { emptyDraft } = await import('../intake/system')
+    // As a file brings them (read by the document pipeline, not added through the tool): a plan can start over the recommendation.
+    const one = runAgentTool({ draft: emptyDraft(), ask: null, asked: 0 }, 'add_questions', { questions: [{ text: 'What did you think of the service?', kind: 'open-end' }], written_by: 'researcher' }).state
+    const questions = Array.from({ length: open }, (_, i) => ({ ...one.draft.questions[0], text: `What did you think of part ${i + 1} of the service?` }))
+    return { runAgentTool, state: { ...one, draft: { ...one.draft, questions } } }
+  }
+  it('lets a plan already over 15 open-ended questions be edited', async () => {
+    const { runAgentTool, state } = await plan(17)
+    expect(state.draft.questions).toHaveLength(17)
+    const r = runAgentTool(state, 'update_question', { number: 15, kind: 'select-one', options: ['Daily', 'Weekly'] })
+    expect(r.result.ok).not.toBe(false)
+    expect(r.state.draft.questions[14].kind).toBe('select-one')
+    expect(runAgentTool(state, 'update_question', { number: 3, text: 'What did you like most about part 3 of the service?' }).result.ok).not.toBe(false)
+  })
+  it('refuses adding an open-ended question past 15 as a recommendation, not a platform limit', async () => {
+    const { runAgentTool, state } = await plan(15)
+    const r = runAgentTool(state, 'add_questions', { questions: [{ text: 'What else would you change about it?', kind: 'open-end' }], written_by: 'assistant' })
+    expect(r.result.ok).toBe(false)
+    expect((r.result as { error: string }).error).toMatch(/not recommended/)
+    expect((r.result as { error: string }).error).toMatch(/not a platform limit/)
+    expect(runAgentTool(state, 'add_questions', { questions: [{ text: 'How often do you order?', kind: 'select-one', options: ['Weekly', 'Monthly'] }], written_by: 'assistant' }).result.ok).not.toBe(false)
+  })
+})

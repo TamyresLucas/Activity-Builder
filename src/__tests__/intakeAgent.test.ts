@@ -39,7 +39,7 @@ describe('the tools of the intake agent', () => {
     expect(runAgentTool(s, 'add_questions', { questions: [{ text: 'Rank these', kind: 'ranking' }], written_by: 'researcher' }).result.error).toMatch(/not a question type of an AI interview/)
     const many = Array.from({ length: 16 }, (_, i) => ({ text: `Q${i}?`, kind: 'open-end' }))
     const over = runAgentTool(s, 'add_questions', { questions: many, written_by: 'assistant' })
-    expect(over.result.error).toMatch(/at most 15 open-ended/)
+    expect(over.result.error).toMatch(/more than 15 open-ended questions is not recommended/)
     expect(over.state).toBe(s)
   })
 
