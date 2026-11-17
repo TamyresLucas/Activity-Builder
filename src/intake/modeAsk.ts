@@ -21,8 +21,25 @@ export const bringsMaterial = (text: string, file: IntakeFile | null): boolean =
 /** How the message itself says to treat what it brings ("build it as written", "improve these"), or null when it does not say. */
 export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(text) ? 'as-written' : /\b(improve|review|polish|fix)\b/i.test(text) ? 'review' : null)
 
-/** What the chat says once the plan is ready, after the choice: the plan is shown and Build study is next. */
-export const PLAN_READY = 'Review the plan on the right and click Build study when you’re happy with it.'
+/**
+ * What the chat says once the plan is ready (`draftingNow` when the researcher just answered "Improve it, or build it as written?", which drafts it at once): what the interview will be drafted from, with the question to draft it under it in the chat box (`READY_QUESTION`). The plan shows no questions
+ * and has no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the researcher says when they are ready.
+ */
+export const planReadyText = (objectives: number, draftingNow = false): string =>
+  draftingNow
+    ? 'That’s everything I need. Drafting your interview now.'
+    : `That’s everything I need. The plan on the right shows what I’ll draft your interview from: your research goal, ${objectives === 1 ? 'one learning objective' : `${objectives} learning objectives`} and the audience.`
+
+/** The question in the chat box once the plan is ready, and its two answers. */
+export const READY_QUESTION = 'Ready for me to draft the interview?'
+export const DRAFT_IT = 'Draft the interview'
+export const ADD_OR_CHANGE = 'Add or change something'
+
+/** A short typed yes to that question ("yes", "go ahead", "draft it"): the interview is drafted, as with the button. Anything longer is a change for the assistant. */
+export const readsReady = (text: string): boolean => {
+  const t = text.trim().replace(/[.!]+$/, '')
+  return t === DRAFT_IT || (t.split(/\s+/).length <= 5 && /^(yes|yep|yeah|yup|sure|ok|okay|ready|go|go ahead|do it|let(?:'|’)?s go|let(?:'|’)?s do it|draft( it| the interview)?|i(?:'|’)?m ready|sounds good|perfect)\b(?!.*\b(but|change|add|remove|except)\b)/i.test(t))
+}
 
 /** The reply without its call to action to click Build study: the plan is not shown yet, because the choice of how to build it comes first. */
 export const withoutCallToAction = (text: string): string =>
@@ -33,7 +50,7 @@ export const withoutCallToAction = (text: string): string =>
     .join('\n\n')
 
 /**
- * The reply without what it says about the next step ("A draft to review comes next", "click Build study"): the app says that itself when the plan shows (`PLAN_READY`) or asks a
+ * The reply without what it says about the next step ("A draft to review comes next", "click Build study"): the app says that itself when the plan shows (`planReadyText`) or asks a
  * question first, so the assistant's own line would be wrong or said twice (Tamy, 2026-11-16).
  */
 export const withoutNextStep = (text: string): string =>

@@ -23,7 +23,7 @@ import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, PREVIEW_NONE, previewIntro, previewItems, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
-import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal, type ProposedQuestion } from '../ai/intake'
+import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
 import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
@@ -33,7 +33,7 @@ import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking 
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
-import { BUILD_IT_AS_IS, IMPROVE_IT, readyToChooseMode } from '../intake/modeAsk'
+import { ADD_OR_CHANGE, BUILD_IT_AS_IS, DRAFT_IT, IMPROVE_IT, READY_QUESTION, readsReady, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
@@ -69,12 +69,6 @@ interface Props {
   onSkipLink?: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
-  /** Everything is collected and the plan can be built with these settings: the questions are drafted for the plan when the researcher brought none (Tamy, 2026-11-12). */
-  onPlanReady?: (settings: ConfirmedSettings) => void
-  /** The questions are being drafted for the plan: Build study waits for them. */
-  drafting?: boolean
-  /** The questions the AI drafted for the plan, shown in its Question list. */
-  draftedQuestions?: ProposedQuestion[]
 }
 
 /**
@@ -338,7 +332,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, onPlanReady, drafting, draftedQuestions }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building }: Props) {
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -352,7 +346,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   }, [proposal, method, building, status, onChooseMethod])
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
-  }, [messages, status, method, error, building, drafting])
+  }, [messages, status, method, error, building])
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const [file, setFile] = useState<IntakeFile | null>(null)
@@ -382,15 +376,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
   const [collected, setCollected] = useState<{ method: ResearchMethod; settings: ConfirmedSettings } | null>(null)
   /** The researcher asked to choose a different method than the one the AI set: the list is shown. */
-  const [listMethods, setListMethods] = useState(false)
-  const assignedType = typeRanking && typeRanking !== 'failed' ? typeRanking.assign : undefined
-  /** The researcher kept the method the AI set (thumbs up): it is no longer marked Inferred. */
-  const [keptType, setKeptType] = useState(false)
-  const chooseAnother = () => {
-    setListMethods(true)
-    setCollected(null)
-    setPartial(null)
-  }
+  // The Study Plan no longer shows the research method with its thumbs down (Tamy, 2026-11-17), so the list is never asked for again from there.
+  const listMethods = false
   const settings = collected && collected.method === method ? collected.settings : null
   /** The answers given so far in the settings steps, shown in the plan as they are confirmed. */
   const [partial, setPartial] = useState<{ method: ResearchMethod; values: Partial<ConfirmedSettings> } | null>(null)
@@ -419,6 +406,12 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       return
     }
     if ((!text.trim() && !file) || status !== 'idle') return
+    // A short yes to "Ready for me to draft the interview?" drafts it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
+    if (readyToBuild && !file && readsReady(text)) {
+      setDraft('')
+      draftNow()
+      return
+    }
     // At the research method step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
     const reply = awaitingMethod && !file ? readMethodReply(text) : null
     if (reply) {
@@ -438,26 +431,32 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const [planSeen, setPlanSeen] = useState(false)
   if (planBase && canBuild && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
-  // The plan shows once the AI has written its questions (Tamy, 2026-11-12): while the first draft is written and reviewed, the chat says so and the plan waits.
-  // Improve it: the researcher's questions are improved before the plan shows them (Tamy, 2026-11-13).
-  const improving = !!drafting && mode === 'review' && !!proposal?.questions.length && !proposal.improvedInPlan && !proposal.draftedFromMethod
-  const draftingFirst = !!drafting && (!proposal?.questions.length || improving)
-  const showBrief = planBase && (planSeen || canBuild) && !draftingFirst
-  // While the questions are drafted, improved or updated, the reply written before that work waits: it shows when the work is done, and only the working indicator shows meanwhile
-  // (Tamy, 2026-11-13: the chat said what it was about to do while it was still doing it).
-  const lastMessage = messages[messages.length - 1]
-  const heldReply = drafting && !building && lastMessage?.role === 'ai' ? lastMessage.id : null
-  const readyToBuild = canBuild && showBrief
-  // Ready to build: the questions are drafted now, so the plan shows them before Build study (once per plan; App keys the draft by what is in the plan).
-  const planReady = useRef(onPlanReady)
-  planReady.current = onPlanReady
-  // Not readyToBuild: the plan is hidden while the first draft is written, and the draft must start before it shows.
-  const draftReady = canBuild && planBase
+  // The plan shows the goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready, so it shows
+  // as soon as everything is collected.
+  const showBrief = planBase && (planSeen || canBuild)
+  const readyToBuild = canBuild && showBrief && !!settings
+  /**
+   * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without
+   * asking again whether they are ready.
+   */
+  const [sawModeAsk, setSawModeAsk] = useState(false)
+  if (modeAsk && !sawModeAsk) setSawModeAsk(true)
+  if (!proposal && sawModeAsk) setSawModeAsk(false)
+  const drafted = useRef(false)
+  const draftNow = () => {
+    if (drafted.current || !settings) return
+    drafted.current = true
+    onConfirmSettings(settings)
+  }
   useEffect(() => {
-    if (draftReady && settings) planReady.current?.(settings)
-  }, [draftReady, settings, proposal])
+    if (!proposal) drafted.current = false
+  }, [proposal])
+  useEffect(() => {
+    if (readyToBuild && sawModeAsk && !modeAsk) draftNow()
+  })
+  const mainRef = useRef<HTMLElement>(null)
   return (
-    <main className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
+    <main ref={mainRef} className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). */}
       {building && (
         <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-4 text-center">
@@ -470,7 +469,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
-          {messages.filter((m) => m.id !== heldReply).map((m) =>
+          {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
                 <UserMessageBubble
@@ -554,8 +553,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ),
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
-          {/* The questions are written (and reviewed to the quality check's rules) in the chat's time, not in the plan (Tamy, 2026-11-12). */}
-          {drafting && !building && <AIMiniAvatar status="thinking" label={improving ? 'Improving your questions…' : proposal?.questions.length ? 'Updating your questions…' : 'Drafting your questions…'} />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed. Please try again in a moment.</p>
@@ -601,7 +598,13 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : undefined
           }
           choices={
-            working ? undefined : modeAsk ? (
+            working ? undefined : readyToBuild && !sawModeAsk ? (
+              // The question that replaces Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat checks it has what it needs, then asks before drafting.
+              <Choices title={READY_QUESTION}>
+                <ChatOption title={DRAFT_IT} description="Writes the questions from your plan and opens the builder, where you can edit them." onClick={draftNow} />
+                <ChatOption title={ADD_OR_CHANGE} description="Tell me in the chat what to add or change in the plan first." onClick={() => mainRef.current?.querySelector('textarea')?.focus()} />
+              </Choices>
+            ) : modeAsk ? (
               <Choices title="How should I treat what you brought?">
                 <ChatOption title={IMPROVE_IT} description="Fixes the wording and fills in what is missing, and tells you what it changed." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
                 <ChatOption title={BUILD_IT_AS_IS} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
@@ -652,6 +655,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode)}
                   />
                 ))}
+                {/* The box takes a typed answer too, but the placeholder alone went unnoticed (Fiamma's usability test, 2026-11-17), so the list says so. */}
+                <p className="px-6 py-2 text-body-small text-secondary-muted-foreground">Or type your own answer below.</p>
               </Choices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
@@ -661,7 +666,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         <AiDisclaimer />
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} drafting={drafting} draftedQuestions={draftedQuestions} inferredType={!listMethods && !keptType ? assignedType : undefined} typeKept={keptType} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} />}
     </main>
   )
 }

@@ -9,7 +9,7 @@ import type { Ask } from '../intake/system'
 import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, PLAN_READY, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction, withoutNextStep } from '../intake/modeAsk'
+import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -140,6 +140,7 @@ export function useIntake(
   /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
   const broughtRef = useRef(false)
   const modeChosenRef = useRef(false)
+  const modeJustAnsweredRef = useRef(false)
   /** The method the question waits to go on with, while a change asked in the meantime is made. */
   const askAgainRef = useRef<ResearchMethod | null>(null)
   /** The first message was handled (or is being asked about): later ones are not asked how to treat. */
@@ -324,6 +325,8 @@ export function useIntake(
     modeAskRef.current = null
     setModeAsk(null)
     modeChosenRef.current = true
+    // Answering it drafts the interview at once (IntakeChat), so the plan-ready line says so instead of pointing at the plan.
+    modeJustAnsweredRef.current = true
     setMode(picked)
     modeRef.current = picked
     // The line about the plan comes from chooseMethod, once the plan shows.
@@ -512,11 +515,13 @@ export function useIntake(
     if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) {
       // The plan shows now: the chat says what to do with it, also when the researcher said how to build it up front (Tamy, 2026-11-13), so no question came before it.
       // The reply's own line about what comes next ("A draft to review comes next") is dropped: the plan is on screen now, and this line says what to do with it.
+      const ready = planReadyText(proposalRef.current?.objectives?.length ?? 0, modeJustAnsweredRef.current)
+      modeJustAnsweredRef.current = false
       setMessages((m) => {
         const last = m[m.length - 1]
-        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: PLAN_READY }]
+        if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: ready }]
         const proposal = last.proposal ? { ...last.proposal, intro: withoutNextStep(last.proposal.intro ?? '') } : last.proposal
-        return [...m.slice(0, -1), { ...last, text: withoutNextStep(last.text), ...(proposal ? { proposal } : {}), followUp: [last.followUp ? withoutNextStep(last.followUp) : '', PLAN_READY].filter(Boolean).join('\n\n') }]
+        return [...m.slice(0, -1), { ...last, text: withoutNextStep(last.text), ...(proposal ? { proposal } : {}), followUp: [last.followUp ? withoutNextStep(last.followUp) : '', ready].filter(Boolean).join('\n\n') }]
       })
       return
     }

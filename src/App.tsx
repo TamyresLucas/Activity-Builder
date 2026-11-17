@@ -16,14 +16,14 @@ import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { statedMinutes } from './intake/length'
-import { improveWho, improvedNote } from './intake/improvePlan'
+import { improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applySuggestions } from './suggestions'
 import { blankActivity } from './blankActivity'
 import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
-import { defaultScale, ruleNamed, scaleMisfits } from './intake/system'
+import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
@@ -48,7 +48,7 @@ import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
 import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
 import { planShorten } from './shorten'
-import { canPopulate, populateFromType, proposedFrom } from './ai/populate'
+import { canPopulate, populateFromType } from './ai/populate'
 import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
 import { METHODS } from './methods'
@@ -863,129 +863,27 @@ export default function App() {
   /** The settings the researcher confirmed, kept while the study waits for their answer about the suggested improvements. */
   const confirmedRef = useRef<ConfirmedSettings | null>(null)
   /**
-   * The questions drafted for the setup's Study Plan (Tamy, 2026-11-12, after the usability test: the Question list stayed empty until Build study). Once the research method is settled and the
-   * researcher brought no questions, `questions-from-type` writes them at once, so the plan shows them before the study is built; Build study then uses them. They are drafted again when the plan
-   * changes (goal, audience, objectives, method or settings), keyed by `planKey`.
-   */
-  type PlanDraft = { key: string; status: 'running' } | { key: string; status: 'optimizing' | 'done'; activity: Activity } | null
-  const [planDraft, setPlanDraftState] = useState<PlanDraft>(null)
-  const planDraftRef = useRef(planDraft)
-  // The ref follows each change at once, not on the next render: with no model the draft fails in a moment, before React renders again, and a ref still holding the previous draft made it look
-  // stale, so the plan stayed on "Drafting the questions…" with Build study disabled (QA, 2026-11-12).
-  const setPlanDraft = (next: PlanDraft) => {
-    planDraftRef.current = next
-    setPlanDraftState(next)
-  }
-  const planKey = (confirmed: ConfirmedSettings, p: Proposal | null = intake.proposal) =>
-    JSON.stringify([intake.method, intake.mode, p?.goal, p?.audience, p?.audienceSelection, p?.objectives, p?.researchType, p?.details, p?.questions.map((q) => [q.text, q.kind, q.options, q.scale, q.context, q.followUps, q.objective, q.url]), confirmed])
-  /** The settings the Study Plan was last ready to build with: the drafted questions show only while they were drafted for the plan as it is now. */
-  const [planConfirmed, setPlanConfirmed] = useState<ConfirmedSettings | null>(null)
-  const plannedDraft = planDraft && planConfirmed && planDraft.key === planKey(planConfirmed) ? planDraft : null
-  /**
-   * Improve it, before the plan shows: the same improvement Build study made (`improveContent` with `improveWho`, every answer checked, each change recorded so the builder's Inferred tag can
-   * revert it), on the researcher's questions as the plan holds them. The improved wording goes into the plan, each changed question tagged; Build study then builds this study as it is.
-   */
-  const improveForPlan = (created: Activity, confirmed: ConfirmedSettings, key: string) => {
-    const proposal = intake.proposal
-    if (!proposal) return
-    setPlanDraft({ key, status: 'running' })
-    const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    void (async () => {
-      const improvedOnce = applyAndRecord(await improveContent(created, improveWho(created, proposal, said, intake.mode, false)).catch(() => created))
-      // Then the same quality pass the drafted questions get (objectives' coverage with the chat check, the wording review with its repeats, the built-in checks' repairs and fixes), so
-      // what the plan shows meets the quality check (Tamy, 2026-11-13: one improvement pass left a double question and a reversed scale).
-      const checked = tidyOnBuild(aiFailingNow() ? improvedOnce : await perfectStudy({ ...improvedOnce, suggestedChanges: undefined }, { messages: false, keepMeaning: true }).catch(() => improvedOnce))
-      // A rating whose end labels do not fit its wording gets the ends its words call for (no check reads that).
-      const reviewed = { ...checked, questions: checked.questions.map((q) => (q.kind === 'rating' && scaleMisfits(q.text, q.rating.lowLabel, q.rating.highLabel) ? { ...q, rating: { ...q.rating, ...defaultScale(q.text, q.rating.max) } } : q)) }
-      if (planDraftRef.current?.key !== key) return
-      const ids = objectivesOf(reviewed).map((o) => o.id)
-      const original = new Map(created.questions.map((q) => [q.id, q]))
-      // Matched by id (a split or a merge shifts the positions): a question whose wording or options changed is the AI's wording now, tagged, with the researcher's original kept so the
-      // builder's Inferred tag can revert it; a question the review added is the AI's own.
-      const improvements = { ...reviewed.improvements }
-      const questions = reviewed.questions.map((q) => {
-        const before = original.get(q.id)
-        const textChanged = !before || before.text.trim() !== q.text.trim()
-        const optionsChanged = !!before && (before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating))
-        if (before && textChanged) improvements[`q:${q.id}:text`] = { original: improvements[`q:${q.id}:text`]?.original ?? before.text, improved: q.text, reason: improvements[`q:${q.id}:text`]?.reason ?? 'Reworded to follow research best practice.' }
-        if (before && optionsChanged) improvements[`q:${q.id}:options`] = { original: improvements[`q:${q.id}:options`]?.original ?? before.options.join('\n'), improved: q.options.join('\n'), reason: improvements[`q:${q.id}:options`]?.reason ?? 'Answer options adjusted to fit the question.' }
-        return textChanged || optionsChanged ? { ...q, inferred: [...new Set([...(q.inferred ?? []), 'text' as const])] } : q
-      })
-      const done = { ...reviewed, questions, improvements, suggestedChanges: undefined }
-      const next = intake.setImprovedQuestions(done.questions.map((q) => {
-        const before = original.get(q.id)
-        const changed = !before || before.text.trim() !== q.text.trim() || before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating)
-        const was = proposal.questions[created.questions.findIndex((x) => x.id === q.id)]
-        return { ...proposedFrom(q, ids), byAssistant: !before ? true : was?.byAssistant, ...(changed && before ? { improvedFrom: before.text } : {}), stated: was?.stated }
-      }))
-      if (next) {
-        const changed: number[] = []
-        const added: number[] = []
-        done.questions.forEach((q, i) => {
-          const before = original.get(q.id)
-          if (!before) added.push(i + 1)
-          else if (before.text.trim() !== q.text.trim() || before.options.join('\n') !== q.options.join('\n') || JSON.stringify(before.rating) !== JSON.stringify(q.rating)) changed.push(i + 1)
-        })
-        intake.noteImprovement(improvedNote(changed, added))
-      }
-      setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: done })
-    })()
-  }
-  const draftPlanQuestions = (confirmed: ConfirmedSettings | null) => {
-    const method = intake.method
-    if (!confirmed || !intake.proposal || !method) return
-    setPlanConfirmed(confirmed)
-    const key = planKey(confirmed)
-    if (planDraftRef.current?.key === key) return
-    const created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    // The drafted questions the chat changed since (a thumbs down, a request) are reviewed again: what the plan shows is always what the quality check passed (Tamy, 2026-11-12).
-    const redo = !!intake.proposal.draftedFromMethod && created.questions.length > 0
-    // Improve it: the researcher's questions are improved now, so the plan shows them improved (Tamy, 2026-11-13), once per plan.
-    const improve = intake.mode === 'review' && created.questions.length > 0 && !intake.proposal.draftedFromMethod && !intake.proposal.improvedInPlan
-    if (improve) return improveForPlan(created, confirmed, key)
-    if (!canPopulate(created) && !redo) return setPlanDraft(null)
-    // A re-review changes only what the quality check notes: the questions it passed keep their wording, and their readings are saved, so they are not asked about again.
-    setPlanDraft(redo ? { key, status: 'optimizing', activity: created } : { key, status: 'running' })
-    const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    void (async () => {
-      const questions = redo ? created.questions : await populateFromType(created, { minutes: statedMinutes(said) })
-      // Shown at once while they are reviewed (the review takes about a minute); Build study waits for the reviewed ones.
-      if (planDraftRef.current?.key !== key) return
-      setPlanDraft({ key, status: 'optimizing', activity: { ...created, questions } })
-      // Written to the quality check's own criteria (the prompts share them), then one pass of the question side of the quality check (objectives' coverage with the chat check, the
-      // wording review with its repeats) and the built-in checks' fixes. The AI review does not judge these questions again while nobody edits them (`onUneditedAiContent`; Tamy,
-      // 2026-11-12: a read-and-fix loop never reached zero notes). When no model answers, only the built-in checks' fixes are made.
-      const optimized = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
-      if (planDraftRef.current?.key !== key) return
-      // The reviewed questions go into the plan, so the chat sees them and a thumbs down on one can change it; the draft is keyed by the plan as it now is, so it is not reviewed twice.
-      const next = intake.setDraftedQuestions(optimized.questions.map((q) => proposedFrom(q, objectivesOf(optimized).map((o) => o.id))), { goal: optimized.goal, audience: optimized.audienceDescription, objectives: objectivesOf(optimized).map((o) => o.text) })
-      setPlanDraft({ key: next ? planKey(confirmed, next) : key, status: 'done', activity: optimized })
-    })()
-  }
-  // A new conversation starts with no drafted questions.
-  useEffect(() => {
-    if (!intake.proposal) setPlanDraft(null)
-  }, [intake.proposal])
-  /**
    * The study as it would be built, up to improve-content: a blank study is filled from its research type (a template adapted to the goal, the audience profile and the learning objectives), and the content
    * is optimized before the researcher lands in the builder (what to look at: `improveWho`).
    */
   const prepareStudy = async (confirmed: ConfirmedSettings): Promise<{ created: Activity; fromTemplate: boolean } | null> => {
     const method = intake.method
     if (!intake.proposal || !method) return null
-    // The questions drafted for the Study Plan while the researcher reviewed it are the ones the study gets, when nothing changed since (no second call).
-    const draft = planDraftRef.current
-    const reuse = draft?.status === 'done' && draft.key === planKey(confirmed) ? draft.activity : undefined
-    let created = reuse ?? buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
-    // Questions the AI drafted into the plan are built like a study filled from its method (messages written from them, tidied, not improved again).
+    // The Study Plan shows no questions (Jilleun, Zolin and Amy, 2026-11-17): they are drafted here, once, when the researcher says they are ready.
+    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    // Questions the AI drafts are built like a study filled from its method (messages written from them, tidied, not improved again).
     const fromTemplate = canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    if (fromTemplate && !reuse) created = { ...created, questions: await populateFromType(created, { minutes: statedMinutes(said) }) }
+    if (fromTemplate) {
+      const questions = await populateFromType(created, { minutes: statedMinutes(said) })
+      // Written to the quality check's own criteria, then one pass of the question side of the quality check and the built-in checks' fixes, as the plan's draft had (Tamy, 2026-11-12);
+      // the AI review does not judge them again while nobody edits them. With no model answering, only the built-in fixes are made.
+      created = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
+    }
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
     const url = intake.link?.url ?? intake.proposal.details?.links?.[0] ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
-    // What the plan showed was already improved (or drafted and reviewed): it is built as it is.
-    if (!reuse) created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
+    created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
     return { created, fromTemplate }
   }
   /** The settings the researcher confirmed, kept while the study waits for the link a research method asks for. */
@@ -1327,9 +1225,6 @@ export default function App() {
                 link={intake.link}
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
-                onPlanReady={draftPlanQuestions}
-                drafting={plannedDraft?.status === 'running' || plannedDraft?.status === 'optimizing'}
-                draftedQuestions={plannedDraft && plannedDraft.status !== 'running' ? plannedDraft.activity.questions.map((q) => proposedFrom(q, objectivesOf(plannedDraft.activity).map((o) => o.id))) : undefined}
               />
             )
           ) : stage === 'launch' ? (

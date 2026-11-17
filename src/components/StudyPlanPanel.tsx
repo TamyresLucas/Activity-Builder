@@ -1,80 +1,39 @@
-import { Button, TopicCard } from '@discuss-ds/ui'
-import { Flask, ListBullets, Target } from '@phosphor-icons/react'
-import { PlanQuestionsCard } from './PlanQuestionsCard'
+import { TopicCard } from '@discuss-ds/ui'
+import { ListBullets, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
-import { InferredTag } from './InferredTag'
-import type { ConfirmedSettings, Proposal, ProposedQuestion } from '../ai/intake'
-import { methodSettingLines, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { FEATURES } from '../features'
-import { QUESTION_KIND_LABELS, hasStudyDetails, studyDetailLines, type QuestionKind, type ResearchMethod } from '../types'
-import { METHODS } from '../methods'
+import type { Proposal } from '../ai/intake'
+import { hasStudyDetails, studyDetailLines } from '../types'
 
 interface Props {
   proposal: Proposal
-  /** The method picked so far, if any. */
-  method: ResearchMethod | null
-  /** What was confirmed in the settings steps so far. */
-  confirmed: Partial<ConfirmedSettings>
   /** The goal and the objectives the researcher kept (thumbs up), by text: their Inferred tag is gone. */
   kept: string[]
   onKeep: (key: string) => void
   /** What the researcher asks to change about the goal or the objectives (thumbs down): sent to the chat as their message. */
   onAdjust: (request: string) => void
-  building: boolean
-  /** Builds the study; set once everything is collected (the only button in the footer since 2026-11-16, when Cancel was removed). */
-  onBuild?: () => void
-  /** The researcher asked the AI to improve what they brought (Improve it): the questions are tagged Inferred, as they are when the assistant wrote them. */
-  improved?: boolean
-  /** The research method the AI set itself (it plainly fits), until the researcher keeps it or chooses another: marked Inferred in Setup. */
-  inferredType?: ResearchTypeId
-  /** The researcher kept the method (thumbs up): it is no longer marked Inferred. */
-  typeKept?: boolean
-  onKeepType?: () => void
-  /** Thumbs down on the method the AI set: the chat lists the methods again. */
-  onChangeType?: () => void
-  /** The questions are being drafted for the plan (the researcher brought none): Build study waits for them. */
-  drafting?: boolean
-  /** The questions the AI drafted for the plan once the method was settled (Tamy, 2026-11-12). */
-  draftedQuestions?: ProposedQuestion[]
 }
 
 /** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
 const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 
 /**
- * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the audience profile and the learning objectives, and the research method (what it is about and the settings it sets) once one is chosen or inferred. Building the study is an option in the chat (`IntakeChat`), once everything is collected; Cancel goes back to the first intake screen.
+ * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the learning objectives, the audience profile and the study details, what the
+ * interview will be drafted from. No questions, research method or Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat asks whether to draft the interview, and the questions are
+ * written when the researcher says yes.
  */
-export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAdjust, building, onBuild, inferredType, typeKept, onKeepType, onChangeType, drafting, draftedQuestions }: Props) {
-  // Improve it sets the research method itself (nothing is asked), so it is on the proposal and not among the confirmed settings: it is shown, marked Inferred, once the method is known.
-  const aiType = !confirmed.researchType && method && proposal.researchType ? proposal.researchType : undefined
-  const type = confirmed.researchType ?? aiType
-  // The researcher's questions, or the ones the AI drafted for the plan when they brought none.
-  const questions = proposal.questions.length ? proposal.questions : (draftedQuestions ?? [])
-  // No Inferred tags on the questions (Tamy, 2026-11-13): what Improve it changes is listed in the chat before the researcher chooses, so the plan does not mark them again. The builder
-  // keeps its per-question tag, where an improved question can be reverted to the original.
-  const kindLabel = (k: QuestionKind) => (method ? METHODS[method].labels[k] : undefined) ?? QUESTION_KIND_LABELS[k]
+export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Review your study plan and keep refining it with the AI in the chat. When you’re happy with it, click Build study to keep refining your study in the builder.</p>
+        <p className="text-body-small text-surface-foreground">Here’s what I’ll draft your interview from. Keep refining it in the chat, and tell me when you’re ready for me to draft the interview.</p>
       </header>
-      {/* Two columns only when the panel is wide enough: on a narrower screen the second column was about 165px and cut off its cards' headers (feedback, 2026-11-05), so
-          the cards stack in one column, the research goal, objectives, audience and setup first and the questions after them. */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-y-auto p-5 @min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="order-last flex flex-col gap-4 @min-[760px]:order-none">
-          {/* The questions so far, as the chat adds them; with none, the AI drafts them once the research method is settled (Tamy, 2026-11-12). */}
-          <PlanQuestionsCard
-            title="Question list"
-            questions={questions}
-            kinds={method ? METHODS[method].kinds : []}
-            kindLabel={kindLabel}
-            // No type dropdown in the AI-guided setup (Tamy, 2026-11-13): the type is a plain tag, and the researcher asks the chat to change it.
-          />
-        </div>
+      {/* The goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): no questions, no research method and no Build study; the chat asks whether to draft the
+          interview. */}
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <div className="flex min-w-0 flex-col gap-4">
           {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. */}
           <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={proposal.goal} />
@@ -96,41 +55,8 @@ export function StudyPlanPanel({ proposal, method, confirmed, kept, onKeep, onAd
               }
             />
           )}
-          {/* The Research method card (Tamy, 2026-11-06; it replaces Setup), titled with the method's name: what the method is about and the settings choosing it sets by itself. Shown only once a method is chosen or the AI set one (Not sure is no method). */}
-          {FEATURES.researchMethod && type && type !== 'unknown' && (
-            <TopicCard
-              icon={<Flask size={24} aria-hidden />}
-              title={researchTypeInfo(type).label}
-              className={WRAP_HEADER}
-              // Inferred when the AI chose the method rather than the researcher.
-              badge={type === inferredType || (aiType && !typeKept) ? <InferredTag onConfirm={onKeepType} onRejectNow={onChangeType} /> : undefined}
-              description={
-                <span className="flex flex-col gap-4">
-                  <span className="text-body-base text-surface-foreground">{researchTypeInfo(type).description ?? 'A study you defined.'}</span>
-                  {method && methodSettingLines(type, method).length > 0 && (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-ui-label text-surface-foreground">Settings it sets automatically</span>
-                      <ul className="list-disc ps-5 text-body-base text-surface-foreground">
-                        {methodSettingLines(type, method).map((line) => (
-                          <li key={line}>{line}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </span>
-              }
-            />
-          )}
         </div>
       </div>
-      {/* No Cancel (Tamy, 2026-11-16): Build study is the one action here; leaving the setup is done from the study switcher in the top bar. */}
-      <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
-        {onBuild && (
-          <Button disabled={building || drafting} onClick={onBuild}>
-            Build study
-          </Button>
-        )}
-      </footer>
     </aside>
   )
 }

@@ -43,3 +43,20 @@ describe('the same choice asked by the study plan assistant', () => {
     expect(readModeReply('Improve them please')).toBe('review')
   })
 })
+
+describe('the ready ask that replaces Build study (2026-11-17)', () => {
+  it('reads a short yes as drafting the interview', async () => {
+    const { readsReady, DRAFT_IT } = await import('../intake/modeAsk')
+    for (const t of ['yes', 'Yes!', 'go ahead', 'draft it', 'Sure.', 'ok', "let's go", 'I’m ready', DRAFT_IT]) expect(readsReady(t), t).toBe(true)
+  })
+  it('leaves a change or a longer message to the assistant', async () => {
+    const { readsReady } = await import('../intake/modeAsk')
+    for (const t of ['yes but add a question about price', 'ok change the audience', 'no', 'what will you draft?', 'yes, and please make it shorter and in Spanish for the team']) expect(readsReady(t), t).toBe(false)
+  })
+  it('says what the interview is drafted from', async () => {
+    const { planReadyText } = await import('../intake/modeAsk')
+    expect(planReadyText(3)).toContain('3 learning objectives')
+    expect(planReadyText(1)).toContain('one learning objective')
+    expect(planReadyText(3)).not.toMatch(/Build study/)
+  })
+})
