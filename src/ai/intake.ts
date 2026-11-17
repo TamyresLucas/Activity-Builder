@@ -371,7 +371,7 @@ export function intakeErrorMessage(err: unknown): string {
     case 'model_unavailable':
       return 'The AI service rejected the request.'
     default:
-      return 'I couldn’t reach the AI service.'
+      return 'No AI model answered.'
   }
 }
 

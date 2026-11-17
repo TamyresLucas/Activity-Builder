@@ -342,15 +342,12 @@ describe('the flow with the agent', () => {
       expect(r.proposal.suggested?.objectives).toEqual(other)
       expect(r.proposal.objectivesPicked).toBeFalsy()
     })
-    it('with no model, takes the ticked ones as if Use the selected had been clicked', async () => {
+    it('with no model, says so for Try again, with nothing changed (Tamy, 2026-11-17)', async () => {
       const held = await offer()
       const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
         throw new Error('no model')
       })
-      const r = await advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: text }, rulesAi(agent))
-      // Read as a list, as a click is (a closing full stop is dropped).
-      expect(r.proposal.objectives).toEqual(PLAN.objectives.map((o) => o.replace(/\.$/, '')))
-      expect(r.pending?.kind).not.toBe('objectives')
+      await expect(advanceIntake({ text: ask, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: text }, rulesAi(agent))).rejects.toThrow('no model')
     })
   })
 
@@ -383,13 +380,11 @@ describe('the flow with the agent', () => {
     expect(talked.usedAi).toEqual(['agent'])
   })
 
-  it('falls back to the rules when no model answers', async () => {
+  it('says no model answered, for Try again, instead of carrying on by rules (Tamy, 2026-11-17)', async () => {
     const agent = vi.fn<NonNullable<IntakeAi['agent']>>(async () => {
       throw new Error('busy')
     })
-    const r = await advanceIntake({ text: '1. How satisfied are you with delivery?', file: null, previous: null, pending: null, mode: 'as-written' }, rulesAi(agent))
-    expect(r.usedAi).not.toContain('agent')
-    expect(r.pending?.kind).toBe('scale')
+    await expect(advanceIntake({ text: 'I want to understand why people cancel meal kits.', file: null, previous: null, pending: null, mode: 'review' }, rulesAi(agent))).rejects.toThrow('busy')
   })
 
   it('runs the guardrails before the agent', async () => {

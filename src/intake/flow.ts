@@ -589,8 +589,10 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
     try {
       const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}), ...(skip ? { skip: true } : {}) })
       result = { ...turn, usedAi: ['agent'] }
-    } catch {
-      // The rules flow carries on.
+    } catch (err) {
+      // When no model answers, the chat says so and offers Try again, with nothing changed (Tamy, 2026-11-17): before, the rules flow carried on with its own questions ("List at least two
+      // learning objectives, one per line"), which read as a different assistant.
+      throw err
     }
   }
   // With no model, the ticked ones are taken as if Use the selected had been clicked (the rest of the message waits).

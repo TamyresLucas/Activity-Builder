@@ -156,9 +156,10 @@ describe('nothing that states a goal', () => {
     })
     ai.full = vi.fn(async () => ({ name: '', goal: '', audience: '', objectives: [], intro: '', outro: '', clarifications: [], settings: {}, questions: [{ text: 'Why did you subscribe?', kind: 'open-end' as const }] }) as Proposal)
     ai.fromDocument = vi.fn(async () => ({ name: 'n', goal: 'Learn why subscribers stay.', audience: 'US subscribers', objectives: ['Understand why subscribers stay.', 'Identify what they value most.'], links: [] }))
-    const { proposal } = await chat([{ text: '', file: doc('1. Why did you subscribe?') }, { text: 'Understand why subscribers stay.\nIdentify what they value most.' }], 'as-written', ai)
-    // A readable file goes to the assistant first (2026-11-13; here it fails, so the rules take it); the answer to the objectives never does.
-    expect(vi.mocked(ai.agent).mock.calls.map((c) => (c[0] as { attached?: string }).attached)).toEqual([expect.any(String)])
+    // A file only a model can read as it is (no text read in the browser) goes to the document reading, not the assistant; the answer to the objectives never goes to it either.
+    // (A readable file goes to the assistant, and when no model answers the chat now says so instead of carrying on by rules: 2026-11-17.)
+    const { proposal } = await chat([{ text: '', file: { ...doc('1. Why did you subscribe?'), text: undefined } }, { text: 'Understand why subscribers stay.\nIdentify what they value most.' }], 'as-written', ai)
+    expect(ai.agent).not.toHaveBeenCalled()
     expect(proposal.objectives).toHaveLength(2)
   })
 
