@@ -57,7 +57,7 @@ import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
-import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, RIGHT_PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
+import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
@@ -100,6 +100,8 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 
 /** Where this viewer's right-column width is kept. */
 const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
+/** The Outline column's width (`PANEL_WIDTH` in SlidePanel), in pixels. */
+const OUTLINE_WIDTH_PX = parseInt(PANEL_WIDTH, 10)
 
 export default function App() {
   useWidePopups()
@@ -330,6 +332,8 @@ export default function App() {
     }
   })
   const [resizing, setResizing] = useState(false)
+  /** The Outline's width the sidebar chat takes over while the Outline is collapsed (see `chatExtra`), read by the resize handler. */
+  const chatExtraRef = useRef(0)
   const resizePanel = (width: number) => {
     const next = Math.round(Math.min(MAX_RIGHT_PANEL, Math.max(MIN_RIGHT_PANEL, width)))
     setPanelWidth(next)
@@ -342,7 +346,8 @@ export default function App() {
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault()
     setResizing(true)
-    const move = (ev: PointerEvent) => resizePanel(window.innerWidth - ev.clientX)
+    // While the sidebar chat also has the Outline's width, the dragged edge sets the column's own width under it, so the column does not jump.
+    const move = (ev: PointerEvent) => resizePanel(window.innerWidth - ev.clientX - chatExtraRef.current)
     const up = () => {
       setResizing(false)
       window.removeEventListener('pointermove', move)
@@ -1160,6 +1165,12 @@ export default function App() {
         ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
       ]
   const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
+  /**
+   * With the Outline collapsed and the sidebar chat showing in the right column, the chat also takes the Outline's width (Tamy, 2026-11-16), and gives it back when the Outline opens or a
+   * question's settings take the column. The floating and full-screen chats are not in the column, so they keep their size.
+   */
+  const chatExtra = !sideOpen && rightOpen && chatInColumn && !hasSettings ? OUTLINE_WIDTH_PX : 0
+  chatExtraRef.current = chatExtra
   const renderChat = () => (
         <ChatPanel
           suggestions={activity.suggestedChanges}
@@ -1218,7 +1229,7 @@ export default function App() {
         <ImprovementsContext.Provider value={improvementsApi}>
         <ProofreadContext.Provider value={proofread}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth}px` } as React.CSSProperties}>
+        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
           <TopBar
             activity={activity}
             activities={activities}

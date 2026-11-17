@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- With the Outline collapsed, the sidebar chat widens into the space it freed (and gives it back when the Outline opens or a question's settings take the column); the floating chat keeps its size.
 - The Study Plan has no Cancel button; Build study is its only action.
 - The confirmation for deleting the consent form, a background document or a question's image or video has no support text under its title; its body names what is deleted and says it can't be undone, and Delete is enabled only once "I understand this can't be undone" is ticked.
 - Deleting a question or a description happens at once, with Undo in the message that follows, as study builders do it; the confirmation stays for removing the consent form, a background document or a question's image or video.
