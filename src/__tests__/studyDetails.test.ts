@@ -86,11 +86,11 @@ describe('the Description element', () => {
 
 describe('empty fields the researcher has not filled yet (Tamy, 2026-11-16)', () => {
   const base = () => ({ ...seedActivityFor('ai-interview'), dismissed: [] })
-  it('an empty question text or empty answer options show no error on the card, but hold launch', () => {
+  it('an empty question text or empty answer options show nothing on the card and are not errors', () => {
     const empty = { ...blankQuestion('select-one'), text: '' }
     const report = evaluate({ ...base(), questions: [empty] })
     expect(report.byTarget[empty.id]).toBeUndefined()
-    expect(report.canLaunch).toBe(false)
+    expect(report.errors).toBe(0)
   })
   it('a choice question with fewer than two options is still called out', () => {
     const q = { ...blankQuestion('select-one'), text: 'Which of these plans did you choose last month?', options: ['Basic'] }

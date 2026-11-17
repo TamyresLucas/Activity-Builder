@@ -333,7 +333,8 @@ describe('the samples', () => {
 describe('the sample with deliberate issues', () => {
   it('shows errors, content mistakes and quality issues, and a low score', () => {
     const report = evaluate(issuesSeedActivity())
-    expect(report.errors).toBeGreaterThanOrEqual(5)
+    // Only ERR-7 is an error since 2026-11-16; the others are still found, as warnings.
+    expect(report.errors).toBeGreaterThanOrEqual(1)
     const rules = new Set(report.findings.map((f) => f.rule))
     for (const r of ['ERR-2', 'ERR-5', 'ERR-7', 'ERR-9', 'ERR-10', 'CNT-6', 'QLT-4', 'QLT-7', 'ERR-13', 'ERR-14', 'ERR-16', 'ERR-17', 'QLT-WEL', 'QLT-14']) expect(rules.has(r)).toBe(true)
     expect(report.band).toBe('low')
@@ -368,9 +369,9 @@ describe('the quality score', () => {
     const report = evaluate(withQuestions({ text: 'Has it been long?', followUps: 2 }, { text: '' }))
     expect(report.byImpact.medium).toBe(1)
     expect(report.findings[0].category).toBe('error')
-    // An empty question holds launch but shows no error on its card (Tamy, 2026-11-16).
+    // An empty question shows nothing on its card and does not hold launch (Tamy, 2026-11-16).
     expect(report.byTarget.t1).toBeUndefined()
-    expect(report.canLaunch).toBe(false)
+    expect(report.canLaunch).toBe(true)
     expect(worstOf(report.byTarget.t0)).toBe('medium')
     expect(worstOf(undefined)).toBeNull()
   })
@@ -388,8 +389,9 @@ describe('dismissing', () => {
     expect(evaluate(edited).findings.some((f) => f.rule === 'QLT-7')).toBe(true)
   })
   it('never dismisses an error, and drops keys that no longer match anything', () => {
-    const broken = withQuestions({ text: '' })
-    const errKey = allFindings(broken)[0].key
+    // The one error: probes with no Context for AI.
+    const broken = withQuestions({ text: 'Tell me about the last time you visited the store.', followUps: 2, aiContext: '' })
+    const errKey = allFindings(broken).find((f) => f.rule === 'ERR-7')!.key
     expect(activityReducer({ activity: broken, past: [] }, { type: 'DISMISS_FINDING', key: errKey }).activity.dismissed).toBeUndefined()
     const once = activityReducer({ activity: quality, past: [] }, { type: 'DISMISS_FINDING', key: key(quality) }).activity
     const fixed = { ...once, questions: [{ ...once.questions[0], text: 'Tell me about it.' }] }
@@ -450,10 +452,10 @@ describe('the welcome message basics', () => {
 describe('severity: Blocking, Warning, Advisory', () => {
   it('maps an error to Blocking, high and medium impact to Warning and low impact to Advisory', () => {
     const f = allFindings(withQuestions({ text: '' }, { text: 'Why did you answer question 9 that way?' }))
-    expect(f.find((x) => x.rule === 'ERR-2')?.severity).toBe('blocking')
+    expect(f.find((x) => x.rule === 'ERR-2')?.severity).toBe('warning')
     const issues = allFindings(issuesSeedActivity())
     for (const x of issues) {
-      if (x.category === 'error') expect(x.severity).toBe('blocking')
+      if (x.category === 'error') expect(x.severity).toBe(x.rule === 'ERR-7' ? 'blocking' : 'warning')
       else expect(x.severity).toBe(x.impact === 'high' || x.impact === 'medium' ? 'warning' : 'advisory')
     }
     expect(issues.some((x) => x.severity === 'warning')).toBe(true)
@@ -472,19 +474,19 @@ describe('severity: Blocking, Warning, Advisory', () => {
     const lastBlocking = f.map((x) => x.severity).lastIndexOf('blocking')
     expect(f.slice(0, lastBlocking + 1).every((x) => x.severity === 'blocking')).toBe(true)
   })
-  it('an error about wording the researcher supplied as written is a Warning, but structural errors still block', () => {
+  it('every error but missing Context for AI is a Warning, as written or not', () => {
     const wording = { text: 'Why did you answer question 9 that way?' }
     const review = withQuestions(wording, { text: '' })
-    expect(allFindings(review).find((x) => x.rule === 'ERR-15')?.severity).toBe('blocking')
+    expect(allFindings(review).find((x) => x.rule === 'ERR-15')?.severity).toBe('warning')
     const asWritten = { ...review, handling: 'as-written' as const }
     const f15 = allFindings(asWritten).find((x) => x.rule === 'ERR-15')
     expect(f15?.severity).toBe('warning')
     expect(f15?.category).toBe('error')
-    expect(allFindings(asWritten).find((x) => x.rule === 'ERR-2')?.severity).toBe('blocking')
-    // With only the wording error left, launch is allowed.
+    expect(allFindings(asWritten).find((x) => x.rule === 'ERR-2')?.severity).toBe('warning')
+    // A wording error never blocks launch now, as written or not; only ERR-7 does.
     const onlyWording = { ...withQuestions(wording), handling: 'as-written' as const }
     expect(evaluate(onlyWording).canLaunch).toBe(true)
-    expect(evaluate({ ...onlyWording, handling: 'review' }).canLaunch).toBe(false)
+    expect(evaluate({ ...onlyWording, handling: 'review' }).canLaunch).toBe(true)
   })
   it('the intake sets handling from its mode: Manual is as-written, Auto is review', () => {
     const proposal: Proposal = { name: 'N', goal: 'Understand why people stay.', audience: 'Subscribers.', questions: [{ text: 'Why did you stay?', kind: 'open-end', label: 'Why', context: 'c' }], settings: {} } as unknown as Proposal

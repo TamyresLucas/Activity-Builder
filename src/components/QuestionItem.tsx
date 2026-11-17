@@ -2,10 +2,9 @@ import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, ToastInline } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
-import { ErrorBadge } from './ErrorBadge'
 import { InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
@@ -156,8 +155,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               name={`Question ${index + 1} type`}
               onChange={locked ? undefined : (kind) => dispatch({ type: 'CHANGE_KIND', id: question.id, kind })}
             />
-            {/* The number of errors (Must fix) on this question, only errors (Tamy, 2026-11-06); a click opens it in Optimize; no pop-up on hover. */}
-            {errors.length > 0 && <ErrorBadge count={errors.length} number={index + 1} target={question.id} messages={errors.map((f) => f.headline)} />}
             {METHODS[method].perQuestionTime && !locked && (
               <MinutesEdit
                 value={question.minutes}
@@ -219,8 +216,33 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         />
         {/* Where the AI moderator probes the question, how many probes: at the bottom of the card, on the left (Tamy, 2026-11-05). */}
         {hasFollowUps(method, question.kind) && (
-          <div className="flex justify-start">
+          <div className="flex flex-col items-start gap-2">
             <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>
+            {/* The one error a question can have, under the probes it is about (Tamy, 2026-11-16): probes on with no Context for AI. The design system's inline message, with a way to fix it. */}
+            {errors.some((f) => f.rule === 'ERR-7') && (
+              <ToastInline
+                variant="destructive"
+                className="w-full"
+                actionsPlacement="end"
+                actions={
+                  locked ? undefined : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelect(question.id)
+                      }}
+                    >
+                      Add context
+                    </Button>
+                  )
+                }
+              >
+                <span className="font-semibold">Missing Context for AI.</span> The AI moderator needs it to know what to listen for before it can ask follow-ups.
+              </ToastInline>
+            )}
           </div>
         )}
       </QuestionEditorCard>

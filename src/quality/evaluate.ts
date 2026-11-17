@@ -24,7 +24,14 @@ export const bySeverity = (a: Finding, b: Finding) => Number(b.severity === 'blo
 // ERR-9 ("Other, please specify") is not here: it is not supported, so it blocks launch even in a study built as written (Tamy, 2026-11-10).
 export const VERBATIM_RULES = new Set(['ERR-13', 'ERR-14', 'ERR-15', 'ERR-17'])
 
+/**
+ * The only error (it blocks launch and shows in red): probes on with no Context for AI (Tamy, 2026-11-16). Every other rule the spec calls an error is a high-impact warning: still checked,
+ * not shown as an error.
+ */
+export const ERROR_RULES = new Set(['ERR-7'])
+
 const withSeverity = (f: Finding, activity: Activity): Finding => {
+  if (f.category === 'error' && !ERROR_RULES.has(f.rule)) return { ...f, impact: 'high', severity: 'warning' }
   if (f.category === 'error' && activity.handling === 'as-written' && VERBATIM_RULES.has(f.rule)) return { ...f, impact: 'high', severity: 'warning' }
   return { ...f, severity: severityOf(f.category, f.impact) }
 }

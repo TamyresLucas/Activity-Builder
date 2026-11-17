@@ -30,11 +30,12 @@ describe('"Other, please specify"', () => {
     expect(withoutOtherSpecify(['A', 'Other: ____', 'Please specify'])).toEqual(['A', 'None of the above'])
   })
 
-  it('blocks launch even in a study built as written', () => {
+  it('is a warning, not an error, even in a study built as written', () => {
+    // Since 2026-11-16 (Tamy) only probes with no Context for AI (ERR-7) are an error that blocks launch; every other rule is a warning, offered as an improvement in the chat review.
     const a = study([{ kind: 'select-one', text: 'Which store did you use most recently?', options: ['Online', 'In store', 'Other, please specify'], followUps: 0 }], { handling: 'as-written' })
     const report = evaluate(a)
-    expect(report.findings.find((f) => f.rule === 'ERR-9')?.severity).toBe('blocking')
-    expect(report.canLaunch).toBe(false)
+    expect(report.findings.find((f) => f.rule === 'ERR-9')?.severity).toBe('warning')
+    expect(report.canLaunch).toBe(true)
   })
 
   it('never reaches a study the AI improves; as written keeps it', () => {

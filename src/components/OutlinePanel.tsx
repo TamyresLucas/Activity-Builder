@@ -128,7 +128,8 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
     <QuestionNavItem
       questionType={iconType(item.kind)}
       error={(report.byTarget[item.id] ?? []).some((f) => f.severity === 'blocking')}
-      warning={(report.byTarget[item.id] ?? []).some((f) => f.severity === 'warning')}
+      // Only the one error (probes with no Context for AI) is marked here; everything else is an improvement offered in the chat review, not a warning (Tamy, 2026-11-16).
+      warning={FEATURES.qualityCheck && (report.byTarget[item.id] ?? []).some((f) => f.severity === 'warning')}
       selected={item.id === selectedId}
       hovered={item.id === hoveredId}
       {...hoverHandlers(item.id)}

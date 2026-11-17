@@ -25,7 +25,7 @@ describe('the Optimize tab', () => {
     const list = notesFor(a, evaluate(a))
     // A Must fix does not jump the queue: question 2's blocker comes after question 1's notes and before question 3's.
     const at = (target: string) => list.all.findIndex((n) => n.target === target)
-    const blocker = list.all.findIndex((n) => n.kind === 'finding' && n.finding.severity === 'blocking' && n.target === 'b')
+    const blocker = list.all.findIndex((n) => n.kind === 'finding' && n.finding.category === 'error' && n.target === 'b')
     expect(blocker).toBeGreaterThan(-1)
     if (at('a') >= 0) expect(at('a')).toBeLessThan(blocker)
     expect(blocker).toBeLessThan(at('c'))

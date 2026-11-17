@@ -66,16 +66,17 @@ const activity = (questions: Activity['questions']): Activity =>
   }) as unknown as Activity
 
 describe('a question just added', () => {
-  it('shows no notes until it is written, but still holds launch', () => {
+  it('shows no notes until it is written', () => {
     const q = { ...blankQuestion('open-end'), id: newId() }
     // An empty question is never called out on its card (Tamy, 2026-11-16), only kept from launching.
     const shown = evaluate(activity([q]))
     expect(shown.findings.some((f) => f.rule === 'ERR-2' && f.target === q.id)).toBe(true)
     expect(shown.byTarget[q.id]?.some((f) => f.rule === 'ERR-2')).toBeFalsy()
-    expect(shown.canLaunch).toBe(false)
+    // Since 2026-11-16 (Tamy) only probes with no Context for AI (ERR-7) are an error that blocks launch; every other rule is a warning, offered as an improvement in the chat review.
+    expect(shown.canLaunch).toBe(true)
     const held = evaluate(activity([q]), undefined, q.id)
     expect(held.byTarget[q.id]).toBeUndefined()
-    expect(held.canLaunch).toBe(false)
+    expect(held.canLaunch).toBe(true)
   })
 
   it('starts open-ended in an AI interview, with no blank options', () => {

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- Only probes with no Context for AI count as an error (it blocks launch): it shows under the question's probes badge as "Missing Context for AI" with Add context, instead of an error badge in the card header. Every other rule is no longer an error or a warning on the canvas or in the Outline; it is offered as an improvement in the chat review.
 - The Outline hides while a review is open in the chat (the sidebar chat takes its width) and comes back as it was when the review is done or skipped.
 - While a review waits in the chat, questions can't be selected on the canvas or in the Outline, so a stray click doesn't swap the chat for a question's settings; the review's caret is replaced by Skip review, which closes it with nothing changed and frees the canvas.
 - In the chat review, one row under each step holds the back and next icons around the counter on the left and the answers as buttons on the right (Dismiss ghost, Improve it outline, pressed when chosen), with Done on the last step.
