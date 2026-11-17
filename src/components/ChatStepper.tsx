@@ -108,12 +108,13 @@ export function ChatStepper({
             <p className="text-body-section text-surface-foreground">{current.title}</p>
             {current.detail && <div className="text-body-small whitespace-pre-line text-surface-foreground">{current.detail}</div>}
           </div>
-          {current.choices.map((c) => {
+          {current.choices.map((c, i) => {
             const selected = c.value !== 'dismiss' && answers[current.id] === c.value
             return (
               <ChatOption
                 key={c.value}
-                className={selected ? 'bg-accent-soft' : undefined}
+                // A line above the first answer sets the answers apart from the step's text (Tamy, 2026-11-16).
+                className={[i === 0 ? 'border-t border-border' : '', selected ? 'bg-accent-soft' : ''].filter(Boolean).join(' ') || undefined}
                 title={
                   <span className="flex items-center gap-2">
                     {c.title}
@@ -127,7 +128,8 @@ export function ChatStepper({
               />
             )
           })}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-6 py-3">
+          {/* A line under the navigation separates it from the chat box's text field below (Tamy, 2026-11-16). */}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border px-6 py-3">
             <span>
               <Button type="button" variant="ghost" size="sm" disabled={index === 0} onClick={() => go(index - 1)}>
                 <CaretLeft size={16} aria-hidden /> Back

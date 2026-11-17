@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- In the chat review, a line sits above the first answer and under the Back / counter / Next row.
 - The chat review waits for answers in the chat box, like the setup's questions: one step per question (its notes combined into one recommendation, named by number only) and per question to add, answered Improve it (Add it) or Dismiss, with Back, the counter and Next or Done; the question is centered and highlighted on the canvas while its step is open, a chosen Improve it shows selected on return, and Dismiss or Next change nothing. Done applies exact rewordings and asks the chat to rewrite the other questions from their notes. Claude doc updated.
 - The researcher's own messages sit on the right of the chat. The chat's review steps are laid out like Claude asks several questions before acting: a chip per step (a check once answered) and a Review chip, each step in the same choice list as the setup's questions (with the caret that hides it, the suggestion as plain text, the answers as rows), Back on the left and Next, then "Review answers", on the right; Review lists every answer and Done applies them.
 - With the Outline collapsed, the sidebar chat widens into the space it freed (and gives it back when the Outline opens or a question's settings take the column); the floating chat keeps its size.
