@@ -174,10 +174,6 @@ export function useIntake(
   const filesRef = useRef<AttachedFile[]>([])
   const [files, setFiles] = useState<AttachedFile[]>([])
   const historyMark = useRef(0)
-  /** Each turn's number: a turn the researcher stopped no longer changes anything when its answer arrives (Tamy, 2026-11-17). */
-  const runRef = useRef(0)
-  /** The message whose turn was stopped: sent again with the researcher's next one, so the step is redone with both. */
-  const interruptedRef = useRef<{ text: string; file: IntakeFile | null } | null>(null)
   /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
   const methodsNote = () => {
     if (!methodRef.current) return undefined
@@ -271,7 +267,6 @@ export function useIntake(
   }
 
   const ask = useCallback(async (text: string, file: IntakeFile | null, previous: Proposal | null, seed = false, ticked?: string[]) => {
-    const run = ++runRef.current
     setStatus('thinking')
     setError(null)
     let confirmed = ''
@@ -291,8 +286,6 @@ export function useIntake(
           confirmed = confirmation
         },
       })
-      // Stopped while it worked: the answer is dropped and nothing changes.
-      if (run !== runRef.current) return
       // "Drafting your research goal" stays up long enough to be read, even when the AI answers faster.
       if (draftingSince) await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_DRAFTING_MS - (Date.now() - draftingSince))))
       pendingRef.current = pending
@@ -323,26 +316,10 @@ export function useIntake(
       } else push({ role: 'ai', text: said, proposal: next, ...(logId ? { logId } : {}) })
     } catch (err) {
       console.error(err)
-      if (run === runRef.current) setError(intakeErrorMessage(err))
+      setError(intakeErrorMessage(err))
     } finally {
-      if (run === runRef.current) setStatus('idle')
+      setStatus('idle')
     }
-  }, [])
-
-  /**
-   * Stop (Tamy, 2026-11-17, as Claude has it): what the AI is doing is dropped, the step it was on comes back as it was, and the researcher's next message is sent together with the one
-   * that was stopped, so the step is redone with both (an answer given then is not asked for again). Stopped while the questions were being reviewed, the review is made again after it.
-   */
-  const stop = useCallback((during?: IntakeStatus) => {
-    runRef.current++
-    pendingRef.current = priorPendingRef.current
-    agentHistory.current.length = historyMark.current
-    if (during === 'checking-questions' && modeAskRef.current && !modeChosenRef.current) {
-      askAgainRef.current = modeAskRef.current.method
-      modeAskRef.current = null
-      setModeAsk(null)
-    } else if (last.current) interruptedRef.current = last.current
-    setStatus('idle')
   }, [])
 
   /**
@@ -477,10 +454,7 @@ export function useIntake(
       }
       startedRef.current = true
       if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
-      // After Stop, the stopped message goes with this one: the step is redone with both.
-      const stopped = interruptedRef.current
-      interruptedRef.current = null
-      await ask(stopped ? `${stopped.text.trim()}\n\n${text.trim()}` : text, file ?? stopped?.file ?? null, proposalRef.current, held, ticked)
+      await ask(text, file, proposalRef.current, held, ticked)
       // Their questions changed while the two answers waited: the review is made again for them, with the answers under it.
       if (asking && modeAskRef.current && reviewedKey(proposalRef.current) !== askedKey) {
         modeAskRef.current = null
@@ -511,11 +485,8 @@ export function useIntake(
       const plan = proposalRef.current
       if (previewRef.current && plan?.questions.some((q) => !q.byAssistant)) {
         setStatus('checking-questions')
-        const run = runRef.current
         try {
           const reviewed = await previewRef.current(plan, picked).catch(() => null)
-          // Stopped while it reviewed: nothing is shown; the review is made again after the researcher's next message (`stop`).
-          if (run !== runRef.current) return
           changes = reviewed?.changes ?? null
           next.fit = reviewed?.fit
         } finally {
@@ -687,5 +658,5 @@ export function useIntake(
     })
   }, [])
 
-  return { stop, builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

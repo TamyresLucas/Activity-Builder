@@ -1290,7 +1290,6 @@ export default function App() {
                 link={intake.link}
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
-                onStop={intake.stop}
                 buildSteps={buildSteps(
                   !intake.proposal?.questions.some((q) => !q.byAssistant)
                     ? { kind: 'draft' }

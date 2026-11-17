@@ -15,7 +15,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target, Stop } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -73,8 +73,6 @@ interface Props {
   onSkipLink?: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
-  /** Stops what the AI is doing (Tamy, 2026-11-17): the step comes back, and the next message redoes it. */
-  onStop?: (during: IntakeStatus) => void
   /** The steps the building screen lists for this study, and the stage the build is at. */
   buildSteps?: BuildStep[]
   buildStage?: BuildStage | null
@@ -357,7 +355,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null, onStop }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -610,8 +608,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         />
         {/* The disclaimer sits 4px under the chat box (Tamy, 2026-11-17). */}
         <div className="flex flex-col gap-1">
-        {/* While the AI works, Stop sits where Send is, as in Claude (Tamy, 2026-11-17). */}
-        <div className="relative">
         <ChatInput
           // The empty attachment that turns on Send for the ticked objectives takes no space (the box would grow by its gap).
           className="[&_.flex-wrap:empty]:hidden"
@@ -694,12 +690,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : undefined
           }
         />
-          {onStop && status !== 'idle' && !building && (
-            <Button type="button" variant="outline" size="icon" aria-label="Stop" className="absolute right-2.5 bottom-2.5 rounded-full" onClick={() => onStop(status)}>
-              <Stop size={14} weight="fill" aria-hidden />
-            </Button>
-          )}
-        </div>
         <AiDisclaimer />
         </div>
       </div>
