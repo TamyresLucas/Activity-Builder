@@ -36,6 +36,8 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 import { ChatStepper, type StepperItem } from './ChatStepper'
 import { AiDisclaimer } from './AiDisclaimer'
+import { FEATURES } from '../features'
+
 
 export type ChatLayout = 'floating' | 'sidebar' | 'full'
 
@@ -379,7 +381,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
               footer={
                 <span className="flex items-center gap-2">
                   {/* A request that changed the activity: the version from before it comes back with this button. */}
-                  {m.snapshot && onRestore && (
+                  {/* Restoring a version is a way back too, so it is off with the chat's undo (Tamy, 2026-11-17: no versions in the first release). */}
+                  {FEATURES.chatUndo && m.snapshot && onRestore && (
                     <Button variant="ghost" size="sm" disabled={status !== 'idle' || m.snapshot.id !== activityId} onClick={() => onRestore(m.id)}>
                       Restore this version
                     </Button>
