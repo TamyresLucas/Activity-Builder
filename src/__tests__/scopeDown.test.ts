@@ -198,12 +198,12 @@ describe('the plan is not mentioned before it shows', () => {
 })
 
 describe('no "Got it" after the objectives pick', () => {
-  it('says how many things the study covers and how many stay out', async () => {
+  it('says, in the plan’s words, which learning objectives were added and how many were left out (Tamy, 2026-11-17)', async () => {
     const { objectivesPicked } = await import('../intake/system')
-    expect(objectivesPicked(4, 4)).toBe('The study will cover these 4 things to learn.')
-    expect(objectivesPicked(2, 4)).toBe('The study will cover these 2 things to learn. The other 2 stay out.')
-    expect(objectivesPicked(1, 2)).toBe('The study will cover this one thing to learn. The other one stays out.')
-    expect(objectivesPicked(3, 2)).toBe('The study will cover these 3 things to learn.')
+    expect(objectivesPicked(4, 4)).toBe('I added the 4 learning objectives to your study plan.')
+    expect(objectivesPicked(2, 4)).toBe('I added the 2 learning objectives you picked to your study plan and left out the other 2.')
+    expect(objectivesPicked(1, 2)).toBe('I added the learning objective you picked to your study plan and left out the other one.')
+    expect(objectivesPicked(3, 2)).toBe('I added the 3 learning objectives to your study plan.')
   })
 })
 

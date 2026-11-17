@@ -772,10 +772,15 @@ export const OBJECTIVES_WHY = 'I split your goal into learning objectives so eac
  * What the chat says once the researcher picked what they want to learn: how many things the study will cover and how many stay out, with no "Got it" (Tamy, 2026-11-13: say what the
  * answer adds, not that it arrived).
  */
+/**
+ * The line after the researcher picks their learning objectives: what was done, in the words the plan uses (Tamy, 2026-11-17: "The study will cover these 3 things to learn" read
+ * oddly). Active, names "learning objectives" as the plan's card does, and says what was left out only when something was.
+ */
 export function objectivesPicked(picked: number, offered: number): string {
-  const covered = `The study will cover ${picked === 1 ? 'this one thing' : `these ${picked} things`} to learn.`
   const out = offered - picked
-  return out > 0 ? `${covered} ${out === 1 ? 'The other one stays out.' : `The other ${out} stay out.`}` : covered
+  const what = picked === 1 ? 'the learning objective' : `the ${picked} learning objectives`
+  if (out <= 0) return `I added ${what} to your study plan.`
+  return `I added ${what} you picked to your study plan and left out the other ${out === 1 ? 'one' : out}.`
 }
 
 export const OBJECTIVES_QUESTION = 'What do you want to learn with this study?'
