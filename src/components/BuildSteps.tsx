@@ -1,4 +1,4 @@
-import { CheckCircle, Circle, CircleNotch } from '@phosphor-icons/react'
+import { CheckCircle, Circle } from '@phosphor-icons/react'
 import type { BuildStep } from '../intake/buildSteps'
 
 /**
@@ -14,7 +14,7 @@ export function BuildSteps({ steps, current }: { steps: BuildStep[]; current: nu
         return (
           <li key={s.stage} className="flex items-start gap-2.5" aria-current={now ? 'step' : undefined}>
             <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden>
-              {done ? <CheckCircle size={20} weight="fill" className="block text-accent-foreground" /> : now ? <CircleNotch size={20} className="block animate-spin text-primary" /> : <Circle size={20} className="block text-muted-foreground" />}
+              {done ? <CheckCircle size={20} weight="fill" className="block text-accent-foreground" /> : now ? <GradientSpinner /> : <Circle size={20} className="block text-muted-foreground" />}
             </span>
             <span className={`text-body-base ${done || now ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>
               {s.label}
@@ -24,5 +24,20 @@ export function BuildSteps({ steps, current }: { steps: BuildStep[]; current: nu
         )
       })}
     </ol>
+  )
+}
+
+/**
+ * The step under way: a ring whose colour sweeps from transparent to the accent and turns, like Claude's spinner (Tamy, 2026-11-17). A conic gradient in the current colour (the orchid
+ * accent of the checks), cut to a 2.5px ring by a radial mask.
+ */
+function GradientSpinner() {
+  const ring = 'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px))'
+  return (
+    <span
+      aria-hidden
+      className="block size-4.5 animate-spin rounded-full text-accent-foreground"
+      style={{ background: 'conic-gradient(from 90deg, transparent 10%, currentColor)', WebkitMask: ring, mask: ring }}
+    />
   )
 }
