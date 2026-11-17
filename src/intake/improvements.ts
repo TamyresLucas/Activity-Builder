@@ -127,11 +127,12 @@ export function previewItems(changes: SuggestedChange[]): { items: PreviewItem[]
 
 /**
  * How the researcher's questions fit what they told the chat (Tamy, 2026-11-17): the review checks them against the plan, not only against how AI interviews work. `missing` are topics no
- * question covers, with a question to add; `offTopic` are questions (by number) that serve none of the topics. Found by the coverage check (`reviewCoverage`).
+ * question covers, with a question to add; `offTopic` are questions (by number, with their wording) that serve none of the topics: the review recommends removing them, suggests
+ * nothing else for them, and Build with improvements removes them (Tamy, 2026-11-17). Found by the coverage check (`reviewCoverage`).
  */
 export interface PlanFit {
   missing: { topic: string; question?: string }[]
-  offTopic: number[]
+  offTopic: { number: number; text: string }[]
 }
 export const FIT_HEADING = 'How they fit what you told me'
 
@@ -140,8 +141,8 @@ export function fitLines(fit: PlanFit | undefined): string[] {
   if (!fit) return []
   const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
   return [
-    ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet.${m.question ? ` I’d add “${m.question.trim()}”` : ''}`),
-    ...fit.offTopic.map((n) => `Question ${n} isn’t about any of the topics in your plan. Ask me to remove it if you don’t need it.`),
+    ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`),
+    ...fit.offTopic.map((q) => `Question ${q.number} isn’t about any of the topics in your plan, so I’d remove it.`),
   ]
 }
 

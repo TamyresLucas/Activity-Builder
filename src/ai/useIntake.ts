@@ -335,12 +335,14 @@ export function useIntake(
     setMode(picked)
     modeRef.current = picked
     // Build with improvements also adds the questions the review suggested for topics none of theirs covers (Tamy, 2026-11-17), written by the assistant, under the topic they cover.
+    // It also removes the questions the review recommended removing, those that serve none of the topics (Tamy, 2026-11-17).
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
+    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).map((q) => q.text.trim()) : [])
     const plan = proposalRef.current
-    if (adds.length && plan) {
+    if ((adds.length || drops.size) && plan) {
       const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
       const added: ProposedQuestion[] = adds.map((m) => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) }))
-      const next = { ...plan, questions: [...plan.questions, ...added] }
+      const next = { ...plan, questions: [...plan.questions.filter((q) => !drops.has(q.text.trim())), ...added] }
       proposalRef.current = next
       setProposal(next)
     }

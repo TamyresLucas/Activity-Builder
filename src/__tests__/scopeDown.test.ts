@@ -306,10 +306,10 @@ describe('two reply fixes (Tamy, 2026-11-16)', () => {
 describe('the review checks the questions against what the researcher said (Tamy, 2026-11-17)', () => {
   it('lists topics no question covers and questions off every topic first, then the changes, then what each button does', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
-    const text = improvementsPreview([], 4, { missing: [{ topic: 'Identify what would bring them back.', question: 'What, if anything, would make you subscribe again?' }], offTopic: [3] })
+    const text = improvementsPreview([], 4, { missing: [{ topic: 'Identify what would bring them back.', question: 'What, if anything, would make you subscribe again?' }], offTopic: [{ number: 3, text: 'How do you feel about our new logo?' }] })
     expect(text).toBe([
       'I checked your 4 questions against what you told me and against how AI interviews work. The wording works for an AI interview; here’s how they fit what you told me.',
-      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”\n- Question 3 isn’t about any of the topics in your plan. Ask me to remove it if you don’t need it.',
+      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”\n- Question 3 isn’t about any of the topics in your plan, so I’d remove it.',
       'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
     ].join('\n\n'))
     expect(text).not.toMatch(/learning objective/i)

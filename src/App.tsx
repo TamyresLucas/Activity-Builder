@@ -153,13 +153,16 @@ export default function App() {
       objectivesOf(created).length ? reviewCoverage(created).catch(() => null) : Promise.resolve(null),
     ])
     const topics = objectivesOf(created)
+    const off = new Set((coverage?.assignments ?? []).filter((a) => a.objectiveId === null).map((a) => a.questionId))
     const fit: PlanFit | undefined = coverage
       ? {
           missing: coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic),
-          offTopic: (coverage.assignments ?? []).filter((a) => a.objectiveId === null).map((a) => asked.findIndex((q) => q.id === a.questionId) + 1).filter((n) => n > 0),
+          offTopic: asked.flatMap((q, i) => (off.has(q.id) ? [{ number: i + 1, text: q.text }] : [])),
         }
       : undefined
-    return { changes: out.suggestedChanges ?? [], fit }
+    // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).
+    const changes = (out.suggestedChanges ?? []).filter((c) => ![...off].some((id) => c.key.split(':').includes(id)))
+    return { changes, fit }
   })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).
   const projectStudyNames = activities.filter((a) => a.projectName === activity.projectName).map((a) => a.name)
