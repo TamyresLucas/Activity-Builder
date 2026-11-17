@@ -1050,10 +1050,10 @@ export default function App() {
     chat.markResolved(messageId, answers)
     const done = [contexts && `added the Context for AI to ${contexts === 1 ? 'a question' : `${contexts} questions`}`, reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
     if (toRewrite.length) {
-      if (done.length) chat.say(`I ${done.join(' and ')}. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.`)
+      if (done.length) chat.say(`I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}`)
       const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)
       void chat.send(`Improve ${asks.length === 1 ? asks[0] : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`}, following these recommendations. Keep what each question asks about.`, missing, null)
-    } else chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
+    } else chat.say(done.length ? `Done: I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}` : 'Done: nothing changed.')
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1120,7 +1120,7 @@ export default function App() {
             if (chosen.length) dispatch({ type: 'APPLY_SUGGESTIONS', ids: chosen })
             if (rest.length) dispatch({ type: 'DISMISS_SUGGESTIONS', ids: rest })
             const n = chosen.length
-            chat.say(n ? `Done: I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}. You can undo it.` : 'Understood: I kept what you wrote, exactly as it is.')
+            chat.say(n ? `Done: I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}.${FEATURES.chatUndo ? ' You can undo it.' : ''}` : 'Understood: I kept what you wrote, exactly as it is.')
           }}
           onDismissSuggestions={() => {
             dispatch({ type: 'DISMISS_SUGGESTIONS' })

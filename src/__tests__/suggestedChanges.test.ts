@@ -177,10 +177,21 @@ describe('the chat assistant applies the suggested improvements the researcher a
     expect(state().activity.questions[0].text).toBe('What do you like about the library?')
     expect(run('apply_improvements', { all: true })).toMatchObject({ ok: false })
   })
-  it('can be undone', async () => {
+  it('says undo is not available in the first release, and offers to make the change back by hand (Zolin, 2026-11-17)', async () => {
+    const { run } = await setup()
+    run('apply_improvements', { all: true })
+    const out = run('undo_last_change', {}) as { ok: boolean; error: string }
+    expect(out.ok).toBe(false)
+    expect(out.error).toMatch(/not available/)
+    expect(out.error).toMatch(/by hand/)
+  })
+  it('can be undone, once the chat has undo again', async () => {
+    const { FEATURES } = await import('../features')
+    FEATURES.chatUndo = true
     const { run, state } = await setup()
     run('apply_improvements', { all: true })
     expect(run('undo_last_change', {})).toMatchObject({ ok: true })
+    FEATURES.chatUndo = false
     expect(state().activity.questions[0].text).toBe('What do you like about the library?')
   })
 })
@@ -244,3 +255,4 @@ describe('Improve it on landing', () => {
     expect(landed.improvements?.goal).toEqual({ original: study().goal, improved: landed.goal, reason: 'Says why it matters.' })
   })
 })
+

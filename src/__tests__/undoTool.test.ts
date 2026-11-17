@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { FEATURES } from '../features'
 import { seedActivityFor } from '../data/seed'
 import { createToolRunner, describeUndo, toolDeclarationsFor } from '../ai/tools'
 import { activityReducer, type ActivityState } from '../state/activityReducer'
@@ -74,3 +75,7 @@ describe('the chat assistant can undo the last change that can be undone', () =>
     expect(describeUndo(fewer, seed)).toContain('Restored the deleted question 1')
   })
 })
+
+// The chat's undo is off in the prototype (Zolin, 2026-11-17): the tests above run with it on, as it will be once the study has saved versions.
+beforeAll(() => { FEATURES.chatUndo = true })
+afterAll(() => { FEATURES.chatUndo = false })

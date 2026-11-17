@@ -10,6 +10,8 @@ import { applySuggestions } from '../suggestions'
 import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import { allResearchTypes, applyMethodSettings, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
 import { QUESTION_KIND_LABELS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import { FEATURES } from '../features'
+
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
 
@@ -279,6 +281,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         return { ok: true }
       }
       case 'undo_last_change': {
+        if (!FEATURES.chatUndo) return { ok: false, error: 'Undo is not available yet: a change can’t be taken back automatically. Say so, and offer to make the change back by hand (for example, add the deleted question again with its wording).' }
         const previous = made.pop() ?? undoTarget?.()
         if (!previous) return { ok: false, error: 'There is nothing to undo: only deleting, moving or retyping a question can be undone.' }
         const undone = describeUndo(working, previous)

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The builder chat can't undo a change (off for the first release, `FEATURES.chatUndo`): asked to undo, it says undo isn't available and offers to make the change back by hand, and its messages no longer say "You can undo it". Claude doc needs update.
 - Claude doc updated: the questions-from-type, improve-content, study plan assistant (intake-agent) and chat-assistant flows and the AI flows diagrams for the ready-to-draft step (the Study Plan shows no questions; prepareStudy drafts the interview once the researcher says they are ready) and the chat's languages section (filled only when a translation exists or is on screen).
 - The builder's chat no longer talks about a version of the study in another language unless a translation was actually made: the Autotranslate setting every study gets by default no longer counts as one.
 - The New study chat can edit a plan that already has more than 15 open-ended questions (it refused every change before); only a change that adds an open-ended question past 15 is held back, as a recommendation rather than a platform limit, and one past 40 questions as the platform's limit.
