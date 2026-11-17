@@ -397,12 +397,23 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         })
       } catch (err) {
         console.error(err)
-        const own = allFindings(created)
-        const errors = own.filter((f) => f.severity === 'blocking').length
-        // The built-in checks need no AI and are always up to date on the cards: they stand in for the review.
-        add({
-          text: `I checked your questions against the built-in checks, which are shown on your cards: ${own.length ? `${errors ? `${errors} ${errors === 1 ? 'issue' : 'issues'} to fix and ` : ''}${own.length - errors} ${own.length - errors === 1 ? 'recommendation' : 'recommendations'}` : 'nothing to fix'}.`,
-        })
+        // No model answered (busy or down): the built-in checks stand in. With Optimize off their notes are not on the cards, so they open as the same review steps in the chat box
+        // (Tamy, 2026-11-16: the count "shown on your cards" pointed at notes nobody could see).
+        const issues = FEATURES.qualityCheck ? [] : builtInIssues(created, [])
+        if (issues.length) {
+          add({
+            text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: i.suggestion })) }],
+          })
+        } else {
+          const own = allFindings(created)
+          const errors = own.filter((f) => f.severity === 'blocking').length
+          add({
+            text: FEATURES.qualityCheck
+              ? `I checked your questions against the built-in checks, which are shown on your cards: ${own.length ? `${errors ? `${errors} ${errors === 1 ? 'issue' : 'issues'} to fix and ` : ''}${own.length - errors} ${own.length - errors === 1 ? 'recommendation' : 'recommendations'}` : 'nothing to fix'}.`
+              : 'The AI is busy right now, so I checked your questions with the built-in checks and didn’t find anything to fix. Try again in a minute for a full review.',
+          })
+        }
       } finally {
         setStatus('idle')
       }
