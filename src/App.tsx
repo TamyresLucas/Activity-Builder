@@ -372,6 +372,18 @@ export default function App() {
   }
   /** A review is waiting for answers in the chat: the canvas can't select questions until it is done or skipped. */
   const reviewOpen = chat.messages.some(isOpenReview)
+  // The Outline is hidden while a review is open (Tamy, 2026-11-16): its rows can't be selected then, and the sidebar chat takes its width. It comes back as it was when the review ends.
+  const outlineBeforeReview = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (reviewOpen && outlineBeforeReview.current === null) {
+      outlineBeforeReview.current = sideOpen
+      setSideOpen(false)
+    } else if (!reviewOpen && outlineBeforeReview.current !== null) {
+      if (outlineBeforeReview.current) setSideOpen(true)
+      outlineBeforeReview.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewOpen])
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
