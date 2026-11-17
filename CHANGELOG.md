@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The New study chat no longer asks "Your message looks like it's in French… Which should I use?" after the researcher picks English learning objectives: the language is guessed only from the first message and from files; a later message is checked only for a language it names ("write it in French").
 - The building screen's steps say "Briefing your AI moderator on each question" (was "Checking them for an AI interview") and, when the questions are kept as written, "Generating your questions as you wrote them".
 - The building screens (the New study chat's and Start from a file's) show a checklist of the build's real steps instead of a paragraph, each checked off in the orchid accent as it finishes, with steps that match the path: drafting from the plan, building with improvements (naming the questions removed and added), keeping the questions as written, or reading a file; the last step is "Loading the builder".
 - In the review of the researcher's questions, a question that serves none of the plan's topics is recommended for removal ("…so I'd remove it") and gets no other suggestion; Build with improvements removes it, adds the suggested questions for uncovered topics, and makes the other changes. Claude doc updated.

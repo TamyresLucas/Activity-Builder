@@ -91,6 +91,12 @@ const MIN_SHARE = 0.5
 /** How close English's score must be to the winner's (1) for a piece read as another language to be taken as English. */
 const CLOSE_TO_ENGLISH = 0.85
 
+/** A language the app cannot write studies in that the text asks for by name ("in French"), or null. */
+export function namedLanguage(text: string): { name: string; asked: boolean } | null {
+  const asked = text.match(NAMED_LANGUAGE_RE)
+  return asked ? { name: asked[1][0].toUpperCase() + asked[1].slice(1).toLowerCase(), asked: true } : null
+}
+
 /** The language the app cannot write studies in that the text asks for ("in French") or is mostly written in, and whether it was asked for; null otherwise. Rules only (a small detector in the browser). */
 export async function unsupportedLanguage(text: string): Promise<{ name: string; asked: boolean } | null> {
   const asked = text.match(NAMED_LANGUAGE_RE)
@@ -149,7 +155,7 @@ export function supportedLanguageIn(answer: string): string | undefined {
 }
 
 /** What to ask first, if anything, about this material: the file format, then the language, then the country. `memory` holds what was already answered (never asked twice). */
-export async function guardAsk(material: { text: string; file: IntakeFile | null; context?: string }, memory: GuardMemory, resume: GuardResume): Promise<Ask | null> {
+export async function guardAsk(material: { text: string; file: IntakeFile | null; context?: string; later?: boolean }, memory: GuardMemory, resume: GuardResume): Promise<Ask | null> {
   const { text, file } = material
   if (file) {
     const bad = unsupportedFormat(file.name)
@@ -163,7 +169,9 @@ export async function guardAsk(material: { text: string; file: IntakeFile | null
   }
   if (!memory.language) {
     const seen = `${text}\n${file?.text ?? ''}`
-    const language = await unsupportedLanguage(seen)
+    // The language is read from the first message and from files. A later message without a file is checked only for a language it names ("write it in French"): the detector misreads
+    // short English answers, such as picked learning objectives, as French (Tamy, 2026-11-17).
+    const language = material.later && !file ? namedLanguage(text) : await unsupportedLanguage(seen)
     if (language)
       return {
         kind: 'language',

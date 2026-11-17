@@ -558,7 +558,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   }
 
   const resume = { text, file, previous: resumeFrom.previous, pending: resumeFrom.pending, context }
-  const ask = await guardAsk({ text, file, context }, memory, resume)
+  const ask = await guardAsk({ text, file, context, later: !!resumeFrom.previous }, memory, resume)
   if (ask) return stopped(ask, resumeFrom.previous)
 
   // Asked once, kept for the rest of the conversation (Tamy, 2026-11-16).
