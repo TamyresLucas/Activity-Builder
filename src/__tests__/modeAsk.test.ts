@@ -55,8 +55,9 @@ describe('the ready ask that replaces Build study (2026-11-17)', () => {
   })
   it('says what the interview is drafted from', async () => {
     const { planReadyText } = await import('../intake/modeAsk')
-    expect(planReadyText(3)).toContain('3 learning objectives')
-    expect(planReadyText(1)).toContain('one learning objective')
+    expect(planReadyText(3)).toContain('the 3 topics you want to find out about')
+    expect(planReadyText(1)).toContain('the topic you want to find out about')
+    expect(planReadyText(3)).not.toMatch(/learning objective/i)
     expect(planReadyText(3)).not.toMatch(/Build study/)
   })
 })

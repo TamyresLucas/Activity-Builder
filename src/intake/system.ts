@@ -773,14 +773,18 @@ export const OBJECTIVES_WHY = 'I split your goal into learning objectives so eac
  * answer adds, not that it arrived).
  */
 /**
- * The line after the researcher picks their learning objectives: what was done, in the words the plan uses (Tamy, 2026-11-17: "The study will cover these 3 things to learn" read
- * oddly). Active, names "learning objectives" as the plan's card does, and says what was left out only when something was.
+ * The line after the researcher picks what they want to find out: what their answer will do for the study, in plain words (Tamy, 2026-11-17: no "learning objectives" yet, say
+ * "topics", never a number without its noun, and say how the answer shapes the questions and what the AI moderator does with it). No "Got it" opener.
  */
 export function objectivesPicked(picked: number, offered: number): string {
+  const topics = (n: number) => (n === 1 ? 'topic' : `${n} topics`)
+  const these = (n: number) => (n === 1 ? 'this topic' : `these ${n} topics`)
   const out = offered - picked
-  const what = picked === 1 ? 'the learning objective' : `the ${picked} learning objectives`
-  if (out <= 0) return `I added ${what} to your study plan.`
-  return `I added ${what} you picked to your study plan and left out the other ${out === 1 ? 'one' : out}.`
+  if (out > 0) return `I’ll build your questions around ${these(picked)} and leave out the other ${out === 1 ? 'one' : topics(out)}.`
+  if (picked > offered) return `I’ll build your questions around ${these(picked)}, and the AI moderator will follow up on ${picked === 1 ? 'it' : 'each one'}.`
+  return picked === 1
+    ? 'This topic will shape your questions, and the AI moderator will dig into it in every interview.'
+    : `These ${topics(picked)} will shape your questions, and the AI moderator will dig into each one in every interview.`
 }
 
 export const OBJECTIVES_QUESTION = 'What do you want to learn with this study?'

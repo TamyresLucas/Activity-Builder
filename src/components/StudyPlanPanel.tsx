@@ -3,6 +3,7 @@ import { ListBullets, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
+import { withSupport } from './CardSupport'
 import type { Proposal } from '../ai/intake'
 import { hasStudyDetails, studyDetailLines } from '../types'
 
@@ -35,24 +36,29 @@ export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
           interview. */}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <div className="flex min-w-0 flex-col gap-4">
-          {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. */}
-          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={proposal.goal} />
+          {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. Each card has a support line in the chat's plain
+              words, under its research term (Tamy, 2026-11-17). */}
+          <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={withSupport('What you want to learn, and why', proposal.goal)} />
           {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
-          <ObjectivesTopicCard className={WRAP_HEADER} objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
-          <AudienceTopicCard className={WRAP_HEADER} text={proposal.audience} selection={proposal.audienceSelection} />
+          <ObjectivesTopicCard className={WRAP_HEADER} support="The topics you want to find out about" objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
+          <AudienceTopicCard className={WRAP_HEADER} support="Who you want to interview" text={proposal.audience} selection={proposal.audienceSelection} />
           {/* What the questions depend on, in their own fields (Zolin's item 3, 2026-11-16): links, the wording to test, how many images or videos, the task length and the device. */}
           {hasStudyDetails(proposal.details) && (
             <TopicCard
               icon={<ListBullets size={24} aria-hidden />}
               title="Study details"
               className={WRAP_HEADER}
-              description={
-                <ul className="list-disc ps-5 text-body-base text-surface-foreground break-words">
+              description={withSupport(
+                'What your questions depend on',
+                <span className="flex flex-col gap-1 text-body-base text-surface-foreground break-words">
                   {studyDetailLines(proposal.details).map((line) => (
-                    <li key={line}>{line}</li>
+                    <span key={line} className="flex gap-2">
+                      <span aria-hidden>•</span>
+                      <span>{line}</span>
+                    </span>
                   ))}
-                </ul>
-              }
+                </span>,
+              )}
             />
           )}
         </div>

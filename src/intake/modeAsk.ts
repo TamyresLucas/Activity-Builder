@@ -28,7 +28,7 @@ export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(
 export const planReadyText = (objectives: number, draftingNow = false): string =>
   draftingNow
     ? 'That’s everything I need. Building your study now.'
-    : `That’s everything I need. The plan on the right shows what I’ll build your study from: your research goal, ${objectives === 1 ? 'one learning objective' : `${objectives} learning objectives`} and the audience.`
+    : `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.`
 
 /** The question in the chat box once the plan is ready, and its two answers. */
 export const READY_QUESTION = 'Ready for me to build the study?'

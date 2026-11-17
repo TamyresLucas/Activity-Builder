@@ -1,10 +1,12 @@
 import { TopicCard } from '@discuss-ds/ui'
 import { Users } from '@phosphor-icons/react'
 import { selectedProfiles } from '../projectAudiences'
+import { withSupport } from './CardSupport'
+
 
 /** The audience profile as a card in a chat message, beside the research goal and the learning objectives: each profile the researcher chose (all of them, one, or several). */
-export function AudienceTopicCard({ text, selection, badge, className }: { text: string; selection?: string; badge?: React.ReactNode; className?: string }) {
-  return <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" badge={badge} className={className} description={<AudienceText text={text} selection={selection} />} />
+export function AudienceTopicCard({ text, selection, badge, className, support }: { text: string; selection?: string; badge?: React.ReactNode; className?: string; support?: string }) {
+  return <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" badge={badge} className={className} description={withSupport(support, <AudienceText text={text} selection={selection} />)} />
 }
 
 /** The audience's words: each profile the researcher chose, one line each. */

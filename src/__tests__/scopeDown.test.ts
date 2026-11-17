@@ -198,12 +198,14 @@ describe('the plan is not mentioned before it shows', () => {
 })
 
 describe('no "Got it" after the objectives pick', () => {
-  it('says, in the plan’s words, which learning objectives were added and how many were left out (Tamy, 2026-11-17)', async () => {
+  it('says how the picked topics shape the study, with a noun after every number (Tamy, 2026-11-17)', async () => {
     const { objectivesPicked } = await import('../intake/system')
-    expect(objectivesPicked(4, 4)).toBe('I added the 4 learning objectives to your study plan.')
-    expect(objectivesPicked(2, 4)).toBe('I added the 2 learning objectives you picked to your study plan and left out the other 2.')
-    expect(objectivesPicked(1, 2)).toBe('I added the learning objective you picked to your study plan and left out the other one.')
-    expect(objectivesPicked(3, 2)).toBe('I added the 3 learning objectives to your study plan.')
+    expect(objectivesPicked(4, 4)).toBe('These 4 topics will shape your questions, and the AI moderator will dig into each one in every interview.')
+    expect(objectivesPicked(2, 4)).toBe('I’ll build your questions around these 2 topics and leave out the other 2 topics.')
+    expect(objectivesPicked(2, 3)).toBe('I’ll build your questions around these 2 topics and leave out the other one.')
+    expect(objectivesPicked(1, 2)).toBe('I’ll build your questions around this topic and leave out the other one.')
+    expect(objectivesPicked(3, 2)).toBe('I’ll build your questions around these 3 topics, and the AI moderator will follow up on each one.')
+    for (const n of [1, 2, 3, 4]) for (const m of [1, 2, 3, 4]) expect(objectivesPicked(n, m)).not.toMatch(/learning objective/i)
   })
 })
 
