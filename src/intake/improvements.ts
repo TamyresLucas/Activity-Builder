@@ -133,8 +133,11 @@ export function previewItems(changes: SuggestedChange[], max = PREVIEW_MAX): { i
 export interface PlanFit {
   missing: { topic: string; question?: string }[]
   offTopic: { number: number; text: string; /** Why it is outside the topics, from the coverage check. */ note?: string }[]
-  /** New questions from the study plan, added so the interview still runs at least MIN_INTERVIEW_MINUTES after the removals (Tamy, 2026-11-17). */
-  extra?: string[]
+  /**
+   * New questions from the study plan, added so the interview still runs at least MIN_INTERVIEW_MINUTES after the removals (Tamy, 2026-11-17), each with the topic it serves and how many
+   * questions that topic had before it: the thinnest topics get them first, and that is their main reason.
+   */
+  extra?: { question: string; topic?: string; already?: number }[]
 }
 export const FIT_HEADING = 'How they fit what you told me'
 
@@ -147,8 +150,18 @@ export function fitLines(fit: PlanFit | undefined): string[] {
   const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
   return [
     ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`),
-    ...(fit.extra ?? []).map((q) => `I’d also add “${q.trim()}”, so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes.`),
+    ...(fit.extra ?? []).map((e) => `I’d also add “${e.question.trim()}”${/[?!.]$/.test(e.question.trim()) ? '' : '.'} ${extraWhy(e)}`),
   ]
+}
+
+/** Why an extra question is worth adding: what it gives the topic it serves, then the length (Tamy, 2026-11-17: the 10 minutes alone is too weak a reason). */
+function extraWhy(e: { topic?: string; already?: number }): string {
+  const length = `keeps the interview at least ${MIN_INTERVIEW_MINUTES} minutes`
+  if (!e.topic) return `It covers another part of what you want to learn and ${length}.`
+  const topic = `“${e.topic.trim().replace(/[.]+$/, '')}”`
+  if (!e.already) return `It’s the first question on ${topic}, and it ${length}.`
+  if (e.already === 1) return `It’s a second question on ${topic}, which has only one so far, so the AI moderator gets another way into it. It also ${length}.`
+  return `It adds another angle on ${topic}, one of the topics in your plan, and it ${length}.`
 }
 
 /** Why a question is outside the topics, as a sentence in the chat's words (the coverage check's note says "objective"). */

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- Each question the review adds to reach 10 minutes now says what it gives the plan first ("It's a second question on “…”, which has only one so far, so the AI moderator gets another way into it. It also keeps the interview at least 10 minutes."); the extra questions go to the topics with the fewest questions first. Claude doc updated.
 - The building checklist's current step spins a gradient ring in the orchid accent (fading to transparent), like Claude's spinner.
 - The review recommends removing every question outside the plan's topics; when that would leave the interview under 10 minutes, it suggests new questions from the study plan instead of keeping off-topic ones ("I'd also add “…”, so the interview runs at least 10 minutes."), and Build with improvements adds them. Claude doc updated.
 - A question outside the plan's topics is titled "Question 2: Remove question" in the review, with the reason as its bullet ("Question 4: Keep question" when it is kept for the 10 minutes).

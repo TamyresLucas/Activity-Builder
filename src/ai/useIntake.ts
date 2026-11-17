@@ -346,7 +346,7 @@ export function useIntake(
       const added: ProposedQuestion[] = [
         ...adds.map((m): ProposedQuestion => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) })),
         // The questions suggested so the interview still runs at least 10 minutes (Tamy, 2026-11-17).
-        ...(held.fit?.extra ?? []).map((text): ProposedQuestion => ({ text, kind: 'open-end', byAssistant: true })),
+        ...(held.fit?.extra ?? []).map((e): ProposedQuestion => ({ text: e.question, kind: 'open-end', byAssistant: true, ...(e.topic && topicOf(e.topic) ? { objective: topicOf(e.topic) } : {}) })),
       ]
       const kept = plan.questions.filter((q) => !drops.has(q.text.trim()))
       setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })

@@ -158,11 +158,12 @@ export default function App() {
     const missing = coverage ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
     // Every question outside the topics is recommended for removal. When what is left (with the questions added for uncovered topics) would run under MIN_INTERVIEW_MINUTES, the
     // question writer suggests more from the study plan, told the questions it already has, and they are added one at a time until it does (Tamy, 2026-11-17).
-    const adding = missing.filter((m) => m.question).map((m) => ({ ...blankQuestion('open-end'), text: m.question!, followUps: 2 }))
+    const topicId = (text: string) => topics.find((o) => o.text === text)?.id
+    const adding = missing.filter((m) => m.question).map((m) => ({ ...blankQuestion('open-end'), text: m.question!, followUps: 2, objectiveId: topicId(m.topic) }))
     const removed = new Set(outside.map((a) => a.questionId))
     const kept = [...created.questions.filter((q) => !removed.has(q.id)), ...adding]
     const minutes = (qs: typeof kept) => estimateMinutes({ ...created, questions: qs })
-    const extra: string[] = []
+    const extra: NonNullable<PlanFit['extra']> = []
     if (coverage && minutes(kept) < MIN_INTERVIEW_MINUTES) {
       const known = kept.map((q) => q.text)
       const more = await populateFromType({ ...created, questions: kept }, { minutes: MIN_INTERVIEW_MINUTES, avoid: known }).catch(() => [])
@@ -172,11 +173,18 @@ export default function App() {
         const shared = [...x].filter((w) => y.has(w)).length
         return shared / Math.max(1, Math.min(x.size, y.size)) >= 0.6
       }
-      for (const q of more) {
+      // Each extra question serves a topic; the thinnest topics come first, so each question gives the study more where it has least, which is its reason beside the length (Tamy,
+      // 2026-11-17: the 10 minutes alone is too weak a reason).
+      // A question with no topic link yet counts under the topic the coverage check assigned it.
+      const assigned = new Map((coverage.assignments ?? []).filter((a) => a.objectiveId).map((a) => [a.questionId, a.objectiveId as string]))
+      const count = (id?: string) => kept.filter((q) => id && (q.objectiveId ?? assigned.get(q.id)) === id).length
+      const ordered = more.filter((q) => q.objectiveId).sort((a, b) => count(a.objectiveId) - count(b.objectiveId))
+      for (const q of ordered) {
         if (minutes(kept) >= MIN_INTERVIEW_MINUTES) break
-        if ([...known, ...extra].some((t) => similar(t, q.text))) continue
-        extra.push(q.text)
-        kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2 })
+        if ([...known, ...extra.map((e) => e.question)].some((t) => similar(t, q.text))) continue
+        const topic = topics.find((o) => o.id === q.objectiveId)?.text
+        extra.push({ question: q.text, ...(topic ? { topic, already: count(q.objectiveId) } : {}) })
+        kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2, objectiveId: q.objectiveId })
       }
     }
     const fit: PlanFit | undefined = coverage
