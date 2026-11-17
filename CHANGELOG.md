@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- The researcher's own messages sit on the right of the chat. The chat's review steps are laid out like Claude asks several questions before acting: a chip per step (a check once answered) and a Review chip, each step in the same choice list as the setup's questions (with the caret that hides it, the suggestion as plain text, the answers as rows), Back on the left and Next, then "Review answers", on the right; Review lists every answer and Done applies them.
 - With the Outline collapsed, the sidebar chat widens into the space it freed (and gives it back when the Outline opens or a question's settings take the column); the floating chat keeps its size.
 - The Study Plan has no Cancel button; Build study is its only action.
 - The confirmation for deleting the consent form, a background document or a question's image or video has no support text under its title; its body names what is deleted and says it can't be undone, and Delete is enabled only once "I understand this can't be undone" is ticked.

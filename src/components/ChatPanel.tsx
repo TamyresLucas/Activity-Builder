@@ -129,6 +129,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: 
         items.push({
           id: `issue:${i.number}`,
           label: `Question ${i.number}`,
+          chip: `Q${i.number}`,
           title: i.text,
           detail: i.suggestion ? `${i.note}\nSuggested wording: “${i.suggestion}”` : i.note,
           onShow: onShowQuestion ? () => onShowQuestion(i.number) : undefined,
@@ -147,6 +148,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: 
         items.push({
           id: `rec:${r.id}`,
           label: 'Question to add',
+          chip: `New ${items.filter((x) => x.id.startsWith('rec:')).length + 1}`,
           title: r.text,
           detail: r.note,
           choices: [
@@ -360,6 +362,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           m.role === 'user' ? (
             <UserMessageBubble
               key={m.id}
+              // On the right, as chats show what the researcher said (Tamy, 2026-11-16); the timestamp row under it lines up with it.
+              className="self-end [&>div:last-child>span]:justify-end"
               attachments={m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
               footer={
                 <span className="flex items-center gap-2">
