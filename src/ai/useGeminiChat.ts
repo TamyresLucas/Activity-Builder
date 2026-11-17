@@ -1,3 +1,4 @@
+import { contextFor } from '../intake/templates'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
@@ -21,19 +22,28 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
  * The built-in checks' notes on the questions, as review findings: the first open, non-advisory note on each question not in `skip` (at most 10), with the question's text as it would read
  * after the note's fix when the fix is a rewording. Used by the chat review while Optimize is off (`FEATURES.qualityCheck`).
  */
+/**
+ * The questions whose probes have no Context for AI (the one error, ERR-7), each with a Context for AI written by rules from the question and the goal (`contextFor`): the review offers it, and
+ * Improve it fills it in (Tamy, 2026-11-16). Asked of every review, whatever the AI said about the question.
+ */
+export function missingContextIssues(activity: Activity): { number: number; note: string; context: string }[] {
+  const missing = new Set(allFindings(activity).filter((f) => f.rule === 'ERR-7').map((f) => f.target))
+  return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing Context for AI.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
+}
+
 export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string }[] {
   const findings = allFindings(activity)
   const out: { number: number; note: string; suggestion?: string }[] = []
   activity.questions.forEach((q, i) => {
     if (out.length >= 10 || skip.includes(i + 1) || !q.text.trim()) return
-    const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K')
+    const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K' && x.rule !== 'ERR-7')
     if (!f) return
     const reworded =
       f.suggestion?.field === 'text' && typeof f.suggestion.value === 'string'
@@ -360,7 +370,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const allAi = !!created.aiWritten?.includes('objectives') && created.questions.every((q) => q.inferred?.includes('text'))
         const aiIssues = read.issues.filter((i) => !aiQuestion(i.number))
         // With Optimize off (2026-11-13), the built-in checks' notes on the questions (double-barrelled, leading, vague time words …) are only seen here: one per question the AI said nothing about.
-        const review = { issues: FEATURES.qualityCheck ? aiIssues : [...aiIssues, ...builtInIssues(created, aiIssues.map((i) => i.number))].sort((a, b) => a.number - b.number), recommendations: allAi ? [] : read.recommendations }
+        const review = { issues: FEATURES.qualityCheck ? aiIssues : [...aiIssues, ...builtInIssues(created, aiIssues.map((i) => i.number)), ...missingContextIssues(created)].sort((a, b) => a.number - b.number), recommendations: allAi ? [] : read.recommendations }
         const written = new Set(created.aiWritten ?? [])
         const brief = briefRead ? { ...briefRead, goal: written.has('goal') ? undefined : briefRead.goal, audience: written.has('audience') ? undefined : briefRead.audience } : briefRead
         for (const issue of aiIssues) {
@@ -379,7 +389,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: i.suggestion })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -399,11 +409,11 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         console.error(err)
         // No model answered (busy or down): the built-in checks stand in. With Optimize off their notes are not on the cards, so they open as the same review steps in the chat box
         // (Tamy, 2026-11-16: the count "shown on your cards" pointed at notes nobody could see).
-        const issues = FEATURES.qualityCheck ? [] : builtInIssues(created, [])
+        const issues = FEATURES.qualityCheck ? [] : [...builtInIssues(created, []), ...missingContextIssues(created)].sort((a, b) => a.number - b.number)
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: i.suggestion })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)

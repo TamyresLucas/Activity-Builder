@@ -1128,9 +1128,18 @@ export default function App() {
     // request after this. Dismissed or skipped questions are left as they are.
     const issues = message.blocks?.flatMap((b) => (b.type === 'issues' ? b.items.filter((i) => i.tone === 'quality') : [])) ?? []
     const toRewrite: { number: number; notes: string[] }[] = []
+    let contexts = 0
     for (const number of [...new Set(issues.map((i) => i.number))].sort((a, b) => a - b)) {
       if (answers[`issue:${number}`] !== 'improve') continue
-      const notes = issues.filter((i) => i.number === number)
+      // A missing Context for AI is filled in with the one the review recommended; the question's other notes are handled below.
+      const context = issues.find((i) => i.number === number && i.context)?.context
+      const question = latestActivity.current.questions[number - 1]
+      if (context && question) {
+        dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { aiContext: context } })
+        contexts++
+      }
+      const notes = issues.filter((i) => i.number === number && !i.context)
+      if (!notes.length) continue
       const only = notes.length === 1 ? notes[0] : undefined
       if (only?.suggestion && !only.applied) {
         applySuggestion(messageId, number, only.suggestion)
@@ -1139,12 +1148,12 @@ export default function App() {
     }
     for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
     chat.markResolved(messageId, answers)
-    const done = [reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
+    const done = [contexts && `added the Context for AI to ${contexts === 1 ? 'a question' : `${contexts} questions`}`, reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
     if (toRewrite.length) {
-      if (done.length) chat.say(`I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.`)
+      if (done.length) chat.say(`I ${done.join(' and ')}. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.`)
       const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)
       void chat.send(`Improve ${asks.length === 1 ? asks[0] : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`}, following these recommendations. Keep what each question asks about.`, missing, null)
-    } else chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
+    } else chat.say(done.length ? `Done: I ${done.join(' and ')}. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : 'Done: nothing changed.')
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {

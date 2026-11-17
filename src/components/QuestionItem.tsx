@@ -220,26 +220,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>
             {/* The one error a question can have, under the probes it is about (Tamy, 2026-11-16): probes on with no Context for AI. The design system's inline message, with a way to fix it. */}
             {errors.some((f) => f.rule === 'ERR-7') && (
-              <ToastInline
-                variant="destructive"
-                className="w-full"
-                actionsPlacement="end"
-                actions={
-                  locked ? undefined : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onSelect(question.id)
-                      }}
-                    >
-                      Add context
-                    </Button>
-                  )
-                }
-              >
+              // No button: the researcher opens the question's settings to add it, or accepts the context the chat review recommends (Tamy, 2026-11-16).
+              <ToastInline variant="destructive" className="w-full">
                 <span className="font-semibold">Missing Context for AI.</span> The AI moderator needs it to know what to listen for before it can ask follow-ups.
               </ToastInline>
             )}

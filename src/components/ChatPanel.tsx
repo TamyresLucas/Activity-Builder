@@ -133,14 +133,20 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
 function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
   const items: StepperItem[] = []
   const notesBy = new Map<number, string[]>()
+  // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Improve it).
+  const contextBy = new Map<number, string>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
-      for (const i of block.items.filter((x) => x.tone === 'quality')) notesBy.set(i.number, [...new Set([...(notesBy.get(i.number) ?? []), i.note.trim()])])
+      for (const i of block.items.filter((x) => x.tone === 'quality')) {
+        notesBy.set(i.number, [...new Set([...(notesBy.get(i.number) ?? []), i.note.trim()])])
+        if (i.context) contextBy.set(i.number, i.context)
+      }
   for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))
     items.push({
       id: `issue:${number}`,
       label: `Question ${number}`,
       title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
+      ...(contextBy.has(number) ? { detail: `Recommended Context for AI: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
         { value: 'improve', title: 'Improve it' },
