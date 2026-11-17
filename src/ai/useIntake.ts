@@ -9,7 +9,7 @@ import type { Ask } from '../intake/system'
 import { MODE_QUESTION_AFTER_CHANGES, improvementsPreview, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutCallToAction, withoutNextStep } from '../intake/modeAsk'
+import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -467,8 +467,9 @@ export function useIntake(
       setMessages((m) => {
         const last = m[m.length - 1]
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: '', ...preview, followUp: asked }]
-        const text = withoutCallToAction(last.text)
-        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutCallToAction(last.proposal.intro) } } : {}), ...preview, followUp: [last.followUp, asked].filter(Boolean).join('\n\n') }]
+        // Answering drafts the interview at once (2026-11-17), so the reply's line about a draft to review next is dropped too (live test, 2026-11-17).
+        const text = withoutNextStep(last.text)
+        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutNextStep(last.proposal.intro ?? '') } } : {}), ...preview, followUp: [last.followUp, asked].filter(Boolean).join('\n\n') }]
       })
       return
     }

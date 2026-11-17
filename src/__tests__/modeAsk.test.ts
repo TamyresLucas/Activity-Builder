@@ -60,3 +60,11 @@ describe('the ready ask that replaces Build study (2026-11-17)', () => {
     expect(planReadyText(3)).not.toMatch(/Build study/)
   })
 })
+
+describe('lines about a step that no longer exists (live test, 2026-11-17)', () => {
+  it('drops "click Build study" and "a draft to review comes next" from a reply', async () => {
+    const { withoutNextStep, withoutCallToAction } = await import('../intake/modeAsk')
+    expect(withoutCallToAction('The audience is now US only. You can review the plan on the right and click Build study when you’re happy with it.')).toBe('The audience is now US only.')
+    expect(withoutNextStep('The study will explore why.\n\nA draft to review comes next; you can change anything by saying so.')).toBe('The study will explore why.')
+  })
+})

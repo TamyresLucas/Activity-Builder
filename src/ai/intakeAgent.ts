@@ -227,8 +227,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined
   }
-  // With "What do you want to learn with this study?" still to come, the reply's call to action to click Build study waits (Tamy, 2026-11-13).
-  const proposal = await proposalFrom(state, turn, pendingKind === 'objectives' ? withoutCallToAction(reply) : reply)
+  // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to draft the interview?" itself, so a sentence telling the researcher to click it is
+  // dropped from every reply (the saved prompt still asks for one; live test, 2026-11-17).
+  const proposal = await proposalFrom(state, turn, withoutCallToAction(reply))
   if (held) proposal.suggested = held
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
