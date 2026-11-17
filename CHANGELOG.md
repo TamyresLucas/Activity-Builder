@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- **Deployed** deploy-2026-11-17-4: ef227fe to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When every one of the researcher's questions misses the study plan, the review suggests a replacement for each, written from the plan ("Question 1: Replace question", the reason, "Replace it with “…”"), and Build with improvements swaps them in place; the earlier "Your questions and your plan don't match" message is gone. Any other case is unchanged (remove off-topic questions, add for uncovered topics and the 10 minutes). Claude doc updated.
 - **Deployed** deploy-2026-11-17-3: a2d3065 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - When more than half of the researcher's own questions miss the plan's topics, the review no longer recommends removing them or adding questions: "Your questions and your plan don't match" says how many miss and to ask for the topics to be updated from the questions; a change to the goal, audience or topics while the build buttons wait makes the review again. Claude doc updated.
