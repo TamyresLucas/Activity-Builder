@@ -160,7 +160,7 @@ describe('a turn of the intake agent', () => {
     const ask = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan. The research method comes next.'))
     const { proposal, pending } = await runIntakeAgent({ text: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.' }, history, ask)
     expect(proposal.name).toBe('First-month cancellations')
-    expect(proposal.intro).toBe('I drafted the plan. The research method comes next.')
+    expect(proposal.intro).toBe('I drafted the plan.')
     // The goal is inferred first; the objectives the assistant wrote are not put in the plan: they are offered as checkboxes (one or more) and the method waits.
     expect(pending?.kind).toBe('objectives')
     expect(pending?.clarification).toMatchObject({ multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
@@ -480,5 +480,31 @@ describe('a rating with its answers listed but no scale (Tamy, 2026-11-10)', () 
     expect(fixed.questions[0].text).toBe(q6.text)
     // Numbers or a single answer are not a scale: those still need one.
     expect(withListedScales({ ...draft, questions: [{ ...draft.questions[0], options: ['1', '2', '3'] }] }).questions[0].scale).toBeUndefined()
+  })
+})
+
+describe('"What do you want to learn with this study?" after a focus choice (Tamy, 2026-11-17)', () => {
+  const vague = 'I want to do a study about meal kits'
+  const focus = { label: 'Early cancellations', description: 'Why US subscribers cancel in their first three months.' }
+  const first = () =>
+    runIntakeAgent({ text: vague, previous: null, pending: null, mode: 'as-written', source: vague }, [], scripted(call('ask_researcher', { question: 'Which is the focus of your research?', choices: [focus, { label: 'Staying subscribed', description: 'Why subscribers stay.' }] })))
+  it('is still asked when the first message did not say what to learn, though the assistant counts the picked focus as stated', async () => {
+    const turn1 = await first()
+    expect(turn1.proposal.learningStatedAtStart).toBe(false)
+    const picked = `${focus.label}: ${focus.description}`
+    const turn2 = await runIntakeAgent({ text: picked, previous: turn1.proposal, pending: turn1.pending, mode: 'as-written', source: `${vague}\n${picked}` }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true }), say('Here is the plan.')))
+    expect(turn2.pending?.kind).toBe('objectives')
+  })
+  it('is not asked when the researcher then says what they want to learn in their own words', async () => {
+    const turn1 = await first()
+    const typed = 'I want to understand why people cancel in the first month, to fix onboarding.'
+    const turn2 = await runIntakeAgent({ text: typed, previous: turn1.proposal, pending: turn1.pending, mode: 'as-written', source: `${vague}\n${typed}` }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true }), say('Here is the plan.')))
+    expect(turn2.pending).toBeNull()
+  })
+  it('is not asked when the first message said it', async () => {
+    const clear = 'I want to understand why US subscribers cancel in their first month, to decide whether to redesign onboarding.'
+    const turn1 = await runIntakeAgent({ text: clear, previous: null, pending: null, mode: 'as-written', source: clear }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true }), say('Here is the plan.')))
+    expect(turn1.pending).toBeNull()
+    expect(turn1.proposal.learningStatedAtStart).toBe(true)
   })
 })

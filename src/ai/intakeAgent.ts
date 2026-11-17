@@ -12,7 +12,7 @@ import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { withAttachedFiles, type AttachedFile } from './attachedFile'
 import { studiesNote } from '../intake/projectStudies'
-import { withoutCallToAction } from '../intake/modeAsk'
+import { withoutNextStep } from '../intake/modeAsk'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
 
 /**
@@ -209,13 +209,19 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   if (turn.skip && state.ask) state = { ...state, ask: null }
   let pendingKind: Ask['kind'] = 'clarify'
   let held: Proposal['suggested'] | undefined = turn.previous?.suggested
+  const atStart = turn.previous ? !!turn.previous.learningStatedAtStart : (state.learningStated ?? statesWhatToLearn(turn.source))
+  // The message is one of the choices the assistant offered (sent as "label" or "label: description"): its words are the assistant's.
+  const choicesOffered = turn.pending?.clarification.choices ?? []
+  const pickedOffered = choicesOffered.some((c) => [c.label, `${c.label}: ${c.description ?? ''}`].some((form) => norm(form) === norm(turn.text)))
   {
     const written = state.draft.objectives ?? []
     const source = norm(turn.source)
     // Objectives the researcher picked from an earlier offer stay in the plan; ones the assistant wrote itself are offered to pick.
     // Not offered when the researcher already said what they want to learn (the assistant says so with learning_stated; the rule reads their words when it does not), nor once they asked to
     // skip the questions (Zolin and Tamy, 2026-11-16).
-    const learningStated = state.learningStated ?? statesWhatToLearn(turn.source)
+    // Decided on the first turn, from the researcher's first message or file (the assistant's learning_stated then, or the rule); later, the assistant's learning_stated counts only for a
+    // message in the researcher's own words, not for picking one of its focus choices (Tamy, 2026-11-17: a vague idea answered with a focus choice skipped the question).
+    const learningStated = atStart || (!!turn.previous && !pickedOffered && state.learningStated === true)
     if (FEATURES.askObjectives && !turn.skip && !learningStated && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }
@@ -227,9 +233,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined
   }
-  // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to draft the interview?" itself, so a sentence telling the researcher to click it is
-  // dropped from every reply (the saved prompt still asks for one; live test, 2026-11-17).
-  const proposal = await proposalFrom(state, turn, withoutCallToAction(reply))
+  // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to build the study?" itself, so a sentence telling the researcher to click it, or that "a draft to review comes
+  // next", is dropped from every reply (the saved prompt still asks for them; live tests, 2026-11-17).
+  const proposal = await proposalFrom(state, turn, withoutNextStep(reply))
   if (held) proposal.suggested = held
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
@@ -277,6 +283,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
     ...(languageConflict ? { languageConflict: true } : {}),
     ...(incomplete ? { incomplete: true } : {}),
     agentAsked: state.asked,
+    learningStatedAtStart: turn.previous ? !!turn.previous.learningStatedAtStart : (state.learningStated ?? statesWhatToLearn(turn.source)),
     // The rules flow, if it takes over, does not ask the AI for the brief again.
     aiBriefTried: true,
   }

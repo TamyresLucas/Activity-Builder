@@ -45,9 +45,9 @@ describe('the same choice asked by the study plan assistant', () => {
 })
 
 describe('the ready ask that replaces Build study (2026-11-17)', () => {
-  it('reads a short yes as drafting the interview', async () => {
+  it('reads a short yes as building the study', async () => {
     const { readsReady, DRAFT_IT } = await import('../intake/modeAsk')
-    for (const t of ['yes', 'Yes!', 'go ahead', 'draft it', 'Sure.', 'ok', "let's go", 'I’m ready', DRAFT_IT]) expect(readsReady(t), t).toBe(true)
+    for (const t of ['yes', 'Yes!', 'go ahead', 'draft it', 'build it', 'Build the study', 'Sure.', 'ok', "let's go", 'I’m ready', DRAFT_IT]) expect(readsReady(t), t).toBe(true)
   })
   it('leaves a change or a longer message to the assistant', async () => {
     const { readsReady } = await import('../intake/modeAsk')

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The New study chat asks "What do you want to learn with this study?" whenever the researcher's first message or file did not say it clearly, also after they pick one of the AI's focus choices (before, a picked focus counted as saying it); its last question reads "Ready for me to build the study?" with Build the study (not "draft the interview"), and its replies no longer say "a draft to review comes next" or "the research method comes next". Claude doc updated.
 - Decisions from 2026-11-03 to 2026-11-05 moved word for word to `docs/decisions-archive.md`, so `docs/decisions.md` stays under its size limit.
 - The builder chat's messages no longer offer Restore this version (off with the chat's undo for the first release). Claude doc needs update.
 - The New study chat's replies no longer tell the researcher to click Build study, which no longer exists, or that "a draft to review comes next" before "Improve it, or build it as written?" (both seen in a live test). Claude doc updated.

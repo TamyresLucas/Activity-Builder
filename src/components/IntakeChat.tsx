@@ -406,7 +406,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       return
     }
     if ((!text.trim() && !file) || status !== 'idle') return
-    // A short yes to "Ready for me to draft the interview?" drafts it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
+    // A short yes to "Ready for me to build the study?" builds it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
     if (readyToBuild && !file && readsReady(text)) {
       setDraft('')
       draftNow()

@@ -20,7 +20,7 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the learning objectives, the audience profile and the study details, what the
- * interview will be drafted from. No questions, research method or Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat asks whether to draft the interview, and the questions are
+ * interview will be drafted from. No questions, research method or Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat asks whether to build the study, and the questions are
  * written when the researcher says yes.
  */
 export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
@@ -29,7 +29,7 @@ export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
     <aside aria-label="Study plan" className="mt-4 ml-6 flex min-h-0 w-88 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:w-100 xl:w-120">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Here’s what I’ll draft your interview from. Keep refining it in the chat, and tell me when you’re ready for me to draft the interview.</p>
+        <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. Keep refining it in the chat, and tell me when you’re ready for me to build the study.</p>
       </header>
       {/* The goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): no questions, no research method and no Build study; the chat asks whether to draft the
           interview. */}

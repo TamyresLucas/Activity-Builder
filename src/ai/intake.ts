@@ -127,6 +127,11 @@ export interface Proposal {
   incomplete?: boolean
   /** How many questions the intake assistant asked while the plan was not ready (at most three). */
   agentAsked?: number
+  /**
+   * Whether the researcher's first message (or file) said what they want to learn, as decided on that first turn (Tamy, 2026-11-17): picking one of the assistant's focus choices later
+   * does not count, so "What do you want to learn with this study?" is still asked when the first input did not say it clearly.
+   */
+  learningStatedAtStart?: boolean
   /** The researcher asked the chat to stop asking questions and fill in the rest itself (`skipsQuestions`): no clarifying question, nor "What do you want to learn", is asked again. */
   skipQuestions?: boolean
   /** The chat already said the questions don't fit the length the researcher asked for (`lengthPushback`): it is not said again. */
