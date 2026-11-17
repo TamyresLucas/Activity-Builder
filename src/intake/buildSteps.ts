@@ -1,6 +1,6 @@
 /**
  * The steps the building screen lists while a study is set up, one done at a time (Tamy, 2026-11-17: a checklist instead of a paragraph, with steps that match what was decided in the
- * New study chat). Each step is a stage the build really goes through: the app reports the stage it starts (`BuildStage`), and every step before it shows as done.
+ * New study chat). The AI moderator is spoken of as someone being briefed, like a person you hire (Tamy, 2026-11-17). Each step is a stage the build really goes through: the app reports the stage it starts (`BuildStage`), and every step before it shows as done.
  */
 export type BuildStage = 'remove' | 'add' | 'questions' | 'check' | 'messages' | 'open' | 'read' | 'find'
 
@@ -26,7 +26,7 @@ export function buildSteps(path: BuildPath): BuildStep[] {
   const open: BuildStep = { stage: 'open', label: 'Loading the builder' }
   switch (path.kind) {
     case 'draft':
-      return [{ stage: 'questions', label: 'Drafting your questions from your plan' }, { stage: 'check', label: 'Checking them for an AI interview' }, messages, open]
+      return [{ stage: 'questions', label: 'Drafting your questions from your plan' }, { stage: 'check', label: 'Briefing your AI moderator on each question' }, messages, open]
     case 'improve':
       return [
         ...(path.removed ? [{ stage: 'remove' as const, label: `Removing ${n(path.removed, 'the question', 'questions')} that ${path.removed === 1 ? 'isn’t' : 'aren’t'} about your topics` }] : []),
@@ -36,7 +36,7 @@ export function buildSteps(path: BuildPath): BuildStep[] {
         open,
       ]
     case 'as-written':
-      return [{ stage: 'questions', label: 'Keeping your questions as you wrote them' }, { stage: 'check', label: 'Setting up the AI moderator for each question' }, messages, open]
+      return [{ stage: 'questions', label: 'Generating your questions as you wrote them' }, { stage: 'check', label: 'Briefing your AI moderator on each question' }, messages, open]
     case 'file':
       return [{ stage: 'read', label: 'Reading your file' }, { stage: 'find', label: 'Finding its questions, goal and audience' }, open]
   }
