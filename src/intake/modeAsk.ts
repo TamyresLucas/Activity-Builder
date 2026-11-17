@@ -23,13 +23,11 @@ export const bringsMaterial = (text: string, file: IntakeFile | null): boolean =
 export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(text) ? 'as-written' : /\b(improve|review|polish|fix)\b/i.test(text) ? 'review' : null)
 
 /**
- * What the chat says once the plan is ready (`draftingNow` when the researcher just answered "Improve it, or build it as written?", which builds it at once; Tamy, 2026-11-17: "build the study", not "draft the interview"): what the study will be built from, with the question to draft it under it in the chat box (`READY_QUESTION`). The plan shows no questions
+ * What the chat says once the plan is ready (nothing when the researcher just answered "Build with improvements / Build it as written", which builds it at once; Tamy, 2026-11-17): what the study will be built from, with the question to draft it under it in the chat box (`READY_QUESTION`). The plan shows no questions
  * and has no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the researcher says when they are ready.
  */
-export const planReadyText = (objectives: number, draftingNow = false): string =>
-  draftingNow
-    ? 'That’s everything I need. Building your study now.'
-    : `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.`
+export const planReadyText = (objectives: number): string =>
+  `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.`
 
 /** The question in the chat box once the plan is ready, and its two answers. */
 export const READY_QUESTION = 'Ready for me to build the study?'

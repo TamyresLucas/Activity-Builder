@@ -340,13 +340,15 @@ export function useIntake(
     // It also removes the questions the review recommended removing, those that serve none of the topics (Tamy, 2026-11-17).
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
     const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).map((q) => q.text.trim()) : [])
+    // The questions suggested to reach 10 minutes are part of the improvements too: Build it as written adds none of them.
+    const extras = picked === 'review' ? (held.fit?.extra ?? []) : []
     const plan = proposalRef.current
-    if ((adds.length || drops.size || held.fit?.extra?.length) && plan) {
+    if ((adds.length || drops.size || extras.length) && plan) {
       const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
       const added: ProposedQuestion[] = [
         ...adds.map((m): ProposedQuestion => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) })),
         // The questions suggested so the interview still runs at least 10 minutes (Tamy, 2026-11-17).
-        ...(held.fit?.extra ?? []).map((e): ProposedQuestion => ({ text: e.question, kind: 'open-end', byAssistant: true, ...(e.topic && topicOf(e.topic) ? { objective: topicOf(e.topic) } : {}) })),
+        ...extras.map((e): ProposedQuestion => ({ text: e.question, kind: 'open-end', byAssistant: true, ...(e.topic && topicOf(e.topic) ? { objective: topicOf(e.topic) } : {}) })),
       ]
       const kept = plan.questions.filter((q) => !drops.has(q.text.trim()))
       setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })
@@ -551,8 +553,11 @@ export function useIntake(
     if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) {
       // The plan shows now: the chat says what to do with it, also when the researcher said how to build it up front (Tamy, 2026-11-13), so no question came before it.
       // The reply's own line about what comes next ("A draft to review comes next") is dropped: the plan is on screen now, and this line says what to do with it.
-      const ready = planReadyText(proposalRef.current?.objectives?.length ?? 0, modeJustAnsweredRef.current)
+      // Answering "Build with improvements / Build it as written" builds the study at once: no line in between, the next reply says what was created (Tamy, 2026-11-17).
+      const justAnswered = modeJustAnsweredRef.current
       modeJustAnsweredRef.current = false
+      if (justAnswered) return
+      const ready = planReadyText(proposalRef.current?.objectives?.length ?? 0)
       setMessages((m) => {
         const last = m[m.length - 1]
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: ready }]
