@@ -166,14 +166,13 @@ export function fitLines(fit: PlanFit | undefined): string[] {
   ]
 }
 
-/** Why an extra question is worth adding: what it gives the topic it serves, then the length (Tamy, 2026-11-17: the 10 minutes alone is too weak a reason). */
+/** Why an extra question is worth adding: what it gives the topic it serves. The 10 minutes is said once, in the heading (Tamy, 2026-11-17: repeating it on every line was bulk). */
 function extraWhy(e: { topic?: string; already?: number }): string {
-  const length = `keeps the interview at least ${MIN_INTERVIEW_MINUTES} minutes`
-  if (!e.topic) return `It covers another part of what you want to learn and ${length}.`
+  if (!e.topic) return 'It covers another part of what you want to learn.'
   const topic = `“${e.topic.trim().replace(/[.]+$/, '')}”`
-  if (!e.already) return `It’s the first question on ${topic}, and it ${length}.`
-  if (e.already === 1) return `It’s a second question on ${topic}, which has only one so far, so the AI moderator gets another way into it. It also ${length}.`
-  return `It adds another angle on ${topic}, one of the topics in your plan, and it ${length}.`
+  if (!e.already) return `It’s the first question on ${topic}.`
+  if (e.already === 1) return `It’s a second question on ${topic}, which has only one so far, so the AI moderator gets another way into it.`
+  return `It adds another angle on ${topic}, one of the topics in your plan.`
 }
 
 /**
