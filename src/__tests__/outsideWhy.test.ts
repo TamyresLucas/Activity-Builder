@@ -26,3 +26,9 @@ describe('the heading over the questions to add sums them up (Tamy, 2026-11-17)'
     expect(fitHeading({ missing: [], offTopic: [], extra: [{ question: 'A?' }] })).toBe('Add a question to reach a 10-minute interview')
   })
 })
+
+describe('a demographic question is judged against the audience profile (Tamy, 2026-11-17)', () => {
+  it('says the profile does not mention it and it is unlikely to change answers', () => {
+    expect(outsideWhy('The audience profile does not mention favorite sports, and it is unlikely to change answers on the learning objectives.')).toBe('Your audience profile doesn’t mention favorite sports, and it’s unlikely to change answers on your topics.')
+  })
+})

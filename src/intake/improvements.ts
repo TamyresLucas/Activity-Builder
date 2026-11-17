@@ -182,6 +182,9 @@ function extraWhy(e: { topic?: string; already?: number }): string {
  */
 export const outsideWhy = (note?: string, question?: string) => {
   const t = (note ?? '').trim().replace(/[.!]+$/, '')
+  // A demographic question is judged against the audience profile and the topics (Tamy, 2026-11-17): it is flagged only when it fits neither.
+  const profile = t.match(/\baudience profile (?:does not|doesn['’]t) mention\s+(.+?)(?:,|;|\s+and\b|$)/i)?.[1]?.trim()
+  if (profile) return `Your audience profile doesn’t mention ${profile}, and it’s unlikely to change answers on your topics.`
   const patterns = [
     /\b(?:none of the|no) (?:learning )?(?:topics?|objectives?)\s+(?:is|are)?\s*(?:about|concerns?|covers?|addresses|address|relates? to|mentions?|deals? with|includes?)\s+(.+)$/i,
     /\b(?:it )?(?:asks|is) about\s+(.+?)(?:,|;|\s+which\b|\s+that\b|$)/i,

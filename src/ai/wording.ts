@@ -239,10 +239,12 @@ Reply with JSON only: {"coverage": [{"objective": the objective's number, "cover
  * Asks the AI whether the questions cover every learning objective, and which objective has no question (a topic the study never asks about). One call for the whole study.
  * Returns the gaps with the key of what it read. Throws when the service can't answer or the reply can't be read.
  */
-export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learningObjectives' | 'questions'>): Promise<CoverageReview> {
+export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learningObjectives' | 'questions'> & Partial<Pick<Activity, 'audienceDescription'>>): Promise<CoverageReview> {
   const objectives = objectivesOf(activity)
   const parts = [
     `Research goal: ${activity.goal || '(not given)'}`,
+    // Demographic questions are judged against the audience profile (Tamy, 2026-11-17).
+    `Audience profile: ${activity.audienceDescription?.trim() || '(not given)'}`,
     'Learning objectives:',
     ...objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`),
     'Questions in the study, in order:',
