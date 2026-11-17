@@ -80,6 +80,8 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   onShowQuestion?: (number: number | null) => void
+  /** The researcher skipped the open review: it closes with nothing changed. */
+  onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
   /** Replaces a question's wording with the AI's suggestion (only when the researcher asks). */
   onApplySuggestion?: (messageId: string, number: number) => void
@@ -128,7 +130,7 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
  * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Improve it (Add it for a question to add) or Dismiss.
  */
-function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview'] }) {
+function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
   const items: StepperItem[] = []
   const notesBy = new Map<number, string[]>()
   for (const block of message.blocks ?? [])
@@ -159,7 +161,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve }: { message: 
             { value: 'dismiss', title: 'Dismiss' },
           ],
         })
-  return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} />
+  return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} onSkip={onSkip && (() => onSkip(message.id))} skipLabel="Skip review" />
 }
 
 /** Where this viewer's floating chat was dragged to. */
@@ -233,7 +235,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
   const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -439,7 +441,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
-          choices={openReview && <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} />}
+          choices={openReview && <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onSkip={onSkipReview} />}
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}

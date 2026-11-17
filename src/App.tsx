@@ -58,7 +58,7 @@ import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
-import { ChatPanel, type ChatLayout } from './components/ChatPanel'
+import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -370,6 +370,8 @@ export default function App() {
       container.scrollTo({ top: container.scrollTop + offset - Math.max(16, lead), behavior: 'smooth' })
     }
   }
+  /** A review is waiting for answers in the chat: the canvas can't select questions until it is done or skipped. */
+  const reviewOpen = chat.messages.some(isOpenReview)
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
@@ -1237,6 +1239,11 @@ export default function App() {
           onApplySuggestion={applySuggestion}
           onCreateRecommendation={createRecommendation}
           onResolveReview={resolveReview}
+          onSkipReview={(messageId) => {
+            // Skipped: the review closes with nothing changed, and the canvas is free again.
+            chat.markResolved(messageId, {})
+            setReviewFocus(null)
+          }}
           starters={starters}
         />
   )
@@ -1313,7 +1320,8 @@ export default function App() {
                 activity={view}
                 locked={locked}
                 selectedId={selectedId}
-                onSelect={scrollTo}
+                // While a review waits in the chat, the questions can't be selected (their settings would take the chat's place); Skip review frees them (Tamy, 2026-11-16).
+                onSelect={(id) => !reviewOpen && scrollTo(id)}
                 onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                 onAddQuestion={addQuestion}
                 onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
@@ -1344,7 +1352,7 @@ export default function App() {
                   locked={locked}
                   selectedId={selectedId}
                   focusedId={reviewFocus}
-                  onSelect={select}
+                  onSelect={(id) => !reviewOpen && select(id)}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}

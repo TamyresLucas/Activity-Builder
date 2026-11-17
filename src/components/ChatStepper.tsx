@@ -35,6 +35,8 @@ export function ChatStepper({
   disabled,
   doneLabel = 'Done',
   onDone,
+  onSkip,
+  skipLabel = 'Skip',
 }: {
   title: ReactNode
   items: StepperItem[]
@@ -43,6 +45,10 @@ export function ChatStepper({
   disabled?: boolean
   doneLabel?: string
   onDone: (answers: Record<string, string>) => void
+  /** Closes the steps without changing anything: a Skip button takes the caret's place in the header (the chat review, Tamy 2026-11-16). */
+  onSkip?: () => void
+  /** The Skip button's label. */
+  skipLabel?: string
 }) {
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -94,10 +100,17 @@ export function ChatStepper({
       title={
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">{title}</span>
-          {/* The same caret as the setup's choice lists: the steps can be hidden to read the conversation above. */}
-          <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide the steps' : 'Show the steps'} onClick={() => setOpen((v) => !v)}>
-            {open ? <CaretDown size={16} aria-hidden /> : <CaretUp size={16} aria-hidden />}
-          </Button>
+          {onSkip ? (
+            // The chat review: Skip closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16).
+            <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onSkip}>
+              {skipLabel}
+            </Button>
+          ) : (
+            // The same caret as the setup's choice lists: the steps can be hidden to read the conversation above.
+            <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide the steps' : 'Show the steps'} onClick={() => setOpen((v) => !v)}>
+              {open ? <CaretDown size={16} aria-hidden /> : <CaretUp size={16} aria-hidden />}
+            </Button>
+          )}
         </span>
       }
     >
