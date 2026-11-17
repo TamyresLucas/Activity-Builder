@@ -717,15 +717,15 @@ export default function App() {
     const title = changeHeadline(before, latestActivity.current)
     if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
   }
-  // Deleting a question from its card (after the confirmation) and duplicating one are announced, with Undo: duplicating happens so fast that nothing else shows it worked
-  // (Zolin, 2026-11-16). The message names the question: "Question 3 deleted", "Question 3 duplicated".
+  // Duplicating a question from its card is announced, with Undo: it happens so fast that nothing else shows it worked (Zolin, 2026-11-16). The message names it: "Question 3
+  // duplicated". Deleting one is confirmed first and has no Undo (Zolin, 2026-11-17).
   const canvasDispatch = (action: ActivityAction) => {
-    if (action.type !== 'DELETE_QUESTION' && action.type !== 'DUPLICATE_QUESTION') return viewDispatch(action)
+    if (action.type !== 'DUPLICATE_QUESTION') return viewDispatch(action)
     const before = latestActivity.current
     const n = before.questions.findIndex((q) => q.id === action.id) + 1
     viewDispatch(action)
     const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
-    const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
+    const title = n ? `${what} duplicated` : null
     window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before })) : announceChange(before)), 50)
   }
   const undoNotice = () => {

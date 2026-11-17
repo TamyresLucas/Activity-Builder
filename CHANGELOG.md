@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-17
+- Deleting a question or description that has text asks first ("Delete question 3?", no checkbox), and a blank one is deleted at once; a delete no longer shows an Undo message, since the first release won't have undo.
+
 ## 2026-11-16
 - **Deployed** deploy-2026-11-16-4: 2006071 to https://activity-builder-blush.vercel.app, 29 commits since the last deploy tag
 - Prompts intake-agent, questions-from-type and chat-assistant saved in Braintrust after the deploy (study details and url fields, no language check, one question list, descriptions); models unchanged (gpt-6.1-terra low, gpt-6-sol low, gpt-6.1-terra low); flow sync recorded; Claude doc updated.
