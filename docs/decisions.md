@@ -5,6 +5,7 @@ Why things are the way they are, newest first. One entry per decision: date, who
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-02 and earlier are in [decisions-archive.md](decisions-archive.md).
 
 ## 2026-11-17
+- **Start order, AI disclaimer and Accept (Zolin, 1:1 2026-11-17):** an idea first, then a file, then scratch, so the AI path leads and a blank start comes last. The disclaimer is required by law, as Discuss Intelligence shows it; it sits under every chat box (`AiDisclaimer`), app-level because the design system's ChatInput has no footer. In the chat review, "Improve it" applied an improvement already shown, so it reads as Accept; the intake's "Improve it, or build it as written?" keeps its words, since there it does ask for improvement.
 - **Delete a question with a confirmation, not Undo (Zolin, 1:1 2026-11-17):** undo needs saved versions of the study, which the first release won't have, so the prototype shows what will ship: a question or description with text asks first; a blank one goes at once, as Qualtrics and QuestionPro do. The checkbox stays for the consent form, documents and media. This replaces the 2026-11-16 entry below and Kirsten's 2026-11-05 Undo request for deletes. Duplicate keeps its message with Undo.
 
 ## 2026-11-16

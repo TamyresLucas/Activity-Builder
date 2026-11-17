@@ -36,6 +36,7 @@ import { METHODS } from '../methods'
 import { BUILD_IT_AS_IS, IMPROVE_IT, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
+import { AiDisclaimer } from './AiDisclaimer'
 
 interface Props {
   messages: IntakeMessage[]
@@ -657,6 +658,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : undefined
           }
         />
+        <AiDisclaimer />
       </div>
       </div>
       {showBrief && proposal && <StudyPlanPanel proposal={proposal} method={method} confirmed={confirmed} building={building} improved={mode === 'review'} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild ? () => onConfirmSettings(settings) : undefined} drafting={drafting} draftedQuestions={draftedQuestions} inferredType={!listMethods && !keptType ? assignedType : undefined} typeKept={keptType} onKeepType={() => setKeptType(true)} onChangeType={chooseAnother} />}

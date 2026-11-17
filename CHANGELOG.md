@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- The start options read Start from an idea, Start from a file, Start from scratch; every chat box has "AI can make mistakes. Check its answers before you accept them." under it; and the chat review's Improve it button says Accept (Accepted once done).
 - Deleting a question or description that has text asks first ("Delete question 3?", no checkbox), and a blank one is deleted at once; a delete no longer shows an Undo message, since the first release won't have undo.
 
 ## 2026-11-16

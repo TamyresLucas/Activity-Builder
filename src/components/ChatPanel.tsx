@@ -35,6 +35,7 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 import { ChatStepper, type StepperItem } from './ChatStepper'
+import { AiDisclaimer } from './AiDisclaimer'
 
 export type ChatLayout = 'floating' | 'sidebar' | 'full'
 
@@ -128,12 +129,12 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
 
 /**
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
- * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Improve it (Add it for a question to add) or Dismiss.
+ * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Accept (Zolin, 2026-11-17: it applies the AI's improvement, so it is not "Improve it"; Add it for a question to add) or Dismiss.
  */
 function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
   const items: StepperItem[] = []
   const notesBy = new Map<number, string[]>()
-  // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Improve it).
+  // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
@@ -149,7 +150,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { m
       ...(contextBy.has(number) ? { detail: `Recommended Context for AI: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
-        { value: 'improve', title: 'Improve it', doneTitle: 'Improved' },
+        { value: 'improve', title: 'Accept', doneTitle: 'Accepted' },
         { value: 'dismiss', title: 'Dismiss' },
       ],
     })
@@ -452,6 +453,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
         />
+        <AiDisclaimer />
       </div>
       </div>
     </aside>

@@ -11,6 +11,7 @@ import { readIntakeFile } from '../lib'
 import type { IntakeFile, IntakeMode } from '../ai/intake'
 import { AutoManualSelect, type AutoManual } from './AutoManualSelect'
 import { ScratchSetup } from './ScratchSetup'
+import { AiDisclaimer } from './AiDisclaimer'
 
 interface Props {
   /** The researcher sent their message (and file), and chose how the AI treats their wording. */
@@ -145,11 +146,12 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           </div>
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
-              in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. */}
+              in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
+              (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you’d like help figuring out the details." onSelect={() => setStep('guided')} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
             <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and AI turns it into a study you can edit." bestIf="Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
@@ -225,6 +227,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
         />
         </div>
+        <AiDisclaimer />
         {dropNote && <p className="text-body-small text-destructive-foreground">{dropNote}</p>}
         <div>
           {/* The same Back as Create from scratch: outline, default size, "Back" (Tamy, 2026-11-12). */}

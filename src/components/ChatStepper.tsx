@@ -6,7 +6,7 @@ export interface StepChoice {
   value: string
   title: string
   description?: string
-  /** What the summary says once applied, in the past tense ("Improved" for "Improve it"); the title when not given. */
+  /** What the summary says once applied, in the past tense ("Accepted" for "Accept"); the title when not given. */
   doneTitle?: string
 }
 
@@ -27,7 +27,7 @@ export interface StepperItem {
 /**
  * Several things the researcher answers before anything changes, one at a time (Tamy and Zolin, 2026-11-13), in the chat box like the setup's choice lists (Tamy, 2026-11-16): the design
  * system's ChatChoices with a caret that hides it, the step's label and its text, then one row: the back and next icons around the counter ("2 / 7") on the left, the answers as buttons on the
- * right (Dismiss ghost, Improve it outline) and Done on the last step. Picking an answer moves on, and it shows pressed when the step is shown again; Dismiss and the next icon change nothing
+ * right (Dismiss ghost, Accept outline) and Done on the last step. Picking an answer moves on, and it shows pressed when the step is shown again; Dismiss and the next icon change nothing
  * (Dismiss clears an answer given before). Done applies what was chosen, together. Afterwards the card only shows what was chosen.
  */
 export function ChatStepper({
@@ -124,7 +124,7 @@ export function ChatStepper({
             {current.detail && <div className="text-body-small whitespace-pre-line text-surface-foreground">{current.detail}</div>}
           </div>
           {/* One row under the step (Tamy, 2026-11-16): on the left the back and next icons around the counter; on the right the answers as buttons, the one that changes something
-              (Improve it) as an outline button on the far right and Dismiss as a ghost button before it, then Done on the last step. A chosen answer shows pressed when the step is shown again. */}
+              (Accept) as an outline button on the far right and Dismiss as a ghost button before it, then Done on the last step. A chosen answer shows pressed when the step is shown again. */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-border px-6 py-3">
             <span className="flex items-center gap-1">
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous step" disabled={index === 0} onClick={() => go(index - 1)}>
