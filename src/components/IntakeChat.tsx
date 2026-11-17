@@ -37,6 +37,8 @@ import { ADD_OR_CHANGE, BUILD_IT_AS_IS, DRAFT_IT, IMPROVE_IT, READY_QUESTION, re
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
+import { FEATURES } from '../features'
+
 
 interface Props {
   messages: IntakeMessage[]
@@ -543,7 +545,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     <Copy size={14} />
                   </Button>
                   {votes.buttons(m.id, m.logId)}
-                  {m.proposal && m.id === messages[messages.length - 1]?.id && (
+                  {/* Ask again redoes the last turn, a way back like undo, so it is off with it for the first release (Tamy, 2026-11-17). */}
+                  {FEATURES.chatUndo && m.proposal && m.id === messages[messages.length - 1]?.id && (
                     <Button variant="ghost" size="icon-sm" aria-label="Ask again" disabled={status !== 'idle' || building} onClick={onRegenerate}>
                       <ArrowClockwise size={14} />
                     </Button>
@@ -580,6 +583,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             if (picked) void readIntakeFile(picked).then(setFile)
           }}
         />
+        {/* The disclaimer sits 4px under the chat box (Tamy, 2026-11-17). */}
+        <div className="flex flex-col gap-1">
         <ChatInput
           // The empty attachment that turns on Send for the ticked objectives takes no space (the box would grow by its gap).
           className="[&_.flex-wrap:empty]:hidden"
@@ -656,8 +661,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                     onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode)}
                   />
                 ))}
-                {/* The box takes a typed answer too, but the placeholder alone went unnoticed (Fiamma's usability test, 2026-11-17), so the list says so. */}
-                <p className="px-6 py-2 text-body-small text-secondary-muted-foreground">Or type your own answer below.</p>
               </Choices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
@@ -665,6 +668,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           }
         />
         <AiDisclaimer />
+        </div>
       </div>
       </div>
       {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} />}

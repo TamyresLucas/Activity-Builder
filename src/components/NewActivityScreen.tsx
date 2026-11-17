@@ -197,6 +197,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             if (picked) attach(picked)
           }}
         />
+        {/* The disclaimer sits 4px under the chat box (Tamy, 2026-11-17). */}
+        <div className="flex flex-col gap-1">
         <div
           className={dragging ? '[&>div]:border-input-accent [&>div]:bg-accent-soft' : undefined}
           onDragEnter={(e) => {
@@ -228,6 +230,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         />
         </div>
         <AiDisclaimer />
+        </div>
         {dropNote && <p className="text-body-small text-destructive-foreground">{dropNote}</p>}
         <div>
           {/* The same Back as Create from scratch: outline, default size, "Back" (Tamy, 2026-11-12). */}

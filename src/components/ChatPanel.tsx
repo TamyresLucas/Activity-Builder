@@ -440,6 +440,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
             if (picked) void readIntakeFile(picked).then(setFile)
           }}
         />
+        <div className="flex flex-col gap-1">
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}
@@ -457,6 +458,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           disabled={status !== 'idle'}
         />
         <AiDisclaimer />
+        </div>
       </div>
       </div>
     </aside>

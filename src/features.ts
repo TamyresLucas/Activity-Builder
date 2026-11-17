@@ -8,7 +8,7 @@
  * - `builderInferredTags`: the Inferred tags show only in the Study Plan. In the builder the AI changes nothing without the researcher asking, and Build study confirmed what the plan held, so the
  *   builder has none (Tamy, 2026-11-16).
  * - `chatUndo`: the builder chat can't take back a change (Zolin, 2026-11-17: undo needs saved versions of the study, which the first release won't have). Asked to undo, it says so and offers
- *   to make the change back by hand; the chat no longer says "You can undo it", and its messages have no Restore this version (Tamy, 2026-11-17).
+ *   to make the change back by hand; the chat no longer says "You can undo it", its messages have no Restore this version, and the New study chat has no Ask again (Tamy, 2026-11-17).
  */
 export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean } = {
   researchMethod: false,
