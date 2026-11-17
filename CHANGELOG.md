@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- **Deployed** deploy-2026-11-17-2: e3b35ad to https://activity-builder-blush.vercel.app, 18 commits since the last deploy tag
 - The review lists every question it would change or remove; it no longer stops at five with "And 2 more."
 - After Build with improvements or Build it as written, the chat no longer says "That's everything I need. Building your study now.": the next reply says what was created. Fixed: Build it as written no longer adds the questions the review suggested to reach 10 minutes (only Build with improvements does).
 - The New study chat's Stop button is removed again (Tamy asked to go back to how it was); the chat works as before it. Claude doc updated.
