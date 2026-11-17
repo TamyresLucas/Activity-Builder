@@ -156,8 +156,13 @@ export default function App() {
     ])
     const topics = objectivesOf(created)
     // A question outside the topics comes with a reason; a standard demographic question is unlinked with no reason and is never flagged (as the prompt says).
-    const outside = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null && !!a.note?.trim())
-    const missing = coverage ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
+    const flagged = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null && !!a.note?.trim())
+    // When most of the researcher's questions miss the plan, the plan is the likelier mistake (Tamy, 2026-11-17: every question of a file was recommended for removal): nothing is
+    // removed or added, and the review says the two don't match.
+    const theirsCount = asked.filter((q) => theirs.includes(`q:${q.id}`)).length
+    const mismatch = theirsCount >= 2 && flagged.length > theirsCount / 2
+    const outside = mismatch ? [] : flagged
+    const missing = coverage && !mismatch ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
     // Every question outside the topics is recommended for removal. When what is left (with the questions added for uncovered topics) would run under MIN_INTERVIEW_MINUTES, the
     // question writer suggests more from the study plan, told the questions it already has, and they are added one at a time until it does (Tamy, 2026-11-17).
     const topicId = (text: string) => topics.find((o) => o.text === text)?.id
@@ -166,7 +171,7 @@ export default function App() {
     const kept = [...created.questions.filter((q) => !removed.has(q.id)), ...adding]
     const minutes = (qs: typeof kept) => estimateMinutes({ ...created, questions: qs })
     const extra: NonNullable<PlanFit['extra']> = []
-    if (coverage && minutes(kept) < MIN_INTERVIEW_MINUTES) {
+    if (coverage && !mismatch && minutes(kept) < MIN_INTERVIEW_MINUTES) {
       const known = kept.map((q) => q.text)
       const more = await populateFromType({ ...created, questions: kept }, { minutes: MIN_INTERVIEW_MINUTES, avoid: known }).catch(() => [])
       const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? [])
@@ -197,6 +202,7 @@ export default function App() {
             return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}) }] : []
           }),
           ...(extra.length ? { extra } : {}),
+          ...(mismatch ? { mismatch: { off: flagged.length, total: theirsCount } } : {}),
         }
       : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).

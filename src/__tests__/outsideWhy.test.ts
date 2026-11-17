@@ -32,3 +32,16 @@ describe('a demographic question is judged against the audience profile (Tamy, 2
     expect(outsideWhy('The audience profile does not mention favorite sports, and it is unlikely to change answers on the learning objectives.')).toBe('Your audience profile doesn’t mention favorite sports, and it’s unlikely to change answers on your topics.')
   })
 })
+
+describe('when most questions miss the plan, the review says they don’t match instead of removing them (Tamy, 2026-11-17)', () => {
+  it('heads and words the mismatch, and suggests nothing to remove or add', async () => {
+    const { fitHeading, fitLines, improvementsPreview } = await import('../intake/improvements')
+    const fit = { missing: [], offTopic: [], mismatch: { off: 6, total: 7 } }
+    expect(fitHeading(fit)).toBe('Your questions and your plan don’t match')
+    expect(fitLines(fit)).toEqual([
+      '6 of your 7 questions aren’t about any of the topics in your plan, so the plan may not match what you brought.',
+      'Tell me to update the topics from your questions, and I’ll check them again.',
+    ])
+    expect(improvementsPreview([], 7, fit)).not.toMatch(/Remove question|I’d also add/)
+  })
+})

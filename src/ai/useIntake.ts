@@ -96,8 +96,8 @@ export const conversationText = (messages: IntakeMessage[]) =>
     .map((m) => `${m.role === 'user' ? 'Researcher' : 'Assistant'}: ${[m.proposal ? [m.proposal.intro, ...m.proposal.clarifications.map((c) => c.question)].filter(Boolean).join(' ') : m.text, m.preview ? improvementsPreview(m.preview, m.previewTotal, m.previewFit) : '', m.followUp].filter(Boolean).join(' ')}`)
     .join('\n')
 
-/** What the review of the researcher's questions was made for: their wording, types and options. */
-const reviewedKey = (p: Proposal | null) => JSON.stringify(p?.questions.map((q) => [q.text, q.kind, q.options, q.scale]) ?? [])
+/** What the review of the researcher's questions was made for: the goal, audience and topics, and the questions' wording, types and options (a change to any makes it again). */
+const reviewedKey = (p: Proposal | null) => JSON.stringify([p?.goal, p?.audience, p?.objectives, p?.questions.map((q) => [q.text, q.kind, q.options, q.scale]) ?? []])
 
 export function useIntake(
   project?: { name: string; studies: { name: string; goal: string }[] },

@@ -138,12 +138,15 @@ export interface PlanFit {
    * questions that topic had before it: the thinnest topics get them first, and that is their main reason.
    */
   extra?: { question: string; topic?: string; already?: number }[]
+  /** Most of the researcher's questions miss the plan's topics: the plan is likelier wrong, so nothing is removed or added and the review says so (Tamy, 2026-11-17). */
+  mismatch?: { off: number; total: number }
 }
 /**
  * The heading over the questions to add, summing up what is under it (Tamy, 2026-11-17: not a fixed "How they fit what you told me"): how many questions, for uncovered topics and to
  * reach the shortest interview.
  */
 export function fitHeading(fit: PlanFit | undefined): string {
+  if (fit?.mismatch) return 'Your questions and your plan don’t match'
   const forTopics = fit?.missing.length ?? 0
   const forLength = fit?.extra?.length ?? 0
   const n = forTopics + forLength
@@ -159,6 +162,11 @@ export const MIN_INTERVIEW_MINUTES = 10
 /** One line per topic none of the questions covers, then the questions added to keep the interview long enough, in the chat's plain words ("topics", never "learning objectives"). */
 export function fitLines(fit: PlanFit | undefined): string[] {
   if (!fit) return []
+  if (fit.mismatch)
+    return [
+      `${fit.mismatch.off} of your ${fit.mismatch.total} questions aren’t about any of the topics in your plan, so the plan may not match what you brought.`,
+      'Tell me to update the topics from your questions, and I’ll check them again.',
+    ]
   const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
   return [
     ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`),
