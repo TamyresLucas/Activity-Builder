@@ -222,7 +222,9 @@ export default function App() {
   const languageName = (code: string) => LANGUAGES.find((l) => l.value === code)?.label ?? code
   const translatedInto = view !== activity && viewLanguage ? languageName(viewLanguage) : null
   const defaultName = languageName(activity.options.language)
-  const otherNames = availableLanguages(activity.options).filter((l) => l !== activity.options.language).map(languageName)
+  // The chat hears of another language only when a translation of the study exists (or is on screen), not from the Autotranslate setting every study gets by default (Lev, 2026-11-17: the
+  // chat spoke of a Spanish version that was never made, and could not say why it was there or how to remove it).
+  const otherNames = availableLanguages(activity.options).filter((l) => l !== activity.options.language && (!!activity.translations?.[l] || l === viewLanguage)).map(languageName)
   const viewRef = useRef(view)
   viewRef.current = view
   const chat = useGeminiChat(
