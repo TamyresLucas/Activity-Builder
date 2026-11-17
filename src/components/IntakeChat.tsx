@@ -22,7 +22,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, FIT_HEADING, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -304,7 +304,7 @@ function ChangesPreview({ changes, total = 0, fit }: { changes: SuggestedChange[
       <p>{previewIntro(suggested, Math.max(total, suggested), fits.length)}</p>
       {fits.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h4 className="text-body-section text-surface-foreground">{FIT_HEADING}</h4>
+          <h4 className="text-body-section text-surface-foreground">{fitHeading(fit)}</h4>
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {fits.map((f) => (
               <li key={f}>{f}</li>

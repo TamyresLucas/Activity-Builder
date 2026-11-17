@@ -139,7 +139,19 @@ export interface PlanFit {
    */
   extra?: { question: string; topic?: string; already?: number }[]
 }
-export const FIT_HEADING = 'How they fit what you told me'
+/**
+ * The heading over the questions to add, summing up what is under it (Tamy, 2026-11-17: not a fixed "How they fit what you told me"): how many questions, for uncovered topics and to
+ * reach the shortest interview.
+ */
+export function fitHeading(fit: PlanFit | undefined): string {
+  const forTopics = fit?.missing.length ?? 0
+  const forLength = fit?.extra?.length ?? 0
+  const n = forTopics + forLength
+  const add = `Add ${n === 1 ? 'a question' : `${n} questions`}`
+  if (forTopics && forLength) return `${add} to address uncovered topics and reach a ${MIN_INTERVIEW_MINUTES}-minute interview`
+  if (forTopics) return `${add} to address ${forTopics === 1 ? 'an uncovered topic' : 'uncovered topics'}`
+  return `${add} to reach a ${MIN_INTERVIEW_MINUTES}-minute interview`
+}
 
 /** The interview's shortest length: removing questions that are off the topics never takes it under this (Tamy, 2026-11-17). */
 export const MIN_INTERVIEW_MINUTES = 10
@@ -164,11 +176,23 @@ function extraWhy(e: { topic?: string; already?: number }): string {
   return `It adds another angle on ${topic}, one of the topics in your plan, and it ${length}.`
 }
 
-/** Why a question is outside the topics, as a sentence in the chat's words (the coverage check's note says "objective"). */
-const outsideWhy = (note?: string) => {
-  const t = (note ?? '').trim().replace(/\blearning objectives?\b/gi, (m) => (/s$/i.test(m) ? 'topics' : 'topic')).replace(/\bobjectives\b/gi, 'topics').replace(/\bobjective\b/gi, 'topic')
-  if (!t) return 'It asks about something none of your topics cover.'
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? '' : '.'}`
+/**
+ * Why a question is outside the topics, always as "None of the topics is about <subject>." (Tamy, 2026-11-17: one wording for every removal). The subject is read from the coverage
+ * check's note, which words it many ways ("None of the topics concerns X", "It asks about X, which…", "X is not covered…"); a note that names none gets a general subject.
+ */
+export const outsideWhy = (note?: string) => {
+  const t = (note ?? '').trim().replace(/[.!]+$/, '')
+  const patterns = [
+    /\b(?:none of the|no) (?:learning )?(?:topics?|objectives?)\s+(?:is|are)?\s*(?:about|concerns?|covers?|addresses|address|relates? to|mentions?|deals? with|includes?)\s+(.+)$/i,
+    /\b(?:it )?(?:asks|is) about\s+(.+?)(?:,|;|\s+which\b|\s+that\b|$)/i,
+    /^(.+?)\s+(?:is|are) not (?:covered|addressed|part of)\b/i,
+    /\b(?:about|on)\s+(.+?)(?:,|;|\s+which\b|$)/i,
+  ]
+  for (const p of patterns) {
+    const subject = t.match(p)?.[1]?.trim().replace(/^(?:the question|this question|it)\s+/i, '')
+    if (subject && subject.split(/\s+/).length <= 8 && !/\b(topic|objective|information provided)\b/i.test(subject)) return `None of the topics is about ${subject.charAt(0).toLowerCase()}${subject.slice(1)}.`
+  }
+  return 'None of the topics is about what this question asks.'
 }
 
 /**
@@ -213,7 +237,7 @@ export function improvementsPreview(changes: SuggestedChange[] | null, total = 0
   const suggested = changed
   return [
     previewIntro(suggested, Math.max(total, suggested), fits.length),
-    ...(fits.length ? [[FIT_HEADING, ...fits.map((f) => `- ${f}`)].join('\n')] : []),
+    ...(fits.length ? [[fitHeading(fit), ...fits.map((f) => `- ${f}`)].join('\n')] : []),
     ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')),
     ...(more ? [`And ${more} more.`] : []),
     previewClose(suggested + fits.length > 0),

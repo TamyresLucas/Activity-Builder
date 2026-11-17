@@ -313,9 +313,9 @@ describe('the review checks the questions against what the researcher said (Tamy
     })
     expect(text).toBe([
       'I checked your 4 questions against what you told me and against how AI interviews work. I’d suggest changes to 2 of them.',
-      'How they fit what you told me\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
+      'Add a question to address an uncovered topic\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
       'Question 2: Clarify the question.\n- Reword to “What did you order?”.',
-      'Question 3: Remove question\n- It asks about the logo, which none of the topics cover.',
+      'Question 3: Remove question\n- None of the topics is about the logo.',
       'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
     ].join('\n\n'))
     expect(text).not.toMatch(/objective/i)
@@ -326,7 +326,8 @@ describe('the review checks the questions against what the researcher said (Tamy
     expect(text).toContain('- I’d also add “What did you expect from the service before you subscribed?” It’s a second question on “Understand what subscribers expected”, which has only one so far, so the AI moderator gets another way into it. It also keeps the interview at least 10 minutes.')
     const first = improvementsPreview([], 3, { missing: [], offTopic: [], extra: [{ question: 'Q?', topic: 'Topic A.', already: 0 }] })
     expect(first).toContain('It’s the first question on “Topic A”, and it keeps the interview at least 10 minutes.')
-    expect(text).toContain('Question 2: Remove question\n- It asks about something none of your topics cover.')
+    expect(text).toContain('Add a question to reach a 10-minute interview\n- I’d also add')
+    expect(text).toContain('Question 2: Remove question\n- None of the topics is about what this question asks.')
   })
   it('reads only a short reply as the choice, so the researcher can keep chatting', async () => {
     const { readModeReply } = await import('../intake/modeAsk')
