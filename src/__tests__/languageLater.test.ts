@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 import { guardAsk } from '../intake/guardrails'
+import { FEATURES } from '../features'
+
+// These test the choice of language, switched off while studies are English only (2026-11-17).
+beforeAll(() => { FEATURES.otherLanguages = true })
+afterAll(() => { FEATURES.otherLanguages = false })
+
 
 const resume = { text: '', file: null, previous: null, pending: null }
 const picked = "Understand how processing speed affects personnel's work.\nIdentify interface issues personnel encounter during work.\nExplore how workflow interruptions affect personnel's work.\nIdentify which system issues personnel find most disruptive."

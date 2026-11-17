@@ -1,3 +1,4 @@
+import { FEATURES } from '../features'
 import { readsAsEnglish } from './englishWords'
 import type { Clarification, IntakeFile, Proposal } from '../ai/intake'
 import { LANGUAGES, PROJECT_MARKET } from '../options'
@@ -167,7 +168,8 @@ export async function guardAsk(material: { text: string; file: IntakeFile | null
         clarification: { question: 'Could you paste the questions here, or attach a PDF, Word or text file?' },
       }
   }
-  if (!memory.language) {
+  // English only (Tamy, 2026-11-17): nothing to choose, so the language is not asked; the assistant says studies are in English for now.
+  if (!memory.language && FEATURES.otherLanguages) {
     const seen = `${text}\n${file?.text ?? ''}`
     // The language is read from the first message and from files. A later message without a file is checked only for a language it names ("write it in French"): the detector misreads
     // short English answers, such as picked learning objectives, as French (Tamy, 2026-11-17).

@@ -114,6 +114,8 @@ export function ActivitySettings(props: Props) {
 
   return (
     <div className="flex flex-col gap-8" aria-label="Study settings" role="group">
+        {/* General holds the research method, an activity's label and the languages: with all of them switched off it has nothing to show, so it is left out (Tamy, 2026-11-17). */}
+        {(FEATURES.researchMethod || FEATURES.otherLanguages || !!config.activityLabel) && (
         <section className="flex flex-col gap-4">
           {heading('General')}
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). Off for now (`FEATURES.researchMethod`). */}
@@ -184,6 +186,9 @@ export function ActivitySettings(props: Props) {
               )}
             </Field>
           )}
+          {/* Written in and translated into: switched off while studies are in English only (Tamy, 2026-11-17). */}
+          {FEATURES.otherLanguages && (
+          <>
           <Field label={<span className="flex items-center gap-2">Translate from{tag('language')}</span>}>
             {(control) => (
               <Select value={options.language} onValueChange={(language) => set({ language, defaultLanguage: language, translateTo: options.translateTo === language ? otherLanguage(language) : options.translateTo })}>
@@ -224,7 +229,10 @@ export function ActivitySettings(props: Props) {
               </Select>
             )}
           </div>
+          </>
+          )}
         </section>
+        )}
 
         <section className="flex flex-col gap-4">
           {heading(aiInterview ? 'Interview end' : 'Study end')}

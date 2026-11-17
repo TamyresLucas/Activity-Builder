@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handleChat } from '../../api/chat'
+import { ENGLISH_ONLY, handleChat } from '../../api/chat'
 import { braintrustFor, braintrustFromEnv } from '../../server/braintrust'
 import { clearManagedPrompts, managedFromResponse } from '../../server/prompts'
 
@@ -66,7 +66,7 @@ describe('a prompt saved in Braintrust', () => {
     const sent = parsed(f, 1)
     expect(sent.model).toBe('saved-model')
     expect(sent.temperature).toBe(0.2)
-    expect(sent.messages[0]).toEqual({ role: 'system', content: 'Saved: open-end, rating and more. [hints]' })
+    expect(sent.messages[0]).toEqual({ role: 'system', content: 'Saved: open-end, rating and more. [hints]' + ENGLISH_ONLY })
     expect(urls(f)[1]).toBe('https://api.braintrust.dev/v1/proxy/chat/completions')
   })
 
@@ -99,7 +99,7 @@ describe('a prompt saved in Braintrust', () => {
     expect(out.status).toBe(200)
     const sent = parsed(f, 1)
     expect(sent.model).toBe('writing-model')
-    expect(sent.messages[0].content).toBe('the code text')
+    expect(sent.messages[0].content).toBe('the code text' + ENGLISH_ONLY)
   })
 
   it('is skipped, as before, when Braintrust has no such prompt and no model is set', async () => {

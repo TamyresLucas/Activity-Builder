@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 import type { IntakeFile, Proposal } from '../ai/intake'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
 import { SUPPORTED_COUNTRIES, replaceCountries, supportedCountryIn, supportedLanguageIn, unsupportedCountries, unsupportedFormat, unsupportedLanguage } from '../intake/guardrails'
 import type { Ask } from '../intake/system'
+import { FEATURES } from '../features'
+
+// These test the choice of language, switched off while studies are English only (2026-11-17).
+beforeAll(() => { FEATURES.otherLanguages = true })
+afterAll(() => { FEATURES.otherLanguages = false })
+
 
 const FRENCH = 'Je voudrais comprendre pourquoi les abonnés résilient leur abonnement au bout du premier mois et ce qui les ferait rester.'
 const BRAZIL = 'I want to understand why subscribers in Brazil cancel our meal kit in the first month and what would keep them.'

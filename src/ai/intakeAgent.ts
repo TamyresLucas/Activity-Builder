@@ -108,6 +108,11 @@ export interface AgentTurn {
 }
 
 
+/** A message that asks for the study in another language ("in Spanish", "en français"). */
+const ASKS_LANGUAGE = /\b(in|into|en)\s+(spanish|español|espanol|french|français|francais|german|deutsch|portuguese|português|italian|italiano|dutch|japanese|chinese|korean|arabic|hindi|polish|russian|turkish)\b/i
+/** Said to the assistant when the researcher writes in, or asks for, another language: studies are in English only for now (Tamy, 2026-11-17). */
+export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies can only be written in English for now: say so in one short sentence, in English, then go on in English (the goal, objectives and questions you write are in English).'
+
 /** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
 function pushUser(history: Content[], parts: Part[]) {
   const last = history[history.length - 1]
@@ -151,7 +156,10 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   const size = history.length
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
   const writes = turnWrites(turn.text, draft, turn.mode)
+  // English only (Tamy, 2026-11-17): a first message or file in another language, or a message that asks for one, gets one sentence saying studies are in English for now.
+  const otherLanguage = !FEATURES.otherLanguages && (ASKS_LANGUAGE.test(turn.text) || (!turn.previous || !!attachedText) && (await languagesIn([turn.text, attachedText].join('\n'))).some((l) => l !== 'en-US'))
   const lead = [
+    otherLanguage ? ENGLISH_ONLY_NOTE : '',
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
     turn.note ?? '',
@@ -268,7 +276,9 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
   let languageConflict = false
   // Only the researcher's own questions say which language they work in: the ones the assistant wrote are in their language already (user, 2026-11-09).
   const theirs = draft.questions.filter((q) => !q.byAssistant)
-  if (!draft.settings.language && theirs.length) {
+  // English only (Tamy, 2026-11-17): the study is in English whatever language the researcher writes in.
+  if (!FEATURES.otherLanguages) draft = { ...draft, settings: { ...draft.settings, language: { value: 'en-US', stated: true } } }
+  else if (!draft.settings.language && theirs.length) {
     const read = languageFrom(await languagesIn(theirs.map((q) => q.text).join('\n')))
     if (read.language) draft = { ...draft, settings: { ...draft.settings, language: { value: read.language, stated: true } } }
     else if (read.conflict && turn.mode !== 'review') languageConflict = true

@@ -78,7 +78,8 @@ describe('the conversation that led to a study', () => {
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
     expect(chat[4].text).toContain('I have created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
-    expect(chat[4].text).toContain('Translate from: English, from your project’s settings.')
+    // Studies are English only (2026-11-17): the summary says nothing about the language.
+    expect(chat[4].text).not.toContain('Translate from')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
     // The other samples (and the one with issues) keep the conversation reconstructed for them.

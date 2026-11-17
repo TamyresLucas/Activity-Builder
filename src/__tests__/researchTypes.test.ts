@@ -10,7 +10,7 @@ import { settingsSteps } from '../intake/steps'
 import { RESEARCH_TYPES, TYPE_TEMPLATES, addCustomResearchType, allResearchTypes, applyDevices, detectResearchType, deviceReason, fitsMode, isResearchTypeId, rankResearchTypes, researchTypeChoices, researchTypeInfo, researchTypeSummary, type ResearchTypeInfo } from '../researchTypes'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
 import type { Activity } from '../types'
-import { enableAllFeatures, restoreFeatures } from '../features'
+import { FEATURES, enableAllFeatures, restoreFeatures } from '../features'
 
 // These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
 beforeAll(enableAllFeatures)
@@ -363,12 +363,14 @@ describe('what the AI says on landing', () => {
 })
 
 describe('translating is on by default when there is a second language', () => {
-  it('new studies translate into the other language, and the default language is the written one', () => {
-    expect(DEFAULT_OPTIONS.translateTo).toBe('es-ES')
-    expect(otherLanguage('en-US')).toBe('es-ES')
-    expect(otherLanguage('es-ES')).toBe('en-US')
+  it('new studies are in English with nothing to translate into (English only, 2026-11-17)', () => {
+    // English only (2026-11-17): nothing to translate into. This file turns every switched-off part on, so it is turned off here.
+    const was = FEATURES.otherLanguages
+    FEATURES.otherLanguages = false
+    expect(otherLanguage('en-US')).toBe('none')
     const a = buildActivity(proposal(), 'ai-interview', 'P')
-    expect(a.options).toMatchObject({ language: 'en-US', defaultLanguage: 'en-US', translateTo: 'es-ES' })
+    expect(a.options).toMatchObject({ language: 'en-US', defaultLanguage: 'en-US', translateTo: 'none' })
+    FEATURES.otherLanguages = was
   })
   it('follows the language the study is written in, and keeps what the researcher stated', () => {
     const spanish = buildActivity(proposal({ settings: { language: { value: 'es-ES', stated: false } } }), 'ai-interview', 'P')

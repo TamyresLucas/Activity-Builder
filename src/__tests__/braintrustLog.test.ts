@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handleChat } from '../../api/chat'
+import { ENGLISH_ONLY, handleChat } from '../../api/chat'
 import { braintrustFromEnv } from '../../server/braintrust'
 import { clearLogProjects, eventFor, tokensFromOpenAi, withoutFiles } from '../../server/braintrustLog'
 import { clearManagedPrompts } from '../../server/prompts'
@@ -45,7 +45,7 @@ describe('the log of every AI call in Braintrust', () => {
     expect(String(w.f.mock.calls.find((c) => String(c[0]).includes('/v1/project?'))?.[0])).toContain('project_name=AI%20Guided%20Setup%20-%20AI%20Interviews')
     expect(w.inserted).toHaveLength(1)
     const e = w.inserted[0] as ReturnType<typeof eventFor>
-    expect(e.input).toEqual({ system: 'the code text', messages: [{ role: 'user', parts: [{ text: 'hi there' }] }], tools: [] })
+    expect(e.input).toEqual({ system: 'the code text' + ENGLISH_ONLY, messages: [{ role: 'user', parts: [{ text: 'hi there' }] }], tools: [] })
     expect(e.output).toEqual({ text: 'Hello', functionCalls: [] })
     expect(e.tags).toEqual(['chat-assistant', 'ok'])
     expect(e.metadata).toMatchObject({ slug: 'chat-assistant', provider: 'braintrust', model: 'light-model', status: 200, prompt_source: 'code', fell_back: false })

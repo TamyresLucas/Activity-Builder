@@ -1,3 +1,4 @@
+import { FEATURES } from './features'
 import type { ActivityOptions } from './types'
 
 /** The languages an activity can be written in (and translated to). */
@@ -6,8 +7,8 @@ export const LANGUAGES = [
   { value: 'es-ES', label: 'Spanish' },
 ]
 
-/** The language an activity is translated into by default: the first one that is not its default language, or 'none' when there is no other. */
-export const otherLanguage = (language: string) => LANGUAGES.find((l) => l.value !== language)?.value ?? 'none'
+/** The language an activity is translated into by default: the first one that is not its default language, or 'none' when there is no other, and always 'none' while studies are English only (`FEATURES.otherLanguages`, Tamy, 2026-11-17). */
+export const otherLanguage = (language: string) => (FEATURES.otherLanguages ? (LANGUAGES.find((l) => l.value !== language)?.value ?? 'none') : 'none')
 
 /**
  * The market of the project the activity belongs to. Project settings are out of scope for this POC, so every project's market is the United States: the audience the AI

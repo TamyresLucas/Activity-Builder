@@ -93,6 +93,10 @@ export async function handleChat(input: unknown, braintrust?: BraintrustConfig):
   return result.status === 200 ? { ...result, body: { ...result.body, logId: id } } : result
 }
 
+/** Added to every system prompt while studies are English only. */
+export const ENGLISH_ONLY =
+  '\n\nLanguage: write everything in English (US), whatever language the researcher or their material uses, even where the instructions above say to use their language. When their material is in another language, write what you produce from it in English.'
+
 async function respond(request: ChatRequest | null, braintrust?: BraintrustConfig): Promise<ChatResult> {
   if (!request) return { status: 400, body: { error: 'bad_request' } }
   if (!braintrust) return { status: 503, body: { error: 'not_configured' } }
@@ -103,6 +107,9 @@ async function respond(request: ChatRequest | null, braintrust?: BraintrustConfi
     request.systemInstruction = render(managed.template, request.prompt.vars).trimEnd() + request.prompt.suffix
     request.fromBraintrust = true
   }
+  // Studies are in English only for now (Tamy, 2026-11-17): every prompt gets the rule, saved in Braintrust or not, over any line asking for the researcher's language. Translation is the
+  // one prompt whose job is another language.
+  if (request.prompt?.slug !== 'translation-fallback') request.systemInstruction += ENGLISH_ONLY
   const provider = braintrustFor(braintrust, request.tier, managed, request.writes)
   // A prompt with no model saved in Braintrust (and no model for its class) cannot be answered; when Braintrust could not be reached to read it, that is a passing outage, not a missing setup.
   if (!provider) return { status: 503, body: { error: lookup.reachable ? 'not_configured' : 'busy' } }
