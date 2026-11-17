@@ -457,15 +457,16 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const mainRef = useRef<HTMLElement>(null)
   return (
     <main ref={mainRef} className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
-      {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). */}
+      {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). The questions are drafted and
+          checked here now, not while the plan shows (2026-11-17), which took about 75 seconds in a live test, so it says how long to expect. */}
       {building && (
         <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-4 text-center">
           <AIMiniAvatar status="thinking" label="Building your study…" />
-          <p className="max-w-110 text-body-base text-card-foreground">Setting up your questions, the AI moderator and the welcome and goodbye messages. The builder opens when it's ready.</p>
+          <p className="max-w-110 text-body-base text-card-foreground">Drafting your questions and checking them, then setting up the AI moderator and the welcome and goodbye messages. This can take about a minute; the builder opens when it's ready.</p>
         </div>
       )}
-      {/* With the plan beside it the conversation keeps its width, and the plan takes the rest of the screen, at least 80px away from it (16px from the right edge). */}
-      <div className={`flex min-h-0 min-w-0 flex-col ${showBrief ? 'flex-none shrink basis-188' : 'flex-1'}`}>
+      {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">

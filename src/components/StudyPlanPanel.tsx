@@ -26,7 +26,7 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
-    <aside aria-label="Study plan" className="@container mt-4 ml-20 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+    <aside aria-label="Study plan" className="mt-4 ml-6 flex min-h-0 w-88 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:w-100 xl:w-120">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Here’s what I’ll draft your interview from. Keep refining it in the chat, and tell me when you’re ready for me to draft the interview.</p>
