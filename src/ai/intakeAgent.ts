@@ -221,7 +221,10 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // skip the questions (Zolin and Tamy, 2026-11-16).
     // Decided on the first turn, from the researcher's first message or file (the assistant's learning_stated then, or the rule); later, the assistant's learning_stated counts only for a
     // message in the researcher's own words, not for picking one of its focus choices (Tamy, 2026-11-17: a vague idea answered with a focus choice skipped the question).
-    const learningStated = atStart || (!!turn.previous && !pickedOffered && state.learningStated === true)
+    // An answer to "What do you want to learn with this study?" in the researcher's own words is what they want to learn: the objectives the assistant writes from it, split into one each
+    // however they typed it (one line, a sentence, a paragraph), go into the plan and are not offered back to pick (Tamy, 2026-11-17).
+    const answeredOwn = turn.pending?.kind === 'objectives' && !pickedOffered
+    const learningStated = atStart || answeredOwn || (!!turn.previous && !pickedOffered && state.learningStated === true)
     if (FEATURES.askObjectives && !turn.skip && !learningStated && written.length >= MIN_OBJECTIVES && !state.draft.objectivesPicked && !written.every((o) => !!o.trim() && source.includes(norm(o)))) {
       held = { objectives: written, links: state.draft.questions.map((q) => q.objective ?? null) }
       state = { ...state, draft: { ...state.draft, objectives: undefined, questions: state.draft.questions.map((q) => ({ ...q, objective: undefined })) } }

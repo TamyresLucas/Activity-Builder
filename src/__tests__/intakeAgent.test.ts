@@ -508,3 +508,17 @@ describe('"What do you want to learn with this study?" after a focus choice (Tam
     expect(turn1.proposal.learningStatedAtStart).toBe(true)
   })
 })
+
+describe('objectives typed in one sentence (Tamy, 2026-11-17)', () => {
+  it('are split by the assistant and go into the plan, not offered back to pick', async () => {
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const held = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan.')))
+    expect(held.pending?.kind).toBe('objectives')
+    const typed = 'I want to know how slow the delivery felt and what annoyed them about the recipes'
+    const split = ['Understand how slow delivery felt to subscribers.', 'Identify what annoyed subscribers about the recipes.']
+    const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], scripted(call('update_plan', { objectives: split }), say('Got it.'))))
+    const r = await advanceIntake({ text: typed, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${typed}`, ticked: [] }, { fromDocument: vi.fn(async () => { throw new Error('no model') }), options: vi.fn(async () => { throw new Error('no model') }), full: vi.fn(async () => { throw new Error('no model') }), agent } as unknown as IntakeAi)
+    expect(r.pending).toBeNull()
+    expect(r.proposal.objectives).toEqual(split)
+  })
+})

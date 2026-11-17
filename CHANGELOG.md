@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-17
+- "What do you want to learn with this study?" says "Select one or more of the options above or type your own answer", like the other questions; objectives typed in any form (one sentence, a paragraph) are split one per objective by the AI and go into the plan instead of being offered back as checkboxes. Claude doc updated.
 - The AI disclaimer is in the design system's text-body-xs, left-aligned, 4px under each chat box; the clarifying questions' "Or type your own answer below." line is gone (the placeholder says it); and the New study chat has no Ask again on the AI's last reply (off with undo for the first release).
 - The New study chat asks "What do you want to learn with this study?" whenever the researcher's first message or file did not say it clearly, also after they pick one of the AI's focus choices (before, a picked focus counted as saying it); its last question reads "Ready for me to build the study?" with Build the study (not "draft the interview"), and its replies no longer say "a draft to review comes next" or "the research method comes next". Claude doc updated.
 - Decisions from 2026-11-03 to 2026-11-05 moved word for word to `docs/decisions-archive.md`, so `docs/decisions.md` stays under its size limit.

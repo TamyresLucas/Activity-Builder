@@ -372,7 +372,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const awaitingAnswers = !!pending && !working
   /** With options on the screen the box points at them (Tamy, 2026-11-06); a question about the study's focus says what to type instead. */
   const optionsShown = awaitingAnswers && !!pending?.choices?.length
-  const optionsPlaceholder = pending?.multiple ? 'Tick what you want to learn and press send, or type your own, one per line' : /\bfocus\b/i.test(pending?.question ?? '') ? 'Select one of the options above or describe the focus of your new study' : 'Select one of the options above or type your own answer'
+  const optionsPlaceholder = pending?.multiple ? 'Select one or more of the options above or type your own answer' : /\bfocus\b/i.test(pending?.question ?? '') ? 'Select one of the options above or describe the focus of your new study' : 'Select one of the options above or type your own answer'
   /** Nothing is left to ask (the language was read from the researcher's own text and nothing else needs confirming): once the method is picked the activity is built. */
   const nothingToConfirm = !!proposal && !!method && !pending && !(proposal.inferredBrief && !briefConfirmed && mode !== 'review') && settingsSteps(method, proposal, mode).length === 0
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
