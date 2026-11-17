@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-16
+- **Deployed** deploy-2026-11-16-4: 2006071 to https://activity-builder-blush.vercel.app, 29 commits since the last deploy tag
+- Prompts intake-agent, questions-from-type and chat-assistant saved in Braintrust after the deploy (study details and url fields, no language check, one question list, descriptions); models unchanged (gpt-6.1-terra low, gpt-6-sol low, gpt-6.1-terra low); flow sync recorded; Claude doc updated.
 - A finished review in the chat says "Improved" (and "Added" for a question added) next to the steps where Improve it (Add it) was chosen.
 - The "Missing Context for AI" message on a question has no button; the chat review now has a step for each question with probes and no Context for AI, showing a recommended Context for AI (written by rules from the question and the goal) that Improve it fills in.
 - Only probes with no Context for AI count as an error (it blocks launch): it shows under the question's probes badge as "Missing Context for AI" with Add context, instead of an error badge in the card header. Every other rule is no longer an error or a warning on the canvas or in the Outline; it is offered as an improvement in the chat review.
