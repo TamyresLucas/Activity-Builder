@@ -65,7 +65,7 @@ const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended intervie
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the
  * ones the template lacks for an objective). When no model answers, the template's own questions are used as they are, spread across the objectives.
  */
-export async function populateFromType(activity: Activity, { minutes }: { minutes?: number } = {}): Promise<Question[]> {
+export async function populateFromType(activity: Activity, { minutes, avoid }: { minutes?: number; /** Questions the study already has: only new ones are written (Tamy, 2026-11-17). */ avoid?: string[] } = {}): Promise<Question[]> {
   // A length the researcher stated sets the number of questions; with none, the prompt sizes the interview to the learning objectives.
   const target = minutes ? targetCount(minutes) : undefined
   const objectives = objectivesOf(activity)
@@ -100,6 +100,7 @@ export async function populateFromType(activity: Activity, { minutes }: { minute
                 ...backgroundLine(activity),
                 `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`,
                 `Method: ${activity.method}`,
+                ...(avoid?.length ? [`Questions the study already has (write only new questions that cover other parts of the learning objectives, never these again): ${avoid.map((q, i) => `${i + 1}. ${q}`).join(' | ')}`] : []),
               ]
                 .filter(Boolean)
                 .join('\n'),

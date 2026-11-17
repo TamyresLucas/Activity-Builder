@@ -156,22 +156,37 @@ export default function App() {
     const topics = objectivesOf(created)
     const outside = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null)
     const missing = coverage ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
-    // Questions outside the topics are recommended for removal, but the interview keeps at least MIN_INTERVIEW_MINUTES (Tamy, 2026-11-17): counting the questions it would add, the last
-    // ones are kept, with the reason, until it does.
+    // Every question outside the topics is recommended for removal. When what is left (with the questions added for uncovered topics) would run under MIN_INTERVIEW_MINUTES, the
+    // question writer suggests more from the study plan, told the questions it already has, and they are added one at a time until it does (Tamy, 2026-11-17).
     const adding = missing.filter((m) => m.question).map((m) => ({ ...blankQuestion('open-end'), text: m.question!, followUps: 2 }))
-    const minutesWithout = (gone: Set<string>) => estimateMinutes({ ...created, questions: [...created.questions.filter((q) => !gone.has(q.id)), ...adding] })
     const removed = new Set(outside.map((a) => a.questionId))
-    for (const a of [...outside].reverse()) {
-      if (minutesWithout(removed) >= MIN_INTERVIEW_MINUTES) break
-      removed.delete(a.questionId)
+    const kept = [...created.questions.filter((q) => !removed.has(q.id)), ...adding]
+    const minutes = (qs: typeof kept) => estimateMinutes({ ...created, questions: qs })
+    const extra: string[] = []
+    if (coverage && minutes(kept) < MIN_INTERVIEW_MINUTES) {
+      const known = kept.map((q) => q.text)
+      const more = await populateFromType({ ...created, questions: kept }, { minutes: MIN_INTERVIEW_MINUTES, avoid: known }).catch(() => [])
+      const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+      const similar = (a: string, b: string) => {
+        const [x, y] = [words(a), words(b)]
+        const shared = [...x].filter((w) => y.has(w)).length
+        return shared / Math.max(1, Math.min(x.size, y.size)) >= 0.6
+      }
+      for (const q of more) {
+        if (minutes(kept) >= MIN_INTERVIEW_MINUTES) break
+        if ([...known, ...extra].some((t) => similar(t, q.text))) continue
+        extra.push(q.text)
+        kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2 })
+      }
     }
     const fit: PlanFit | undefined = coverage
       ? {
           missing,
           offTopic: asked.flatMap((q, i) => {
             const a = outside.find((x) => x.questionId === q.id)
-            return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}), ...(removed.has(q.id) ? {} : { keep: true }) }] : []
+            return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}) }] : []
           }),
+          ...(extra.length ? { extra } : {}),
         }
       : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).

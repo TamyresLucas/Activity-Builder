@@ -132,18 +132,23 @@ export function previewItems(changes: SuggestedChange[], max = PREVIEW_MAX): { i
  */
 export interface PlanFit {
   missing: { topic: string; question?: string }[]
-  offTopic: { number: number; text: string; /** Why it is outside the topics, from the coverage check. */ note?: string; /** Kept so the interview runs at least MIN_INTERVIEW_MINUTES. */ keep?: boolean }[]
+  offTopic: { number: number; text: string; /** Why it is outside the topics, from the coverage check. */ note?: string }[]
+  /** New questions from the study plan, added so the interview still runs at least MIN_INTERVIEW_MINUTES after the removals (Tamy, 2026-11-17). */
+  extra?: string[]
 }
 export const FIT_HEADING = 'How they fit what you told me'
 
 /** The interview's shortest length: removing questions that are off the topics never takes it under this (Tamy, 2026-11-17). */
 export const MIN_INTERVIEW_MINUTES = 10
 
-/** One line per topic none of the questions covers, in the chat's plain words ("topics", never "learning objectives"). */
+/** One line per topic none of the questions covers, then the questions added to keep the interview long enough, in the chat's plain words ("topics", never "learning objectives"). */
 export function fitLines(fit: PlanFit | undefined): string[] {
   if (!fit) return []
   const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
-  return fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`)
+  return [
+    ...fit.missing.map((m) => `None of your questions covers ${topic(m.topic)} yet. ${m.question ? `I’d add “${m.question.trim()}”` : 'I’d add a question about it.'}`),
+    ...(fit.extra ?? []).map((q) => `I’d also add “${q.trim()}”, so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes.`),
+  ]
 }
 
 /** Why a question is outside the topics, as a sentence in the chat's words (the coverage check's note says "objective"). */
@@ -154,33 +159,19 @@ const outsideWhy = (note?: string) => {
 }
 
 /**
- * The review's items, one per question in question order (Tamy, 2026-11-17): the changes for an AI interview, and a question outside the topics as its own item with the reason, whose
- * recommendation is to remove it, or to keep it when removing it would take the interview under MIN_INTERVIEW_MINUTES.
+ * The review's items, one per question in question order (Tamy, 2026-11-17): the changes for an AI interview, and a question outside the topics as its own item, "Remove question", with
+ * the reason (it gets no other change).
  */
 export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined): { items: PreviewItem[]; more: number; changed: number } {
-  const off = (fit?.offTopic ?? []).map((q) => ({
-    kept: !!q.keep,
-    // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet; one kept to reach the shortest length says so the same way.
-    title: `Question ${q.number}: ${q.keep ? 'Keep question' : 'Remove question'}`,
-    steps: q.keep
-      ? [outsideWhy(q.note), `I’d keep it so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes. Ask me to remove it if you don’t need it.`]
-      : [outsideWhy(q.note)],
-  }))
+  // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet. Every question outside the topics is removed; new questions keep the interview long enough (`extra`).
+  const off = (fit?.offTopic ?? []).map((q) => ({ title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note)] }))
   const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)
   const all = previewItems(changes, Infinity).items
-  let keptOnly = 0
   // A kept question that also has changes is one item: its changes, then why it is outside the topics and kept.
-  for (const item of off) {
-    const same = all.find((a) => number(a.title) === number(item.title) && !/ and \d+/.test(a.title))
-    if (same) same.steps = [...same.steps, ...item.steps]
-    else {
-      all.push(item)
-      if (item.kept) keptOnly++
-    }
-  }
+  all.push(...off)
   all.sort((a, b) => number(a.title) - number(b.title))
   const items = all.map(({ title, steps }) => ({ title, steps }))
-  return { items: items.slice(0, PREVIEW_MAX), more: Math.max(0, items.length - PREVIEW_MAX), changed: items.length - keptOnly }
+  return { items: items.slice(0, PREVIEW_MAX), more: Math.max(0, items.length - PREVIEW_MAX), changed: items.length }
 }
 
 /**
