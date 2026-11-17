@@ -157,12 +157,12 @@ export default function App() {
     const topics = objectivesOf(created)
     // A question outside the topics comes with a reason; a standard demographic question is unlinked with no reason and is never flagged (as the prompt says).
     const flagged = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null && !!a.note?.trim())
-    // When most of the researcher's questions miss the plan, the plan is the likelier mistake (Tamy, 2026-11-17: every question of a file was recommended for removal): nothing is
-    // removed or added, and the review says the two don't match.
+    // Every one of the researcher's questions misses the plan (Tamy, 2026-11-17): each gets a replacement written from the plan, shown as "Replace question" with the new wording,
+    // instead of a list of removals and a list of additions. Any other case is unchanged.
     const theirsCount = asked.filter((q) => theirs.includes(`q:${q.id}`)).length
-    const mismatch = theirsCount >= 2 && flagged.length > theirsCount / 2
-    const outside = mismatch ? [] : flagged
-    const missing = coverage && !mismatch ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
+    const complete = theirsCount >= 1 && flagged.filter((a) => theirs.includes(`q:${a.questionId}`)).length === theirsCount
+    const outside = flagged
+    const missing = coverage && !complete ? coverage.gaps.map((g) => ({ topic: topics.find((o) => o.id === g.objectiveId)?.text ?? '', question: g.question })).filter((m) => m.topic) : []
     // Every question outside the topics is recommended for removal. When what is left (with the questions added for uncovered topics) would run under MIN_INTERVIEW_MINUTES, the
     // question writer suggests more from the study plan, told the questions it already has, and they are added one at a time until it does (Tamy, 2026-11-17).
     const topicId = (text: string) => topics.find((o) => o.text === text)?.id
@@ -170,22 +170,37 @@ export default function App() {
     const removed = new Set(outside.map((a) => a.questionId))
     const kept = [...created.questions.filter((q) => !removed.has(q.id)), ...adding]
     const minutes = (qs: typeof kept) => estimateMinutes({ ...created, questions: qs })
-    const extra: NonNullable<PlanFit['extra']> = []
-    if (coverage && !mismatch && minutes(kept) < MIN_INTERVIEW_MINUTES) {
-      const known = kept.map((q) => q.text)
-      const more = await populateFromType({ ...created, questions: kept }, { minutes: MIN_INTERVIEW_MINUTES, avoid: known }).catch(() => [])
-      const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? [])
-      const similar = (a: string, b: string) => {
-        const [x, y] = [words(a), words(b)]
-        const shared = [...x].filter((w) => y.has(w)).length
-        return shared / Math.max(1, Math.min(x.size, y.size)) >= 0.6
+    const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+    const similar = (x0: string, y0: string) => {
+      const [x, y] = [words(x0), words(y0)]
+      const shared = [...x].filter((w) => y.has(w)).length
+      return shared / Math.max(1, Math.min(x.size, y.size)) >= 0.6
+    }
+    // The question writer is asked once, for the replacements and the questions to reach the length together.
+    let pool: Awaited<ReturnType<typeof populateFromType>> | null = null
+    const written = async () => (pool ??= await populateFromType({ ...created, questions: kept }, { minutes: MIN_INTERVIEW_MINUTES, avoid: kept.map((q) => q.text) }).catch(() => []))
+    const replacements = new Map<string, string>()
+    if (coverage && complete) {
+      const offered = [...(await written())]
+      for (const a of outside) {
+        const i = offered.findIndex((q) => ![...kept.map((k) => k.text), ...replacements.values()].some((t) => similar(t, q.text)))
+        if (i < 0) break
+        const [q] = offered.splice(i, 1)
+        replacements.set(a.questionId, q.text)
+        kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2, objectiveId: q.objectiveId })
       }
+      pool = offered
+    }
+    const extra: NonNullable<PlanFit['extra']> = []
+    if (coverage && minutes(kept) < MIN_INTERVIEW_MINUTES) {
+      const known = kept.map((q) => q.text)
+      const more = await written()
       // Each extra question serves a topic; the thinnest topics come first, so each question gives the study more where it has least, which is its reason beside the length (Tamy,
       // 2026-11-17: the 10 minutes alone is too weak a reason).
       // A question with no topic link yet counts under the topic the coverage check assigned it.
       const assigned = new Map((coverage.assignments ?? []).filter((a) => a.objectiveId).map((a) => [a.questionId, a.objectiveId as string]))
       const count = (id?: string) => kept.filter((q) => id && (q.objectiveId ?? assigned.get(q.id)) === id).length
-      const ordered = more.filter((q) => q.objectiveId).sort((a, b) => count(a.objectiveId) - count(b.objectiveId))
+      const ordered = more.filter((q) => q.objectiveId).sort((x, y) => count(x.objectiveId) - count(y.objectiveId))
       for (const q of ordered) {
         if (minutes(kept) >= MIN_INTERVIEW_MINUTES) break
         if ([...known, ...extra.map((e) => e.question)].some((t) => similar(t, q.text))) continue
@@ -199,10 +214,10 @@ export default function App() {
           missing,
           offTopic: asked.flatMap((q, i) => {
             const a = outside.find((x) => x.questionId === q.id)
-            return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}) }] : []
+            const by = replacements.get(q.id)
+            return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}), ...(by ? { replaceWith: by } : {}) }] : []
           }),
           ...(extra.length ? { extra } : {}),
-          ...(mismatch ? { mismatch: { off: flagged.length, total: theirsCount } } : {}),
         }
       : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).

@@ -33,15 +33,12 @@ describe('a demographic question is judged against the audience profile (Tamy, 2
   })
 })
 
-describe('when most questions miss the plan, the review says they don’t match instead of removing them (Tamy, 2026-11-17)', () => {
-  it('heads and words the mismatch, and suggests nothing to remove or add', async () => {
-    const { fitHeading, fitLines, improvementsPreview } = await import('../intake/improvements')
-    const fit = { missing: [], offTopic: [], mismatch: { off: 6, total: 7 } }
-    expect(fitHeading(fit)).toBe('Your questions and your plan don’t match')
-    expect(fitLines(fit)).toEqual([
-      '6 of your 7 questions aren’t about any of the topics in your plan, so the plan may not match what you brought.',
-      'Tell me to update the topics from your questions, and I’ll check them again.',
-    ])
-    expect(improvementsPreview([], 7, fit)).not.toMatch(/Remove question|I’d also add/)
+describe('when every question misses the plan, each one gets a replacement (Tamy, 2026-11-17)', () => {
+  it('shows “Replace question” with the reason and the new question', async () => {
+    const { improvementsPreview } = await import('../intake/improvements')
+    const fit = { missing: [], offTopic: [{ number: 1, text: 'How fast does the ticketing system load?', note: 'None of the learning objectives is about ticketing system speed.', replaceWith: 'What made you decide to cancel your meal kit subscription?' }] }
+    const text = improvementsPreview([], 1, fit)
+    expect(text).toContain('Question 1: Replace question\n- None of the topics is about ticketing system speed.\n- Replace it with “What made you decide to cancel your meal kit subscription?”')
+    expect(text).not.toMatch(/Remove question|don’t match/)
   })
 })

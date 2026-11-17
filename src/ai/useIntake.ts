@@ -339,18 +339,20 @@ export function useIntake(
     // Build with improvements also adds the questions the review suggested for topics none of theirs covers (Tamy, 2026-11-17), written by the assistant, under the topic they cover.
     // It also removes the questions the review recommended removing, those that serve none of the topics (Tamy, 2026-11-17).
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
-    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).map((q) => q.text.trim()) : [])
+    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => !q.replaceWith).map((q) => q.text.trim()) : [])
+    // When every question missed the plan, each is replaced in place by the one the review wrote for it (Tamy, 2026-11-17).
+    const swaps = new Map(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => q.replaceWith).map((q) => [q.text.trim(), q.replaceWith!.trim()] as const) : [])
     // The questions suggested to reach 10 minutes are part of the improvements too: Build it as written adds none of them.
     const extras = picked === 'review' ? (held.fit?.extra ?? []) : []
     const plan = proposalRef.current
-    if ((adds.length || drops.size || extras.length) && plan) {
+    if ((adds.length || drops.size || swaps.size || extras.length) && plan) {
       const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
       const added: ProposedQuestion[] = [
         ...adds.map((m): ProposedQuestion => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) })),
         // The questions suggested so the interview still runs at least 10 minutes (Tamy, 2026-11-17).
         ...extras.map((e): ProposedQuestion => ({ text: e.question, kind: 'open-end', byAssistant: true, ...(e.topic && topicOf(e.topic) ? { objective: topicOf(e.topic) } : {}) })),
       ]
-      const kept = plan.questions.filter((q) => !drops.has(q.text.trim()))
+      const kept = plan.questions.filter((q) => !drops.has(q.text.trim())).map((q): ProposedQuestion => (swaps.has(q.text.trim()) ? { text: swaps.get(q.text.trim())!, kind: 'open-end', byAssistant: true } : q))
       setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })
       const next = { ...plan, questions: [...kept, ...added] }
       proposalRef.current = next
