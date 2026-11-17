@@ -1,7 +1,7 @@
 import { AttachButton } from './AttachButton'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, CircleNotch, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
 import { EMPTY_SCRATCH_PLAN } from '../scratchPlan'
@@ -12,6 +12,10 @@ import type { IntakeFile, IntakeMode } from '../ai/intake'
 import { AutoManualSelect, type AutoManual } from './AutoManualSelect'
 import { ScratchSetup } from './ScratchSetup'
 import { AiDisclaimer } from './AiDisclaimer'
+import { BuildSteps } from './BuildSteps'
+import { buildSteps, currentStep, type BuildStage } from '../intake/buildSteps'
+
+const FILE_STEPS = buildSteps({ kind: 'file' })
 
 interface Props {
   /** The researcher sent their message (and file), and chose how the AI treats their wording. */
@@ -80,9 +84,12 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
    */
   const filePicker = useRef<HTMLInputElement>(null)
   const [buildingFromFile, setBuildingFromFile] = useState(false)
+  /** The step of reading the file the screen shows as under way (Tamy, 2026-11-17). */
+  const [fileStage, setFileStage] = useState<BuildStage | null>(null)
   const [fileNote, setFileNote] = useState<string | undefined>()
   const startFromFile = async (picked: File) => {
     setFileNote(undefined)
+    setFileStage('read')
     setBuildingFromFile(true)
     try {
       const kept = withFile(undefined, await readIntakeFile(picked))[0]
@@ -90,7 +97,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         setBuildingFromFile(false)
         return setFileNote(`I couldn’t read any text in ${picked.name}. Try a .docx, .txt or a PDF with selectable text.`)
       }
+      setFileStage('find')
       const read = await analyzeImport(kept, undefined, studyNames)
+      setFileStage('open')
       // A file that gives no name is named after itself, so the study is never untitled.
       const name = read.name || fitName(picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || 'New research study'
       onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined })
@@ -129,10 +138,10 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
   // A screen of its own while the file is read, so picking a file visibly did something (no AI mark: this path does not lead with AI).
   if (buildingFromFile)
     return (
-      <main role="status" aria-live="polite" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-4 text-center">
-        <CircleNotch size={32} className="animate-spin text-primary" aria-hidden />
+      <main role="status" aria-live="polite" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 py-4 text-center">
         <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
-        <p className="max-w-110 text-body-base text-secondary-muted-foreground">Reading your discussion guide for its questions, goal and audience. The builder opens when it’s ready.</p>
+        {/* A checklist of the steps, one done at a time (Tamy, 2026-11-17), as the New study chat's building screen. */}
+        <BuildSteps steps={FILE_STEPS} current={currentStep(FILE_STEPS, fileStage)} />
       </main>
     )
 

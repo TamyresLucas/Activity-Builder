@@ -142,6 +142,8 @@ export function useIntake(
   /** The question "Improve it, or build it as written?", asked once the plan is ready (the method it waits to go on with). */
   const [modeAsk, setModeAsk] = useState<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
   const modeAskRef = useRef<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
+  /** What Build with improvements added and removed, for the building screen's steps. */
+  const [builtWith, setBuiltWith] = useState<{ added: number; removed: number }>({ added: 0, removed: 0 })
   /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
   const broughtRef = useRef(false)
   const modeChosenRef = useRef(false)
@@ -342,7 +344,9 @@ export function useIntake(
     if ((adds.length || drops.size) && plan) {
       const topicOf = (t: string) => (plan.objectives ?? []).findIndex((o) => o.trim() === t.trim()) + 1
       const added: ProposedQuestion[] = adds.map((m) => ({ text: m.question!.trim(), kind: 'open-end', byAssistant: true, ...(topicOf(m.topic) ? { objective: topicOf(m.topic) } : {}) }))
-      const next = { ...plan, questions: [...plan.questions.filter((q) => !drops.has(q.text.trim())), ...added] }
+      const kept = plan.questions.filter((q) => !drops.has(q.text.trim()))
+      setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })
+      const next = { ...plan, questions: [...kept, ...added] }
       proposalRef.current = next
       setProposal(next)
     }
@@ -587,6 +591,7 @@ export function useIntake(
 
   const reset = useCallback(() => {
     setMessages([])
+    setBuiltWith({ added: 0, removed: 0 })
     modeAskRef.current = null
     setModeAsk(null)
     broughtRef.current = false
@@ -649,5 +654,5 @@ export function useIntake(
     })
   }, [])
 
-  return { messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

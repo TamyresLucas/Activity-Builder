@@ -15,7 +15,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target, CircleNotch } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -37,6 +37,8 @@ import { ADD_OR_CHANGE, BUILD_IT_AS_IS, DRAFT_IT, IMPROVE_IT, READY_QUESTION, re
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
+import { BuildSteps } from './BuildSteps'
+import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
 import { FEATURES } from '../features'
 
 
@@ -71,6 +73,9 @@ interface Props {
   onSkipLink?: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
   building: boolean
+  /** The steps the building screen lists for this study, and the stage the build is at. */
+  buildSteps?: BuildStep[]
+  buildStage?: BuildStage | null
 }
 
 /**
@@ -349,7 +354,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -478,15 +483,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). The questions are drafted and
           checked here now, not while the plan shows (2026-11-17), which took about 75 seconds in a live test, so it says how long to expect. */}
       {building && (
-        <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-6 py-4 text-center">
-          {/* A spinner with the message below, as the file upload's screen (Tamy, 2026-11-17). */}
-          <CircleNotch size={32} className="animate-spin text-primary" aria-hidden />
+        <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background px-6 py-4 text-center">
+          {/* The heading and a checklist of the build's steps, one done at a time (Tamy, 2026-11-17). */}
           <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
-          <p className="max-w-110 text-body-base text-secondary-muted-foreground">
-            {proposal?.questions.length
-              ? 'Setting up your questions, the AI moderator and the welcome and goodbye messages. The builder opens when it’s ready.'
-              : 'Drafting your questions and checking them, then setting up the AI moderator and the welcome and goodbye messages. This can take about a minute; the builder opens when it’s ready.'}
-          </p>
+          <BuildSteps steps={buildSteps} current={currentStep(buildSteps, buildStage)} />
         </div>
       )}
       {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}

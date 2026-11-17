@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { buildSteps, currentStep } from '../intake/buildSteps'
+
+describe('the building screen’s steps follow what was decided in the chat (Tamy, 2026-11-17)', () => {
+  const labels = (p: Parameters<typeof buildSteps>[0]) => buildSteps(p).map((s) => s.label)
+  it('drafts questions when the researcher brought none', () => {
+    expect(labels({ kind: 'draft' })).toEqual(['Drafting your questions from your plan', 'Checking them for an AI interview', 'Writing the welcome and goodbye messages', 'Loading the builder'])
+  })
+  it('names what Build with improvements removes and adds, only when it does', () => {
+    expect(labels({ kind: 'improve', added: 1, removed: 2 })).toEqual([
+      'Removing 2 questions that aren’t about your topics',
+      'Adding a question for the topics none of yours covered',
+      'Improving the wording of your questions',
+      'Writing the welcome and goodbye messages',
+      'Loading the builder',
+    ])
+    expect(labels({ kind: 'improve', added: 0, removed: 0 })[0]).toBe('Improving the wording of your questions')
+  })
+  it('keeps the questions as written, and reads a file', () => {
+    expect(labels({ kind: 'as-written' })[0]).toBe('Keeping your questions as you wrote them')
+    expect(labels({ kind: 'file' })).toEqual(['Reading your file', 'Finding its questions, goal and audience', 'Loading the builder'])
+  })
+  it('marks every step before the reported stage as done', () => {
+    const steps = buildSteps({ kind: 'improve', added: 1, removed: 1 })
+    expect(currentStep(steps, null)).toBe(0)
+    expect(currentStep(steps, 'questions')).toBe(2)
+    expect(currentStep(steps, 'open')).toBe(4)
+    expect(currentStep(buildSteps({ kind: 'improve', added: 0, removed: 0 }), 'remove')).toBe(0)
+  })
+})

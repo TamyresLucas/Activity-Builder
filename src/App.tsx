@@ -40,6 +40,7 @@ import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { reviewCoverage } from './ai/wording'
 import type { PlanFit } from './intake/improvements'
+import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
 import { improveContent } from './ai/improve'
@@ -880,6 +881,8 @@ export default function App() {
 
   // Once the researcher confirms the high-impact settings for their chosen method, the conversation becomes an activity: the chat moves to the sidebar and the AI reports on it.
   const [building, setBuilding] = useState(false)
+  /** The stage the build is at, for the building screen's steps (Tamy, 2026-11-17). */
+  const [buildStage, setBuildStage] = useState<BuildStage | null>(null)
   /** The settings the researcher confirmed, kept while the study waits for their answer about the suggested improvements. */
   const confirmedRef = useRef<ConfirmedSettings | null>(null)
   /**
@@ -894,8 +897,10 @@ export default function App() {
     // Questions the AI drafts are built like a study filled from its method (messages written from them, tidied, not improved again).
     const fromTemplate = canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
+    setBuildStage(fromTemplate ? 'questions' : intake.mode === 'review' ? 'questions' : 'check')
     if (fromTemplate) {
       const questions = await populateFromType(created, { minutes: statedMinutes(said) })
+      setBuildStage('check')
       // Written to the quality check's own criteria, then one pass of the question side of the quality check and the built-in checks' fixes, as the plan's draft had (Tamy, 2026-11-12);
       // the AI review does not judge them again while nobody edits them. With no model answering, only the built-in fixes are made.
       created = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
@@ -917,6 +922,7 @@ export default function App() {
       return
     }
     // A short, visible pause (the AI "building") before the builder opens.
+    setBuildStage(null)
     setBuilding(true)
     window.setTimeout(
       () =>
@@ -963,6 +969,7 @@ export default function App() {
     if (!prep) return setBuilding(false)
     let created = prep.created
     const fromTemplate = prep.fromTemplate
+    setBuildStage('messages')
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
     if (ruleNamed(created)) {
       const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean), otherStudyNames: projectStudyNames }).catch(() => '')
@@ -985,6 +992,7 @@ export default function App() {
       if (!keptAsWritten || fromTemplate) created = tidyOnBuild(created)
     }
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
+    setBuildStage('open')
     setBuilding(false)
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
@@ -1245,6 +1253,14 @@ export default function App() {
                 link={intake.link}
                 onSkipLink={() => intake.answerLink({ skip: true }, 'Skip')}
                 onAnswerImprovement={intake.answerImprovements}
+                buildSteps={buildSteps(
+                  !intake.proposal?.questions.some((q) => !q.byAssistant)
+                    ? { kind: 'draft' }
+                    : intake.mode === 'review'
+                      ? { kind: 'improve', ...intake.builtWith }
+                      : { kind: 'as-written' },
+                )}
+                buildStage={buildStage}
               />
             )
           ) : stage === 'launch' ? (
