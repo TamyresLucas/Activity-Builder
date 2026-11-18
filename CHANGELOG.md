@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-18
+- **Deployed** deploy-2026-11-18-4: 07309bf to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
 - The divider's line in the New study chat sits right against the chat's scrollbar; the messages and the chat box stay at most 752px wide and centred, with or without the Study Plan.
 - In the New study chat, the divider between the chat and the Study Plan can be dragged (or moved with the arrow keys) to make the chat wider or narrower; the width is remembered in this browser, the plan is at least 320px and the chat at least 400px.
 - **Deployed** deploy-2026-11-18-3: 13c38ec to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
