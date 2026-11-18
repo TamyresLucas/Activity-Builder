@@ -83,3 +83,12 @@ describe('lines about a step that no longer exists (live test, 2026-11-17)', () 
     expect(withoutNextStep('The study will explore why.\n\nA draft to review comes next; you can change anything by saying so.')).toBe('The study will explore why.')
   })
 })
+
+describe('pasted text in the chat (Tamy, 2026-11-18)', () => {
+  it('is read like a text file, not refused as a file with no extension', async () => {
+    const { guardAsk } = await import('../intake/guardrails')
+    const pasted = { name: 'Pasted text', type: 'TEXT', text: '1. Why did you cancel?\n2. What would bring you back?' }
+    expect((await guardAsk({ text: '', file: pasted }, {}, {} as never))?.kind).not.toBe('format')
+    expect((await guardAsk({ text: '', file: { name: 'Pasted text', type: 'TEXT' } }, {}, {} as never))?.kind).toBe('format')
+  })
+})

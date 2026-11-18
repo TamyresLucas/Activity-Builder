@@ -3,6 +3,7 @@ import { readsAsEnglish } from './englishWords'
 import type { Clarification, IntakeFile, Proposal } from '../ai/intake'
 import { LANGUAGES, PROJECT_MARKET } from '../options'
 import type { Ask } from './system'
+import { PASTED_NAME } from './modeAsk'
 
 /**
  * Guardrails for the New activity chat: what the app cannot do yet is caught before anything is read or drafted, by rules (no AI call is spent), by naming the problem plainly and asking ONE
@@ -158,7 +159,8 @@ export function supportedLanguageIn(answer: string): string | undefined {
 /** What to ask first, if anything, about this material: the file format, then the language, then the country. `memory` holds what was already answered (never asked twice). */
 export async function guardAsk(material: { text: string; file: IntakeFile | null; context?: string; later?: boolean }, memory: GuardMemory, resume: GuardResume): Promise<Ask | null> {
   const { text, file } = material
-  if (file) {
+  // Pasted text (Tamy, 2026-11-18) has no extension but is already text: nothing to check.
+  if (file && !(file.name === PASTED_NAME && file.text?.trim())) {
     const bad = unsupportedFormat(file.name)
     if (bad !== null)
       return {
