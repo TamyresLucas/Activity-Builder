@@ -24,8 +24,8 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the learning objectives, the audience profile and the study details, what the
- * interview will be drafted from. No questions, research method or Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat asks whether to build the study, and the questions are
- * written when the researcher says yes.
+ * interview will be drafted from. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method card (Tamy): the questions are written when the study is built.
+ * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
 export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust, onBuild, building }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
@@ -35,8 +35,7 @@ export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust, onBuild, buil
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. You can keep refining it in the chat.</p>
       </header>
-      {/* The goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): no questions, no research method and no Build study; the chat asks whether to draft the
-          interview. */}
+      {/* The goal, objectives, audience and details only: no drafted questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy). */}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <div className="flex min-w-0 flex-col gap-4">
           {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. Each card has a support line in the chat's plain

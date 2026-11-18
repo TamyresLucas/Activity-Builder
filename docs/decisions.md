@@ -5,7 +5,7 @@ Why things are the way they are, newest first. One entry per decision: date, who
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-05 and earlier are in [decisions-archive.md](decisions-archive.md).
 
 ## 2026-11-18
-- **Build study is a button on the plan again, not a chat option (Tamy, 2026-11-18):** with nothing brought to improve, "Ready for me to build the study?" with Build the study / Add or change something sat in the chat box like a question to answer. The plan now ends with a Build study button, and the reply says to add or change things in the chat. Partly reverses Jilleun, Zolin and Amy's 2026-11-17 removal of the button; the plan still shows no questions.
+- **Build study is a button on the plan again, not a chat option (Tamy, 2026-11-18):** with nothing brought to improve, "Ready for me to build the study?" with Build the study / Add or change something sat in the chat box like a question to answer. The plan now ends with a Build study button, and the reply says to add or change things in the chat. Their 2026-11-17 ask (Jilleun, after talking with Zolin and Amy) still holds: no drafted questions in the plan, and the chat checks it has what it needs before drafting. Removing the button was how that was built, not part of their ask.
 - **Improve-or-as-written only when content was brought (Tamy, 2026-11-18):** an idea with a question line was asked how to treat "what you brought". Pasted text becomes an attachment so it is certain; for typed text the intake assistant decides (`brought_content`), since a question to the AI must never count as content.
 
 ## 2026-11-17
