@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-18
+- In the New study chat, the divider between the chat and the Study Plan can be dragged (or moved with the arrow keys) to make the chat wider or narrower; the width is remembered in this browser, the plan is at least 320px and the chat at least 400px.
 - **Deployed** deploy-2026-11-18-3: 13c38ec to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The decisions log now says the 2026-11-17 ask (no drafted questions in the plan; the chat checks it has what it needs before drafting) did not include removing Build study; that was how it was built.
 - With nothing brought to improve, the Study Plan ends with a Build study button again, and the chat's reply says to tell it what to add or change; the "Ready for me to build the study?" options in the chat box are gone. A typed yes still builds the study. Claude doc updated.

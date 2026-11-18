@@ -42,6 +42,10 @@ import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
 import { FEATURES } from '../features'
 
+/** Where the Study Plan's dragged width is kept for this viewer, and the narrowest it can be. */
+const PLAN_WIDTH_KEY = 'activity-builder:study-plan-width'
+const MIN_PLAN_WIDTH = 320
+
 
 interface Props {
   messages: IntakeMessage[]
@@ -480,6 +484,46 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     if (readyToBuild && sawModeAsk && !modeAsk) draftNow()
   })
   const mainRef = useRef<HTMLElement>(null)
+  // The Study Plan's width: the divider between the chat and the plan is dragged (or moved with the arrow keys) to make the chat wider or narrower, kept for this viewer (Tamy,
+  // 2026-11-18), as the builder's side panel does. Undefined until dragged: the plan keeps its widths by screen size.
+  const [planWidth, setPlanWidth] = useState<number | undefined>(() => {
+    try {
+      const saved = Number(localStorage.getItem(PLAN_WIDTH_KEY))
+      return saved >= MIN_PLAN_WIDTH ? saved : undefined
+    } catch {
+      return undefined
+    }
+  })
+  const [resizingPlan, setResizingPlan] = useState(false)
+  const resizePlan = (width: number) => {
+    const main = mainRef.current
+    // The chat keeps at least 400px: the main's width less its side padding (24 + 16), the divider (24) and the chat.
+    const max = main ? main.clientWidth - 24 - 16 - 24 - 400 : width
+    const next = Math.round(Math.max(MIN_PLAN_WIDTH, Math.min(max, width)))
+    setPlanWidth(next)
+    try {
+      localStorage.setItem(PLAN_WIDTH_KEY, String(next))
+    } catch {
+      // The width is only a convenience.
+    }
+  }
+  const startPlanResize = (e: React.PointerEvent) => {
+    e.preventDefault()
+    setResizingPlan(true)
+    // The plan's left edge follows the pointer: the main's right edge, less its right padding (16) and half the divider (12).
+    const move = (ev: PointerEvent) => {
+      const right = mainRef.current?.getBoundingClientRect().right ?? window.innerWidth
+      resizePlan(right - 16 - ev.clientX - 12)
+    }
+    const up = () => {
+      setResizingPlan(false)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+  const planShownWidth = () => document.querySelector<HTMLElement>('aside[aria-label="Study plan"]')?.offsetWidth ?? MIN_PLAN_WIDTH
   return (
     <main ref={mainRef} className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
       {/* Build study: a screen of its own while the study is set up, so the click visibly did something (Zolin, 2026-11-16: "it just says building"). The questions are drafted and
@@ -690,7 +734,26 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         </div>
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} building={building} />}
+      {showBrief && proposal && (
+        // The divider between the chat and the plan: drag it, or focus it and use the arrow keys, to make the chat wider or narrower.
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the chat and the study plan"
+          aria-valuemin={MIN_PLAN_WIDTH}
+          aria-valuenow={planWidth}
+          tabIndex={0}
+          onPointerDown={startPlanResize}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') resizePlan((planWidth ?? planShownWidth()) + 16)
+            if (e.key === 'ArrowRight') resizePlan((planWidth ?? planShownWidth()) - 16)
+          }}
+          className="group mt-4 flex w-6 shrink-0 cursor-col-resize justify-center focus-visible:outline-none"
+        >
+          <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
+        </div>
+      )}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} building={building} width={planWidth} />}
     </main>
   )
 }

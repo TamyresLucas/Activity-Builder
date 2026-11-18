@@ -17,6 +17,8 @@ interface Props {
   /** Builds the study, once the plan is ready and the researcher brought nothing to improve (Tamy, 2026-11-18): the plan's footer shows Build study. */
   onBuild?: () => void
   building?: boolean
+  /** The width the researcher dragged the plan to (px), or undefined for the default widths by screen size. */
+  width?: number
 }
 
 /** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
@@ -27,10 +29,15 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
  * interview will be drafted from. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method card (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
-export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust, onBuild, building }: Props) {
+export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust, onBuild, building, width }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
-    <aside aria-label="Study plan" className="mt-4 ml-6 flex min-h-0 w-88 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:w-100 xl:w-120">
+    // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px).
+    <aside
+      aria-label="Study plan"
+      className={`mt-4 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface ${width ? '' : 'w-88 lg:w-100 xl:w-120'}`}
+      style={width ? { width, maxWidth: 'calc(100% - 424px)' } : undefined}
+    >
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. You can keep refining it in the chat.</p>
