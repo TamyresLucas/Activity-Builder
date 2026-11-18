@@ -127,6 +127,8 @@ function pushUser(history: Content[], parts: Part[]) {
 export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: AskAgent = askIntakeAgent, check: CheckPlatform = checkPlatform): Promise<{ proposal: Proposal; pending: Ask | null }> {
   let draft: Draft = turn.previous ? draftOf(turn.previous) : emptyDraft()
   let seeded = false
+  /** The questions the rules read from the typed message itself (not its file), taken out again when the assistant says the message brought no content. */
+  let readFromText: string[] = []
   let stated = { goal: '', audience: '' }
   // The first message too: questions pasted in it are read into the plan by rules even when the model makes no tool call (a live test on 2026-11-10 lost all six to the template).
   // A file attached to this message is read the same way (Tamy, 2026-11-13: the assistant spent its rounds adding a file's questions and wrote no reply).
@@ -145,6 +147,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
       ...(listed.objectives.length >= MIN_OBJECTIVES && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES ? { objectives: listed.objectives } : {}),
     }
     seeded = read.questions.length > 0
+    readFromText = attachedText ? [] : read.questions.map((q) => q.text)
     // A goal and an audience stated under their labels are the researcher's words: put in the plan as written, and kept through this turn (Tamy, 2026-11-13).
     stated = statedBrief([turn.text, attachedText].filter((t) => t.trim()).join('\n\n'))
     if (stated.goal && !draft.goal.trim()) draft = { ...draft, goal: stated.goal }
@@ -169,7 +172,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.skip ? SKIP_ASKED : '',
     lengthNote([turn.source, turn.text].join('\n')),
     cutNote(turn.pending?.clarification.question, turn.text),
-    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.` : '',
+    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.${readFromText.length ? ' If they are not interview questions for respondents (the researcher describing what they want to learn, or asking you something), say so with update_plan brought_content false and they are taken out.' : ''}` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
     turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
@@ -213,6 +216,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // that also asks something, so they are held whichever turn that is and offered once nothing else is asked.
   // The stated goal and audience stay as written in the turn that read them, even if the assistant rewrote them.
   if (stated.goal || stated.audience) state = { ...state, draft: { ...state.draft, ...(stated.goal ? { goal: stated.goal } : {}), ...(stated.audience ? { audience: stated.audience } : {}) } }
+  // The assistant read the typed message as talk about what to learn, not content to build from (Tamy, 2026-11-18): the questions the rules read from it come out of the plan.
+  if (readFromText.length && state.broughtContent === false) {
+    const read = new Set(readFromText)
+    state = { ...state, draft: { ...state.draft, questions: state.draft.questions.filter((q) => q.byAssistant || !read.has(q.text)) } }
+  }
   // Asked to skip the questions: whatever the assistant still asked is dropped, and the plan is shown with what it filled in.
   if (turn.skip && state.ask) state = { ...state, ask: null }
   let pendingKind: Ask['kind'] = 'clarify'
@@ -248,6 +256,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // next", is dropped from every reply (the saved prompt still asks for them; live tests, 2026-11-17).
   const proposal = await proposalFrom(state, turn, withoutNextStep(reply))
   if (held) proposal.suggested = held
+  if (typeof state.broughtContent === 'boolean') proposal.broughtContent = state.broughtContent
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
 

@@ -1,4 +1,5 @@
 import { AttachButton } from './AttachButton'
+import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
@@ -231,6 +232,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         <ChatInput
           value={text}
           onValueChange={setText}
+          onPaste={(e) => pasteAsFile(e, file, setFile)}
           placeholder="For example: Why do customers order less after their first few deliveries?"
           aria-label="What are you trying to learn?"
           trailing={<AttachButton onClick={() => picker.current?.click()} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILD_IT_AS_IS, IMPROVE_IT, asksMode, readModeReply, readyToChooseMode, shouldAskMode } from '../intake/modeAsk'
+import { BUILD_IT_AS_IS, IMPROVE_IT, asksMode, bringsMaterial, looksPasted, readModeReply, readyToChooseMode, shouldAskMode } from '../intake/modeAsk'
 
 describe('asking whether to improve what the researcher brought or build it as written', () => {
   it('asks when the first message brings questions or a file', () => {
@@ -8,6 +8,20 @@ describe('asking whether to improve what the researcher brought or build it as w
   })
   it('does not ask for a plain description of what to learn', () => {
     expect(shouldAskMode('I want to understand why customers abandon their cart at checkout.', null)).toBe(false)
+  })
+  it('does not read an idea with a question in it as content (Tamy, 2026-11-18)', () => {
+    expect(bringsMaterial('I own a pet store.\nI want to decide which dog food brands to carry.\nWhich brands do my customers prefer?', null)).toBe(false)
+    expect(bringsMaterial('Tell me which dog food brands customers prefer and why', null)).toBe(false)
+    expect(bringsMaterial('Describe how customers pick dog food', null)).toBe(false)
+    expect(bringsMaterial('Which brands do my customers prefer?', null)).toBe(false)
+    expect(bringsMaterial('1. Why did you cancel?\n2. What would bring you back?', null)).toBe(true)
+    expect(bringsMaterial('', { name: 'Pasted text', type: 'TEXT', text: 'Why did you cancel?' })).toBe(true)
+  })
+  it('turns a pasted block into an attachment, not a sentence', () => {
+    expect(looksPasted('Which dog food brands do my customers prefer?')).toBe(false)
+    expect(looksPasted('I run a pet store and want to know which brands to carry, and why customers pick them.')).toBe(false)
+    expect(looksPasted('Intro\nWhy did you cancel?\nWhat would bring you back?')).toBe(true)
+    expect(looksPasted('1. Why did you cancel?\n2. What would bring you back?')).toBe(true)
   })
   it('does not ask when the message already says how to treat it', () => {
     expect(shouldAskMode('1. Why did you cancel?\n2. What would bring you back?\nBuild these as written.', null)).toBe(false)

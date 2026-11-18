@@ -55,6 +55,11 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
           description:
             'Give it with the objectives. true when the researcher\'s own words (their messages, their answers to your questions, or their document) already say what they want to learn, so the objectives come straight from them. false when you worked out what to learn yourself: a document or questions with no stated aim, a vague topic, or they asked you to brainstorm or draft questions. When false, the app asks them which objectives to keep.',
         },
+        brought_content: {
+          type: Type.BOOLEAN,
+          description:
+            'Give it on the turn that reads the researcher\'s message. true when the message gives interview questions, a discussion guide or messages to put in the study (content to build from). false when they describe what they want to learn (a line like "Which brands do my customers prefer?" in an idea is their research question, not an interview question), answer you, or ask you something. When false, any questions read into the plan from that message are taken out.',
+        },
         // The study details the questions depend on (Zolin's item 3, 2026-11-16): their own fields, never the goal's last sentence.
         links: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Every link respondents open (site, app or prototype), in full. Give all of them each time.' },
         material: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'The exact wording of each tagline, name or message to test, word for word. Give all of them each time.' },
@@ -141,6 +146,8 @@ export interface AgentState {
   locked?: boolean
   /** The assistant said, with update_plan, whether the researcher's own words state what they want to learn (then the objectives are not offered to pick from). */
   learningStated?: boolean
+  /** The assistant said, with update_plan, whether the researcher's message brought content to build from (questions, a guide) or only talked about what to learn (Tamy, 2026-11-18). */
+  broughtContent?: boolean
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -256,7 +263,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       }
       const details = detailsFrom(args, d.details)
       if (details) next.details = details
-      return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}) })
+      return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}), ...(typeof args.brought_content === 'boolean' ? { broughtContent: args.brought_content } : {}) })
     }
     case 'add_questions': {
       const list = Array.isArray(args.questions) ? args.questions : []

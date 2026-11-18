@@ -33,6 +33,7 @@ import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking 
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
+import { pasteAsFile } from './pasteAsFile'
 import { ADD_OR_CHANGE, BUILD_IT_AS_IS, DRAFT_IT, IMPROVE_IT, READY_QUESTION, readsReady, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
@@ -614,6 +615,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
+          onPaste={(e) => pasteAsFile(e, file, setFile)}
           placeholder={optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           trailing={<AttachButton onClick={() => picker.current?.click()} />}

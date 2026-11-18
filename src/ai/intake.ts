@@ -132,6 +132,8 @@ export interface Proposal {
    * does not count, so "What do you want to learn with this study?" is still asked when the first input did not say it clearly.
    */
   learningStatedAtStart?: boolean
+  /** The intake assistant's reading of the latest typed message: true when it brought content to build from (questions, a guide), false when it only talked about what to learn or to the assistant; absent when it did not say (the rules decide). */
+  broughtContent?: boolean
   /** The researcher asked the chat to stop asking questions and fill in the rest itself (`skipsQuestions`): no clarifying question, nor "What do you want to learn", is asked again. */
   skipQuestions?: boolean
   /** The chat already said the questions don't fit the length the researcher asked for (`lengthPushback`): it is not said again. */

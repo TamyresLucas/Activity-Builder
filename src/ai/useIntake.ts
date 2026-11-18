@@ -146,6 +146,8 @@ export function useIntake(
   const [builtWith, setBuiltWith] = useState<{ added: number; removed: number }>({ added: 0, removed: 0 })
   /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
   const broughtRef = useRef(false)
+  /** A file (or pasted text) came with any message of this chat, readable or not. */
+  const attachedRef = useRef(false)
   const modeChosenRef = useRef(false)
   const modeJustAnsweredRef = useRef(false)
   /** The method the question waits to go on with, while a change asked in the meantime is made. */
@@ -367,6 +369,7 @@ export function useIntake(
   const send = useCallback(
     async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false, ticked?: string[]) => {
       if (status !== 'idle' || (!text.trim() && !file)) return
+      if (file) attachedRef.current = true
       if (file?.text?.trim()) {
         filesRef.current = withFile(filesRef.current, file)
         setFiles(filesRef.current)
@@ -387,6 +390,8 @@ export function useIntake(
         // review is made again for the new ones (below).
       }
       // A message that brings questions or a file: the chat goes on with the conversation, keeping their wording, and asks how to treat them once the plan is ready, unless the message says.
+      // For typed text this is the rules' first reading; the intake assistant's (`broughtContent`) replaces it once the turn is back (below).
+      const broughtBefore = broughtRef.current
       if (bringsMaterial(text, file) && (!!file || !talksToAssistant(text))) {
         broughtRef.current = true
         const stated = modeChosenRef.current ? null : statedMode(text)
@@ -458,7 +463,15 @@ export function useIntake(
       }
       startedRef.current = true
       if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
+      const asked = proposalRef.current
       await ask(text, file, proposalRef.current, held, ticked)
+      // Typed text: the intake assistant says whether it brought content to build from or only talked about what to learn or to it (Tamy, 2026-11-18: an idea with a question in it was
+      // asked "How should I treat what you brought?"). A file or pasted text always brought something. The rules' reading stands when the assistant did not say (no model answered).
+      const answered = proposalRef.current
+      if (!file && answered && answered !== asked && typeof answered.broughtContent === 'boolean') {
+        if (answered.broughtContent) broughtRef.current = true
+        else if (!modeChosenRef.current) broughtRef.current = broughtBefore
+      }
       // Their questions changed while the two answers waited: the review is made again for them, with the answers under it.
       if (asking && modeAskRef.current && reviewedKey(proposalRef.current) !== askedKey) {
         modeAskRef.current = null
@@ -480,7 +493,9 @@ export function useIntake(
   const chooseMethod = useCallback(async (picked: ResearchMethod, automatic = false) => {
     // The plan is ready and the researcher brought a file or questions without saying how to treat them: the chat asks now, as the last step before the plan, in the same message as its
     // reply (whose call to action to click Build study waits until the plan is shown).
-    if (automatic && broughtRef.current && !modeChosenRef.current && !modeAskRef.current) {
+    // Only when there is something to improve (Tamy, 2026-11-18): a file or pasted text, or questions of the researcher's own in the plan.
+    const somethingBrought = attachedRef.current || !!proposalRef.current?.questions.some((q) => !q.byAssistant)
+    if (automatic && broughtRef.current && somethingBrought && !modeChosenRef.current && !modeAskRef.current) {
       const next: { method: ResearchMethod; fit?: PlanFit } = { method: picked }
       modeAskRef.current = next
       // What it would improve comes first, so the choice is informed (Tamy, 2026-11-13): improve-content reads the researcher's questions and only suggests; the coverage check says how
@@ -606,6 +621,7 @@ export function useIntake(
     modeAskRef.current = null
     setModeAsk(null)
     broughtRef.current = false
+    attachedRef.current = false
     modeChosenRef.current = false
     askAgainRef.current = null
     startedRef.current = false

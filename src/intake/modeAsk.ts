@@ -10,14 +10,31 @@ export const BUILD_IT_AS_IS = 'Build it as written'
 export const MODE_QUESTION = 'Should I build your study with improvements (fixing the wording and filling in what’s missing), or build it as written?'
 
 /**
- * The first message brought content to build from (questions in the text, or a file) and did not already say how to treat it. Only then is the researcher asked whether to improve it or
+ * The first message brought content to build from (a list of questions in the text, or a file) and did not already say how to treat it. Only then is the researcher asked whether to improve it or
  * build it as written (user, 2026-11-02, from the Team Voyage design review: it replaces the Auto / Manual switch); a description of what to learn is not asked about.
  */
 export const shouldAskMode = (text: string, file: IntakeFile | null): boolean =>
-  !statesAsWritten(text) && !/\b(improve|review|polish|fix)\b/i.test(text) && (!!file || readMessage(text).draft.questions.length > 0)
+  !statesAsWritten(text) && !/\b(improve|review|polish|fix)\b/i.test(text) && bringsMaterial(text, file)
 
-/** The message brings content to build from: a file, or questions in its text. */
-export const bringsMaterial = (text: string, file: IntakeFile | null): boolean => !!file || readMessage(text).draft.questions.length > 0
+/**
+ * The message brings content to build from, by rules: a file (or pasted text, which comes as one), or a list of at least two questions in its text. One line ending in "?" in an idea is the
+ * research question, not a guide (Tamy, 2026-11-18: "Which brands do my customers prefer?" in a three-line idea was asked "How should I treat what you brought?"). The intake assistant
+ * decides for typed text when it answers (`brought_content`); this is the fallback when it does not.
+ */
+export const bringsMaterial = (text: string, file: IntakeFile | null): boolean => !!file || readMessage(text).draft.questions.length >= 2
+
+/** The name of the attachment a pasted block becomes, and its type badge. */
+export const PASTED_NAME = 'Pasted text'
+export const PASTED_TYPE = 'TEXT'
+
+/**
+ * A paste into the chat box that is content to build from, not a sentence of the conversation: three or more lines, or two or more questions. It becomes a "Pasted text" attachment, as
+ * Claude turns a long paste into a chip, but for shorter texts too (Tamy, 2026-11-18), so the chat knows for certain the researcher brought something.
+ */
+export const looksPasted = (text: string): boolean => {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim())
+  return lines.length >= 3 || readMessage(text).draft.questions.length >= 2
+}
 
 /** How the message itself says to treat what it brings ("build it as written", "improve these"), or null when it does not say. */
 export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(text) ? 'as-written' : /\b(improve|review|polish|fix)\b/i.test(text) ? 'review' : null)

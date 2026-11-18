@@ -517,3 +517,22 @@ describe('objectives typed in one sentence (Tamy, 2026-11-17)', () => {
     expect(r.proposal.objectives).toEqual(split)
   })
 })
+
+describe('whether a typed message brought content to build from (Tamy, 2026-11-18)', () => {
+  const idea = 'I own a pet store.\nI want to decide which dog food brands to carry.\nWhich brands do my customers prefer?'
+  it('takes out the question the rules read from an idea when the assistant says it brought no content', async () => {
+    const turn = await runIntakeAgent({ text: idea, previous: null, pending: null, mode: 'review', source: idea }, [], scripted(call('update_plan', { ...PLAN, brought_content: false }), say('Here is the plan.')))
+    expect(turn.proposal.broughtContent).toBe(false)
+    expect(turn.proposal.questions.filter((q) => !q.byAssistant)).toEqual([])
+  })
+  it('keeps a typed list of questions when the assistant says it is content', async () => {
+    const list = 'Questions:\n1. Why did you cancel?\n2. What would bring you back?\n3. What did you use instead?'
+    const turn = await runIntakeAgent({ text: list, previous: null, pending: null, mode: 'review', source: list }, [], scripted(call('update_plan', { ...PLAN, brought_content: true }), say('Here is the plan.')))
+    expect(turn.proposal.broughtContent).toBe(true)
+    expect(turn.proposal.questions.map((q) => q.text)).toEqual(['Why did you cancel?', 'What would bring you back?', 'What did you use instead?'])
+  })
+  it('leaves it to the rules when the assistant does not say', async () => {
+    const turn = await runIntakeAgent({ text: idea, previous: null, pending: null, mode: 'review', source: idea }, [], scripted(call('update_plan', PLAN), say('Here is the plan.')))
+    expect(turn.proposal.broughtContent).toBeUndefined()
+  })
+})

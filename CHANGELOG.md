@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-18
+- The New study chat asks "How should I treat what you brought?" only when the researcher brought something to improve: a file, pasted text (a paste of 3+ lines or 2+ questions now becomes a "Pasted text" attachment in the chat box), or typed questions the assistant reads as content for the study. An idea with a question in it, or a question to the assistant, no longer gets the choice, and its question no longer lands in the plan as an interview question. Prompt intake-agent edited in Braintrust (brought_content rule); model gpt-6.1-terra, effort low. Claude doc updated.
+
 ## 2026-11-17
 - **Deployed** deploy-2026-11-17-4: ef227fe to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When every one of the researcher's questions misses the study plan, the review suggests a replacement for each, written from the plan ("Question 1: Replace question", the reason, "Replace it with “…”"), and Build with improvements swaps them in place; the earlier "Your questions and your plan don't match" message is gone. Any other case is unchanged (remove off-topic questions, add for uncovered topics and the 10 minutes). Claude doc updated.
