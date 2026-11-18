@@ -639,7 +639,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         </div>
       </div>
 
-      <div className={`mx-auto flex w-full flex-col gap-8 px-6 pt-8 ${planShown ? 'max-w-188' : ''}`}>
+      {/* The chat box keeps its reading width (752px at most) also when the messages fill the window (Tamy, 2026-11-18). */}
+      <div className="mx-auto flex w-full max-w-188 flex-col gap-8 px-6 pt-8">
         <input
           ref={picker}
           type="file"
