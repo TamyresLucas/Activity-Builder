@@ -4,6 +4,10 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-05 and earlier are in [decisions-archive.md](decisions-archive.md).
 
+## 2026-11-18
+- **Build study is a button on the plan again, not a chat option (Tamy, 2026-11-18):** with nothing brought to improve, "Ready for me to build the study?" with Build the study / Add or change something sat in the chat box like a question to answer. The plan now ends with a Build study button, and the reply says to add or change things in the chat. Partly reverses Jilleun, Zolin and Amy's 2026-11-17 removal of the button; the plan still shows no questions.
+- **Improve-or-as-written only when content was brought (Tamy, 2026-11-18):** an idea with a question line was asked how to treat "what you brought". Pasted text becomes an attachment so it is certain; for typed text the intake assistant decides (`brought_content`), since a question to the AI must never count as content.
+
 ## 2026-11-17
 - **A complete mismatch gets replacements, not removals (Tamy, 2026-11-17):** when every question misses the plan (now that the plan comes only from this study's chat), each is replaced by a question written from the plan, shown per question, rather than a list of removals plus a list of additions. Only that case; a partial mismatch keeps remove and add. This replaces the brief "don't match" message tried the same day.
 - **No project or other-study context in the New study chat (Tamy, 2026-11-17):** the prototype has one project ("Meal kit retention") holding unrelated studies, and suggesting focuses from it led a work-system study's plan to meal-kit topics, so the review flagged every question. The 2026-11-06 feature stays in the code (`projectStudies.ts`) for when projects are real.

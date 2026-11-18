@@ -1,4 +1,4 @@
-import { TopicCard } from '@discuss-ds/ui'
+import { Button, TopicCard } from '@discuss-ds/ui'
 import { ListBullets, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -14,6 +14,9 @@ interface Props {
   onKeep: (key: string) => void
   /** What the researcher asks to change about the goal or the objectives (thumbs down): sent to the chat as their message. */
   onAdjust: (request: string) => void
+  /** Builds the study, once the plan is ready and the researcher brought nothing to improve (Tamy, 2026-11-18): the plan's footer shows Build study. */
+  onBuild?: () => void
+  building?: boolean
 }
 
 /** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
@@ -24,7 +27,7 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
  * interview will be drafted from. No questions, research method or Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat asks whether to build the study, and the questions are
  * written when the researcher says yes.
  */
-export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
+export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust, onBuild, building }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   return (
     <aside aria-label="Study plan" className="mt-4 ml-6 flex min-h-0 w-88 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:w-100 xl:w-120">
@@ -63,6 +66,15 @@ export function StudyPlanPanel({ proposal, kept, onKeep, onAdjust }: Props) {
           )}
         </div>
       </div>
+      {/* Build study is a button on the plan again when the researcher started from an idea (Tamy, 2026-11-18), not an option in the chat box; with a file or questions brought, the
+          chat's "Build with improvements / Build it as written" builds it instead. */}
+      {onBuild && (
+        <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
+          <Button disabled={building} onClick={onBuild}>
+            Build study
+          </Button>
+        </footer>
+      )}
     </aside>
   )
 }

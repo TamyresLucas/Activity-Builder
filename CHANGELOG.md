@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-18
+- With nothing brought to improve, the Study Plan ends with a Build study button again, and the chat's reply says to tell it what to add or change; the "Ready for me to build the study?" options in the chat box are gone. A typed yes still builds the study. Claude doc updated.
 - **Deployed** deploy-2026-11-18-2: 056ad5c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When the researcher pastes text in the New study chat, the AI calls it "what you pasted", not "the file". Claude doc updated.
 - **Deployed** deploy-2026-11-18: 8fb32c2 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag

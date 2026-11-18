@@ -40,13 +40,14 @@ export const looksPasted = (text: string): boolean => {
 export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(text) ? 'as-written' : /\b(improve|review|polish|fix)\b/i.test(text) ? 'review' : null)
 
 /**
- * What the chat says once the plan is ready (nothing when the researcher just answered "Build with improvements / Build it as written", which builds it at once; Tamy, 2026-11-17): what the study will be built from, with the question to draft it under it in the chat box (`READY_QUESTION`). The plan shows no questions
- * and has no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the researcher says when they are ready.
+ * What the chat says once the plan is ready (nothing when the researcher just answered "Build with improvements / Build it as written", which builds it at once; Tamy, 2026-11-17): what the study will be built from, then that
+ * they can add or change something here and click Build study, a button on the plan (Tamy, 2026-11-18; it was an option in the chat box, "Ready for me to build the study?", from
+ * 2026-11-17). A typed yes still builds it (`readsReady`).
  */
 export const planReadyText = (objectives: number): string =>
-  `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.`
+  `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.\n\nIf you’d like to add or change something, tell me here. When you’re happy with the plan, click Build study.`
 
-/** The question in the chat box once the plan is ready, and its two answers. */
+/** The words of the question once asked in the chat box when the plan was ready (2026-11-17 to 2026-11-18); `DRAFT_IT` is still read as a yes. */
 export const READY_QUESTION = 'Ready for me to build the study?'
 export const DRAFT_IT = 'Build the study'
 export const ADD_OR_CHANGE = 'Add or change something'

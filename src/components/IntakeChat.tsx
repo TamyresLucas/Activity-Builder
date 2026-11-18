@@ -34,7 +34,7 @@ import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
 import { METHODS } from '../methods'
 import { pasteAsFile } from './pasteAsFile'
-import { ADD_OR_CHANGE, BUILD_IT_AS_IS, DRAFT_IT, IMPROVE_IT, READY_QUESTION, readsReady, readyToChooseMode } from '../intake/modeAsk'
+import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
@@ -629,13 +629,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             ) : undefined
           }
           choices={
-            working ? undefined : readyToBuild && !sawModeAsk ? (
-              // The question that replaces Build study (Jilleun, Zolin and Amy, 2026-11-17): the chat checks it has what it needs, then asks before drafting.
-              <Choices title={READY_QUESTION}>
-                <ChatOption title={DRAFT_IT} description="Writes the questions from your plan and opens the builder, where you can edit them." onClick={draftNow} />
-                <ChatOption title={ADD_OR_CHANGE} description="Tell me in the chat what to add or change in the plan first." onClick={() => mainRef.current?.querySelector('textarea')?.focus()} />
-              </Choices>
-            ) : modeAsk ? (
+            working ? undefined : modeAsk ? (
               <Choices title="How should I treat what you brought?">
                 <ChatOption title={IMPROVE_IT} description="Builds your study with the changes described above." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
                 <ChatOption title={BUILD_IT_AS_IS} description="Builds your study with your goal, questions and messages as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
@@ -696,7 +690,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         </div>
       </div>
       </div>
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} building={building} />}
     </main>
   )
 }
