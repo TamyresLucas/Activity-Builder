@@ -484,6 +484,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     if (readyToBuild && sawModeAsk && !modeAsk) draftNow()
   })
   const mainRef = useRef<HTMLElement>(null)
+  const planShown = !!(showBrief && proposal)
   // The Study Plan's width: the divider between the chat and the plan is dragged (or moved with the arrow keys) to make the chat wider or narrower, kept for this viewer (Tamy,
   // 2026-11-18), as the builder's side panel does. Undefined until dragged: the plan keeps its widths by screen size.
   const [planWidth, setPlanWidth] = useState<number | undefined>(() => {
@@ -510,10 +511,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const startPlanResize = (e: React.PointerEvent) => {
     e.preventDefault()
     setResizingPlan(true)
-    // The plan's left edge follows the pointer: the main's right edge, less its right padding (16) and half the divider (12).
+    // The divider's line (at its left edge) follows the pointer: the plan is the main's right edge, less its right padding (16) and the divider (24).
     const move = (ev: PointerEvent) => {
       const right = mainRef.current?.getBoundingClientRect().right ?? window.innerWidth
-      resizePlan(right - 16 - ev.clientX - 12)
+      resizePlan(right - 16 - ev.clientX - 24)
     }
     const up = () => {
       setResizingPlan(false)
@@ -539,7 +540,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
-        <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
+        {/* With no Study Plan yet the chat fills the screen (Tamy, 2026-11-18); beside the plan it keeps its reading width. */}
+        <div className={`mx-auto flex w-full flex-col gap-4 px-6 py-4 ${planShown ? 'max-w-188' : ''}`}>
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -637,7 +639,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-188 flex-col gap-8 px-6 pt-8">
+      <div className={`mx-auto flex w-full flex-col gap-8 px-6 pt-8 ${planShown ? 'max-w-188' : ''}`}>
         <input
           ref={picker}
           type="file"
@@ -735,7 +737,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       </div>
       </div>
       {showBrief && proposal && (
-        // The divider between the chat and the plan: drag it, or focus it and use the arrow keys, to make the chat wider or narrower.
+        // The divider between the chat and the plan: drag it, or focus it and use the arrow keys, to make the chat wider or narrower. Its line sits right against the chat's scrollbar (Tamy, 2026-11-18).
         <div
           role="separator"
           aria-orientation="vertical"
@@ -748,7 +750,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
             if (e.key === 'ArrowLeft') resizePlan((planWidth ?? planShownWidth()) + 16)
             if (e.key === 'ArrowRight') resizePlan((planWidth ?? planShownWidth()) - 16)
           }}
-          className="group mt-4 flex w-6 shrink-0 cursor-col-resize justify-center focus-visible:outline-none"
+          className="group mt-4 flex w-6 shrink-0 cursor-col-resize justify-start focus-visible:outline-none"
         >
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
