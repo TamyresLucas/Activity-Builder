@@ -24,7 +24,7 @@ export const shouldAskMode = (text: string, file: IntakeFile | null): boolean =>
 export const bringsMaterial = (text: string, file: IntakeFile | null): boolean => !!file || readMessage(text).draft.questions.length >= 2
 
 /** The name of the attachment a pasted block becomes, and its type badge. */
-export const PASTED_NAME = 'Pasted text'
+export { PASTED_NAME } from '../ai/attachedFile'
 export const PASTED_TYPE = 'TEXT'
 
 /**

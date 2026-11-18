@@ -10,7 +10,7 @@ import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, 
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
-import { withAttachedFiles, type AttachedFile } from './attachedFile'
+import { PASTED_NAME, withAttachedFiles, type AttachedFile } from './attachedFile'
 import { studiesNote } from '../intake/projectStudies'
 import { withoutNextStep } from '../intake/modeAsk'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
@@ -174,7 +174,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     cutNote(turn.pending?.clarification.question, turn.text),
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.${readFromText.length ? ' If they are not interview questions for respondents (the researcher describing what they want to learn, or asking you something), say so with update_plan brought_content false and they are taken out.' : ''}` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
-    turn.attached ? `With this message the researcher attached "${turn.attached}" (its text is above). Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
   ].filter(Boolean)
   pushUser(history, [{ text: lead.join('\n\n') }])

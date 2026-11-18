@@ -92,3 +92,11 @@ describe('pasted text in the chat (Tamy, 2026-11-18)', () => {
     expect((await guardAsk({ text: '', file: { name: 'Pasted text', type: 'TEXT' } }, {}, {} as never))?.kind).toBe('format')
   })
 })
+
+describe('how the AI is told about pasted text (Tamy, 2026-11-18)', () => {
+  it('calls it pasted text, not a file', async () => {
+    const { attachedFileSection } = await import('../ai/attachedFile')
+    expect(attachedFileSection({ name: 'Pasted text', text: 'Why?' })).toBe('Text the researcher pasted (not a file):\nWhy?')
+    expect(attachedFileSection({ name: 'guide.pdf', text: 'Why?' })).toBe('Attached file "guide.pdf":\nWhy?')
+  })
+})

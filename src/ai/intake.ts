@@ -10,7 +10,7 @@ import { goodbyeMessage, welcomeMessage } from '../messages'
 import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
-import { attachedFileSections, type AttachedFile } from './attachedFile'
+import { attachedFileSections, attachedLabel, type AttachedFile } from './attachedFile'
 import { blankQuestion, newId } from '../data/seed'
 import { addInferredProfile, audienceTextFor, cohortsOf } from '../projectAudiences'
 import { DEFAULT_OPTIONS, LANGUAGES, PROJECT_MARKET, otherLanguage } from '../options'
@@ -389,7 +389,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
   const parts: Part[] = []
   if (previous) parts.push({ text: `Previous understanding:\n${JSON.stringify(previous)}\n\nThe researcher's latest message:` })
   parts.push({ text: message || '(no text, only a file)' })
-  if (file?.text) parts.push({ text: `\n\nAttached file "${file.name}":\n${file.text.slice(0, 30000)}` })
+  if (file?.text) parts.push({ text: `\n\n${attachedLabel(file.name)}:\n${file.text.slice(0, 30000)}` })
   else if (file?.inline) parts.push({ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` })
   else if (file) parts.push({ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` })
   if (questionsOnly) parts.unshift({ text: QUESTIONS_ONLY })
@@ -772,7 +772,7 @@ export async function inferFromDocument(file: IntakeFile, note: string, known: K
   const wanted = (Object.keys(DOC_FIELDS) as (keyof typeof DOC_FIELDS)[]).filter((k) => k === 'name' || (k === 'objectives' ? (known.objectives?.length ?? 0) < MIN_OBJECTIVES : !(known[k] as string | undefined)?.trim()))
   const system = documentReadSystem(wanted)
   const already = [...(['goal', 'audience'] as const).filter((k) => known[k]?.trim()).map((k) => `Already known (do not repeat it, use it as context): ${k}: ${known[k]!.trim()}`), ...(known.objectives?.length ? [`Already known (do not repeat it, use it as context): learning objectives: ${known.objectives.join(' | ')}`] : [])]
-  const parts: Part[] = [{ text: [...already, ...(wanted.includes('name') && otherNamesLine(known.otherStudyNames) ? [otherNamesLine(known.otherStudyNames)] : []), ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? `Attached file "${file.name}"` : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
+  const parts: Part[] = [{ text: [...already, ...(wanted.includes('name') && otherNamesLine(known.otherStudyNames) ? [otherNamesLine(known.otherStudyNames)] : []), ...(note ? [`The researcher wrote: ${note}`] : []), `${file.name ? attachedLabel(file.name) : 'What the researcher wrote'}:\n${(file.text ?? '').slice(0, 30000)}`].join('\n\n') }]
   const raw = await askJson<Record<string, unknown>>(system, [{ role: 'user', parts }] as Content[], true, 'light', { slug: 'document-read', vars: documentReadVars(wanted) })
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const { objectives, renumber } = readObjectives(raw.objectives)

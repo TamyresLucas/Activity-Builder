@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-18
+- When the researcher pastes text in the New study chat, the AI calls it "what you pasted", not "the file". Claude doc updated.
 - **Deployed** deploy-2026-11-18: 8fb32c2 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Pasted text sent on its own is read like a text file; the chat no longer answers "I can’t read that file yet" for it.
 - The New study chat asks "How should I treat what you brought?" only when the researcher brought something to improve: a file, pasted text (a paste of 3+ lines or 2+ questions now becomes a "Pasted text" attachment in the chat box), or typed questions the assistant reads as content for the study. An idea with a question in it, or a question to the assistant, no longer gets the choice, and its question no longer lands in the plan as an interview question. Prompt intake-agent edited in Braintrust (brought_content rule); model gpt-6.1-terra, effort low. Claude doc updated.

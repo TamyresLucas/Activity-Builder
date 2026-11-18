@@ -10,8 +10,14 @@ export interface AttachedFile {
 /** The longest text kept per file with the study, and the most sent to the prompts per call (as research-type-ranking). */
 export const ATTACHED_FILE_MAX = 20000
 
+/** The name of the attachment a pasted block becomes in the New study chat (`pasteAsFile`). */
+export const PASTED_NAME = 'Pasted text'
+
+/** How the prompts are told about an attachment: pasted text is not a file, so the AI says "what you pasted", not "the file" (Tamy, 2026-11-18). */
+export const attachedLabel = (name: string) => (name === PASTED_NAME ? 'Text the researcher pasted (not a file)' : `Attached file "${name}"`)
+
 /** The section the prompts know an attached file by (intake-agent, intake-conversation, chat-assistant). */
-export const attachedFileSection = (file: Pick<AttachedFile, 'name' | 'text'>, max = ATTACHED_FILE_MAX) => `Attached file "${file.name}":\n${file.text.slice(0, max)}`
+export const attachedFileSection = (file: Pick<AttachedFile, 'name' | 'text'>, max = ATTACHED_FILE_MAX) => `${attachedLabel(file.name)}:\n${file.text.slice(0, max)}`
 
 /**
  * One section per attached file, within one budget for all of them (a second upload is added alongside the first, both named). A file that does not fit in what is left is cut there;
