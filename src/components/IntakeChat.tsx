@@ -484,7 +484,6 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
     if (readyToBuild && sawModeAsk && !modeAsk) draftNow()
   })
   const mainRef = useRef<HTMLElement>(null)
-  const planShown = !!(showBrief && proposal)
   // The Study Plan's width: the divider between the chat and the plan is dragged (or moved with the arrow keys) to make the chat wider or narrower, kept for this viewer (Tamy,
   // 2026-11-18), as the builder's side panel does. Undefined until dragged: the plan keeps its widths by screen size.
   const [planWidth, setPlanWidth] = useState<number | undefined>(() => {
@@ -540,8 +539,8 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
-        {/* With no Study Plan yet the chat fills the screen (Tamy, 2026-11-18); beside the plan it keeps its reading width. */}
-        <div className={`mx-auto flex w-full flex-col gap-4 px-6 py-4 ${planShown ? 'max-w-188' : ''}`}>
+        {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
+        <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -639,7 +638,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         </div>
       </div>
 
-      {/* The chat box keeps its reading width (752px at most) also when the messages fill the window (Tamy, 2026-11-18). */}
+      {/* The chat box: 752px at most, centred, like the messages (Tamy, 2026-11-18). */}
       <div className="mx-auto flex w-full max-w-188 flex-col gap-8 px-6 pt-8">
         <input
           ref={picker}
