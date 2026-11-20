@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-20
+- `scripts/eval-intake-agent.test.ts` (opt-in, spends API credit) runs real New study chat turns on candidate models and reports calls, time and cost per turn, and whether the reply came with the tool call; the 2026-11-20 comparison is in the decisions log.
 - **Deployed** deploy-2026-11-20-2: ac029d1 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The New study chat's assistant is refused less often: an empty objectives list, scale points on a question that isn't a rating, and asking the researcher after the plan is written are accepted; more than 15 open-ended questions is added with a note to mention it (a recommendation, as platform-facts says); a reply written beside the tool calls ends the turn without a second call; the builder chat deletes several questions in one call; repeated-questions and objective-coverage are on the writing tier like their saved model. Prompt intake-agent edited in Braintrust: write the reply in the same answer as the tool calls; model gpt-6.1-terra, effort low. Claude doc updated.
 - **Deployed** deploy-2026-11-20: c9ed729 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
