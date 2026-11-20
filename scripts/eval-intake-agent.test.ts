@@ -30,10 +30,6 @@ const CONFIGS = (env.EVAL_CONFIGS ?? 'terra-low,terra-none,luna-low,luna-none,so
   return { id, model: m === 'terra' ? 'gpt-6.1-terra' : `gpt-6-${m}`, effort }
 })
 const REPEATS = Number(env.EVAL_REPEATS || 2)
-/** EVAL_REPLY_ARG=1: each plan tool also takes the reply to the researcher as an argument, so the reply can come with the call. */
-const REPLY_ARG = !!env.EVAL_REPLY_ARG
-const REPLY_PROP = { type: 'STRING', description: 'Your reply to the researcher for this turn, written now, following HOW TO REPLY. Give it on one of your calls.' }
-const TOOLS = REPLY_ARG ? AGENT_TOOLS.map((t) => (['update_plan', 'add_questions', 'update_question', 'remove_questions'].includes(t.name ?? '') ? { ...t, parameters: { ...t.parameters, properties: { ...(t.parameters?.properties ?? {}), reply: REPLY_PROP } } } : t)) as typeof AGENT_TOOLS : AGENT_TOOLS
 
 interface Call { ms: number; text: boolean; tools: string[]; input: number; cached: number; output: number; error?: string }
 
@@ -72,7 +68,7 @@ describe.skipIf(!env.EVAL_INTAKE)('intake-agent on candidate models', () => {
               fetch('https://api.braintrust.dev/v1/proxy/chat/completions', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json', authorization: `Bearer ${env.BRAINTRUST_API_KEY}` },
-                body: JSON.stringify({ model: cfg.model, messages, tools: toOpenAiTools(TOOLS), tool_choice: 'auto', ...(effort ? { reasoning_effort: effort } : {}) }),
+                body: JSON.stringify({ model: cfg.model, messages, tools: toOpenAiTools(AGENT_TOOLS), tool_choice: 'auto', ...(effort ? { reasoning_effort: effort } : {}) }),
               })
             const started = Date.now()
             let response = await send(cfg.effort)
@@ -80,11 +76,8 @@ describe.skipIf(!env.EVAL_INTAKE)('intake-agent on candidate models', () => {
             const json = (await response.json().catch(() => ({}))) as { usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }; error?: { message?: string } }
             const answer = response.ok ? fromOpenAiResponse(json, cfg.model) : null
             const body = (answer?.body ?? {}) as AgentReply
-            // The reply given as a tool argument is the turn's text, as the app would read it.
-            const given = (body.functionCalls ?? []).map((c) => (c.args as { reply?: unknown } | undefined)?.reply).find((x): x is string => typeof x === 'string' && !!x.trim())
-            if (REPLY_ARG && !body.text?.trim() && given) body.text = given
             const cached = json.usage?.prompt_tokens_details?.cached_tokens ?? 0
-            calls.push({ ms: Date.now() - started, text: !!body.text?.trim(), tools: (body.functionCalls ?? []).map((c) => c.name ?? ''), input: (json.usage?.prompt_tokens ?? 0) - cached, cached, output: json.usage?.completion_tokens ?? 0, ...(answer ? {} : { error: json.error?.message ?? `HTTP ${response.status}` }) })
+            calls.push({ ms: Date.now() - started, text: !!body.text?.trim() || (body.functionCalls ?? []).some((c) => typeof (c.args as { reply?: unknown } | undefined)?.reply === 'string'), tools: (body.functionCalls ?? []).map((c) => c.name ?? ''), input: (json.usage?.prompt_tokens ?? 0) - cached, cached, output: json.usage?.completion_tokens ?? 0, ...(answer ? {} : { error: json.error?.message ?? `HTTP ${response.status}` }) })
             if (!answer) throw new Error('busy')
             return body
           }

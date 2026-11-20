@@ -37,6 +37,11 @@ const questionProps = {
   url: { type: Type.STRING, description: 'Screen recording only: the link respondents open, in full (not in the question text).' },
 }
 
+/**
+ * The reply to the researcher, written as an argument of the call (Tamy, 2026-11-20, after comparing models: none wrote a reply beside a plan tool call, so every such turn took a second call
+ * only for the reply; with this field, terra answered in one call every time).
+ */
+const REPLY = { type: Type.STRING, description: 'Your reply to the researcher for this turn, following HOW TO REPLY. Give it on one of the calls you make in this answer.' }
 const APPROVED = { type: Type.BOOLEAN, description: 'True only when the researcher asked for this change in their latest message. Never set it on your own.' }
 
 export const AGENT_TOOLS: FunctionDeclaration[] = [
@@ -66,6 +71,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         stimuli: { type: Type.INTEGER, description: 'How many images or videos respondents are shown.' },
         task_minutes: { type: Type.INTEGER, description: 'About how long the task on the site or prototype takes, in minutes. Not the interview length.' },
         device: { type: Type.STRING, enum: ['any', 'desktop', 'mobile'], description: 'The device the study needs: desktop for screen recording, mobile to flip the camera, any otherwise.' },
+        reply: REPLY,
       },
     },
   },
@@ -78,6 +84,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         questions: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: questionProps, required: ['text', 'kind'] } },
         position: { type: Type.INTEGER, description: 'Insert before this question number (1-based). Omit to add at the end.' },
         written_by: { type: Type.STRING, enum: ['researcher', 'assistant'], description: 'Who wrote the wording.' },
+        reply: REPLY,
       },
       required: ['questions', 'written_by'],
     },
@@ -85,12 +92,12 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
     name: 'update_question',
     description: 'Change a question in the plan. Give only the fields that change. A question the researcher wrote and asked to build as written only takes details (scale, answer options, single or multiple choice); to change its wording or type, show the change in your reply and call again with approved true once they ask for it.',
-    parameters: { type: Type.OBJECT, properties: { number: { type: Type.INTEGER, description: '1-based question number.' }, ...questionProps, approved: APPROVED }, required: ['number'] },
+    parameters: { type: Type.OBJECT, properties: { number: { type: Type.INTEGER, description: '1-based question number.' }, ...questionProps, approved: APPROVED, reply: REPLY }, required: ['number'] },
   },
   {
     name: 'remove_questions',
     description: 'Remove questions from the plan. Questions the researcher wrote and asked to build as written are removed only when they ask for it (approved true).',
-    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers.' }, approved: APPROVED }, required: ['numbers'] },
+    parameters: { type: Type.OBJECT, properties: { numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers.' }, approved: APPROVED, reply: REPLY }, required: ['numbers'] },
   },
   {
     name: 'ask_researcher',
@@ -99,6 +106,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
       type: Type.OBJECT,
       properties: {
         question: { type: Type.STRING },
+        reply: { type: Type.STRING, description: 'What you now understand, in one or two sentences, shown before your question (see HOW TO REPLY). Never repeat the question.' },
         choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers.' },
       },
       required: ['question'],
@@ -122,7 +130,7 @@ export function planGaps(draft: Draft): string[] {
 }
 
 /** Whether the goal, the audience or the objectives are still missing (the questions' own gaps aside). */
-const briefGaps = (draft: Draft) => !draft.goal.trim() || (!draft.audience.trim() && !draft.audienceSelection) || (draft.objectives?.length ?? 0) < MIN_OBJECTIVES
+export const briefGaps = (draft: Draft) => !draft.goal.trim() || (!draft.audience.trim() && !draft.audienceSelection) || (draft.objectives?.length ?? 0) < MIN_OBJECTIVES
 
 /** The plan as the assistant reads it at the start of a turn. */
 export function planForAgent(draft: Draft): string {

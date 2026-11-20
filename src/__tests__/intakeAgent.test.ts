@@ -183,6 +183,24 @@ describe('a reply written beside the tool calls (Zolin\'s log review, 2026-11-19
     expect(proposal.intro).toContain('I drafted the plan.')
     expect(proposal.name).toBe('First-month cancellations')
   })
+  it('reads the reply from the call\'s reply argument, in one call', async () => {
+    const ask: AskAgent = vi.fn(async () => call('update_plan', { ...PLAN, name: 'First-month cancellations', reply: 'I drafted the plan from your brief.' }))
+    const { proposal } = await runIntakeAgent({ text: 'Why do people cancel?', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel?' }, [], ask)
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(proposal.intro).toContain('I drafted the plan from your brief.')
+  })
+  it('shows the reply given with ask_researcher before its question', async () => {
+    const ask = scripted(call('ask_researcher', { question: 'Which part of coffee matters most?', reply: 'So the study is about coffee.', choices: [{ label: 'Buying' }, { label: 'Brewing' }] }))
+    const { proposal, pending } = await runIntakeAgent({ text: 'Coffee research', previous: null, pending: null, mode: 'as-written', source: 'Coffee research' }, [], ask)
+    expect(proposal.intro).toContain('So the study is about coffee.')
+    expect(pending?.clarification.question).toBe('Which part of coffee matters most?')
+  })
+  it('goes on when the goal, audience or objectives are missing and nothing was asked', async () => {
+    const ask = scripted(call('update_plan', { name: 'Coffee', reply: 'A couple of quick questions, then I will build it.' }), call('ask_researcher', { question: 'Which part matters most?', choices: [{ label: 'Buying' }, { label: 'Brewing' }] }))
+    const { pending } = await runIntakeAgent({ text: 'Coffee research', previous: null, pending: null, mode: 'as-written', source: 'Coffee research' }, [], ask)
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(pending?.clarification.question).toBe('Which part matters most?')
+  })
   it('calls again when a call was refused', async () => {
     const ask = scripted(both('update_plan', { objectives: ['Only one.'] }, 'Done.'), say('Fixed it.'))
     await runIntakeAgent({ text: 'Help me', previous: null, pending: null, mode: 'as-written', source: 'Help me' }, [], ask)

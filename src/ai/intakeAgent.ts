@@ -5,7 +5,7 @@ import { render } from '../../server/template'
 import { SKIP_ASKED } from '../intake/skip'
 import { cutNote, lengthNote } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
-import { AGENT_KINDS, AGENT_TOOLS, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
+import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
@@ -191,9 +191,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
       break
     }
     if (answer.content) history.push(answer.content)
-    // The chat shows plain text: bold and headings the model adds anyway are taken out.
-    if (answer.text?.trim()) reply = plain(answer.text)
     const calls = answer.functionCalls ?? []
+    // The reply comes as the answer's text, or as the `reply` argument of one of its calls (no model wrote a reply beside a plan tool call: Tamy's comparison, 2026-11-20).
+    const given = answer.text?.trim() || calls.map((c) => (c.args as { reply?: unknown } | undefined)?.reply).find((x): x is string => typeof x === 'string' && !!x.trim())
+    // The chat shows plain text: bold and headings the model adds anyway are taken out.
+    if (given) reply = plain(given)
     if (!calls.length) break
     const responses: Part[] = []
     for (const call of calls) {
@@ -212,9 +214,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     if (state.ask) break
     // The assistant already wrote its reply beside its tool calls: the turn ends here, unless a call was refused (it is redone), a result asks it to reword or retype a question it wrote, or
     // a platform question was looked up (the reply needs the answer). Zolin's log review, 2026-11-19: 99 turns made a second call only to write a reply, 4.7s each.
+    // It also goes on while the goal, audience or objectives are missing and nothing was asked: a reply that promises questions it did not ask (2026-11-20 comparison, a vague brief) would
+    // otherwise end the turn with none.
     const results = responses.map((r) => (r.functionResponse?.response ?? {}) as { ok?: unknown; reword?: unknown; check_type?: unknown })
-    const more = results.some((r) => r.ok === false || r.reword || r.check_type) || calls.some((c) => c.name === 'check_platform')
-    if (answer.text?.trim() && !more) break
+    const more = results.some((r) => r.ok === false || r.reword || r.check_type) || calls.some((c) => c.name === 'check_platform') || briefGaps(state.draft)
+    if (given && !more) break
   }
   // The objectives the assistant wrote (the researcher did not write them), whether they chose Keep as is or Improve it, are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
   // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`). The assistant may write them in a turn
