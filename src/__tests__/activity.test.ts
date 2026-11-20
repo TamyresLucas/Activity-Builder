@@ -96,6 +96,16 @@ describe('Gemini tool runner', () => {
     expect(run('delete_question', { number: 99 }).ok).toBe(false)
   })
 
+  // Zolin's log review, 2026-11-19: deleting five questions took five calls.
+  it('deletes several questions in one call, by their numbers before any is deleted', () => {
+    const { run, get } = setup()
+    const before = get().questions.map((q) => q.id)
+    expect(run('delete_question', { numbers: [1, 3] })).toMatchObject({ ok: true, deleted: 2 })
+    expect(get().questions.map((q) => q.id)).toEqual(before.filter((_, i) => i !== 0 && i !== 2))
+    expect(run('delete_question', { numbers: [1, 99] }).ok).toBe(false)
+    expect(get().questions).toHaveLength(before.length - 2)
+  })
+
   it('lets the AI update the goodbye message', () => {
     const { run, get } = setup()
     expect(run('update_summary', { goodbye: 'See you soon.' }).ok).toBe(true)

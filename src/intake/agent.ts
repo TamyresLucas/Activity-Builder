@@ -121,6 +121,9 @@ export function planGaps(draft: Draft): string[] {
   return gaps
 }
 
+/** Whether the goal, the audience or the objectives are still missing (the questions' own gaps aside). */
+const briefGaps = (draft: Draft) => !draft.goal.trim() || (!draft.audience.trim() && !draft.audienceSelection) || (draft.objectives?.length ?? 0) < MIN_OBJECTIVES
+
 /** The plan as the assistant reads it at the start of a turn. */
 export function planForAgent(draft: Draft): string {
   const questions = draft.questions.map((q, i) => `${i + 1}. [${q.kind}] ${q.text}${q.options?.length ? ` (options: ${q.options.join(' | ')})` : ''}${q.scale ? ` (scale: ${q.scale.max} points, ${q.scale.lowLabel ?? ''} to ${q.scale.highLabel ?? ''})` : ''}${q.url ? ` (url: ${q.url})` : ''}`)
@@ -177,9 +180,10 @@ function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][nu
   const kind = raw.kind === undefined ? (base?.kind ?? 'open-end') : raw.kind
   if (!isKind(kind)) return `"${String(raw.kind)}" is not a question type of an AI interview (${AGENT_KINDS.join(', ')})`
   const options = Array.isArray(raw.options) ? raw.options.map(str).filter(Boolean) : base?.options
-  const points = typeof raw.scale_points === 'number' ? raw.scale_points : undefined
+  // Scale points are read only on a rating, and 0 is no scale (Zolin's log review, 2026-11-19: a single choice and open ends sent with scale_points 0 were refused).
+  const points = kind === 'rating' && typeof raw.scale_points === 'number' && raw.scale_points !== 0 ? raw.scale_points : undefined
   if (points !== undefined && !SCALE_POINTS.includes(points)) return `a scale has ${SCALE_POINTS.join(', ')} points`
-  const scale = points || str(raw.scale_low) || str(raw.scale_high) ? { max: points ?? base?.scale?.max ?? 5, lowLabel: str(raw.scale_low) || base?.scale?.lowLabel, highLabel: str(raw.scale_high) || base?.scale?.highLabel } : base?.scale
+  const scale = kind === 'rating' && (points || str(raw.scale_low) || str(raw.scale_high)) ? { max: points ?? base?.scale?.max ?? 5, lowLabel: str(raw.scale_low) || base?.scale?.lowLabel, highLabel: str(raw.scale_high) || base?.scale?.highLabel } : base?.scale
   const hasAnswers = (CHOICE_KINDS.includes(kind) && !!options?.length) || (kind === 'rating' && !!scale)
   return {
     ...(base ?? {}),
@@ -227,10 +231,16 @@ function overLimit(before: Draft['questions'], after: Draft['questions']): strin
   const was = asked(before)
   const now = asked(after)
   if (now.length > MAX_QUESTIONS && now.length > was.length) return `an AI interview has at most ${MAX_QUESTIONS} questions in all; this is a platform limit`
-  const open = (qs: Draft['questions']) => qs.filter((q) => q.kind === 'open-end').length
-  if (open(now) > MAX_OPEN_QUESTIONS && open(now) > open(was))
-    return `more than ${MAX_OPEN_QUESTIONS} open-ended questions is not recommended (it tires respondents and answers get shorter), though it is not a platform limit: say so to the researcher and add it only if they ask for it, or convert or merge some first`
   return null
+}
+
+/**
+ * More than 15 open-ended questions is a recommendation, as platform-facts says, not a limit: the change is made, counted after it, and the result tells the assistant to mention it (Zolin's log
+ * review, 2026-11-19: refusing it was redone 3 times, once for a change that lowered the count).
+ */
+function openNote(after: Draft['questions']): string | null {
+  const open = asked(after).filter((q) => q.kind === 'open-end').length
+  return open > MAX_OPEN_QUESTIONS ? `the plan now has ${open} open-ended questions: more than ${MAX_OPEN_QUESTIONS} is not recommended (it tires respondents and answers get shorter), though it is not a platform limit. Say so to the researcher once, and offer to convert or merge some.` : null
 }
 
 /**
@@ -242,7 +252,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
   const done = (next: AgentState) => {
     const retype = closedWording(next.draft)
     const reword = wordingNotes(next.draft)
-    return { state: next, result: { ok: true, missing: planGaps(next.draft), ...(retype.length ? { check_type: retype } : {}), ...(reword.length ? { reword } : {}) } }
+    const open = next.draft.questions !== state.draft.questions ? openNote(next.draft.questions) : null
+    return { state: next, result: { ok: true, missing: planGaps(next.draft), ...(retype.length ? { check_type: retype } : {}), ...(reword.length ? { reword } : {}), ...(open ? { note: open } : {}) } }
   }
   const d = state.draft
   switch (name) {
@@ -254,7 +265,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         next.audience = str(args.audience)
         delete next.audienceSelection
       }
-      if (Array.isArray(args.objectives)) {
+      // An empty list is no change (Zolin's log review, 2026-11-19: update_plan with brought_content and "objectives": [] was refused and redone).
+      if (Array.isArray(args.objectives) && args.objectives.map(str).some(Boolean)) {
         const objectives = args.objectives.map(str).filter(Boolean)
         if (objectives.length < MIN_OBJECTIVES || objectives.length > MAX_OBJECTIVES) return refuse(`give ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives`)
         if (objectives.some((o) => o.length > MAX_OBJECTIVE_LENGTH)) return refuse(`a learning objective is at most ${MAX_OBJECTIVE_LENGTH} characters`)
@@ -306,12 +318,13 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
     case 'ask_researcher': {
       const question = str(args.question)
       if (!question) return refuse('the question is empty')
-      if (planGaps(d).length && state.asked >= MAX_AGENT_ASKS) return refuse(`you already asked ${MAX_AGENT_ASKS} questions: write the plan now from what you have, and say in your reply what you assumed`)
+      // The limit is for questions asked before the goal, audience and objectives are written (Zolin's log review, 2026-11-19: it was applied after the plan was written).
+      if (briefGaps(d) && state.asked >= MAX_AGENT_ASKS) return refuse(`you already asked ${MAX_AGENT_ASKS} questions: write the plan now from what you have, and say in your reply what you assumed`)
       const choices = (Array.isArray(args.choices) ? args.choices : [])
         .map((c) => ({ label: str((c as Record<string, unknown>)?.label), description: str((c as Record<string, unknown>)?.description) || undefined }))
         .filter((c) => c.label)
         .slice(0, 4)
-      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: planGaps(d).length ? state.asked + 1 : state.asked })
+      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked })
     }
     default:
       return refuse(`unknown tool ${name}`)

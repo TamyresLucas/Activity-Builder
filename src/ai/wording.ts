@@ -199,7 +199,7 @@ export async function reviewRepeats(questions: Question[], indexes: number[], ob
   const asked = new Set(indexes.filter((i) => i > 0))
   const out: RepeatFindings = { repeats: new Map(), topics: new Map() }
   const parts = [...(objectives.length ? ['Learning objectives (in the order the interview covers them):', ...objectives.map((o, i) => `${i + 1}. ${clip(o.text)}`)] : []), 'Questions in the study, in order:', ...questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`), '', `Questions to check: ${[...asked].map((i) => i + 1).join(', ')}`]
-  const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'repeated-questions' })
+  const raw = await askJson<unknown>(REPEATS_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'writing', { slug: 'repeated-questions' })
   const body = raw as { repeats?: unknown; topics?: unknown } | null
   if (!Array.isArray(body?.repeats)) throw new SyntaxError('no repeats in the reply')
   type Entry = { number?: unknown; of?: unknown; note?: unknown; suggestion?: unknown } | null
@@ -250,7 +250,7 @@ export async function reviewCoverage(activity: Pick<Activity, 'goal' | 'learning
     'Questions in the study, in order:',
     ...activity.questions.map((full, i) => `${describe({ ...full, text: clip(full.text), options: full.options.map(clip) }, i)}${serves(full, objectives)}`),
   ]
-  const raw = await askJson<unknown>(COVERAGE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'light', { slug: 'objective-coverage' })
+  const raw = await askJson<unknown>(COVERAGE_SYSTEM, [{ role: 'user', parts: [{ text: parts.join('\n') }] }] as Content[], true, 'writing', { slug: 'objective-coverage' })
   const list = (raw as { coverage?: unknown } | null)?.coverage
   if (!Array.isArray(list)) throw new SyntaxError('no coverage in the reply')
   const gaps: CoverageReview['gaps'] = []

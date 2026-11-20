@@ -37,10 +37,30 @@ describe('the tools of the intake agent', () => {
     const s = start()
     expect(runAgentTool(s, 'update_plan', { objectives: ['Only one.'] }).result.ok).toBe(false)
     expect(runAgentTool(s, 'add_questions', { questions: [{ text: 'Rank these', kind: 'ranking' }], written_by: 'researcher' }).result.error).toMatch(/not a question type of an AI interview/)
-    const many = Array.from({ length: 16 }, (_, i) => ({ text: `Q${i}?`, kind: 'open-end' }))
+    const many = Array.from({ length: 41 }, (_, i) => ({ text: `Q${i}?`, kind: 'select-one', options: ['A', 'B'] }))
     const over = runAgentTool(s, 'add_questions', { questions: many, written_by: 'assistant' })
-    expect(over.result.error).toMatch(/more than 15 open-ended questions is not recommended/)
+    expect(over.result.error).toMatch(/at most 40 questions/)
     expect(over.state).toBe(s)
+  })
+
+  // Zolin's log review, 2026-11-19: the calls the rules refused and the model redid.
+  it('take an empty objectives list as no change, read scale points only on a rating, and count open-ended questions after the change', () => {
+    const s = start()
+    expect(runAgentTool(s, 'update_plan', { brought_content: true, objectives: [] }).result.ok).toBe(true)
+    const choice = runAgentTool(s, 'add_questions', { questions: [{ text: 'Which do you use?', kind: 'select-one', options: ['App', 'Web'], scale_points: 0 }, { text: 'Why?', kind: 'open-end', scale_points: 0 }], written_by: 'researcher' })
+    expect(choice.result.ok).toBe(true)
+    expect(choice.state.draft.questions.every((q) => !q.scale)).toBe(true)
+    const many = runAgentTool(s, 'add_questions', { questions: Array.from({ length: 16 }, (_, i) => ({ text: `Q${i}?`, kind: 'open-end' })), written_by: 'researcher' }).state
+    const closed = runAgentTool(many, 'update_question', { number: 1, kind: 'select-one', options: ['Yes', 'No'] })
+    expect(closed.result.ok).toBe(true)
+    expect(closed.result).not.toHaveProperty('note')
+  })
+
+  it('ask the researcher after the plan is written, whatever was asked before', () => {
+    const s = { ...start(), asked: MAX_AGENT_ASKS }
+    const written = runAgentTool(s, 'update_plan', { goal: 'Learn why people cancel, to decide what to fix.', audience: 'US subscribers who cancelled', objectives: ['Find out why they cancel.', 'Learn what would keep them.'] }).state
+    expect(runAgentTool(written, 'ask_researcher', { question: 'Should I draft questions?' }).result.ok).toBe(true)
+    expect(runAgentTool(s, 'ask_researcher', { question: 'Who is it for?' }).result.ok).toBe(false)
   })
 
   it('say a choice question needs options and a rating a scale, and tag the questions the assistant wrote', () => {
@@ -151,6 +171,22 @@ describe('the rounds of a turn', () => {
     expect(proposal.name).toBe('A study')
     expect(proposal.incomplete).toBe(true)
     expect(proposal.intro).toBe('I updated the study plan.')
+  })
+})
+
+describe('a reply written beside the tool calls (Zolin\'s log review, 2026-11-19)', () => {
+  const both = (name: string, args: Record<string, unknown>, text: string): AgentReply => ({ content: { role: 'model', parts: [{ text }, { functionCall: { name, args } }] }, text, functionCalls: [{ name, args }] })
+  it('ends the turn: no second call only to write the reply', async () => {
+    const ask: AskAgent = vi.fn(async () => both('update_plan', { ...PLAN, name: 'First-month cancellations' }, 'I drafted the plan.'))
+    const { proposal } = await runIntakeAgent({ text: 'Why do people cancel?', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel?' }, [], ask)
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(proposal.intro).toContain('I drafted the plan.')
+    expect(proposal.name).toBe('First-month cancellations')
+  })
+  it('calls again when a call was refused', async () => {
+    const ask = scripted(both('update_plan', { objectives: ['Only one.'] }, 'Done.'), say('Fixed it.'))
+    await runIntakeAgent({ text: 'Help me', previous: null, pending: null, mode: 'as-written', source: 'Help me' }, [], ask)
+    expect(ask).toHaveBeenCalledTimes(2)
   })
 })
 

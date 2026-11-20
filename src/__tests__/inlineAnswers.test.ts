@@ -53,12 +53,14 @@ describe('the open-ended recommendation in the study plan assistant (Lev, 2026-1
     expect(r.state.draft.questions[14].kind).toBe('select-one')
     expect(runAgentTool(state, 'update_question', { number: 3, text: 'What did you like most about part 3 of the service?' }).result.ok).not.toBe(false)
   })
-  it('refuses adding an open-ended question past 15 as a recommendation, not a platform limit', async () => {
+  // Zolin's log review, 2026-11-19: the 15 open-ended questions are a recommendation (as platform-facts says), so the change is made and the assistant is told to mention it.
+  it('adds an open-ended question past 15 and tells the assistant it is a recommendation, not a platform limit', async () => {
     const { runAgentTool, state } = await plan(15)
     const r = runAgentTool(state, 'add_questions', { questions: [{ text: 'What else would you change about it?', kind: 'open-end' }], written_by: 'assistant' })
-    expect(r.result.ok).toBe(false)
-    expect((r.result as { error: string }).error).toMatch(/not recommended/)
-    expect((r.result as { error: string }).error).toMatch(/not a platform limit/)
+    expect(r.result.ok).toBe(true)
+    expect(r.state.draft.questions).toHaveLength(16)
+    expect((r.result as { note: string }).note).toMatch(/not recommended/)
+    expect((r.result as { note: string }).note).toMatch(/not a platform limit/)
     expect(runAgentTool(state, 'add_questions', { questions: [{ text: 'How often do you order?', kind: 'select-one', options: ['Weekly', 'Monthly'] }], written_by: 'assistant' }).result.ok).not.toBe(false)
   })
 })

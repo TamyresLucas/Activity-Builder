@@ -210,6 +210,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     pushUser(history, responses)
     // A question for the researcher ends the turn: their answer is the next message.
     if (state.ask) break
+    // The assistant already wrote its reply beside its tool calls: the turn ends here, unless a call was refused (it is redone), a result asks it to reword or retype a question it wrote, or
+    // a platform question was looked up (the reply needs the answer). Zolin's log review, 2026-11-19: 99 turns made a second call only to write a reply, 4.7s each.
+    const results = responses.map((r) => (r.functionResponse?.response ?? {}) as { ok?: unknown; reword?: unknown; check_type?: unknown })
+    const more = results.some((r) => r.ok === false || r.reword || r.check_type) || calls.some((c) => c.name === 'check_platform')
+    if (answer.text?.trim() && !more) break
   }
   // The objectives the assistant wrote (the researcher did not write them), whether they chose Keep as is or Improve it, are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own
   // (user, 2026-11-04). The goal is inferred first and shown; what they pick is theirs. The answer is read by the rules (`confirming` in `advanceIntake`). The assistant may write them in a turn

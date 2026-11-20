@@ -66,8 +66,9 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'delete_question',
-    description: 'Delete a question.',
-    parameters: { type: Type.OBJECT, properties: { number: numberProp }, required: ['number'] },
+    // A list, so deleting several questions is one call (Zolin's log review, 2026-11-19: deleting five took five calls, about 11s).
+    description: 'Delete one or more questions in one call: give every number to delete, as they are numbered now.',
+    parameters: { type: Type.OBJECT, properties: { number: numberProp, numbers: { type: Type.ARRAY, items: { type: Type.INTEGER }, description: '1-based question numbers to delete, as shown on the canvas now.' } } },
   },
   {
     name: 'move_question',
@@ -248,10 +249,12 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         return { ok: true, ...note(['default']) }
       }
       case 'delete_question': {
-        const target = byNumber(args.number)
-        if (!target) return { ok: false, error: `No question ${String(args.number)}` }
-        apply({ type: 'DELETE_QUESTION', id: target.id })
-        return { ok: true, total: working.questions.length, ...note(['default']) }
+        // Every number is read against the questions as they are before any is deleted.
+        const numbers = [...new Set([...(Array.isArray(args.numbers) ? args.numbers : []), ...(args.number !== undefined ? [args.number] : [])])]
+        const targets = numbers.map(byNumber)
+        if (!numbers.length || targets.some((t) => !t)) return { ok: false, error: `No question ${numbers.filter((_, i) => !targets[i]).map(String).join(', ') || '(none given)'}` }
+        for (const target of targets) apply({ type: 'DELETE_QUESTION', id: target!.id })
+        return { ok: true, deleted: numbers.length, total: working.questions.length, ...note(['default']) }
       }
       case 'move_question': {
         const target = byNumber(args.number)
