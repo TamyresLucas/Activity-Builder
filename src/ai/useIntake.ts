@@ -493,8 +493,9 @@ export function useIntake(
   const chooseMethod = useCallback(async (picked: ResearchMethod, automatic = false) => {
     // The plan is ready and the researcher brought a file or questions without saying how to treat them: the chat asks now, as the last step before the plan, in the same message as its
     // reply (whose call to action to click Build study waits until the plan is shown).
-    // Only when there is something to improve (Tamy, 2026-11-18): a file or pasted text, or questions of the researcher's own in the plan.
-    const somethingBrought = attachedRef.current || !!proposalRef.current?.questions.some((q) => !q.byAssistant)
+    // Only when there is something to improve: questions of the researcher's own in the plan. A file or pasted text with none (concepts, a brief, stimulus) is not asked about (Melanie's
+    // feedback session, 2026-11-20: "which questions? I didn't bring any questions"; until then any file counted, Tamy 2026-11-18).
+    const somethingBrought = !!proposalRef.current?.questions.some((q) => !q.byAssistant)
     if (automatic && broughtRef.current && somethingBrought && !modeChosenRef.current && !modeAskRef.current) {
       const next: { method: ResearchMethod; fit?: PlanFit } = { method: picked }
       modeAskRef.current = next
