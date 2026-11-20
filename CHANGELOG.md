@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-20
+- **Deployed** deploy-2026-11-20: c9ed729 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Build study is faster: each review (coverage, wording, repeated questions, welcome and goodbye) is read once instead of until nothing changes, the repeat check runs beside the wording batches and naming beside the message review, a same-topic rewrite is left for Run quality check, no edit can remove the only question for a learning objective, and every call of a build carries a build id in the Braintrust log. Claude doc updated.
 
 ## 2026-11-18
