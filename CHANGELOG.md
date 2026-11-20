@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-20
+- The Live interview card uses a person icon instead of a video camera.
 - The AI-led interview card uses the sparkle icon, as Start from an idea does.
 - **Deployed** deploy-2026-11-20-6: 5de5a91 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - A new study starts by choosing the data collection mode: AI-led interview (available), Live interview and Survey (coming soon), each with what it is and when it's best; the next step has a Back button to it.

@@ -2,7 +2,7 @@ import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle, VideoCamera } from '@phosphor-icons/react'
+import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle, User } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
 import { EMPTY_SCRATCH_PLAN } from '../scratchPlan'
@@ -160,7 +160,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="An AI moderator talks with each participant one on one and asks follow-up questions. Participants take part when it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => setStep('choose')} />
-            <StartCard icon={<VideoCamera size={24} aria-hidden />} title="Live interview" description="Coming soon. A moderator talks with participants in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
+            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. A moderator talks with participants in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
             <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set questionnaire on their own, with no moderator." bestIf="Best if you want to measure how many people think or do something." disabled />
           </div>
         </div>
