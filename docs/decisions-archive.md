@@ -2,6 +2,9 @@
 
 The oldest entries of [decisions.md](decisions.md), moved here word for word to keep that file under its size limit. Newest first.
 
+## 2026-11-09
+- **What the AI drafted is written to the rules once and not reviewed again** (user, testing the New study chat): after the AI drafted the questions, the build ran improve-content on them as if the researcher had written them and offered six suggestions, one of which asked three questions. AI-drafted questions (and objectives picked from the AI's draft) now skip that review; the draft is checked while it is written instead (the agent's `reword` notes), and QLT-L1 catches a text with several question marks.
+
 ## 2026-11-05
 - **The question type can be changed from the card** (user): the type tag opens the list of types. This goes beyond build-list item 12 ("type in the Edit panel"), which Kirsten's feedback asked about; the settings keep the same list.
 - **The card's Preview eye is back, with a "coming soon" tooltip** (user, after asking why it was removed): I had removed it because Kirsten read it as show or hide and it did nothing; that was my call, not her request. Every icon button on the cards now names itself in a tooltip.

@@ -108,24 +108,13 @@ describe('wording review in one request', () => {
     expect(p.match(/Context for AI/g)).toHaveLength(1)
   })
 
-  it('caches the valid items of a reply that skips a question and asks again only for the skipped one', async () => {
-    batch(reply([1, 2, 4]), reply([3]))
+  // Zolin's log review, 2026-11-19: most rows were empty, and asking again for a skipped question made builds slower.
+  it('takes a question the reply skips as having nothing to change: one call, remembered, no local review', async () => {
+    batch(reply([1, 2, 4]))
     await run()
-    expect(batchCalls()).toHaveLength(2)
-    expect(reviewed(promptOf(1))).toEqual([3])
+    expect(batchCalls()).toHaveLength(1)
+    expect(local).not.toHaveBeenCalled()
     expect(stored()).toHaveLength(4)
-    expect(noted().sort()).toEqual(['q1', 'q2', 'q3', 'q4'])
-  })
-
-  it('falls back to the local model for a question still missing after the second call, and does not remember that as the AI’s', async () => {
-    batch(reply([1, 2, 4]), { reviews: [{ note: 'no number' }, null, 'junk'] })
-    local.mockResolvedValueOnce({ options: [], scope: { note: 'Reword or remove it.' } })
-    await run()
-    expect(batchCalls()).toHaveLength(2)
-    expect(local).toHaveBeenCalledTimes(1)
-    expect(local.mock.calls[0][1].text).toBe(activity.questions[2].text)
-    expect(stored()).toHaveLength(3)
-    expect(updates('q3').scopeNote).toBe('Reword or remove it.')
   })
 
   it('treats a reply without a reviews list as unreadable, and an unknown or repeated number as nothing reviewed', async () => {

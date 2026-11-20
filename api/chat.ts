@@ -41,6 +41,8 @@ interface ChatRequest {
   trace?: Attempt[]
   /** Whether the instructions are the prompt saved in Braintrust (else the text in the code). */
   fromBraintrust?: boolean
+  /** The study build this call is part of, so the calls of one build can be read together in Braintrust (Zolin's log review, 2026-11-19). */
+  build?: string
 }
 
 const MAX_SLUG = 80
@@ -54,12 +56,12 @@ function managedRequest(input: unknown): ChatRequest['prompt'] {
 
 function parse(input: unknown): ChatRequest | null {
   if (typeof input !== 'object' || input === null) return null
-  const { contents, systemInstruction, functionDeclarations, json, tier, prompt, writes } = input as Record<string, unknown>
+  const { contents, systemInstruction, functionDeclarations, json, tier, prompt, writes, build } = input as Record<string, unknown>
   if (!Array.isArray(contents) || contents.length === 0 || contents.length > MAX_CONTENTS) return null
   if (typeof systemInstruction !== 'string' || systemInstruction.length > MAX_INSTRUCTION_CHARS) return null
   if (!Array.isArray(functionDeclarations) || functionDeclarations.length > MAX_TOOLS) return null
   if (JSON.stringify(input).length > MAX_BODY_CHARS) return null
-  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light', prompt: managedRequest(prompt), ...(writes === true ? { writes: true } : {}) }
+  return { contents: contents as Content[], systemInstruction, functionDeclarations: functionDeclarations as FunctionDeclaration[], json: json === true, tier: tier === 'writing' ? 'writing' : 'light', prompt: managedRequest(prompt), ...(writes === true ? { writes: true } : {}), ...(typeof build === 'string' && /^[a-z0-9-]{1,64}$/.test(build) ? { build } : {}) }
 }
 
 /**
@@ -87,6 +89,7 @@ export async function handleChat(input: unknown, braintrust?: BraintrustConfig):
     status: result.status,
     body: result.body,
     attempts: request.trace,
+    build: request.build,
     start,
     end: Date.now() / 1000,
   })

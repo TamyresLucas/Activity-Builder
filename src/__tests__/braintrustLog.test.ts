@@ -52,6 +52,17 @@ describe('the log of every AI call in Braintrust', () => {
     expect(e.metrics.end).toBeGreaterThanOrEqual(e.metrics.start)
   })
 
+  it('marks the calls of one study build with its id, and ignores an id that is not one', async () => {
+    const w = world(() => reply('Hello'))
+    await handleChat(request({ build: '0b6f2c3e-1a2b-4c5d-8e9f-001122334455' }), braintrustFromEnv(env))
+    await handleChat(request({ build: 'not an id!' }), braintrustFromEnv(env))
+    const [built, other] = w.inserted as ReturnType<typeof eventFor>[]
+    expect(built.tags).toEqual(['no-prompt', 'ok', 'build'])
+    expect(built.metadata).toMatchObject({ build_id: '0b6f2c3e-1a2b-4c5d-8e9f-001122334455' })
+    expect(other.tags).toEqual(['no-prompt', 'ok'])
+    expect(other.metadata).not.toHaveProperty('build_id')
+  })
+
   it('writes a call that failed too, with the reason and every model that was tried', async () => {
     const w = world(() => fail(503))
     const out = await handleChat(request(), braintrustFromEnv(env))

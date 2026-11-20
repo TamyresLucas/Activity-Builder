@@ -10,7 +10,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
+import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, canRemove, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -232,6 +232,8 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     const drop = typeof c.with === 'number' ? activity.questions[Math.round(c.with) - 1] : undefined
     const combined = usable('text', str(c.text))
     if (!keep || !drop || keep === drop || activity.questions.indexOf(keep) > activity.questions.indexOf(drop) || !mine(keep) || !mine(drop) || joined.has(keep.id) || joined.has(drop.id)) continue
+    // The later question goes: never when it is the only one for a learning objective (Zolin's log review, 2026-11-19).
+    if (!canRemove(activity, activity.questions, drop.id)) continue
     if (!combined || combined.length < MIN_QUESTION_LENGTH || notes(next, { ...keep, text: combined }) > notes(next, keep)) continue
     joined.add(keep.id).add(drop.id)
     hold(`combine:${keep.id}:${drop.id}`, `Questions ${activity.questions.indexOf(keep) + 1} and ${activity.questions.indexOf(drop) + 1}`, `${keep.text}\n${drop.text}`, combined, c.reason, 'major')

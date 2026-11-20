@@ -274,6 +274,16 @@ export const OBJECTIVE_COUNT_RULE = `at least two and no more than ${MAX_OBJECTI
 /** The learning objectives of an activity (none for one saved before they existed). */
 export const objectivesOf = (a: { learningObjectives?: LearningObjective[] }): LearningObjective[] => a.learningObjectives ?? []
 
+/**
+ * A question can go (combined into an earlier one, dropped as off the subject or as a repeat) only while every learning objective it serves keeps another question: a build must never end with an
+ * objective nothing asks about (Zolin's log review, 2026-11-19: 4 of 12 builds lost the only question for an objective).
+ */
+export function canRemove(a: { learningObjectives?: LearningObjective[] }, questions: Question[], id: string, gone: ReadonlySet<string> = new Set()): boolean {
+  const q = questions.find((x) => x.id === id)
+  if (!q?.objectiveId || !objectivesOf(a).some((o) => o.id === q.objectiveId)) return true
+  return questions.some((x) => x.id !== id && !gone.has(x.id) && x.objectiveId === q.objectiveId)
+}
+
 export interface Activity {
   id: string
   name: string

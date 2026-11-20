@@ -13,12 +13,19 @@ export interface Managed {
   vars?: Record<string, unknown>
 }
 
+/** The study build running now: its calls carry its id, so they can be read together in Braintrust (Zolin's log review, 2026-11-19). */
+let currentBuild: string | null = null
+/** Marks the calls made from now on as part of a build (an id), or of none (null). */
+export const setBuild = (id: string | null) => {
+  currentBuild = id
+}
+
 export async function askJson<T>(systemInstruction: string, contents: Content[], learn = false, tier: Tier = 'light', managed?: Managed | null): Promise<T> {
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents, systemInstruction: learn ? `${systemInstruction}${feedbackHints()}` : systemInstruction, functionDeclarations: [], json: true, tier, ...(managed ? { prompt: { slug: managed.slug, vars: managed.vars ?? {}, suffix: learn ? feedbackHints() : '' } } : {}) }),
+      body: JSON.stringify({ contents, systemInstruction: learn ? `${systemInstruction}${feedbackHints()}` : systemInstruction, functionDeclarations: [], json: true, tier, ...(currentBuild ? { build: currentBuild } : {}), ...(managed ? { prompt: { slug: managed.slug, vars: managed.vars ?? {}, suffix: learn ? feedbackHints() : '' } } : {}) }),
     })
     const reply = (await response.json().catch(() => ({}))) as { text?: string; error?: string; resetAt?: number }
     if (!response.ok) throw aiError(reply)

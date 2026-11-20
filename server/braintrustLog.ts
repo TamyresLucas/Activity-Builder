@@ -57,6 +57,8 @@ export interface LogEntry {
   status: number
   body: Record<string, unknown>
   attempts: Attempt[]
+  /** The study build the call was part of (all its calls share it). */
+  build?: string
   /** Seconds since the epoch. */
   start: number
   end: number
@@ -113,7 +115,7 @@ export function eventFor(entry: LogEntry) {
     input: { system: entry.system, messages: withoutFiles(entry.contents), tools: entry.tools },
     output,
     ...(ok ? {} : { error: String(entry.body.error ?? `HTTP ${entry.status}`) }),
-    tags: [entry.slug ?? 'no-prompt', ok ? 'ok' : 'failed'],
+    tags: [entry.slug ?? 'no-prompt', ok ? 'ok' : 'failed', ...(entry.build ? ['build'] : [])],
     metadata: {
       slug: entry.slug ?? null,
       tier: entry.tier,
@@ -124,6 +126,7 @@ export function eventFor(entry: LogEntry) {
       model: answered?.model ?? (typeof entry.body.model === 'string' ? entry.body.model : null),
       fell_back: entry.attempts.some((a) => !a.ok),
       attempts: entry.attempts,
+      ...(entry.build ? { build_id: entry.build } : {}),
     },
     metrics: { start: entry.start, end: entry.end, ...(answered?.tokens ?? {}) },
   }

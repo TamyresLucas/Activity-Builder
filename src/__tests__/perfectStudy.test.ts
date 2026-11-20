@@ -107,13 +107,12 @@ describe('a blank study lands with nothing left to fix', () => {
     expect(added.text).toBe('Which improvement to the new facilities would matter most to you?')
     expect(added.inferred).toContain('aiContext')
     expect(unaddressedObjectives(out)).toEqual([])
-    // What the builder's review reads at landing is already there, by the same keys.
-    expect(out.coverageReview?.key).toBe(coverageKey(out))
-    expect(out.coverageReview?.gaps).toEqual([])
+    // The questions changed after the coverage was read, so it is not kept (Run quality check reads it again); the message review had nothing to offer, so it is kept.
+    expect(out.coverageReview).toBeUndefined()
     expect(out.messageReview?.key).toBe(messagesKey(out))
     expect(evaluate(out).findings.map((f) => `${f.rule} ${f.target} ${f.summary}`)).toEqual([])
-    // A small number of calls: coverage and the chat check together, two readings of the wording with their repeats, the final coverage and the messages.
-    expect([...seen.values()].reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(11)
+    // Each review is read once (Zolin's log review, 2026-11-19).
+    for (const slug of ['objective-coverage', 'chat-quality-review', 'wording-review', 'repeated-questions', 'welcome-goodbye-review']) expect(seen.get(slug)).toBe(1)
   })
 
   it('leaves a clean study as it is, and asks for no more than one reading of each thing', async () => {
@@ -125,19 +124,31 @@ describe('a blank study lands with nothing left to fix', () => {
     expect(out.questions.map((x) => x.text)).toEqual(start.questions.map((x) => x.text))
     expect(seen.get('wording-review')).toBe(1)
     expect(seen.get('chat-quality-review')).toBe(1)
+    // Nothing changed after the coverage was read: it is kept, by the key the builder's review reads.
+    expect(out.coverageReview?.key).toBe(coverageKey(out))
+    expect(out.coverageReview?.gaps).toEqual([])
   })
 
-  it('keepMeaning: a same-topic overlap is not a reason to reword the researcher\'s question; without it the rewrite is applied', async () => {
+  it('a same-topic overlap is not a reason to reword a question before landing (it shows when the researcher runs the quality check)', async () => {
     const overlap = { 'wording-review': () => ({ reviews: Array.from({ length: 8 }, (_, i) => ({ number: i + 1, text: null, options: [], scope: null, focus: null, context: null })) }), 'repeated-questions': () => ({ repeats: [], topics: [{ number: 2, of: 1, note: 'Using a facility may shape what they like.', suggestion: 'What would make the facility you use most even better for you?' }] }), 'objective-coverage': () => ({ coverage: [1, 2, 3].map((objective) => ({ objective, covered: true })), assign: [] }) }
     const base = filled()
     const kept = base.questions.filter((x) => x.id !== 'q4')
     const start = { ...base, questions: kept.map((x, i) => ({ ...x, objectiveId: objectivesOf(base)[[0, 1, 2, 1][i]].id })) }
     play(overlap)
-    const kept2 = await perfectStudy(start, { keepMeaning: true, messages: false })
-    expect(kept2.questions.find((x) => x.id === 'q2')!.text).toBe('What do you like most about the facility you use most?')
-    play(overlap)
-    const changed = await perfectStudy(start, { messages: false })
-    expect(changed.questions.find((x) => x.id === 'q2')!.text).toBe('What would make the facility you use most even better for you?')
+    const out = await perfectStudy(start, { messages: false })
+    expect(out.questions.find((x) => x.id === 'q2')!.text).toBe('What do you like most about the facility you use most?')
+  })
+
+  it('never combines away the only question for a learning objective', async () => {
+    // Question 4 repeats question 2, but it is the only question for the third objective: it stays (Zolin's log review, 2026-11-19).
+    const seen = play({ 'objective-coverage': () => ({ coverage: [1, 2, 3].map((objective) => ({ objective, covered: true })), assign: [] }) })
+    const base = filled()
+    const ids = objectivesOf(base).map((o) => o.id)
+    const start = { ...base, questions: base.questions.map((x) => (x.id === 'q4' ? { ...x, objectiveId: ids[2] } : x.id === 'q5' ? { ...x, objectiveId: ids[0] } : x)) }
+    const out = await perfectStudy(start, { messages: false })
+    expect(out.questions.some((x) => x.id === 'q4')).toBe(true)
+    expect(unaddressedObjectives(out)).toEqual([])
+    expect(seen.get('repeated-questions')).toBe(1)
   })
 
   it('degrades: when no model answers the study lands as it is', async () => {
@@ -170,7 +181,7 @@ describe('a blank study lands with nothing left to fix', () => {
 // Tamy, 2026-11-12: the welcome and goodbye the app wrote land passing the quality checks; the researcher's own are never touched.
 import { reviewWrittenMessages } from '../ai/perfect'
 describe('the welcome and goodbye the app wrote are reviewed before landing', () => {
-  it('takes the review’s rewording for a field the app wrote and keeps the review once it has nothing more to offer', async () => {
+  it('takes the review’s rewording for a field the app wrote, reading it once', async () => {
     const a = filled()
     const better = a.welcome!.replace('We take the topics one at a time.', 'We take the topics one at a time, and there are no right or wrong answers.')
     play({ 'welcome-goodbye-review': ({ n }) => (n === 1 ? { welcomeTitle: null, welcome: { note: 'Say how the interview is structured.', suggestion: better }, goodbyeTitle: null, goodbye: { note: 'Shorter.', suggestion: 'Thank you for your time! Your answers will help the university decide what to improve next.' } } : { welcomeTitle: null, welcome: null, goodbyeTitle: null, goodbye: null }) })
@@ -178,7 +189,9 @@ describe('the welcome and goodbye the app wrote are reviewed before landing', ()
     expect(out.welcome).toBe(better)
     // The goodbye was not the app's to change here.
     expect(out.goodbye).toBe(a.goodbye)
-    expect(out.messageReview).toBeDefined()
+    // The review read the old welcome: it is not kept, and it is not read again.
+    expect(out.messageReview).toBeUndefined()
+    expect(vi.mocked(askJson).mock.calls.filter((c) => (c[4] as { slug?: string } | undefined)?.slug === 'welcome-goodbye-review')).toHaveLength(1)
     expect(evaluate(out).findings.filter((f) => f.target === 'welcome').length).toBeLessThanOrEqual(evaluate(a).findings.filter((f) => f.target === 'welcome').length)
   })
   it('does not take a rewording that the built-in checks would mark', async () => {

@@ -37,6 +37,7 @@ import { ImprovementsContext, type ImprovementsApi } from './improvements'
 import { tidyOnBuild } from './ai/tidy'
 import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
+import { setBuild } from './ai/askJson'
 import { reviewCoverage } from './ai/wording'
 import { MIN_INTERVIEW_MINUTES, type PlanFit } from './intake/improvements'
 import { buildSteps, type BuildStage } from './intake/buildSteps'
@@ -983,15 +984,21 @@ export default function App() {
     // A short, visible pause (the AI "building") before the builder opens.
     setBuildStage(null)
     setBuilding(true)
+    // Every call of this build carries one id in the Braintrust log (Zolin's log review, 2026-11-19).
+    setBuild(crypto.randomUUID())
     window.setTimeout(
       () =>
         void (async () => {
           const prepared = await prepareStudy(confirmed)
-          if (!prepared) return setBuilding(false)
+          if (!prepared) {
+            setBuild(null)
+            return setBuilding(false)
+          }
           // Manual: what the researcher brought is only suggested to be improved, and the study waits for their answer in the chat (as written, with the improvements, or the ones they name).
           if (intake.mode !== 'review' && prepared.created.suggestedChanges?.length) {
             confirmedRef.current = confirmed
             intake.askImprovements(prepared.created)
+            setBuild(null)
             return setBuilding(false)
           }
           // Improve it: what is held is applied (and recorded, so it can be reverted) before landing, so no suggestions wait in the builder (Tamy and Zolin, 2026-11-05).
@@ -1018,22 +1025,25 @@ export default function App() {
     const asWritten = !!ids && ids.length === 0
     const created = asWritten ? { ...ask.prepared, suggestedChanges: undefined } : applySuggestions(ask.prepared, ids).activity
     setBuilding(true)
+    setBuild(crypto.randomUUID())
     void buildFromIntake(confirmed, { created, fromTemplate: false, asWritten })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intake.improvement?.choice])
   const buildFromIntake = async (confirmed: ConfirmedSettings, prepared?: { created: Activity; fromTemplate: boolean; asWritten?: boolean }) => {
     const method = intake.method
-    if (!intake.proposal || !method) return setBuilding(false)
+    const stopBuilding = () => {
+      setBuild(null)
+      setBuilding(false)
+    }
+    if (!intake.proposal || !method) return stopBuilding()
     const prep = prepared ?? (await prepareStudy(confirmed))
-    if (!prep) return setBuilding(false)
+    if (!prep) return stopBuilding()
     let created = prep.created
     const fromTemplate = prep.fromTemplate
     setBuildStage('messages')
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
-    if (ruleNamed(created)) {
-      const named = await nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean), otherStudyNames: projectStudyNames }).catch(() => '')
-      if (named) created = { ...created, name: named }
-    }
+    // The name is asked for now and waited for after the welcome and goodbye review, which does not depend on it (Zolin's log review, 2026-11-19: nearly every build step waited for the one before).
+    const naming = ruleNamed(created) ? nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean), otherStudyNames: projectStudyNames }).catch(() => '') : Promise.resolve('')
     // The welcome and goodbye were written before there were questions: they are written again with the questions in them (the researcher's own are kept).
     if (fromTemplate) created = withMessagesFor(created, intake.proposal)
     // A welcome the app wrote before there were questions leaves out what only they tell (how the interview is structured): it is written again now. The researcher's own stays (live test, 2026-11-10).
@@ -1050,6 +1060,9 @@ export default function App() {
       // The researcher who kept their questions as written keeps them so: only a study the AI built or improved is tidied again.
       if (!keptAsWritten || fromTemplate) created = tidyOnBuild(created)
     }
+    const named = await naming
+    if (named) created = { ...created, name: named }
+    setBuild(null)
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
     setBuildStage('open')
     setBuilding(false)

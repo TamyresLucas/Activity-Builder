@@ -64,7 +64,7 @@ interface Run {
 
 /**
  * Reads the given questions with the AI, all the ones that are not remembered in one request (more than MAX_BATCH in several). A remembered review costs nothing.
- * Each question's result is applied as soon as its request returns; a question the reply left out gets one more request, then the local model.
+ * Each question's result is applied as soon as its request returns; a question the reply left out has nothing to change. When no model answers, the local model reads them.
  */
 export async function runWordingReview({ ids, current, latest, cache, dispatch, handled }: Run): Promise<{ local: string[] }> {
   /** The questions that only the small local model could read (no AI answered): what it says about them is a guess, not the AI's reading. */
@@ -126,35 +126,31 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     }
     return null
   }
-  const repeats = await findRepeats()
-  if (!current()) return { local }
+  // The repeat check and the wording batches don't depend on each other: they run at the same time, and each batch's reviews wait for the repeats before they are applied (Zolin's log review,
+  // 2026-11-19: nearly every step of a build waited for the one before).
+  const repeatsRead = findRepeats()
 
-  /** Reads one batch; returns the questions it could not get a review for. A reply that can't be read (cut off, not JSON) is read again as two half batches. */
+  /** Reads one batch; returns the questions it could not get a review for (no model answered). A reply that can't be read (cut off, not JSON) is read again as two half batches. */
   const read = async (batch: typeof misses): Promise<typeof misses> => {
     let missing = batch
     let failures = 0
-    let spare = true
     while (missing.length && failures <= RETRIES && !aiLimitedNow()) {
       try {
         await waitForReviews()
         if (!current()) return []
         const items: WordingItem[] = missing.map((m) => ({ index: m.index, probing: probes(study, study.questions[m.index]) ? { aiContext: study.questions[m.index].aiContext, followUps: study.questions[m.index].followUps } : undefined }))
         const got = await reviewWordingBatch(context, study.questions, items, others)
+        const repeats = await repeatsRead
         if (!current()) return []
+        // A question the reply leaves out has nothing to change: it is not asked again (Zolin's log review, 2026-11-19: 149 of 216 rows were empty, and the retries made builds slower).
         for (const m of missing) {
-          const found = got.get(m.index)
-          if (!found) continue
+          const found = got.get(m.index) ?? { options: [] }
           const review = { ...found, repeatOf: repeats?.repeats.get(m.index), topicOverlap: repeats?.topics.get(m.index) }
           if (repeats) cache.set(m.key, review)
           apply(m.id, m.key, review)
         }
-        if (got.size && repeats) saveStore(cache)
-        missing = missing.filter((m) => !got.has(m.index))
-        // Part of the reply is missing: those questions are asked once more, in one request, not one by one.
-        if (missing.length) {
-          if (!spare) break
-          spare = false
-        }
+        if (repeats) saveStore(cache)
+        missing = []
       } catch (err) {
         if (err instanceof SyntaxError && missing.length > 1) {
           const half = Math.ceil(missing.length / 2)
@@ -173,8 +169,11 @@ export async function runWordingReview({ ids, current, latest, cache, dispatch, 
     }
     return missing
   }
-  const unanswered: typeof misses = []
-  for (let from = 0; from < misses.length; from += MAX_BATCH) unanswered.push(...(await read(misses.slice(from, from + MAX_BATCH))))
+  const batches: (typeof misses)[] = []
+  for (let from = 0; from < misses.length; from += MAX_BATCH) batches.push(misses.slice(from, from + MAX_BATCH))
+  const unanswered = (await Promise.all(batches.map(read))).flat()
+  await repeatsRead
+  if (!current()) return { local }
 
   // No model could answer: the small local model reads for what is about meaning (a repeated question, options that mean the same, a question off the study's subject). Not remembered as the AI's.
   for (const m of unanswered) {

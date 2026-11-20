@@ -1,7 +1,7 @@
 import type { ActivityAction } from '../state/activityReducer'
 import { evaluate } from '../quality/evaluate'
 import { usable } from '../suggestionText'
-import { MAX_CHOICES, MIN_QUESTION_LENGTH, objectivesOf, type Activity, type Question } from '../types'
+import { MAX_CHOICES, MIN_QUESTION_LENGTH, canRemove, objectivesOf, type Activity, type CoverageReview, type Question } from '../types'
 import { aiLimitedNow } from './availability'
 import { polishQuestions, refersBack, wordingFindings } from './populate'
 import { reviewActivity, type Recommendation } from './review'
@@ -20,7 +20,6 @@ import { contextFor } from '../intake/templates'
 
 const NOTE_FIELDS = ['qualityNote', 'qualitySuggestion', 'qualityTitle', 'qualityQuote', 'qualityReplacement', 'qualityKind', 'optionNotes', 'repeatOf', 'scopeNote', 'contextNote', 'contextSuggestion', 'focusNote', 'focusSuggestion', 'topicOverlap'] as const
 const CLEARED = Object.fromEntries(NOTE_FIELDS.map((f) => [f, undefined])) as Partial<Question>
-const ROUNDS = 2
 
 export interface PerfectOptions {
   /** Rewrites the welcome and goodbye from the questions the study ended up with (their time, count and structure sentence), keeping the researcher's own. Called only when the questions changed. */
@@ -29,11 +28,6 @@ export interface PerfectOptions {
   messages?: boolean
   /** Change only these questions (the ones the chat wrote or changed since the last review); the others are already reviewed and are only read, for context. */
   only?: ReadonlySet<string>
-  /**
-   * The researcher's own questions (Improve it): a question is not reworded only because an earlier one may have drawn out the same topic, since that rewrite asks something else (Tamy,
-   * 2026-11-13: "How would you rate the coffee you received?" came back asking how its flavor and freshness compared with what they expected). The overlap stays a note; true repeats are still combined.
-   */
-  keepMeaning?: boolean
 }
 
 /** An activity held in memory, changed the way the builder's reducer would for the updates the reviews make. */
@@ -105,7 +99,7 @@ function resolveNotes(a: Activity, local: ReadonlySet<string>, only?: ReadonlySe
     }
     // A question that repeats an earlier one is combined into it: the earlier keeps its place (and takes the combined wording and the options of both); a question off the study's subject goes.
     // What the small local model guessed (no AI answered) is left as a note: a question is never dropped on it.
-    if (original.repeatOf && !local.has(original.id) && questions[at(original.repeatOf.id)] && !removed.has(original.repeatOf.id)) {
+    if (original.repeatOf && !local.has(original.id) && questions[at(original.repeatOf.id)] && !removed.has(original.repeatOf.id) && canRemove(a, questions, original.id, removed)) {
       const earlier = questions[at(original.repeatOf.id)]
       const combined = usable('text', original.repeatOf.combined)
       const merged = [...new Set([...earlier.options, ...q.options])].slice(0, MAX_CHOICES)
@@ -114,7 +108,7 @@ function resolveNotes(a: Activity, local: ReadonlySet<string>, only?: ReadonlySe
       changed = true
       continue
     }
-    if (original.scopeNote && !local.has(original.id)) {
+    if (original.scopeNote && !local.has(original.id) && canRemove(a, questions, original.id, removed)) {
       removed.add(original.id)
       changed = true
       continue
@@ -139,12 +133,12 @@ async function questionFor(a: Activity, objectiveId: string, recs: Recommendatio
 }
 
 /**
- * Links the questions that serve no objective and gives every objective without a question one (the objectives' coverage, the chat's first check); applies the chat check's rewordings. Returns the study, and
- * the coverage reading when it still describes it.
+ * Links the questions that serve no objective and gives every objective without a question one (the objectives' coverage, the chat's first check); applies the chat check's rewordings. Returns the study,
+ * and the coverage reading when it still describes it (nothing was added or reworded after it).
  */
-async function readCoverage(a: Activity, keep: boolean, only?: ReadonlySet<string>): Promise<Activity> {
-  if (stop()) return a
-  const [cov, rev] = await Promise.allSettled([reviewCoverage(a), keep ? Promise.resolve(null) : reviewActivity(a)])
+async function readCoverage(a: Activity, only?: ReadonlySet<string>): Promise<{ activity: Activity; review?: CoverageReview }> {
+  if (stop()) return { activity: a }
+  const [cov, rev] = await Promise.allSettled([reviewCoverage(a), reviewActivity(a)])
   let next = a
   const review = cov.status === 'fulfilled' ? cov.value : undefined
   const recs = rev.status === 'fulfilled' && rev.value ? rev.value.recommendations : []
@@ -171,8 +165,7 @@ async function readCoverage(a: Activity, keep: boolean, only?: ReadonlySet<strin
     if (q) added.push(q)
   }
   if (added.length) next = { ...next, questions: [...next.questions, ...added] }
-  // The reading is kept only when it describes the study as it ends (nothing was added or reworded after it); the builder reads again otherwise.
-  return keep && review && !added.length && questionsKey(next) === questionsKey(a) ? { ...next, coverageReview: { ...review, gaps: [] } } : next
+  return { activity: next, review: review && !added.length && questionsKey(next) === questionsKey(a) ? review : undefined }
 }
 
 /** What the built-in checks can fix on their own: the one-click fixes they offer, repeated questions, and a repair request for wording they still mark. */
@@ -185,7 +178,7 @@ async function enforceRules(a: Activity, only?: ReadonlySet<string>): Promise<Ac
     for (const f of findings) {
       const q = next.questions.find((x) => x.id === f.target)
       const s = f.suggestion
-      if (q && f.rule === 'ERR-16' && f.related && next.questions.some((x) => x.id === f.related)) {
+      if (q && f.rule === 'ERR-16' && f.related && next.questions.some((x) => x.id === f.related) && canRemove(next, next.questions, q.id)) {
         next = { ...next, questions: next.questions.filter((x) => x.id !== q.id) }
         changed = true
       } else if (q && s) {
@@ -219,74 +212,65 @@ type MessageField = 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye'
 const messageFindings = (a: Activity) => evaluate(a).findings.filter((f) => f.target === 'welcome' || f.target === 'goodbye').length
 
 /**
- * The welcome and goodbye the app wrote, reviewed as Run quality check would before the study lands (Tamy, 2026-11-12: "write welcome and goodbye that passes the quality checks"): up to two rounds of
- * the message review, each rewording taken for the fields the app wrote (`fields`; the researcher's own are never touched) when it adds no finding of the built-in checks. The review is kept on the
- * study when its last reading has nothing to offer, so Run quality check finds it remembered. No model: the messages as they are.
+ * The welcome and goodbye the app wrote, reviewed as Run quality check would before the study lands (Tamy, 2026-11-12: "write welcome and goodbye that passes the quality checks"): one reading of
+ * the message review, each rewording taken for the fields the app wrote (`fields`; the researcher's own are never touched) when it adds no finding of the built-in checks. It is read once: a second
+ * reading of its own rewording offered nothing in 16 of 21 builds (Zolin's log review, 2026-11-19). The review is kept on the study when it had nothing to offer, so Run quality check finds it
+ * remembered. No model: the messages as they are.
  */
 export async function reviewWrittenMessages(a: Activity, fields: MessageField[]): Promise<Activity> {
-  if (!fields.length) return a
+  if (!fields.length || stop()) return a
+  let review
+  try {
+    review = await reviewMessages(a)
+  } catch (err) {
+    console.error(err)
+    return a
+  }
+  const offered = fields.filter((f) => usable(f, review[f]?.suggestion) && usable(f, review[f]?.suggestion) !== (a[f] ?? '').trim())
+  if (!offered.length) return { ...a, messageReview: review }
   let next = a
-  for (let round = 0; round < ROUNDS && !stop(); round++) {
-    let review
-    try {
-      review = await reviewMessages(next)
-    } catch (err) {
-      console.error(err)
-      return next
-    }
-    const offered = fields.filter((f) => usable(f, review[f]?.suggestion) && usable(f, review[f]?.suggestion) !== (next[f] ?? '').trim())
-    if (!offered.length) return { ...next, messageReview: review }
-    let changed = false
-    for (const f of offered) {
-      const candidate = { ...next, [f]: usable(f, review[f]!.suggestion)! }
-      if (messageFindings(candidate) > messageFindings(next)) continue
-      next = candidate
-      changed = true
-    }
-    if (!changed) return next
+  for (const f of offered) {
+    const candidate = { ...next, [f]: usable(f, review[f]!.suggestion)! }
+    if (messageFindings(candidate) > messageFindings(next)) continue
+    next = candidate
   }
   return next
 }
 
-/** The welcome and goodbye review: its rewordings are applied and the review kept when it then reads the final text with nothing to offer. */
+/** The welcome and goodbye review, read once: its rewordings are applied, and the review is kept when it had nothing to offer. */
 async function readMessages(a: Activity): Promise<Activity> {
-  let next = a
-  for (let round = 0; round < ROUNDS && !stop(); round++) {
-    let review
-    try {
-      review = await reviewMessages(next)
-    } catch (err) {
-      console.error(err)
-      return next
-    }
-    const fields = (['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye'] as const).filter((f) => review[f]?.suggestion)
-    if (!fields.length) return { ...next, messageReview: review }
-    next = { ...next, ...Object.fromEntries(fields.map((f) => [f, review[f]!.suggestion!])) }
+  if (stop()) return a
+  let review
+  try {
+    review = await reviewMessages(a)
+  } catch (err) {
+    console.error(err)
+    return a
   }
-  return next
+  const fields = (['welcomeTitle', 'welcome', 'goodbyeTitle', 'goodbye'] as const).filter((f) => review[f]?.suggestion)
+  if (!fields.length) return { ...a, messageReview: review }
+  return { ...a, ...Object.fromEntries(fields.map((f) => [f, review[f]!.suggestion!])) }
 }
 
 /**
- * The study as the researcher should find it. Rounds of (coverage and chat check, wording review with repeats, apply what they offer), then the built-in checks' own fixes, the welcome and goodbye
- * written again from the final questions, one more reading of the objectives' coverage, and the message review.
+ * The study as the researcher should find it, with each review read once (Zolin's log review, 2026-11-19: the loop that read the wording again until nothing changed took 45 to 89 seconds of a
+ * build, and its second reading mostly flagged its own rewrites): the coverage and chat check, the wording review with its repeats, what they offer applied, then the built-in checks' own fixes,
+ * the welcome and goodbye written again from the final questions, and the message review. A same-topic note is never applied here (it asks something else than the question did); it shows when the
+ * researcher runs the quality check. No edit leaves a learning objective without a question (`canRemove`), so the coverage is not read again at the end.
  */
-export async function perfectStudy(activity: Activity, { refresh, messages = true, only, keepMeaning }: PerfectOptions = {}): Promise<Activity> {
+export async function perfectStudy(activity: Activity, { refresh, messages = true, only }: PerfectOptions = {}): Promise<Activity> {
   if (!activity.questions.length) return activity
-  let a = activity
-  for (let round = 0; round < ROUNDS && !stop(); round++) {
-    if (round === 0) a = await readCoverage(a, false, only)
+  const covered = await readCoverage(activity, only)
+  let a = covered.activity
+  if (!stop()) {
     const read = await readWording(a)
-    // keepMeaning: the same-topic note is dropped as soon as it is read, so neither its rewrite, the QLT-TOPIC fix nor the repair request it would trigger rewords the question.
-    const readActivity = keepMeaning ? { ...read.activity, questions: read.activity.questions.map((q) => (q.topicOverlap ? { ...q, topicOverlap: undefined } : q)) } : read.activity
-    const next = resolveNotes(readActivity, read.local, only)
-    a = next.activity
-    if (!next.changed) break
+    const readActivity = { ...read.activity, questions: read.activity.questions.map((q) => (q.topicOverlap ? { ...q, topicOverlap: undefined } : q)) }
+    a = resolveNotes(readActivity, read.local, only).activity
   }
   a = await enforceRules(a, only)
+  // The coverage reading is kept when it still describes the questions, so Run quality check finds it remembered.
+  if (covered.review && questionsKey(a) === questionsKey(covered.activity)) a = { ...a, coverageReview: { ...covered.review, gaps: [] } }
   // The messages follow the questions the study ended up with (their number, time and structure).
-  if (refresh && questionsKey(a) !== questionsKey(activity)) a = refresh(a)
-  // The final reading of the objectives' coverage, for the questions as they are now; one for an objective still without a question is added.
-  a = await readCoverage(a, true, only)
   if (refresh && questionsKey(a) !== questionsKey(activity)) a = refresh(a)
   return messages ? readMessages(a) : a
 }
