@@ -387,7 +387,8 @@ function FileTile({ name, type, preview, onRemove }: { name: string; type: strin
       </div>
       <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-[10px] leading-none font-semibold text-muted-foreground">{type}</span>
       {onRemove && (
-        <Button size="sm" variant="ghost" className="absolute top-1 right-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100" aria-label={`Remove ${name}`} onClick={() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove })}>
+        // Always shown (Zolin, 2026-11-20: shown only on hover, nobody found the delete for a moderator document).
+        <Button size="sm" variant="ghost" className="absolute top-1 right-1" aria-label={`Remove ${name}`} onClick={() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove })}>
           <X size={14} aria-hidden />
         </Button>
       )}

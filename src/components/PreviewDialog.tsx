@@ -1,7 +1,9 @@
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, QuestionHeader } from '@discuss-ds/ui'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
+import { useMemo } from 'react'
 import type { Activity } from '../types'
+import { shuffledFor } from '../shuffleChoices'
 
 interface Props {
   activity: Activity
@@ -11,8 +13,12 @@ interface Props {
 
 const noop = () => undefined
 
+
 /** What a respondent sees: the welcome message, each question, then the goodbye message. Answers are not saved. */
 export function PreviewDialog({ activity, open, onOpenChange }: Props) {
+  // Shuffled again each time the preview opens, as for a new respondent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const questions = useMemo(() => activity.questions.map((q) => shuffledFor(q)), [activity.questions, open])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-200">
@@ -36,7 +42,7 @@ export function PreviewDialog({ activity, open, onOpenChange }: Props) {
                   <Stimulus stimulus={question.stimulus} />
                 </>
               )}
-              <QuestionBody question={question} method={activity.method} onChange={noop} preview />
+              <QuestionBody question={questions[index] ?? question} method={activity.method} onChange={noop} preview />
             </section>
           ))}
           {(activity.goodbyeTitle || activity.goodbye) && (

@@ -8,6 +8,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -142,6 +143,16 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
                 </Select>
               )}
             </Field>
+          )}
+          {/* Zolin, 2026-11-20: a choice question's options can be shown in a random order, as the platform allows. */}
+          {(question.kind === 'select-one' || question.kind === 'select-multiple') && (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <span id={`randomize-${question.id}`} className="text-sm font-medium text-surface-foreground">Randomize choices</span>
+                <Switch aria-labelledby={`randomize-${question.id}`} checked={!!question.randomizeChoices} onCheckedChange={(on) => onChange({ randomizeChoices: on || undefined })} />
+              </div>
+              <p className="text-ui-caption text-secondary-muted-foreground">Each respondent sees the options in a different order.</p>
+            </div>
           )}
           {question.kind === 'rating' && (
             <Select

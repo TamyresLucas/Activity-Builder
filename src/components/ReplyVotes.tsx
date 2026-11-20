@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Button, Textarea } from '@discuss-ds/ui'
+import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, Textarea } from '@discuss-ds/ui'
 import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { FEEDBACK_REASONS, sendVote, type FeedbackSurface } from '../ai/votes'
 
@@ -7,8 +7,8 @@ type Rated = { rating: 'up' | 'down'; sent?: boolean }
 
 /**
  * Thumbs up and down on the assistant's replies, for one chat (decided with Zolin, 2026-11-05). A reply written by a model call carries its Braintrust log id: a thumbs up is posted at once
- * (user_rating 1); a thumbs down opens a short panel under the reply with reasons to pick and a box for the researcher's words, posted with Send (user_rating 0). A reply with no log id (written by
- * rules) keeps the thumbs as a local mark only.
+ * (user_rating 1); a thumbs down opens a pop-up with reasons to pick and a box for the researcher's words, posted with Send (user_rating 0); it opened under the reply until 2026-11-20, when
+ * Zolin and Melanie had to scroll to reach it. A reply with no log id (written by rules) keeps the thumbs as a local mark only.
  */
 export function useReplyVotes(surface: FeedbackSurface) {
   const [rated, setRated] = useState<Record<string, Rated>>({})
@@ -55,32 +55,36 @@ export function useReplyVotes(surface: FeedbackSurface) {
     )
   }
 
-  /** Under the reply: what went wrong (after a thumbs down), or a thank-you once a vote was sent. */
+  /** For the reply: the pop-up asking what went wrong (after a thumbs down), or a thank-you under it once a vote was sent. */
   const panel = (id: string, logId?: string): ReactNode => {
     if (open === id)
       return (
-        <div className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3" role="group" aria-label="What went wrong">
-          <p className="text-body-small text-surface-foreground">What went wrong?</p>
-          <div className="flex flex-wrap gap-2">
-            {FEEDBACK_REASONS.map((reason) => {
-              const on = reasons.includes(reason)
-              return (
-                <Button key={reason} size="sm" variant={on ? 'secondary' : 'outline'} aria-pressed={on} onClick={() => setReasons((rs) => (on ? rs.filter((x) => x !== reason) : [...rs, reason]))}>
-                  {reason}
-                </Button>
-              )
-            })}
-          </div>
-          <Textarea aria-label="Tell us more (optional)" placeholder="Tell us more (optional)" value={comment} maxLength={1000} rows={2} onChange={(e) => setComment(e.target.value)} />
-          <div className="flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onClick={() => cancel(id)}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={() => submit(id, logId)}>
-              Send
-            </Button>
-          </div>
-        </div>
+        <Dialog open onOpenChange={(now) => !now && cancel(id)}>
+          <DialogContent closeLabel="Cancel">
+            <DialogHeader>
+              <DialogTitle>What went wrong?</DialogTitle>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="What went wrong">
+                {FEEDBACK_REASONS.map((reason) => {
+                  const on = reasons.includes(reason)
+                  return (
+                    <Button key={reason} size="sm" variant={on ? 'secondary' : 'outline'} aria-pressed={on} onClick={() => setReasons((rs) => (on ? rs.filter((x) => x !== reason) : [...rs, reason]))}>
+                      {reason}
+                    </Button>
+                  )
+                })}
+              </div>
+              <Textarea aria-label="Tell us more (optional)" placeholder="Tell us more (optional)" value={comment} maxLength={1000} rows={3} onChange={(e) => setComment(e.target.value)} />
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => cancel(id)}>
+                Cancel
+              </Button>
+              <Button onClick={() => submit(id, logId)}>Send</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )
     return rated[id]?.sent && logId ? <p className="text-body-small text-muted-foreground">Thanks for the feedback.</p> : null
   }

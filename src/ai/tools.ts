@@ -55,6 +55,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         minutes: { type: Type.INTEGER, description: 'Live interview only: minutes allotted to this question.' },
         objective: { type: Type.INTEGER, description: 'The number of the learning objective this question serves (its position in the study’s learning objectives); 0 unlinks it.' },
         video_minutes: { type: Type.INTEGER, description: `Video upload type only: the longest video respondents may send, in minutes (one of ${VIDEO_LENGTHS.join(', ')}).` },
+        randomize_choices: { type: Type.BOOLEAN, description: 'Single or multiple choice only: show the answer options to each respondent in a random order (true) or as listed (false).' },
       },
       required: ['number'],
     },
@@ -230,6 +231,10 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           if (target.kind !== 'upload-video') return { ok: false, error: 'Only a video upload question has a maximum video length.' }
           if (typeof args.video_minutes !== 'number' || !VIDEO_LENGTHS.includes(args.video_minutes)) return { ok: false, error: `The maximum video length must be one of ${VIDEO_LENGTHS.join(', ')} minutes.` }
           defaults.videoMinutes = args.video_minutes
+        }
+        if (typeof args.randomize_choices === 'boolean') {
+          if (target.kind !== 'select-one' && target.kind !== 'select-multiple') return { ok: false, error: 'Only a single or multiple choice question can show its options in a random order.' }
+          defaults.randomizeChoices = args.randomize_choices || undefined
         }
         const done: ('default' | 'translation')[] = []
         if (Object.keys(defaults).length) {

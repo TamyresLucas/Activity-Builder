@@ -108,6 +108,8 @@ export interface Question {
   scopeNote?: string
   /** Screen recording only: optional link respondents are given (e.g. to a recording tool). */
   url?: string
+  /** Select one or select multiple: each respondent sees the answer options in a random order (Zolin, 2026-11-20). */
+  randomizeChoices?: boolean
   /** Video upload only: the longest video respondents may send, in minutes (one of `VIDEO_LENGTHS`); unset means `DEFAULT_VIDEO_MINUTES`. */
   videoMinutes?: number
 }
