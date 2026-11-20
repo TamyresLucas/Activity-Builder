@@ -1,3 +1,4 @@
+import { FINAL_QUESTION } from '../ai/intakeAgent'
 import { describe, expect, it } from 'vitest'
 import type { Proposal } from '../ai/intake'
 import { buildActivity } from '../ai/intake'
@@ -254,11 +255,12 @@ describe('"What do you want to learn with this study?" only when they did not sa
   it('is not asked when the assistant says the aim was stated, or the words say it', async () => {
     const said = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const byAi = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'review', source: said }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: true }), say('Drafted.')))
-    expect(byAi.pending).toBeNull()
+    // Nothing else is missing, so the last question before the plan comes instead (2026-11-20).
+    expect(byAi.pending?.clarification.question).toBe(FINAL_QUESTION)
     expect(byAi.proposal.objectives).toEqual(PLAN.objectives)
     const stated = 'I want to understand why US subscribers cancel in their first month.'
     const byRule = await runIntakeAgent({ text: stated, previous: null, pending: null, mode: 'review', source: stated }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations' }), say('Drafted.')))
-    expect(byRule.pending).toBeNull()
+    expect(byRule.pending?.clarification.question).toBe(FINAL_QUESTION)
   })
 
   it('is asked when the assistant worked out what to learn', async () => {

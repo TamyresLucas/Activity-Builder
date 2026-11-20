@@ -102,8 +102,10 @@ describe('Gemini tool runner', () => {
     const before = get().questions.map((q) => q.id)
     expect(run('delete_question', { numbers: [1, 3] })).toMatchObject({ ok: true, deleted: 2 })
     expect(get().questions.map((q) => q.id)).toEqual(before.filter((_, i) => i !== 0 && i !== 2))
+    // Both fields sent, one empty: only real numbers count.
+    expect(run('delete_question', { number: 0, numbers: [1] }).ok).toBe(true)
     expect(run('delete_question', { numbers: [1, 99] }).ok).toBe(false)
-    expect(get().questions).toHaveLength(before.length - 2)
+    expect(get().questions).toHaveLength(before.length - 3)
   })
 
   it('lets the AI update the goodbye message', () => {

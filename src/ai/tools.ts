@@ -232,9 +232,11 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           if (typeof args.video_minutes !== 'number' || !VIDEO_LENGTHS.includes(args.video_minutes)) return { ok: false, error: `The maximum video length must be one of ${VIDEO_LENGTHS.join(', ')} minutes.` }
           defaults.videoMinutes = args.video_minutes
         }
+        // The model sends every field: false on a question that is not a choice question changes nothing; only turning it on there is refused (2026-11-20, a live test looped on it).
         if (typeof args.randomize_choices === 'boolean') {
-          if (target.kind !== 'select-one' && target.kind !== 'select-multiple') return { ok: false, error: 'Only a single or multiple choice question can show its options in a random order.' }
-          defaults.randomizeChoices = args.randomize_choices || undefined
+          const choice = target.kind === 'select-one' || target.kind === 'select-multiple'
+          if (args.randomize_choices && !choice) return { ok: false, error: 'Only a single or multiple choice question can show its options in a random order.' }
+          if (choice && args.randomize_choices !== !!target.randomizeChoices) defaults.randomizeChoices = args.randomize_choices || undefined
         }
         const done: ('default' | 'translation')[] = []
         if (Object.keys(defaults).length) {
@@ -255,7 +257,8 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
       }
       case 'delete_question': {
         // Every number is read against the questions as they are before any is deleted.
-        const numbers = [...new Set([...(Array.isArray(args.numbers) ? args.numbers : []), ...(args.number !== undefined ? [args.number] : [])])]
+        // The model may send both fields, one of them empty or 0: only real question numbers count.
+        const numbers = [...new Set([...(Array.isArray(args.numbers) ? args.numbers : []), args.number].filter((n): n is number => typeof n === 'number' && n > 0))]
         const targets = numbers.map(byNumber)
         if (!numbers.length || targets.some((t) => !t)) return { ok: false, error: `No question ${numbers.filter((_, i) => !targets[i]).map(String).join(', ') || '(none given)'}` }
         for (const target of targets) apply({ type: 'DELETE_QUESTION', id: target!.id })

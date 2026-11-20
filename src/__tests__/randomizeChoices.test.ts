@@ -34,6 +34,9 @@ describe('Randomize choices', () => {
     expect(run('update_question', { number: 1, randomize_choices: true }).ok).toBe(true)
     expect(state.activity.questions[0].randomizeChoices).toBe(true)
     expect(run('update_question', { number: 2, randomize_choices: true }).ok).toBe(false)
+    // The model sends every field: false on an open-ended question, with a real change beside it, is no refusal.
+    expect(run('update_question', { number: 2, label: 'Why', randomize_choices: false }).ok).toBe(true)
+    expect(state.activity.questions[1].label).toBe('Why')
     expect(run('update_question', { number: 1, randomize_choices: false }).ok).toBe(true)
     expect(state.activity.questions[0].randomizeChoices).toBeUndefined()
   })

@@ -36,6 +36,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 import { ChatStepper, type StepperItem } from './ChatStepper'
 import { AiDisclaimer } from './AiDisclaimer'
+import { useEditLast } from './EditLastMessage'
 import { FEATURES } from '../features'
 
 
@@ -65,6 +66,10 @@ interface Props {
   onSend: (text: string, file?: IntakeFile | null) => void
   /** Things the AI can do for the researcher right away, shown one per line in a new chat (Fix all issues …). */
   starters?: { title: string; description?: string; onClick: () => void }[]
+  /** Review study, always above the chat box (Jilleun, 2026-11-18 and 2026-11-20: a quick action so researchers know they can ask for a review). Unset while there is nothing to review. */
+  onReviewStudy?: () => void
+  /** Edits the researcher's last typed request and asks again (what its reply changed is undone unless the study was edited since). */
+  onEditLast?: (text: string) => void
   /** What the AI does when a request leaves something out: ask the researcher, or fill it in. */
   missing: MissingInputs
   onMissingChange: (v: MissingInputs) => void
@@ -244,7 +249,10 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+  // The last typed request can be edited and asked again (Tamy, 2026-11-20).
+  const editLast = useEditLast(onEditLast)
+  const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -389,11 +397,12 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
                   )}
                   <Timestamp time={time(m.at)} timePosition="before">
                     <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}><Copy size={14} /></Button>
+                    {editLast.button(m.id, m.text, m.id === lastUserId && !!m.turn && status === 'idle' && !openReview)}
                   </Timestamp>
                 </span>
               }
             >
-              <span className="whitespace-pre-line">{m.text}</span>
+              {editLast.editor(m.id) ?? <span className="whitespace-pre-line">{m.text}</span>}
             </UserMessageBubble>
           ) : (
             <AIResponseContainer
@@ -441,6 +450,14 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           }}
         />
         <div className="flex flex-col gap-1">
+        {/* Outside the scrolling messages, so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
+        {onReviewStudy && !openReview && (
+          <div className="mb-2 flex">
+            <Button size="sm" variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
+              <Target size={16} aria-hidden /> Review study
+            </Button>
+          </div>
+        )}
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}

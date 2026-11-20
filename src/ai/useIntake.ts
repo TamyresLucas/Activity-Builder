@@ -615,6 +615,26 @@ export function useIntake(
     await ask(last.current.text, last.current.file, priorRef.current)
   }, [ask, status])
 
+  /**
+   * Edits the researcher's last message and asks again with the new wording, from the same understanding as before it (Fiamma's usability test, 2026-11-17; Tamy, 2026-11-20: the last
+   * message only). Its reply is dropped; the message keeps its place with the new text.
+   */
+  const editLast = useCallback(
+    async (text: string) => {
+      const said = text.trim()
+      if (status !== 'idle' || !last.current || !said) return
+      setMessages((m) => {
+        const i = m.map((x) => x.role).lastIndexOf('user')
+        return i < 0 ? m : [...m.slice(0, i), { ...m[i], text: said }]
+      })
+      pendingRef.current = priorPendingRef.current
+      agentHistory.current.length = historyMark.current
+      last.current = { ...last.current, text: said }
+      await ask(said, last.current.file, priorRef.current)
+    },
+    [ask, status],
+  )
+
   const reset = useCallback(() => {
     setMessages([])
     setBuiltWith({ added: 0, removed: 0 })
@@ -681,5 +701,5 @@ export function useIntake(
     })
   }, [])
 
-  return { builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

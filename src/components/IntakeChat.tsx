@@ -38,6 +38,7 @@ import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../in
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
+import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
 import { FEATURES } from '../features'
@@ -57,6 +58,8 @@ interface Props {
   /** `ticked`: the learning objectives ticked when a message is typed while they are offered (they are taken as the pick unless the message rejects them). */
   onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode, ticked?: string[]) => void
   onRegenerate: () => void
+  /** Edits the researcher's last message and asks again with the new wording. */
+  onEditLast?: (text: string) => void
   /** The research method picked so far (the chat then asks to confirm settings). */
   method: ResearchMethod | null
   proposal: Proposal | null
@@ -360,7 +363,10 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
+export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
+  // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
+  const editLast = useEditLast(onEditLast)
+  const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -552,10 +558,11 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                       <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}>
                         <Copy size={14} />
                       </Button>
+                      {editLast.button(m.id, m.text, m.id === lastUserId && status === 'idle' && !building && !method)}
                     </Timestamp>
                   }
                 >
-                  <LongText text={m.text} />
+                  {editLast.editor(m.id) ?? <LongText text={m.text} />}
                 </UserMessageBubble>
               </div>
             ) : (

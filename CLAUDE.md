@@ -15,6 +15,7 @@ Core files (the rest is in `docs/architecture/`, read the file for the area you 
 | `src/ai/`, `api/chat.ts`, `server/`: AI chat and tools, Braintrust prompts and models (the only provider), rules when no model answers | [docs/architecture/ai-pipeline.md](docs/architecture/ai-pipeline.md) |
 | `src/intake/`: the New activity chat, Auto and Manual, guardrails | [docs/architecture/intake.md](docs/architecture/intake.md) |
 | `ScratchSetup.tsx`, `src/scratch*.ts`: Create from scratch | [docs/architecture/scratch.md](docs/architecture/scratch.md) |
+| `src/ai/attachedFile.ts`, `src/scratchImport.ts`, `src/importRecap.ts`: attached files, Start from a file | [docs/architecture/files.md](docs/architecture/files.md) |
 | `src/translation.ts`, `src/translate/`: the summary's language selector | [docs/architecture/translation.md](docs/architecture/translation.md) |
 | `src/researchTypes.ts`: research methods, populate from a method, perfectStudy, improveContent, the Inferred tag | [docs/architecture/research-types.md](docs/architecture/research-types.md) |
 | `src/quality/`: severities, learning objectives, audience profile, repetition guardrails | [docs/architecture/quality-objectives.md](docs/architecture/quality-objectives.md) |

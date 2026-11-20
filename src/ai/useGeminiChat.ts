@@ -72,6 +72,8 @@ export interface ChatMessage {
   snapshot?: Activity
   /** The Braintrust log id of the model call that wrote this reply: the thumbs up and down are shown, and posted against it. */
   logId?: string
+  /** A request the researcher typed: where the model's history stood before it, the study before it and when its reply ended, so the last one can be edited and asked again (`editLast`). */
+  turn?: { historyAt: number; before: Activity; endedAt?: number }
   /** The researcher's answer to each step of this message's stepper (a review's findings), once they clicked Done: by step id, `accept` or `dismiss`. */
   resolved?: Record<string, string>
 }
@@ -187,6 +189,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
   const [status, setStatus] = useState<ChatStatus>('idle')
   const activityRef = useRef(activity)
   activityRef.current = activity
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
   const translatedRef = useRef(translated)
   translatedRef.current = translated
   const languagesRef = useRef(languages)
@@ -199,7 +203,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null) => {
       const prompt = text.trim()
       if ((!prompt && !file) || status !== 'idle') return
-      setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined }])
+      const sentId = `${Date.now()}-sent`
+      const turn = { historyAt: (histories.current[activeRef.current] ?? []).length, before: activityRef.current }
+      setMessages((m) => [...m, { id: sentId, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined, turn }])
 
       setStatus('thinking')
       // A file attached here is kept with the study next to the ones it was made from; every call carries all of them from that saved copy (once per call, never repeated in the history).
@@ -260,10 +266,36 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
         }
       } finally {
+        setMessages((m) => m.map((x) => (x.id === sentId && x.turn ? { ...x, turn: { ...x.turn, endedAt: Date.now() } } : x)))
         setStatus('idle')
       }
     },
     [dispatch, status],
+  )
+
+  /**
+   * Edits the researcher's last typed request and asks again (Fiamma's usability test, 2026-11-17; Tamy, 2026-11-20: the last message only). The request and its reply leave the chat and the
+   * model's history; what the reply changed in the study is undone too, unless the researcher has edited the study since (their own changes are never lost). Then the new wording is sent.
+   */
+  const editLast = useCallback(
+    async (text: string, missing: MissingInputs = 'manual') => {
+      if (status !== 'idle' || !text.trim()) return
+      const all = messagesRef.current
+      const i = all.map((x) => x.role).lastIndexOf('user')
+      const turn = all[i]?.turn
+      if (i < 0 || !turn) return
+      const now = activityRef.current
+      const untouched = turn.endedAt !== undefined && now.id === turn.before.id && Date.parse(now.updatedAt) <= turn.endedAt
+      if (untouched && now !== turn.before) {
+        dispatch({ type: 'RESTORE_ACTIVITY', activity: turn.before })
+        activityRef.current = turn.before
+      }
+      const history = histories.current[activeRef.current]
+      if (history) history.length = turn.historyAt
+      setMessages((m) => m.slice(0, i))
+      await send(text, missing)
+    },
+    [dispatch, send, setMessages, status],
   )
 
   /** Adds a reply from the assistant without asking the model (for example to say that something is locked). */
@@ -463,5 +495,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))
   const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && titles.get(c.activityId)) || conversationTitle(c.messages) }))
-  return { messages, status, send, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, send, editLast, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }

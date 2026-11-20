@@ -1261,6 +1261,8 @@ export default function App() {
             setReviewFocus(null)
           }}
           starters={starters}
+          onReviewStudy={activity.questions.length ? () => void chat.runReview(latestActivity.current, 'Review my study') : undefined}
+          onEditLast={(text) => void chat.editLast(text, missing)}
         />
   )
 
@@ -1310,6 +1312,7 @@ export default function App() {
                 mode={intake.mode}
                 onSend={(text, file, mode, ticked) => void intake.send(text, file, mode, false, ticked)}
                 onRegenerate={() => void intake.regenerate()}
+                onEditLast={(text) => void intake.editLast(text)}
                 method={intake.method}
                 proposal={intake.proposal}
                 briefConfirmed={intake.briefConfirmed}
