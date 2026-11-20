@@ -30,8 +30,8 @@ describe('the welcome message', () => {
 
   it('says what it is about, how long it takes, that an AI moderator asks, and why they were invited', () => {
     expect(welcome.title).toBe('Welcome')
-    expect(welcome.body).toContain('an AI moderator will ask you a few questions about why subscribers choose to remain subscribed')
-    expect(welcome.body).toMatch(/In about \d+ minutes/)
+    expect(welcome.body).toContain('An AI moderator will ask you a few questions about why subscribers choose to remain subscribed')
+    expect(welcome.body).toMatch(/It takes up to \d+ minutes/)
     expect(welcome.body).toContain('You were invited because you have subscribed to a meal kit service for at least three months.')
   })
 
@@ -51,9 +51,9 @@ describe('the welcome message', () => {
   })
 
   it('is written for the method', () => {
-    expect(welcomeMessage(seedActivityFor('live-interview')).body).toContain('an interviewer will talk with you about')
+    expect(welcomeMessage(seedActivityFor('live-interview')).body).toContain('An interviewer will talk with you about')
     const self = welcomeMessage(seedActivityFor('self-paced')).body
-    expect(self).toMatch(/It takes about \d+ minutes? to answer \d+ questions?/)
+    expect(self).toMatch(/It takes up to \d+ minutes? to answer \d+ questions?/)
     expect(self).not.toContain('recorded')
     expect(self).not.toContain('AI moderator')
   })
@@ -84,7 +84,7 @@ describe('the sentences added to an existing welcome message', () => {
   it('are in the words of the study', () => {
     const a = seedActivity()
     expect(welcomeSentence(a, 'topic')).toBe('This conversation is about why subscribers choose to remain subscribed to the meal kit service rather than switching to a competitor.')
-    expect(welcomeSentence(a, 'time')).toMatch(/^It takes about \d+ minutes\.$/)
+    expect(welcomeSentence(a, 'time')).toMatch(/^It takes up to \d+ minutes\.$/)
     expect(welcomeSentence(a, 'recording')).toContain('audio only')
     expect(welcomeSentence({ ...a, goal: '', name: '' }, 'topic')).toBeUndefined()
   })

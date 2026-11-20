@@ -303,6 +303,8 @@ export interface Activity {
   aiGoal?: string
   /** What the AI wrote that the researcher has neither edited nor confirmed (a thumbs up): the goal, the audience profile, the learning objectives and the welcome and goodbye messages. A change to any of them is a minor one. */
   inferred?: InferredField[]
+  /** The file a study was imported from (Start from a file, 2026-11-20): its Inferred tags show in the builder for what the file did not have. */
+  importedFrom?: string
   /**
    * What the AI (or the app's template) wrote and nobody has edited since, whether or not it is still tagged Inferred (objectives picked from the AI's draft are the researcher's choice, untagged,
    * but still the AI's words). The quality check's AI review skips it: it was written to the same criteria (Tamy, 2026-11-12). An edit takes the field out.

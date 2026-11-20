@@ -162,8 +162,9 @@ export function welcomeMessage(a: Activity): Message {
   const copy = typeCopy(a)
   const type = a.method === 'ai-interview' && a.researchType ? researchTypeInfo(a.researchType) : undefined
   const fullTopic = topicOf(a.goal, a.name)
-  // Until there are questions there is nothing to time or count: it says "a few".
-  const length = f.questions ? `about ${f.minutes} ${plural(f.minutes, 'minute', 'minutes')}` : 'a few minutes'
+  // Until there are questions there is nothing to time or count: it says "a few". "Up to", after the topic: "In about 15 minutes, an AI moderator will ask you" read as when the
+  // interview starts, not how long it lasts (Melanie's feedback session and the huddle, 2026-11-20).
+  const length = f.questions ? `up to ${f.minutes} ${plural(f.minutes, 'minute', 'minutes')}` : 'a few minutes'
   const why = invitedBecause(a.audienceDescription ?? '')
   const hasScreenTask = a.questions.some((q) => q.kind === 'screen-recording')
   const doing = copy ? [copy.doing, ...(copy.screen && hasScreenTask ? [copy.screen] : [])].join(' ') : ''
@@ -175,10 +176,10 @@ export function welcomeMessage(a: Activity): Message {
     const about = topic ? ` about ${topic}` : ''
     const intro =
       a.method === 'live-interview'
-        ? `Thank you for joining! In ${length}, an interviewer will talk with you${about}.`
+        ? `Thank you for joining! An interviewer will talk with you${about}. It takes ${length}.`
         : a.method === 'self-paced'
           ? `Thank you for joining! It takes ${length} to answer ${f.questions ? `${f.questions} ${plural(f.questions, 'question', 'questions')}` : 'a few questions'}${about}.`
-          : `Thank you for joining! In ${length}, an AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}.`
+          : `Thank you for joining! An AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}. It takes ${length}.`
     const first = [intro, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : []), ...(use.structure && structure ? [structure] : [])].filter(Boolean).join(' ')
     const second = [
       use.why && why ? `You were invited because you ${why}.` : '',
@@ -211,7 +212,7 @@ export const welcomeSentence = (a: Activity, item: string): string | undefined =
     case 'topic':
       return topic ? `This ${a.method === 'self-paced' ? 'activity' : 'conversation'} is about ${topic}.` : undefined
     case 'time':
-      return f.questions ? `It takes about ${f.minutes} ${plural(f.minutes, 'minute', 'minutes')}.` : 'It only takes a few minutes.'
+      return f.questions ? `It takes up to ${f.minutes} ${plural(f.minutes, 'minute', 'minutes')}.` : 'It only takes a few minutes.'
     case 'confidentiality':
       return 'Your answers are kept confidential and only used for this research.'
     case 'voluntary':

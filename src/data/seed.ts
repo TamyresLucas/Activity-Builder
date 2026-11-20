@@ -47,7 +47,7 @@ const aiInterviewBase = (): Activity => ({
   collectInterest: false,
   welcomeTitle: 'Welcome',
   welcome:
-    'Thank you for joining! In about 10 minutes, an AI moderator will ask you a few questions about why you subscribe to a meal kit service and what keeps you subscribed. We start with open questions, then get more specific. The conversation is recorded for this research only, and your answers stay confidential.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think.',
+    'Thank you for joining! An AI moderator will ask you a few questions about why you subscribe to a meal kit service and what keeps you subscribed. It takes up to 10 minutes. We start with open questions, then get more specific. The conversation is recorded for this research only, and your answers stay confidential.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think.',
   goodbyeTitle: 'Thank you',
   goodbye:
     'Thank you for taking part! Your answers will help us make our meal kits better.\n\nWe really appreciate your time.',

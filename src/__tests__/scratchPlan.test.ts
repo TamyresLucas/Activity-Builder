@@ -37,7 +37,9 @@ describe('create from scratch, in steps', () => {
     expect(a.attachedFiles).toEqual([{ name: 'brief.txt', type: 'TXT', text: 'Our brief' }])
     expect(a.questions.map((q) => q.text)).toEqual(['What made you stop before paying?'])
     expect(a.questions[0].inferred).toBeUndefined()
-    expect(a.inferred).toBeUndefined()
+    // Imported from a file: the welcome and goodbye come from the template, not the file, so they are tagged Inferred (2026-11-20).
+    expect(a.inferred).toEqual(['welcome', 'goodbye'])
+    expect(a.importedFrom).toBeTruthy()
   })
 })
 

@@ -283,6 +283,21 @@ const VIDEO_REQUEST = handOver('upload|attach|submit|send|share|record|film|add'
 const DOCUMENT_REQUEST = handOver('upload|attach|submit|send|share|add', 'documents?|files?|pdfs?|pptx?|docx?|slides|presentations?|spreadsheets?|receipts?|invoices?')
 const SCREEN_REQUEST = /\b(?:record|share|show)\s+(?:us\s+)?(?:your|the)\s+screen\b|\bscreen[-\s]?record(?:ing|ed)?\b/i
 
+/** A bracketed label in a question ("[Single select]", "[Matrix]"). */
+const TYPE_LABEL = /\[([^\]]{2,40})\]/
+
+/** The type a question's bracketed label states, if any. */
+function statedKind(text: string): QuestionKind | undefined {
+  const label = text.match(TYPE_LABEL)?.[1].toLowerCase()
+  if (!label) return undefined
+  if (/multi|check all|select all|all that apply/.test(label)) return 'select-multiple'
+  if (/single|radio|select one|choose one|^sc$|^ss$/.test(label)) return 'select-one'
+  if (/\bnps\b|rating|scale|likert/.test(label)) return 'rating'
+  if (/open|^oe$|verbatim/.test(label)) return 'open-end'
+  if (/rank/.test(label)) return 'ranking'
+  return undefined
+}
+
 /** The kind of question, from its wording and what was listed under it. */
 export function kindOf(text: string, options: string[]): QuestionKind {
   // What respondents are asked to hand over or record comes first: it is the most specific thing a question can say about how it is answered.
@@ -291,7 +306,14 @@ export function kindOf(text: string, options: string[]): QuestionKind {
   if (VIDEO_REQUEST.test(text)) return 'upload-video'
   // "Upload" or "attach" on its own asks for a file, whatever it is called (a meal plan, a menu): a document, once a photo or a video has been ruled out.
   if (DOCUMENT_REQUEST.test(text) || /\b(?:upload|attach)\b/i.test(text)) return 'upload-document'
+  // A type the document states in brackets wins ("[single select]", "[multi select]", "[rating]", "[NPS]", "[open end]"): research documents label their questions this way (Megan, 2026-11-18).
+  const labelled = statedKind(text)
+  if (labelled) return labelled
   if (/\brank\b|\bin order of\b|\border\b.*\b(?:importance|preference)\b/i.test(text)) return 'ranking'
+  // Answers listed under the question with words, not numbers ("Very fresh", "Somewhat fresh"), make it a choice question even when it is worded like a rating: the labels would be lost
+  // on a rating (Megan's usability test, 2026-11-18). Numbered answers ("1 - Not at all … 5 - Extremely") and a scale the text states are a rating.
+  const worded = options.length >= 2 && !scaleStated(text) && !options.every((o) => /^\s*\d{1,2}\b/.test(o))
+  if (worded) return /\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b|\bmulti(?:ple)?[- ]?select\b/i.test(text) ? 'select-multiple' : 'select-one'
   if (/\b(?:rate|rating)\b|\bhow (?:satisfied|likely|easy|difficult|important|useful|helpful|would you rate|much do you agree)\b|\bon a scale\b|\bscale of\b|\bagree or disagree\b/i.test(text) || scaleStated(text)) return 'rating'
   if (/\b(?:select|choose|check|tick)\s+all\b|\ball that apply\b|\bmore than one\b|\bmultiple (?:choice|answers|options)\b|\bmulti(?:ple)?[- ]?select\b/i.test(text)) return 'select-multiple'
   if (options.length >= 2) return 'select-one'
@@ -359,10 +381,14 @@ function toQuestion(raw: RawQuestion): ProposedQuestion {
   const scale = scaleTail ?? (kind === 'rating' ? scaleStated(raw.text) : undefined) ?? (words ? { max: words.length, lowLabel: words[0], highLabel: words[words.length - 1] } : undefined)
   // A scale stated in brackets after the question ("(Scale: 1 = Never, 5 = Extremely Satisfied)") is the scale, not part of the wording.
   const bracketed = kind === 'rating' && scale ? raw.text.replace(/\s*\((?:scale)\b[^)]*\)\s*$/i, '') : raw.text
-  const text = after && (scaleTail || (choice && listed.length)) ? after.stem : bracketed
+  const worded = after && (scaleTail || (choice && listed.length)) ? after.stem : bracketed
+  // A type label ("[Single select]", "[Matrix]") is for whoever programs the survey, not the respondent: it leaves the wording (2026-11-20).
+  const label = worded.match(TYPE_LABEL)?.[1] ?? ''
+  const text = label && (statedKind(worded) || /matrix|grid/i.test(label)) ? worded.replace(TYPE_LABEL, ' ').replace(/\s+/g, ' ').trim() : worded
   return {
     text,
     kind,
+    ...(/matrix|grid/i.test(label) ? { grid: true } : {}),
     ...(choice ? { options: listed.length ? listed : raw.options } : {}),
     label: firstWords(text, 4),
     context: defaultContext(),

@@ -20,7 +20,9 @@ describe('a document with "Question N" labels and wrapped lines', () => {
     expect(qs[1].options).toEqual(['Daily', 'At home', 'Occasionally', 'Not applicable', 'Yes'])
     expect(qs[2].options).toEqual(['Yes', 'No'])
     expect(qs[3].kind).toBe('select-multiple')
-    expect(qs[0].scale).toEqual({ max: 5, lowLabel: 'Strongly Agree', highLabel: 'Strongly Disagree' })
+    // Answers listed with words, not numbers, make a choice question, so no label is lost (Megan's usability test, 2026-11-18; it was read as a 5-point rating that kept only its ends).
+    expect(qs[0].kind).toBe('select-one')
+    expect(qs[0].options).toEqual(['Strongly Agree', 'Agree', 'Neutral', 'Disagree', 'Strongly Disagree'])
     expect(qs[4].scale).toEqual({ max: 5, lowLabel: 'Never', highLabel: 'Extremely Satisfied' })
     expect(readLooksBroken(qs)).toBe(false)
   })

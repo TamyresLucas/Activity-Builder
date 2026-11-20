@@ -140,7 +140,7 @@ describe('the messages of a new study', () => {
   it('follow the template, in the words of the study', () => {
     const made = buildActivity(proposal({ goal: 'Understand why subscribers cancel a meal kit so that we can improve retention.', audience: 'US adults who cancelled in the last 3 months.' }), 'ai-interview', 'P')
     expect(made.welcomeTitle).toBe('Welcome')
-    expect(made.welcome).toContain('an AI moderator will ask you')
+    expect(made.welcome).toContain('An AI moderator will ask you')
     expect(made.welcome).toContain('why subscribers cancel a meal kit')
     expect(made.welcome).toContain('You were invited because you cancelled in the last 3 months.')
     expect(made.goodbye).toContain('Your answers will help us improve retention.')

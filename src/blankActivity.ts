@@ -36,7 +36,10 @@ export function blankActivity(name: string, researchType: ResearchTypeId, projec
     inferredResearchType: undefined,
     options: applyMethodSettings(base.options, undefined, researchType, 'ai-interview'),
     handling: 'as-written',
-    inferred: undefined,
+    // An imported file: what the AI wrote because the file did not have it is tagged Inferred, the welcome and goodbye too (they are written from the template), so the researcher sees what to
+    // check (Megan's usability test and the design review, 2026-11-18 and 2026-11-20).
+    inferred: brief?.file ? [...(brief.inferred ?? []), 'welcome', 'goodbye'] : undefined,
+    importedFrom: brief?.file?.name,
     inferredOptions: undefined,
     aiGoal: undefined,
     improvements: undefined,

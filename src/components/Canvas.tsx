@@ -142,6 +142,7 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
+        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('welcome') ? () => dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'welcome') } }) : undefined}
         proofread={!locked}
       />
 
@@ -238,6 +239,7 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
         onSelect={() => onSelect('goodbye')}
         onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}
         onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
+        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('goodbye') ? () => dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'goodbye') } }) : undefined}
         proofread={!locked}
       />
     </main>

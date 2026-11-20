@@ -50,6 +50,8 @@ export interface ProposedQuestion {
   objective?: number
   /** Which of label, kind, followUps and context the researcher gave directly (everything else was inferred by the AI). */
   stated?: QuestionField[]
+  /** The document labelled it a grid ("[Matrix]"), which a study can't have: said in the chat when it is imported. */
+  grid?: boolean
   /** The intake assistant wrote the wording (the researcher asked for questions, or agreed to ones it suggested): the text is tagged Inferred in the built study. */
   byAssistant?: boolean
   /** Built as written, the question talks about respondents as "they" and the researcher chose to keep it so: the chat does not offer "you" for it again. */

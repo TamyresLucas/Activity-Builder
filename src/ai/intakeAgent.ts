@@ -12,6 +12,7 @@ import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { PASTED_NAME, withAttachedFiles, type AttachedFile } from './attachedFile'
 import { studiesNote } from '../intake/projectStudies'
+import { unsupportedAsk } from '../intake/unsupported'
 import { withoutNextStep } from '../intake/modeAsk'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
 
@@ -229,6 +230,11 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   if (readFromText.length && state.broughtContent === false) {
     const read = new Set(readFromText)
     state = { ...state, draft: { ...state.draft, questions: state.draft.questions.filter((q) => q.byAssistant || !read.has(q.text)) } }
+  }
+  // A question they brought that can't be built as written (a grid, a scale with other than 3 or 5 points) is asked about now, unless the assistant asks something else (Tamy, 2026-11-20).
+  if (seeded && !state.ask && !turn.skip) {
+    const unsupported = unsupportedAsk(state.draft.questions)
+    if (unsupported) state = { ...state, ask: unsupported }
   }
   // Asked to skip the questions: whatever the assistant still asked is dropped, and the plan is shown with what it filled in.
   if (turn.skip && state.ask) state = { ...state, ask: null }

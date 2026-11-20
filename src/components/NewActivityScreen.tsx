@@ -90,20 +90,22 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
   const [fileNote, setFileNote] = useState<string | undefined>()
   const startFromFile = async (picked: File) => {
     setFileNote(undefined)
+    // The picker shows Word files only, but a browser can still let another one through.
+    if (!/\.docx$/i.test(picked.name)) return setFileNote(`${picked.name} isn’t a Word (.docx) file. Save your discussion guide as .docx and try again.`)
     setFileStage('read')
     setBuildingFromFile(true)
     try {
       const kept = withFile(undefined, await readIntakeFile(picked))[0]
       if (!kept) {
         setBuildingFromFile(false)
-        return setFileNote(`I couldn’t read any text in ${picked.name}. Try a .docx, .txt or a PDF with selectable text.`)
+        return setFileNote(`I couldn’t read any text in ${picked.name}. Check that it’s a Word (.docx) file with text in it.`)
       }
       setFileStage('find')
       const read = await analyzeImport(kept, undefined, studyNames)
       setFileStage('open')
       // A file that gives no name is named after itself, so the study is never untitled.
       const name = read.name || fitName(picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || 'New research study'
-      onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined })
+      onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined, inferred: read.written, importNotes: read.notes })
     } catch {
       setBuildingFromFile(false)
       setFileNote(`Something went wrong reading ${picked.name}. Try again, or start another way.`)
@@ -154,13 +156,14 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your study?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
           </div>
+          {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you’d like help figuring out the details." onSelect={() => setStep('guided')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Upload your discussion guide and AI turns it into a study you can edit." bestIf="Best if you already have a discussion guide." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Import a discussion guide you’ve already written and AI builds your study from it. Word (.docx) files only." bestIf="Best if your questions are already written." onSelect={() => filePicker.current?.click()} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
@@ -170,7 +173,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           <input
             ref={filePicker}
             type="file"
-            accept=".pdf,.doc,.docx,.txt,.md"
+            // A Word document only, as Quick Composer takes (Zolin, 2026-11-18): other files are greyed out in the picker.
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="sr-only"
             tabIndex={-1}
             aria-label="Choose a discussion guide"

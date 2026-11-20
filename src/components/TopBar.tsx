@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, Plus, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -116,12 +116,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
           {/* Only when there is room beside the tabs. */}
           {stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[800px]:inline">Edited {timeAgo(activity.updatedAt)}</span>}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
-          {stage === 'launch' ? (
-            // Placeholder: Create does nothing yet (distributions are not built).
-            <Button aria-label="Create">
-              <Plus size={16} /> <span className="hidden min-[800px]:inline">Create</span>
-            </Button>
-          ) : (
+          {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
+          {stage !== 'launch' && (
             <Button aria-label="Preview" onClick={onPreview}>
               <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
             </Button>

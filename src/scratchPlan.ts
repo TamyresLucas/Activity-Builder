@@ -1,7 +1,7 @@
 import type { AttachedFile } from './ai/attachedFile'
 import type { ProposedQuestion } from './ai/intake'
 import type { ResearchTypeId } from './researchTypes'
-import { NAME_LENGTH } from './types'
+import { NAME_LENGTH, type BriefField } from './types'
 
 /**
  * What the researcher fills in when they create a study from scratch: one page (Tamy, 2026-11-12, from Zolin's feedback in the 2026-11-10 meeting) with the study name and research goal
@@ -22,6 +22,9 @@ export interface ScratchPlan {
   file?: AttachedFile
   /** The questions read from the imported file: the study starts with them. */
   questions?: ProposedQuestion[]
+  /** Imported file: the brief fields the AI wrote because the file did not have them (tagged Inferred), and what could not be built exactly as written (said in the chat). */
+  inferred?: BriefField[]
+  importNotes?: string[]
 }
 
 export const EMPTY_SCRATCH_PLAN: ScratchPlan = { name: '', goal: '', objectives: ['', ''], audience: '' }

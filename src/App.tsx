@@ -14,6 +14,7 @@ import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } f
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
+import { importRecap } from './importRecap'
 import { statedMinutes } from './intake/length'
 import { improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
@@ -468,20 +469,9 @@ export default function App() {
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
-  // Launch can't be opened while a Blocking finding is open: the tab never leaves Design, which already shows each blocker on its card, message or goal. The first one
-  // (welcome message, questions in order, goodbye message) is selected and scrolled to. The check is deterministic (no AI, nothing cached) on the activity as it is now.
-  const changeStage = (next: Stage) => {
-    if (next === 'launch') {
-      const blockers = evaluate(latestActivity.current).findings.filter((f) => f.severity === 'blocking')
-      if (blockers.length) {
-        const at = (target: string) => (target === 'welcome' ? -1 : target === 'goodbye' ? latestActivity.current.questions.length : latestActivity.current.questions.findIndex((q) => q.id === target))
-        const first = [...blockers].sort((a, b) => at(a.target) - at(b.target))[0]
-        if (first.target === 'welcome' || first.target === 'goodbye' || latestActivity.current.questions.some((q) => q.id === first.target)) scrollTo(first.target)
-        return
-      }
-    }
-    setStage(next)
-  }
+  // Launch opens whatever the study's findings (Tamy, 2026-11-20: "drop it for now"). Until then a Blocking finding kept the tab on Design and scrolled to the first blocker, which
+  // looked like the tab did nothing (Zolin, 2026-11-18).
+  const changeStage = (next: Stage) => setStage(next)
 
   // The quality report is about the activity as written, never a translated view (the researcher fixes findings in the written language).
   // The question just added with Add question, until its text is saved or another card is selected: its notes wait (it would open with errors before anything is written).
@@ -1098,11 +1088,18 @@ export default function App() {
 
   /** Create from scratch (the New study screen's first card, 2026-11-05; in steps since 2026-11-09): the study with what the researcher filled in opens in the builder. */
   const createBlank = ({ name, researchType, ...brief }: ScratchPlan) => {
-    addActivity(blankActivity(name, researchType ?? 'unknown', activity.projectName, brief))
+    const created = blankActivity(name, researchType ?? 'unknown', activity.projectName, brief)
+    // A study imported from a file opens with the chat saying what it did (design review, 2026-11-20): what came from the file, what the AI wrote, what it couldn't build as written.
+    const recap: ChatMessage | null = brief.file ? { id: `${Date.now()}-imported`, role: 'ai', text: importRecap(created, brief.inferred ?? [], brief.importNotes ?? [], brief.file.name), at: new Date() } : null
+    addActivity(recap ? { ...created, creationChat: toStored([recap]) } : created)
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])
     intake.reset()
+    if (recap) {
+      openChat()
+      chat.seed([recap], created.id)
+    }
   }
 
   // The AI's rewording is only used when the researcher presses Apply.
@@ -1336,7 +1333,7 @@ export default function App() {
               />
             )
           ) : stage === 'launch' ? (
-            <LaunchPanel />
+            <LaunchPanel studyId={activity.id} />
           ) : (
           <div className="relative flex min-h-0 flex-1">
             <SlidePanel open={sideOpen} side="left">

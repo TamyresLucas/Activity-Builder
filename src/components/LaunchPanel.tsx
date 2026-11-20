@@ -1,35 +1,55 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
+import { useState } from 'react'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Check, Copy } from '@phosphor-icons/react'
 
-/** Launch tab (placeholder): an empty table of distributions, where email invitations and screeners will be created. Nothing on it works yet; the Create button is in the top bar. */
-export function LaunchPanel() {
+/** A button for a part of the platform this prototype does not have: shown as it is today, saying so on hover. */
+function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant={variant} aria-disabled onClick={(e) => e.preventDefault()}>
+          {label}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Opens in the Discuss platform. Not part of this prototype.</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/**
+ * The Launch tab, as the platform's launch page is today (Jilleun and Zolin, 2026-11-18 and 2026-11-20: copy it and change nothing; "get rid of that illustration"): find participants
+ * through the panel, or invite your own through Respondent Hub or a shareable link. Recruiting and Respondent Hub live elsewhere in the platform; Copy Link copies this study's link.
+ */
+export function LaunchPanel({ studyId }: { studyId: string }) {
+  const [copied, setCopied] = useState(false)
+  const link = `${window.location.origin}/respond/${studyId}`
+  const copy = () =>
+    void navigator.clipboard?.writeText(link).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    }, () => undefined)
   return (
     <main className="min-h-0 flex-1 overflow-y-auto" aria-label="Launch">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-8">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-heading-lg text-foreground">Distributions</h1>
-            <p className="text-body-base text-secondary-muted-foreground">How people reach this study: email invitations and screeners.</p>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-12">
+        <section className="flex flex-col gap-6 rounded-lg border border-border bg-surface p-8 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="launch-find">
+          <div className="flex max-w-150 flex-col gap-2">
+            <h2 id="launch-find" className="text-heading-h4 text-surface-foreground">Find Your Participants</h2>
+            <p className="text-body-base text-secondary-muted-foreground">Use recruitment credits to recruit your target audience, build a screener, and choose respondents in minutes.</p>
           </div>
-        </div>
-        <Table aria-label="Distributions">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead align="right">Sent</TableHead>
-              <TableHead align="right">Completes</TableHead>
-              <TableHead>Updated</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell colSpan={6} muted className="py-10 text-center">
-                No distributions yet. Email invitations and screeners will be created here.
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+          <Elsewhere label="Recruit from Panel" />
+        </section>
+        <section className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between" aria-labelledby="launch-invite">
+          <div className="flex max-w-150 flex-col gap-2">
+            <h2 id="launch-invite" className="text-heading-h4 text-surface-foreground">Send Invite to My Participants</h2>
+            <p className="text-body-base text-secondary-muted-foreground">Use Respondent Hub to send the activity invites to your selected respondents, or copy a shareable link to this activity that you can send directly in emails, screeners, or more.</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Elsewhere label="Respondent Hub" variant="outline" />
+            <Button variant="outline" onClick={copy} aria-live="polite">
+              {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Link copied' : 'Copy Link'}
+            </Button>
+          </div>
+        </section>
       </div>
     </main>
   )

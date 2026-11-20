@@ -131,7 +131,7 @@ describe('when no AI model can answer', () => {
     const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
     expect(welcome).toBeDefined()
     out()
-    expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('It takes about') })
+    expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('It takes up to') })
   })
 
   it('still reports that the AI could not answer for a message that takes understanding', async () => {

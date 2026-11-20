@@ -199,7 +199,8 @@ const SHOW_LANGUAGE_SWITCH = false
 export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
-    if (!FEATURES.builderInferredTags) return null
+    // Off in the builder for now, except for a study imported from a file: there the tags say what the file did not have (2026-11-20).
+    if (!FEATURES.builderInferredTags && !activity.importedFrom) return null
     // The researcher's own goal or objectives, improved in Auto: the tag opens the original and why it changed; the AI's own words have the usual thumbs.
     const key = field === 'goal' ? 'goal' : 'objectives'
     const improved = improvedFor(improvements, key, field === 'goal' ? activity.goal : objectivesOf(activity).map((o) => o.text).join('\n'))
