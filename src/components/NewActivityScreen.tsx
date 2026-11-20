@@ -2,7 +2,7 @@ import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle } from '@phosphor-icons/react'
+import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, PencilSimpleLine, Robot, Sparkle, VideoCamera } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
 import { EMPTY_SCRATCH_PLAN } from '../scratchPlan'
@@ -77,7 +77,7 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  * from scratch and from a file (`ScratchSetup`, then the study in the builder), and from a copy of another project's study (not available yet).
  */
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
-  const [step, setStep] = useState<'choose' | 'scratch' | 'guided'>('choose')
+  const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>('mode')
   /**
    * Start from a file (Tamy, 2026-11-16): the card opens the file picker at once, with no page of its own. Once a file is picked, a screen says "Building your study" while it is read (the same
    * reading Create from scratch used for its upload: `analyzeImport`), then the builder opens with its name, goal, audience, objectives and questions. A file with no readable text returns here
@@ -148,6 +148,25 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       </main>
     )
 
+  // The first step: the data collection mode (Tamy, 2026-11-20). Same pattern as "How do you want to create your study?": a question, one line under it, and a card for each choice with
+  // what it is and a bold "Best if…". Only AI-led interviews can be set up here for now, so the other two say Coming soon and can't be picked.
+  if (step === 'mode')
+    return (
+      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+        <div className="flex w-full max-w-240 flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-heading-h1 text-surface-foreground">How do you want to collect your data?</h1>
+            <p className="text-body-base text-secondary-muted-foreground">Choose a data collection mode.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StartCard icon={<Robot size={24} aria-hidden />} title="AI-led interview" description="An AI moderator talks with each participant one on one and asks follow-up questions. Participants take part when it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => setStep('choose')} />
+            <StartCard icon={<VideoCamera size={24} aria-hidden />} title="Live interview" description="Coming soon. A moderator talks with participants in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
+            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set questionnaire on their own, with no moderator." bestIf="Best if you want to measure how many people think or do something." disabled />
+          </div>
+        </div>
+      </main>
+    )
+
   if (step === 'choose')
     return (
       <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -170,6 +189,12 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
+          <div>
+            {/* Back to the data collection mode, the same Back as the other steps. */}
+            <Button type="button" variant="outline" onClick={() => setStep('mode')}>
+              <ArrowLeft size={16} aria-hidden /> Back
+            </Button>
+          </div>
           <input
             ref={filePicker}
             type="file"
