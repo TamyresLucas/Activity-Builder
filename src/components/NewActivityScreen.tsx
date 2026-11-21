@@ -155,8 +155,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h1 className="text-heading-h1 text-surface-foreground">How do you want to collect your data?</h1>
-            <p className="text-body-base text-secondary-muted-foreground">Choose a data collection mode.</p>
+            <h1 className="text-heading-h1 text-surface-foreground">What kind of study do you want to create?</h1>
+            <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="An AI moderator talks with each participant one on one and asks follow-up questions. Participants take part when it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => setStep('choose')} />
