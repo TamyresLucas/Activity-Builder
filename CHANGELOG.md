@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-20
+- **Deployed** deploy-2026-11-20-8: b936189 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The New study screen now opens on "What kind of study do you want to create?" (Choose how participants take part.) instead of naming the data collection mode.
 - **Deployed** deploy-2026-11-20-7: 07fc000 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The Live interview card uses a person icon instead of a video camera.
