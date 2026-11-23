@@ -52,9 +52,8 @@ function skipped(text: string, start: number, end: number): boolean {
   if (word.length < 3 || /\d/.test(word)) return true
   // ACRONYMS and CamelCase names.
   if (word === word.toUpperCase() || /\p{Ll}\p{Lu}/u.test(word)) return true
-  // A capitalised word inside a sentence is a name (the first word of a sentence is checked).
-  const before = text.slice(0, start).trimEnd()
-  if (/^\p{Lu}/u.test(word) && before && !/[.?!:¿¡\n]$/.test(before)) return true
+  // A capitalised word inside a sentence is checked too (Megan's test, 2026-11-18: capitalised gibberish went unflagged). A name the study uses in two or more texts, or in its name,
+  // is cleared afterwards by `withoutNames` in proofread.ts, so brands are not flagged.
   // [placeholders], {braces}, links and addresses.
   const open = text.lastIndexOf('[', start)
   if (open >= 0 && text.indexOf(']', start) >= end && !text.slice(open, start).includes(']')) return true

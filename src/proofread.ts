@@ -17,8 +17,11 @@ const ENDPOINT = 'https://api.languagetool.org/v2/check'
 /** LanguageTool's free service allows 20 requests a minute: one every 3 seconds, with a little room. */
 const GAP_MS = 3200
 const RATE_LIMITED_PAUSE_MS = 60000
-/** A question's wording must stay as it is this long before it is checked. */
-const SETTLE_MS = 1200
+/**
+ * A text is checked this soon after it changes. Question texts change only when saved (Enter or clicking out), so the check follows the save right away (Megan's test, 2026-11-18;
+ * it was 1.2s); the short wait only gathers changes made together, and fields saved on every keystroke are still spaced by `GAP_MS` for LanguageTool.
+ */
+const SETTLE_MS = 150
 /**
  * What counts as a mistake worth underlining: typos, missing commas, grammar mistakes (agreement, tense, "more better") and confused words (their / there).
  * Spelling and grammar are left to this checker, not to the AI's recommendations. Capitalisation and style advice are left out (sentence case has its own check).
@@ -448,7 +451,13 @@ export function useProofreading(activity: Activity, enabled: boolean): Proofread
           if (Date.now() < pausedUntil.current) await standIn()
           else {
             const wait = Math.max(lastCall.current + GAP_MS, pausedUntil.current) - Date.now()
-            if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
+            if (wait > 0) {
+              // Too soon to ask LanguageTool again: the dictionary's marks show at once, and LanguageTool's answer replaces them when it comes (Megan's test, 2026-11-18: a typo
+              // showed only seconds after the field was saved).
+              await standIn()
+              setEntries((prev) => ({ ...prev, ...fresh }))
+              await new Promise((resolve) => window.setTimeout(resolve, wait))
+            }
             lastCall.current = Date.now()
             try {
               const found = await checkTexts(missing, lang)

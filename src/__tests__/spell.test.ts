@@ -24,6 +24,11 @@ describe('spell checking with a dictionary (no network, no AI)', () => {
     expect(await words('Do you like it? Whatevr you say.')).toEqual(['Whatevr'])
   })
 
+  it('flags gibberish, lowercase or capitalised inside a sentence (Megan, 2026-11-18)', async () => {
+    expect(await words('How often do you asdfgh your meals?')).toEqual(['asdfgh'])
+    expect(await words('How often do you order from Qwrtzx kits?')).toEqual(['Qwrtzx'])
+  })
+
   it('reads Spanish with the Spanish dictionary', async () => {
     expect(await words('¿Qué tan satisfecho estabas con la entrega de tus cajas?', 'es-ES')).toEqual([])
     expect(await words('¿Qué tan satisfecho estabas con la entrga de tus cajas?', 'es-ES')).toEqual(['entrga'])
