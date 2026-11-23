@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- A New study card that can be picked lifts 4px on hover, easing in over 0.2s with its shadow (not with reduced motion); Coming soon cards stay still.
 - Cards for what isn't available yet (Live interview, Survey, Start from a copy) keep the default card look, no longer greyed out, with a "Coming soon" badge in the Inferred tag's style in the top-right corner; their descriptions no longer start with "Coming soon." and they still can't be picked.
 - The Survey card reads "Best if you want to measure and compare how people think and behave."
 - The data collection mode cards' "Best if…" lines are in plain words: AI-led interview "in-depth answers from many people on a short deadline", Live interview "in-depth answers on sensitive or complex topics", Survey "numbers to measure and compare, like what share of customers prefer one option".

@@ -52,8 +52,8 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; the header row puts a badge in the card's top-right corner, level with the icon (Tamy, 2026-11-23).
-      className={`[&>div:first-child]:items-start [&>div:first-child]:justify-between [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition-shadow hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary'}`}
+      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; the header row puts a badge in the card's top-right corner, level with the icon (Tamy, 2026-11-23). A card that can be picked lifts 4px on hover (not with reduced motion).
+      className={`[&>div:first-child]:items-start [&>div:first-child]:justify-between [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition duration-200 ease-out hover:-translate-y-1 hover:border-accent hover:shadow-md motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary'}`}
       onClick={choose}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
