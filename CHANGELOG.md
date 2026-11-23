@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- **Deployed** deploy-2026-11-23-2: 003c7c2 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.38.0 to 0.39.0: selecting a question card with a click puts its question text in edit mode, with the cursor at the end and no page jump, so it's clear which question is selected (Megan's test, 2026-11-18). A click on the card's buttons, fields or drag handle, a selection from the Outline or the chat, and the chat review's highlight don't open it.
 - **Deployed** deploy-2026-11-23: b8f201d to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - Start from an idea with a file or paste that isn't a question list (a brief, concepts, notes or research questions) runs as if no questions came with it: they stay out of the plan, "How should I treat what you brought?" isn't asked and the Study Plan keeps its Build study button. The intake assistant says so with update_plan's new question_list (no Braintrust edit), and the rules decide when it doesn't (`isQuestionList`). A discussion guide is unchanged. Claude doc updated (Study plan assistant flow table).
