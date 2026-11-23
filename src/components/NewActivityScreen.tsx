@@ -166,7 +166,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants talk one on one with an AI moderator that asks follow-up questions, whenever it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => goTo('choose')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who asks follow-up questions." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => goTo('choose')} />
             <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
             <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure how many people think or do something." disabled />
           </div>
