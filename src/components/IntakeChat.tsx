@@ -86,15 +86,40 @@ interface Props {
   buildStage?: BuildStage | null
 }
 
+/** How long a picked option shows as picked, with the others fading out, before it is sent (Tamy, 2026-11-23). */
+const PICK_MS = 260
+
+/**
+ * A pick that shows before it is sent: the option picked takes the accent background, the others fade out, and the answer is sent a moment later, so the click visibly lands before the
+ * next question replaces the options (Tamy, 2026-11-23). `optionClass` gives each option its class while a pick is under way.
+ */
+function usePick() {
+  const [picked, setPicked] = useState<string | null>(null)
+  const timer = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const pick = (key: string, send: () => void) => {
+    if (picked) return
+    setPicked(key)
+    timer.current = window.setTimeout(() => {
+      setPicked(null)
+      send()
+    }, PICK_MS)
+  }
+  const optionClass = (key: string) => (!picked ? '' : key === picked ? 'bg-accent-soft' : 'chat-option-leave')
+  return { picked, pick, optionClass }
+}
+
 /**
  * The design system's list of options above the chat box, with a caret in its header that hides the options and shows them again (Tamy, 2026-11-05): a long list can take most of the screen,
  * and the researcher may want to read the conversation above it. The question stays in view.
  */
-function Choices({ title, children, ...rest }: ComponentProps<typeof ChatChoices>) {
+function Choices({ title, children, className, ...rest }: ComponentProps<typeof ChatChoices>) {
   const [open, setOpen] = useState(true)
   return (
     <ChatChoices
       {...rest}
+      // A new set of options eases in (Tamy, 2026-11-23; `.chat-enter` in index.css).
+      className={`chat-enter ${className ?? ''}`}
       title={
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">{title}</span>
@@ -270,6 +295,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
  */
 function MultiChoices({ question, choices, disabled, onTicked, onAll }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; onAll: (labels: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
+  const [sending, setSending] = useState(false)
   useEffect(() => onTicked(picked), [picked, onTicked])
   return (
     <Choices title={question}>
@@ -279,7 +305,7 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
           kind="checkbox"
           title={c.label}
           description={c.description}
-          disabled={disabled}
+          disabled={disabled || sending}
           checked={picked.includes(c.label)}
           onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
@@ -289,9 +315,12 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
         title="All of the above"
         disabled={disabled}
         onClick={() => {
+          // Every box is ticked first, so the researcher sees what "All of the above" picked, and it is sent a moment later (Tamy, 2026-11-23).
+          if (sending) return
           const all = choices.map((c) => c.label)
           setPicked(all)
-          onAll(all)
+          setSending(true)
+          window.setTimeout(() => onAll(all), PICK_MS + 120)
         }}
       />
     </Choices>
@@ -389,6 +418,10 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
   const picker = useRef<HTMLInputElement>(null)
   /** A reply typed at the research method step that the rules read (skip, or you pick): the step answers it. */
   const [typed, setTyped] = useState<{ kind: MethodReply; said: string } | null>(null)
+  const choicePick = usePick()
+  // Messages already there when the chat opens don't animate; each one added after that fades in and rises (Tamy, 2026-11-23; `.chat-enter`).
+  const [shownAtOpen] = useState(() => new Set(messages.map((m) => m.id)))
+  const enter = (id: string) => (shownAtOpen.has(id) ? '' : 'chat-enter ')
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
   const pending = lastAi?.proposal?.clarifications[0]
@@ -549,7 +582,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
           {messages.map((m) =>
             m.role === 'user' ? (
-              <div key={m.id} className="flex justify-end">
+              <div key={m.id} className={`${enter(m.id)}flex justify-end`}>
                 <UserMessageBubble
                   className="max-w-125"
                   attachments={m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
@@ -566,7 +599,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
                 </UserMessageBubble>
               </div>
             ) : (
-              <div key={m.id} className="flex flex-col gap-4">
+              <div key={m.id} className={`${enter(m.id)}flex flex-col gap-4`}>
                 {m.changes?.length ? (
                   // The suggested improvements: one card each, numbered as the researcher can name them ("only 1 and 3"), with the change struck and bold and why (Tamy, 2026-11-05).
                   <>
@@ -722,17 +755,21 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
               </Choices>
               )
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices title={pending.question}>
-                {/* Picking an answer sends it, exactly as if the researcher had typed it. */}
-                {pending.choices?.map((c) => (
-                  <ChatOption
-                    key={`${c.label}-${c.description ?? ''}`}
-                    title={c.label}
-                    description={c.description}
-                    disabled={status !== 'idle' || building}
-                    onClick={() => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode)}
-                  />
-                ))}
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} title={pending.question}>
+                {/* Picking an answer sends it, exactly as if the researcher had typed it, a moment after it shows as picked (`usePick`). */}
+                {pending.choices?.map((c) => {
+                  const key = `${c.label}-${c.description ?? ''}`
+                  return (
+                    <ChatOption
+                      key={key}
+                      title={c.label}
+                      description={c.description}
+                      className={choicePick.optionClass(key)}
+                      disabled={status !== 'idle' || building || (!!choicePick.picked && choicePick.picked !== key)}
+                      onClick={() => choicePick.pick(key, () => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode))}
+                    />
+                  )
+                })}
               </Choices>
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />

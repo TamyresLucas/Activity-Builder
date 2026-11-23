@@ -58,3 +58,24 @@
     animation: step-fade-in 350ms ease-in-out both;
   }
 }
+
+/* The New study chat (Tamy, 2026-11-23, like the step transition): a new message and a new set of options fade in from 0 to 100% while rising 8px; reduced motion only fades.
+   An option picked stays highlighted while the others fade out, for a moment before it is sent. */
+@keyframes chat-rise {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+.chat-enter {
+  animation:
+    step-fade-in 400ms ease-in-out both,
+    chat-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.chat-option-leave {
+  opacity: 0;
+  transition: opacity 220ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-enter {
+    animation: step-fade-in 200ms ease-in-out both;
+  }
+}
