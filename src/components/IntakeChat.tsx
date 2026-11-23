@@ -307,9 +307,11 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
           kind="checkbox"
           title={c.label}
           description={c.description}
-          disabled={disabled || sending}
+          disabled={disabled}
+          // While "All of the above" waits to send, the boxes take no clicks but keep their checked colour: disabled draws them at half opacity (Tamy, 2026-11-23).
+          className={sending ? 'pointer-events-none' : undefined}
           checked={picked.includes(c.label)}
-          onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
+          onCheckedChange={(on) => !sending && setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
       {/* Ticks every objective and sends them at once (Tamy, 2026-11-13: Select all at the top became this row at the bottom). */}
