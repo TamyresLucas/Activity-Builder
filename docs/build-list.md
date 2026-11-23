@@ -167,6 +167,15 @@ Done in: (this commit)
 - Several inputs asked one at a time in the chat stepper (`ChatStepper`).
 - Then the rest of the to-do, same day: numbered questions in the Study Plan (`QuestionNumberTag` from the design system, PR #141), Back to chat and a resizable column, a draggable floating chat, one chat per study, the length pushback (`lengthPushback`), "Screen recording", the type changed only from the card, typed review requests run the review (`isReviewRequest`) with the built-in checks' notes in it, and the three prompt edits (chat-quality-review, intake-agent, chat-assistant). The settings bullets were on the research method card, which is hidden, so nothing was changed there.
 
+## 16. Parked and out of scope (Tamy, 2026-11-23, after the Nov 9–20 feedback review)
+
+Not to build until Tamy picks them up again:
+- Learning-objective picks move on too soon (she clicked three, then All of the above, and the screen moved on); whether All of the above is needed (Melanie, feedback session 2026-11-20). Parked.
+- Drag and drop and the "+" between questions are hard to find, and "+ Add" can't choose where the question goes (Fiamma's test, 2026-11-17; Zolin agreed they should be more visible). Parked.
+- Hotjar session recording (Zolin, touchpoint 2026-11-16). Parked until there is a site ID.
+- Resizing, undocking or moving the builder chat (Lev, 2026-11-13; Zolin checking the cost with Amy). Not relevant yet; the New study chat's divider is built.
+- Done outside Claude (design work, not code): the lightweight studies list page (Jilleun, 2026-11-20), the options for reaching studies from the project (Taryn), the prototype overview with navigation, and reviewing Zolin's AI-guided setup canvas pages.
+
 ## Suggested order
 1. Decided and small: items 1, 2, 4, 6 (limits), 10 (done).
 2. Decided, larger: item 3 (done), item 7.
