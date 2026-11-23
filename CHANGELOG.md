@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- **Deployed** deploy-2026-11-23-3: 2d13a0c to https://activity-builder-blush.vercel.app, 27 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.39.0 to 0.39.1: checked checkboxes and selected radios are the accent purple (accent-foreground), the same as the other accent icons and text, instead of the lighter ring colour.
 - Fixed: while "All of the above" waits to send, the checked boxes keep their full colour (they were drawn disabled, at half opacity); they take no clicks during the pause.
 - "All of the above" waits 0.9s (was about 0.4s) after ticking every box before the chat moves on, so the checked boxes can be seen.
