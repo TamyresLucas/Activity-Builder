@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The breadcrumb shows a folder before the project name, which opens on hover and keyboard focus (Taryn, 2026-11-20).
 - The build list records what is parked after the Nov 9–20 feedback review (objective picks moving on too soon, drag and drop discoverability, Hotjar, builder chat resizing) and the design work done outside Claude.
 
 ## 2026-11-20

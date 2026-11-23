@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, FolderSimple, Sidebar } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -70,8 +70,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
         <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="max-w-40 shrink truncate rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
-                {activity.projectName}
+              {/* A folder before the project name, open on hover and keyboard focus (Taryn and Tamy, 2026-11-20), as the design system's ProjectSelector pairs them. */}
+              <button type="button" className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
+                <FolderSimple size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
+                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
+                <span className="truncate">{activity.projectName}</span>
               </button>
             </TooltipTrigger>
             <TooltipContent>Back to project</TooltipContent>
