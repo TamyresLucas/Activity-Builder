@@ -40,7 +40,7 @@ import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { setBuild } from './ai/askJson'
 import { reviewCoverage } from './ai/wording'
-import { MIN_INTERVIEW_MINUTES, type PlanFit } from './intake/improvements'
+import { MIN_INTERVIEW_MINUTES, pairReplacements, type PlanFit } from './intake/improvements'
 import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
@@ -211,8 +211,9 @@ export default function App() {
         kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2, objectiveId: q.objectiveId })
       }
     }
+    // A removal while questions are added reads as a replacement (Tamy, 2026-11-23): `pairReplacements`.
     const fit: PlanFit | undefined = coverage
-      ? {
+      ? pairReplacements({
           missing,
           offTopic: asked.flatMap((q, i) => {
             const a = outside.find((x) => x.questionId === q.id)
@@ -220,7 +221,7 @@ export default function App() {
             return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}), ...(by ? { replaceWith: by } : {}) }] : []
           }),
           ...(extra.length ? { extra } : {}),
-        }
+        })
       : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).
     const changes = (out.suggestedChanges ?? []).filter((c) => ![...removed].some((id) => c.key.split(':').includes(id)))

@@ -132,7 +132,14 @@ export function previewItems(changes: SuggestedChange[], max = PREVIEW_MAX): { i
  */
 export interface PlanFit {
   missing: { topic: string; question?: string }[]
-  offTopic: { number: number; text: string; /** Why it is outside the topics, from the coverage check. */ note?: string; /** When every question misses the plan: the question written from the plan to put in its place (Tamy, 2026-11-17). */ replaceWith?: string }[]
+  offTopic: {
+    number: number
+    text: string
+    /** Why it is outside the topics, from the coverage check. */ note?: string
+    /** The question to put in its place: written from the plan when every question misses it (Tamy, 2026-11-17), or a question to add paired with it (`pairReplacements`). */ replaceWith?: string
+    /** The topic the replacement covers, so it keeps its link when built. */ replaceTopic?: string
+    /** What the replacement gives the plan, shown under it. */ replaceWhy?: string
+  }[]
   /**
    * New questions from the study plan, added so the interview still runs at least MIN_INTERVIEW_MINUTES after the removals (Tamy, 2026-11-17), each with the topic it serves and how many
    * questions that topic had before it: the thinnest topics get them first, and that is their main reason.
@@ -199,6 +206,29 @@ export const outsideWhy = (note?: string, question?: string) => {
 }
 
 /**
+ * A question removed while others are added is one replacement, not a removal plus an addition (Tamy, 2026-11-23): each question outside the topics takes the next question to add (one for
+ * an uncovered topic first, then one to reach the shortest interview), shown as "Replace question" and swapped in its place by Build with improvements. What is left over stays a removal
+ * or an addition.
+ */
+export function pairReplacements(fit: PlanFit): PlanFit {
+  const topic = (t: string) => `“${t.trim().replace(/[.]+$/, '')}”`
+  const pool = [
+    ...fit.missing.filter((m) => m.question?.trim()).map((m) => ({ from: 'missing' as const, item: m, question: m.question!.trim(), topic: m.topic, why: `It covers ${topic(m.topic)}, which none of your questions covers yet.` })),
+    ...(fit.extra ?? []).map((e) => ({ from: 'extra' as const, item: e, question: e.question.trim(), topic: e.topic, why: extraWhy(e) })),
+  ]
+  const used = new Set<object>()
+  const offTopic = fit.offTopic.map((q) => {
+    if (q.replaceWith) return q
+    const next = pool.find((p) => !used.has(p.item))
+    if (!next) return q
+    used.add(next.item)
+    return { ...q, replaceWith: next.question, ...(next.topic ? { replaceTopic: next.topic } : {}), replaceWhy: next.why }
+  })
+  const extra = (fit.extra ?? []).filter((e) => !used.has(e))
+  return { ...fit, offTopic, missing: fit.missing.filter((m) => !used.has(m)), ...(fit.extra ? (extra.length ? { extra } : { extra: undefined }) : {}) }
+}
+
+/**
  * The review's items, one per question in question order (Tamy, 2026-11-17): the changes for an AI interview, and a question outside the topics as its own item, "Remove question", with
  * the reason (it gets no other change).
  */
@@ -206,7 +236,7 @@ export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined
   // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet. Every question outside the topics is removed; new questions keep the interview long enough (`extra`).
   const off = (fit?.offTopic ?? []).map((q) =>
     q.replaceWith
-      ? { title: `Question ${q.number}: Replace question`, steps: [outsideWhy(q.note, q.text), `Replace it with “${q.replaceWith.trim()}”`] }
+      ? { title: `Question ${q.number}: Replace question`, steps: [outsideWhy(q.note, q.text), `Replace it with “${q.replaceWith.trim()}”${q.replaceWhy ? ` ${q.replaceWhy}` : ''}`] }
       : { title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note, q.text)] },
   )
   const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)

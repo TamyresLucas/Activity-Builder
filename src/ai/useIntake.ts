@@ -343,7 +343,8 @@ export function useIntake(
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
     const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => !q.replaceWith).map((q) => q.text.trim()) : [])
     // When every question missed the plan, each is replaced in place by the one the review wrote for it (Tamy, 2026-11-17).
-    const swaps = new Map(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => q.replaceWith).map((q) => [q.text.trim(), q.replaceWith!.trim()] as const) : [])
+    // A question removed while others are added is replaced by one of them, in its place and under that question's topic (Tamy, 2026-11-23).
+    const swaps = new Map(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => q.replaceWith).map((q) => [q.text.trim(), { text: q.replaceWith!.trim(), topic: q.replaceTopic }] as const) : [])
     // The questions suggested to reach 10 minutes are part of the improvements too: Build it as written adds none of them.
     const extras = picked === 'review' ? (held.fit?.extra ?? []) : []
     const plan = proposalRef.current
@@ -354,7 +355,10 @@ export function useIntake(
         // The questions suggested so the interview still runs at least 10 minutes (Tamy, 2026-11-17).
         ...extras.map((e): ProposedQuestion => ({ text: e.question, kind: 'open-end', byAssistant: true, ...(e.topic && topicOf(e.topic) ? { objective: topicOf(e.topic) } : {}) })),
       ]
-      const kept = plan.questions.filter((q) => !drops.has(q.text.trim())).map((q): ProposedQuestion => (swaps.has(q.text.trim()) ? { text: swaps.get(q.text.trim())!, kind: 'open-end', byAssistant: true } : q))
+      const kept = plan.questions.filter((q) => !drops.has(q.text.trim())).map((q): ProposedQuestion => {
+        const swap = swaps.get(q.text.trim())
+        return swap ? { text: swap.text, kind: 'open-end', byAssistant: true, ...(swap.topic && topicOf(swap.topic) ? { objective: topicOf(swap.topic) } : {}) } : q
+      })
       setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })
       const next = { ...plan, questions: [...kept, ...added] }
       proposalRef.current = next
