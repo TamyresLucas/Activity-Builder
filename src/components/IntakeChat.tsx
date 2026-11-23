@@ -88,6 +88,8 @@ interface Props {
 
 /** How long a picked option shows as picked, with the others fading out, before it is sent (Tamy, 2026-11-23). */
 const PICK_MS = 260
+/** "All of the above" waits longer, so every box can be seen turning checked before the chat moves on (Tamy, 2026-11-23: 0.38s was too quick to see). */
+const ALL_PICK_MS = 900
 
 /**
  * A pick that shows before it is sent: the option picked takes the accent background, the others fade out, and the answer is sent a moment later, so the click visibly lands before the
@@ -320,7 +322,7 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
           const all = choices.map((c) => c.label)
           setPicked(all)
           setSending(true)
-          window.setTimeout(() => onAll(all), PICK_MS + 120)
+          window.setTimeout(() => onAll(all), ALL_PICK_MS)
         }}
       />
     </Choices>

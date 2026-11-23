@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- "All of the above" waits 0.9s (was about 0.4s) after ticking every box before the chat moves on, so the checked boxes can be seen.
 - The New study chat animates its answers: a picked option stays highlighted while the others fade out, and it is sent about 0.26s later; "All of the above" ticks every box before it sends; each new message and each new set of options fades in while rising 8px (0.4s; fade only with reduced motion). Messages already there when the chat opens don't animate.
 - A replaced question's heading in the review starts with "Replace": "Replace Question 5: None of the topics is about recent policy updates.", still in question order with the other items.
 - A replaced question in the review has why it goes as its heading ("Question 5: None of the topics is about recent policy updates.") and the replacement as its bullet, instead of "Question 5: Replace question".
