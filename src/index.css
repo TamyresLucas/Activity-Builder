@@ -27,7 +27,7 @@
 }
 
 
-/* Moving between the New study steps (Tamy, 2026-11-23): the next step slides in from the right and fades in, a step reached with Back slides in from the left. Reduced motion only fades. */
+/* Moving between the New study steps (Tamy, 2026-11-23): after a short pause (150ms) the next step slides in from the right and fades in, a step reached with Back slides in from the left. Reduced motion only fades, with no pause. */
 @keyframes step-in-forward {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
@@ -41,7 +41,7 @@
   to { opacity: 1; }
 }
 .step-enter {
-  animation: step-in-forward 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: step-in-forward 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
 .step-enter[data-step-dir="back"] {
   animation-name: step-in-back;
