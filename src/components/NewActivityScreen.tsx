@@ -168,7 +168,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want in-depth answers from many people on a short deadline." onSelect={() => goTo('choose')} />
             <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want in-depth answers on sensitive or complex topics." disabled />
-            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want numbers to measure and compare, like what share of customers prefer one option." disabled />
+            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure and compare how people think and behave." disabled />
           </div>
         </div>
       </main>

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The Survey card reads "Best if you want to measure and compare how people think and behave."
 - The data collection mode cards' "Best if…" lines are in plain words: AI-led interview "in-depth answers from many people on a short deadline", Live interview "in-depth answers on sensitive or complex topics", Survey "numbers to measure and compare, like what share of customers prefer one option".
 - The data collection mode cards' "Best if…" lines place each mode on qual depth and quant scale: AI-led interview "qual depth at quant scale", Live interview "qual depth on sensitive or complex topics", Survey "quant scale to measure what people think or do".
 - The AI-led interview card says what the follow-ups are for: "…with an AI moderator, who follows up to dig deeper into each answer."
