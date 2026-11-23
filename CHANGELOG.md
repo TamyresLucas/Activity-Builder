@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The data collection mode cards' "Best if…" lines place each mode on qual depth and quant scale: AI-led interview "qual depth at quant scale", Live interview "qual depth on sensitive or complex topics", Survey "quant scale to measure what people think or do".
 - The AI-led interview card says what the follow-ups are for: "…with an AI moderator, who follows up to dig deeper into each answer."
 - The AI-led interview card reads "Participants choose when to talk one on one with an AI moderator, who asks follow-up questions." ("whenever it suits them" was unclear about who it referred to).
 - The data collection mode cards answer "Choose how participants take part" with participants as the subject: "Participants talk one on one with an AI moderator that asks follow-up questions, whenever it suits them.", "Participants talk with a moderator in real time, one on one or in a group.", "Participants answer a set of questions on their own, with no moderator."

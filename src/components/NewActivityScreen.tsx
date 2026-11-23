@@ -156,7 +156,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
     )
 
   // The first step: the data collection mode (Tamy, 2026-11-20). Same pattern as "How do you want to create your study?": a question, one line under it, and a card for each choice with
-  // what it is and a bold "Best if…". Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card (Tamy, 2026-11-23). Only AI-led interviews can be set up here for now, so the other two say Coming soon and can't be picked.
+  // what it is and a bold "Best if…". Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best if…" places each on qual depth and quant scale (Tamy, 2026-11-23). Only AI-led interviews can be set up here for now, so the other two say Coming soon and can't be picked.
   if (step === 'mode')
     return (
       <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -166,9 +166,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => goTo('choose')} />
-            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
-            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure how many people think or do something." disabled />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want qual depth at quant scale." onSelect={() => goTo('choose')} />
+            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want qual depth on sensitive or complex topics." disabled />
+            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want quant scale to measure what people think or do." disabled />
           </div>
         </div>
       </main>
