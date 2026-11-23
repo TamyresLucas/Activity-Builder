@@ -19,6 +19,31 @@ describe('a study imported from a file', () => {
     expect(notes[1]).toMatch(/Question 3 looks like a grid/)
   })
 
+  it('splits a grid laid out as a table into one single choice question per row, and says so (Tamy, 2026-11-23)', () => {
+    const file = 'Intro\n2. [Matrix] How satisfied are you with each of the following?\n\tVery satisfied\tSomewhat satisfied\tNot satisfied\nPrice\t\t\t\nDelivery speed\t\t\t\n3. Why did you cancel?'
+    const { questions, notes } = fitImported(
+      [
+        { text: 'How did you hear about us?', kind: 'select-one', options: ['Friend', 'Ad'] },
+        { text: 'How satisfied are you with each of the following?', kind: 'rating', grid: true },
+        { text: 'Why did you cancel?', kind: 'open-end' },
+        { text: 'How likely are you to recommend us?', kind: 'rating', scale: { max: 11 } },
+      ],
+      file,
+    )
+    expect(questions.map((q) => q.text)).toEqual(['How did you hear about us?', 'How satisfied are you with price?', 'How satisfied are you with delivery speed?', 'Why did you cancel?', 'How likely are you to recommend us?'])
+    expect(questions[1]).toMatchObject({ kind: 'select-one', options: ['Very satisfied', 'Somewhat satisfied', 'Not satisfied'], label: 'Price' })
+    expect(questions[1].grid).toBeUndefined()
+    expect(notes[0]).toBe("Question 2 was a grid, which a study can't have, so I split it into questions 2 to 3, one per row, as single choice. Tell me if you'd rather keep it as one question or remove them.")
+    // Numbers after the split follow the study as built.
+    expect(notes[1]).toMatch(/^Question 5 has an 11-point scale/)
+  })
+
+  it('keeps a grid it cannot read rows from as one question and points it out', () => {
+    const { questions, notes } = fitImported([{ text: 'Rate each of these [grid]', kind: 'select-one', options: ['Good', 'Bad'] }], 'Rate each of these [grid]\nGood\nBad')
+    expect(questions).toHaveLength(1)
+    expect(notes[0]).toMatch(/Question 1 looks like a grid/)
+  })
+
   it('opens the chat saying what came from the file, what the AI wrote and what changed', () => {
     const a = blankActivity('Flowers', 'unknown', 'P', { goal: 'Learn why people buy flower baskets, to decide the spring range.', audience: '', objectives: ['Understand why they buy.', 'Learn what they want.'], questions: [{ text: 'Why did you buy it?', kind: 'open-end' }], file: { name: 'guide.docx', type: 'DOCX', text: 'x' } })
     const text = importRecap(a, ['goal', 'objectives'], ['Question 1 has a 4-point scale; a rating here has 3 or 5 points, so I set it to 5. Check its end labels.'], 'guide.docx')

@@ -70,6 +70,36 @@ const MAX_PDF_PAGES = 40
 /** Less text than this means a scanned PDF (images): only the AI can read it. */
 const MIN_PDF_TEXT = 40
 
+const xmlText = (xml: string) =>
+  xml
+    .replace(/<\/w:p>|<w:br\/>/g, '\n')
+    .replace(/<w:tab\/>/g, '\t')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+
+/** An answer cell of a grid: empty, or a box or circle to tick. */
+const ANSWER_CELL = /^[\s☐□○◯◻▢❍⚪]*$/
+
+/**
+ * The text of a .docx's word/document.xml. A table that is a grid (its body rows have only a label and empty or tick-box cells) is kept as rows, one line each with its cells split by
+ * tabs, so the import can split it into one question per row (Tamy, 2026-11-23). Any other table (a discussion guide laid out in a table) reads as before, a cell's paragraphs line by line.
+ */
+export function docxXmlText(xml: string): string {
+  const withGrids = xml.replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (table) => {
+    const rows = (table.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) ?? []).map((row) => (row.match(/<w:tc[ >][\s\S]*?<\/w:tc>/g) ?? []).map((cell) => xmlText(cell).replace(/\s+/g, ' ').trim()))
+    const [head, ...body] = rows
+    const grid = !!head && head.length >= 3 && body.length >= 2 && body.every((cells) => cells.length === head.length && !!cells[0] && cells.slice(1).every((c) => ANSWER_CELL.test(c)))
+    return grid ? `<w:p>${rows.map((cells) => cells.join('\t')).join('<w:br/>')}</w:p>` : table
+  })
+  return xmlText(withGrids)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** The plain text of a .docx (a zip whose word/document.xml holds the paragraphs), or undefined when it can't be read. */
 async function readDocxText(file: File): Promise<string | undefined> {
   try {
@@ -96,18 +126,7 @@ async function readDocxText(file: File): Promise<string | undefined> {
         const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
         const data = buf.subarray(start, start + size)
         const bytes = method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
-        return new TextDecoder()
-          .decode(bytes)
-          .replace(/<\/w:p>|<w:br\/>/g, '\n')
-          .replace(/<w:tab\/>/g, '\t')
-          .replace(/<[^>]+>/g, '')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"')
-          .replace(/&apos;/g, "'")
-          .replace(/&amp;/g, '&')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim()
+        return docxXmlText(new TextDecoder().decode(bytes))
       }
       at += 46 + nameLength + extraLength + commentLength
     }
