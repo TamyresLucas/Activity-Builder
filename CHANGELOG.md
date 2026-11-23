@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The second New study step names what was picked in the first instead of "study": "How do you want to create your AI-led interview?", and its cards say "interview" (shape the interview together, AI builds your interview, name your interview, copy an interview). Live interview and Survey have their words ready for when they open.
 - Fixed: the Coming soon badge was cut off on the narrow Start from a copy card; it is now pinned to each card's top-right corner, level with the icon.
 - A New study card that can be picked lifts 4px on hover, easing in over 0.2s with its shadow (not with reduced motion); Coming soon cards stay still.
 - Cards for what isn't available yet (Live interview, Survey, Start from a copy) keep the default card look, no longer greyed out, with a "Coming soon" badge in the Inferred tag's style in the top-right corner; their descriptions no longer start with "Coming soon." and they still can't be picked.

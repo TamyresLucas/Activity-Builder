@@ -27,6 +27,13 @@ interface Props {
   studyNames?: string[]
 }
 
+/** What each data collection mode is called in the second step: in full in the heading, and short in the cards' text (Tamy, 2026-11-23). */
+const MODE_NOUNS = {
+  'ai-interview': { full: 'AI-led interview', short: 'interview', article: 'an' },
+  'live-interview': { full: 'live interview', short: 'interview', article: 'an' },
+  survey: { full: 'survey', short: 'survey', article: 'a' },
+} as const
+
 /**
  * A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. The
  * "Best if…" sentence is semibold, the only emphasis on the card, so the four can be compared at a glance (Tamy, 2026-11-16).
@@ -81,6 +88,10 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  */
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
   const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>('mode')
+  // The data collection mode picked in the first step names what is created in the second ("How do you want to create your AI-led interview?"), instead of "study" (Tamy, 2026-11-23).
+  // Only AI-led interviews can be picked for now; the others are here for when they open.
+  const [collection, setCollection] = useState<keyof typeof MODE_NOUNS>('ai-interview')
+  const noun = MODE_NOUNS[collection]
   // Which way the last move went, so the step slides in from the right (next) or the left (Back) (Tamy, 2026-11-23; `.step-enter` in index.css).
   const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward')
   const goTo = (next: typeof step, dir: 'forward' | 'back' = 'forward') => {
@@ -169,7 +180,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want in-depth answers from many people on a short deadline." onSelect={() => goTo('choose')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want in-depth answers from many people on a short deadline." onSelect={() => { setCollection('ai-interview'); goTo('choose') }} />
             <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want in-depth answers on sensitive or complex topics." disabled />
             <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure and compare how people think and behave." disabled />
           </div>
@@ -182,7 +193,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       <main key="choose" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your study?</h1>
+            <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your {noun.full}?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
           </div>
           {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
@@ -191,12 +202,12 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you’d like help figuring out the details." onSelect={() => goTo('guided')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Import a discussion guide you’ve already written and AI builds your study from it. Word (.docx) files only." bestIf="Best if your questions are already written." onSelect={() => filePicker.current?.click()} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => goTo('scratch')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description={`Tell AI what you want to learn and shape the ${noun.short} together.`} bestIf="Best if you’d like help figuring out the details." onSelect={() => goTo('guided')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description={`Import a discussion guide you’ve already written and AI builds your ${noun.short} from it. Word (.docx) files only.`} bestIf="Best if your questions are already written." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your own questions in the builder.`} bestIf={`Best if you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
-            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Copy a study from another project and edit it here." disabled />
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description={`Copy ${noun.article} ${noun.short} from another project and edit it here.`} disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
           <div>
