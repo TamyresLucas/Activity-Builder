@@ -39,7 +39,7 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
       title={title}
       // Not available yet: the card keeps its default look (readable, so people can see what is coming) with a Coming soon badge in the Inferred tag's style, top right, and can't be picked
       // (Tamy, 2026-11-23; it was greyed out at 60% opacity, below the AA contrast for its text).
-      badge={disabled ? <Badge type="secondary">Coming soon</Badge> : undefined}
+      badge={disabled ? <Badge type="secondary" className="absolute top-4 right-4">Coming soon</Badge> : undefined}
       description={
         bestIf ? (
           <>
@@ -52,8 +52,8 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; the header row puts a badge in the card's top-right corner, level with the icon (Tamy, 2026-11-23). A card that can be picked lifts 4px on hover (not with reduced motion).
-      className={`[&>div:first-child]:items-start [&>div:first-child]:justify-between [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition duration-200 ease-out hover:-translate-y-1 hover:border-accent hover:shadow-md motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary'}`}
+      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; a badge is pinned to the card's top-right corner, level with the icon (Tamy, 2026-11-23), so a long title on a narrow card can't push it out. A card that can be picked lifts 4px on hover (not with reduced motion).
+      className={`relative [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition duration-200 ease-out hover:-translate-y-1 hover:border-accent hover:shadow-md motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary'}`}
       onClick={choose}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
