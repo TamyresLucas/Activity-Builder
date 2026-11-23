@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The Description icon (on the card's type tag, in the type menu and in the chat) uses the same accent colour and duotone style as the question type icons.
 - The New study screen opens on "What do you want to create?" instead of "What kind of study do you want to create?".
 - "Back to project" shows as soon as the project name in the breadcrumb is hovered, with no delay.
 - The breadcrumb's folder is always an open folder: outlined at rest, filled on hover and keyboard focus.

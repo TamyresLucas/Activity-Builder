@@ -49,7 +49,10 @@ export function QuestionTypeMenu({ kind, kinds, label, onChange, name }: Props) 
   )
 }
 
-/** The type's icon: the design system's, and for a description (which the design system has no icon for) Phosphor's left-aligned text lines, read as "text to read". */
+/**
+ * The type's icon: the design system's, and for a description (which the design system has no icon for) Phosphor's left-aligned text lines, read as "text to read", in the same
+ * duotone style and accent colour as the design system's type icons (`QuestionTypeIcon` defaults to text-accent-foreground; Tamy, 2026-11-23).
+ */
 export function KindIcon({ kind, size }: { kind: QuestionKind; size: number }) {
-  return kind === 'description' ? <TextAlignLeft size={size} weight="duotone" aria-hidden /> : <QuestionTypeIcon type={iconType(kind)} size={size} aria-hidden />
+  return kind === 'description' ? <TextAlignLeft size={size} weight="duotone" aria-hidden className="text-accent-foreground" /> : <QuestionTypeIcon type={iconType(kind)} size={size} aria-hidden />
 }
