@@ -162,7 +162,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h1 className="text-heading-h1 text-surface-foreground">What kind of study do you want to create?</h1>
+            <h1 className="text-heading-h1 text-surface-foreground">What do you want to create?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

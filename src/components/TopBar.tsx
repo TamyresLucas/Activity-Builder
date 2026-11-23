@@ -68,7 +68,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
           </Tooltip>
         )}
         <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
-          <Tooltip>
+          {/* "Back to project" shows as soon as the project name is hovered, with no delay (Tamy, 2026-11-23). */}
+          <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
               <button type="button" className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
