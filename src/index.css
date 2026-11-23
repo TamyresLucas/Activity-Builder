@@ -41,7 +41,7 @@
   to { opacity: 1; }
 }
 .step-enter {
-  animation: step-in-forward 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: step-in-forward 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .step-enter[data-step-dir="back"] {
   animation-name: step-in-back;
@@ -49,6 +49,6 @@
 @media (prefers-reduced-motion: reduce) {
   .step-enter,
   .step-enter[data-step-dir="back"] {
-    animation: step-fade-in 240ms ease-out both;
+    animation: step-fade-in 350ms ease-out both;
   }
 }
