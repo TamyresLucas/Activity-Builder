@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-23
+- The New study step animation is slower: 0.48s instead of 0.32s (0.24s instead of 0.16s for the reduced-motion fade).
 - Moving between the New study steps (kind of study, how to create it, Start from an idea, Start from scratch) animates: the next step slides in from the right and fades in over 0.32s, a step reached with Back slides in from the left, and with reduced motion it only fades.
 - **Deployed** deploy-2026-11-23-2: 003c7c2 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.38.0 to 0.39.0: selecting a question card with a click puts its question text in edit mode, with the cursor at the end and no page jump, so it's clear which question is selected (Megan's test, 2026-11-18). A click on the card's buttons, fields or drag handle, a selection from the Outline or the chat, and the chat review's highlight don't open it.
