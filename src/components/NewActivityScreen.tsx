@@ -78,6 +78,13 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  */
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
   const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>('mode')
+  // Which way the last move went, so the step slides in from the right (next) or the left (Back) (Tamy, 2026-11-23; `.step-enter` in index.css).
+  const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward')
+  const goTo = (next: typeof step, dir: 'forward' | 'back' = 'forward') => {
+    setStepDir(dir)
+    setStep(next)
+  }
+  // Each step's screen has its own key, so it remounts and the enter animation plays on every move.
   /**
    * Start from a file (Tamy, 2026-11-16): the card opens the file picker at once, with no page of its own. Once a file is picked, a screen says "Building your study" while it is read (the same
    * reading Create from scratch used for its upload: `analyzeImport`), then the builder opens with its name, goal, audience, objectives and questions. A file with no readable text returns here
@@ -152,14 +159,14 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
   // what it is and a bold "Best if…". Only AI-led interviews can be set up here for now, so the other two say Coming soon and can't be picked.
   if (step === 'mode')
     return (
-      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+      <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">What kind of study do you want to create?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="An AI moderator talks with each participant one on one and asks follow-up questions. Participants take part when it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => setStep('choose')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="An AI moderator talks with each participant one on one and asks follow-up questions. Participants take part when it suits them." bestIf="Best if you want the why behind answers from many people, fast." onSelect={() => goTo('choose')} />
             <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. A moderator talks with participants in real time, one on one or in a group." bestIf="Best if your topic is sensitive, complex or exploratory." disabled />
             <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set questionnaire on their own, with no moderator." bestIf="Best if you want to measure how many people think or do something." disabled />
           </div>
@@ -169,7 +176,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
 
   if (step === 'choose')
     return (
-      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+      <main key="choose" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-240 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your study?</h1>
@@ -181,9 +188,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you’d like help figuring out the details." onSelect={() => setStep('guided')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description="Tell AI what you want to learn and shape the study together." bestIf="Best if you’d like help figuring out the details." onSelect={() => goTo('guided')} />
             <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description="Import a discussion guide you’ve already written and AI builds your study from it. Word (.docx) files only." bestIf="Best if your questions are already written." onSelect={() => filePicker.current?.click()} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => setStep('scratch')} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
@@ -191,7 +198,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
           <div>
             {/* Back to the data collection mode, the same Back as the other steps. */}
-            <Button type="button" variant="outline" onClick={() => setStep('mode')}>
+            <Button type="button" variant="outline" onClick={() => goTo('mode', 'back')}>
               <ArrowLeft size={16} aria-hidden /> Back
             </Button>
           </div>
@@ -213,10 +220,15 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
       </main>
     )
 
-  if (step === 'scratch') return <ScratchSetup onCreate={onCreateBlank} onBack={() => setStep('choose')} />
+  if (step === 'scratch')
+    return (
+      <div key="scratch" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 flex-col">
+        <ScratchSetup onCreate={onCreateBlank} onBack={() => goTo('choose', 'back')} />
+      </div>
+    )
 
   return (
-    <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+    <main key="guided" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
       <div className="flex w-full max-w-188 flex-col gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-heading-h1 text-surface-foreground">Let’s turn your questions into insights</h1>
@@ -274,7 +286,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
         {dropNote && <p className="text-body-small text-destructive-foreground">{dropNote}</p>}
         <div>
           {/* The same Back as Create from scratch: outline, default size, "Back" (Tamy, 2026-11-12). */}
-          <Button type="button" variant="outline" onClick={() => setStep('choose')}>
+          <Button type="button" variant="outline" onClick={() => goTo('choose', 'back')}>
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
         </div>
