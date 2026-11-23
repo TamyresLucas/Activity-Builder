@@ -27,28 +27,34 @@
 }
 
 
-/* Moving between the New study steps (Tamy, 2026-11-23): after a short pause (150ms) the next step slides in from the right and fades in, a step reached with Back slides in from the left. Reduced motion only fades, with no pause. */
-@keyframes step-in-forward {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: none; }
+/* Moving between the New study steps (Tamy, 2026-11-23): after a short pause (150ms) the next step fades in from 0 to 100% opacity, evenly over the whole 700ms, while it slides in
+   from the right (from the left after Back). The fade has its own even curve: on the slide's ease-out curve the opacity reached almost 100% in the first moments and read as a jump. Reduced
+   motion only fades, with no pause. */
+@keyframes step-slide-forward {
+  from { transform: translateX(24px); }
+  to { transform: none; }
 }
-@keyframes step-in-back {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: none; }
+@keyframes step-slide-back {
+  from { transform: translateX(-24px); }
+  to { transform: none; }
 }
 @keyframes step-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 .step-enter {
-  animation: step-in-forward 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  animation:
+    step-fade-in 700ms ease-in-out 150ms both,
+    step-slide-forward 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
 .step-enter[data-step-dir="back"] {
-  animation-name: step-in-back;
+  animation:
+    step-fade-in 700ms ease-in-out 150ms both,
+    step-slide-back 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
 @media (prefers-reduced-motion: reduce) {
   .step-enter,
   .step-enter[data-step-dir="back"] {
-    animation: step-fade-in 350ms ease-out both;
+    animation: step-fade-in 350ms ease-in-out both;
   }
 }
