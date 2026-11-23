@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fitHeading, improvementsPreview, pairReplacements, reviewItems, type PlanFit } from '../intake/improvements'
 
-// Tamy, 2026-11-23: a question removed while others are added reads as "Replace question", not a removal plus an addition.
+// Tamy, 2026-11-23: a question removed while others are added reads as one replacement, not a removal plus an addition.
 describe('a question removed while others are added', () => {
   const fit: PlanFit = {
     missing: [{ topic: 'Understand why they cancel.', question: 'What made you decide to cancel?' }],
@@ -20,10 +20,10 @@ describe('a question removed while others are added', () => {
     expect(paired.extra).toBeUndefined()
   })
 
-  it('shows as "Question N: Replace question" with why it goes and what replaces it', () => {
+  it('has why it goes as its heading and what replaces it as its bullet', () => {
     const { items } = reviewItems([], pairReplacements(fit))
-    expect(items.map((i) => i.title)).toEqual(['Question 2: Replace question', 'Question 4: Replace question'])
-    expect(items[0].steps).toEqual(['None of the topics is about colour preferences.', 'Replace it with “What made you decide to cancel?” It covers “Understand why they cancel”, which none of your questions covers yet.'])
+    expect(items.map((i) => i.title)).toEqual(['Question 2: None of the topics is about colour preferences.', 'Question 4: None of the topics is about cars.'])
+    expect(items[0].steps).toEqual(['Replace it with “What made you decide to cancel?” It covers “Understand why they cancel”, which none of your questions covers yet.'])
     expect(improvementsPreview([], 4, pairReplacements(fit))).not.toMatch(/Remove question|Add a question/)
   })
 

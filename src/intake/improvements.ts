@@ -207,7 +207,7 @@ export const outsideWhy = (note?: string, question?: string) => {
 
 /**
  * A question removed while others are added is one replacement, not a removal plus an addition (Tamy, 2026-11-23): each question outside the topics takes the next question to add (one for
- * an uncovered topic first, then one to reach the shortest interview), shown as "Replace question" and swapped in its place by Build with improvements. What is left over stays a removal
+ * an uncovered topic first, then one to reach the shortest interview), shown with the reason as its heading and swapped in its place by Build with improvements. What is left over stays a removal
  * or an addition.
  */
 export function pairReplacements(fit: PlanFit): PlanFit {
@@ -236,7 +236,8 @@ export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined
   // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet. Every question outside the topics is removed; new questions keep the interview long enough (`extra`).
   const off = (fit?.offTopic ?? []).map((q) =>
     q.replaceWith
-      ? { title: `Question ${q.number}: Replace question`, steps: [outsideWhy(q.note, q.text), `Replace it with “${q.replaceWith.trim()}”${q.replaceWhy ? ` ${q.replaceWhy}` : ''}`] }
+      ? // The reason it goes is the heading, like the other items' headings, and the replacement its bullet (Tamy, 2026-11-23: not "Replace question").
+        { title: `Question ${q.number}: ${outsideWhy(q.note, q.text)}`, steps: [`Replace it with “${q.replaceWith.trim()}”${q.replaceWhy ? ` ${q.replaceWhy}` : ''}`] }
       : { title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note, q.text)] },
   )
   const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)

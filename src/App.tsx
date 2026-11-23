@@ -159,7 +159,7 @@ export default function App() {
     const topics = objectivesOf(created)
     // A question outside the topics comes with a reason; a standard demographic question is unlinked with no reason and is never flagged (as the prompt says).
     const flagged = (coverage?.assignments ?? []).filter((a) => a.objectiveId === null && !!a.note?.trim())
-    // Every one of the researcher's questions misses the plan (Tamy, 2026-11-17): each gets a replacement written from the plan, shown as "Replace question" with the new wording,
+    // Every one of the researcher's questions misses the plan (Tamy, 2026-11-17): each gets a replacement written from the plan, shown with the reason as its heading and the new wording,
     // instead of a list of removals and a list of additions. Any other case is unchanged.
     const theirsCount = asked.filter((q) => theirs.includes(`q:${q.id}`)).length
     const complete = theirsCount >= 1 && flagged.filter((a) => theirs.includes(`q:${a.questionId}`)).length === theirsCount
