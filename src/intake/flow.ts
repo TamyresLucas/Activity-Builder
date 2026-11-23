@@ -8,6 +8,7 @@ import { skipsQuestions } from './skip'
 import { statesWhatToLearn } from './learningStated'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { lengthPushback } from './length'
+import { isQuestionList } from './questionList'
 import { NONE_OF_THE_ABOVE, objectivesPicked, OBJECTIVES_QUESTION, readLooksBroken, emptyDraft, ruleNamed, briefSource, extractMessages, missingBrief, draftOf, nameFromGoal, nextAsk, parseQuestions, detectSettings, languageFrom, languagesIn, applyOfflineChange, extractObjectives, placeholderOptions, questionsWithoutOptions, readDocumentBrief, readMessage, replyFor, withDefaultScales, type Ask, type Draft } from './system'
 
 /** What the AI wrote and tags Inferred, in words: “the research goal and the learning objectives”. */
@@ -417,7 +418,8 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       const fileText = listed.rest
       if (listed.objectives.length && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) draft = { ...draft, objectives: listed.objectives }
       draft = { ...draft, ...(fromFile.welcome && !draft.welcome ? { welcome: fromFile.welcome } : {}), ...(fromFile.goodbye && !draft.goodbye ? { goodbye: fromFile.goodbye } : {}) }
-      if (!draft.questions.length) draft = { ...draft, questions: parseQuestions(fileText) }
+      // A brief, concepts or notes (not a discussion guide, no questions for respondents) brings no questions to build from (Tamy, 2026-11-23): `isQuestionList`.
+      if (!draft.questions.length && isQuestionList(fileText)) draft = { ...draft, questions: parseQuestions(fileText) }
       draft = { ...draft, settings: { ...detectSettings(fileText), ...draft.settings } }
       // The goal, the audience and the name as the document states them are read by rules; the AI reads it only for what is still missing (one read), and when it can't the chat asks for it.
       if (!draft.goal || !draft.audience) {

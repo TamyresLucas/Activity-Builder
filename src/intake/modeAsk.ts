@@ -23,6 +23,12 @@ export const shouldAskMode = (text: string, file: IntakeFile | null): boolean =>
  */
 export const bringsMaterial = (text: string, file: IntakeFile | null): boolean => !!file || readMessage(text).draft.questions.length >= 2
 
+/**
+ * "Improve it, or build it as written?" has something to ask about only when the plan holds questions of the researcher's own (Melanie, 2026-11-20). A file that is not a question list
+ * leaves none (`isQuestionList`, Tamy 2026-11-23), so the chat never asks and the Study Plan keeps its Build study button.
+ */
+export const hasOwnQuestions = (proposal: { questions: { byAssistant?: boolean }[] } | null | undefined): boolean => !!proposal?.questions.some((q) => !q.byAssistant)
+
 /** The name of the attachment a pasted block becomes, and its type badge. */
 export { PASTED_NAME } from '../ai/attachedFile'
 export const PASTED_TYPE = 'TEXT'

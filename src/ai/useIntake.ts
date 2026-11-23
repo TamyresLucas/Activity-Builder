@@ -9,7 +9,7 @@ import type { Ask } from '../intake/system'
 import { improvementsPreview, type PlanFit, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
+import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -495,7 +495,7 @@ export function useIntake(
     // reply (whose call to action to click Build study waits until the plan is shown).
     // Only when there is something to improve: questions of the researcher's own in the plan. A file or pasted text with none (concepts, a brief, stimulus) is not asked about (Melanie's
     // feedback session, 2026-11-20: "which questions? I didn't bring any questions"; until then any file counted, Tamy 2026-11-18).
-    const somethingBrought = !!proposalRef.current?.questions.some((q) => !q.byAssistant)
+    const somethingBrought = hasOwnQuestions(proposalRef.current)
     if (automatic && broughtRef.current && somethingBrought && !modeChosenRef.current && !modeAskRef.current) {
       const next: { method: ResearchMethod; fit?: PlanFit } = { method: picked }
       modeAskRef.current = next

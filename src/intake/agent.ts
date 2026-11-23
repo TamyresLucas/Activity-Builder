@@ -65,6 +65,11 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
           description:
             'Give it on the turn that reads the researcher\'s message. true when the message gives interview questions, a discussion guide or messages to put in the study (content to build from). false when they describe what they want to learn (a line like "Which brands do my customers prefer?" in an idea is their research question, not an interview question), answer you, or ask you something. When false, any questions read into the plan from that message are taken out.',
         },
+        question_list: {
+          type: Type.BOOLEAN,
+          description:
+            'Give it on the turn that reads an attached file or pasted text. true when it is a discussion guide or clearly lists interview questions to ask respondents. false when it is a brief, concepts, stimulus, notes or research questions (what the researcher wants to learn, not what respondents are asked). When false, the questions read into the plan from it are taken out and the study is planned as if they brought no questions: never offer to build it as written.',
+        },
         // The study details the questions depend on (Zolin's item 3, 2026-11-16): their own fields, never the goal's last sentence.
         links: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Every link respondents open (site, app or prototype), in full. Give all of them each time.' },
         material: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'The exact wording of each tagline, name or message to test, word for word. Give all of them each time.' },
@@ -159,6 +164,8 @@ export interface AgentState {
   learningStated?: boolean
   /** The assistant said, with update_plan, whether the researcher's message brought content to build from (questions, a guide) or only talked about what to learn (Tamy, 2026-11-18). */
   broughtContent?: boolean
+  /** The assistant said, with update_plan, whether the attached file or pasted text is a question list to build from (Tamy, 2026-11-23). */
+  questionList?: boolean
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -283,7 +290,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       }
       const details = detailsFrom(args, d.details)
       if (details) next.details = details
-      return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}), ...(typeof args.brought_content === 'boolean' ? { broughtContent: args.brought_content } : {}) })
+      return done({ ...state, draft: next, ...(typeof args.learning_stated === 'boolean' ? { learningStated: args.learning_stated } : {}), ...(typeof args.brought_content === 'boolean' ? { broughtContent: args.brought_content } : {}), ...(typeof args.question_list === 'boolean' ? { questionList: args.question_list } : {}) })
     }
     case 'add_questions': {
       const list = Array.isArray(args.questions) ? args.questions : []

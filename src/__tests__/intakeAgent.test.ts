@@ -5,8 +5,9 @@ import { buildActivity, toQuestions, type Proposal } from '../ai/intake'
 import { MAX_ROUNDS, runIntakeAgent, type AgentReply, type AskAgent } from '../ai/intakeAgent'
 import { MAX_AGENT_ASKS, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { advanceIntake, type IntakeAi } from '../intake/flow'
-import { readyToChooseMode } from '../intake/modeAsk'
+import { hasOwnQuestions, readyToChooseMode } from '../intake/modeAsk'
 import { studiesNote } from '../intake/projectStudies'
+import { isQuestionList } from '../intake/questionList'
 import { emptyDraft, withListedScales, goalWithoutAsides, languageFrom, parseQuestions, splitInlineList } from '../intake/system'
 import { enableAllFeatures, restoreFeatures } from '../features'
 
@@ -607,5 +608,37 @@ describe('whether a typed message brought content to build from (Tamy, 2026-11-1
   it('leaves it to the rules when the assistant does not say', async () => {
     const turn = await runIntakeAgent({ text: idea, previous: null, pending: null, mode: 'review', source: idea }, [], scripted(call('update_plan', PLAN), say('Here is the plan.')))
     expect(turn.proposal.broughtContent).toBeUndefined()
+  })
+})
+
+describe('an attached file that is not a question list (Tamy, 2026-11-23)', () => {
+  const brief = 'Project brief: dog food range\nWe want to decide which dog food brands to carry next spring.\nResearch questions:\n1. Which brands do pet owners prefer?\n2. What drives switching between brands?\n3. How price-sensitive are premium buyers?'
+  const guide = 'Discussion guide\n1. How long have you had your dog?\n2. Which dog food do you buy today, and why?\n3. What would make you switch brands?'
+  const turnWith = (text: string) => ({ text: '', previous: null, pending: null, mode: 'review' as const, source: text, attached: 'file.docx', files: [{ name: 'file.docx', type: 'DOCX', text }] })
+  it('takes out the questions read from it when the assistant says it is not a question list', async () => {
+    const turn = await runIntakeAgent(turnWith(brief), [], scripted(call('update_plan', { ...PLAN, question_list: false }), say('Here is the plan.')))
+    expect(turn.proposal.questions.filter((q) => !q.byAssistant)).toEqual([])
+  })
+  it('keeps a discussion guide\'s questions when the assistant says it is one', async () => {
+    const turn = await runIntakeAgent(turnWith(guide), [], scripted(call('update_plan', { ...PLAN, question_list: true }), say('Here is the plan.')))
+    expect(turn.proposal.questions.map((q) => q.text)).toEqual(['How long have you had your dog?', 'Which dog food do you buy today, and why?', 'What would make you switch brands?'])
+  })
+  it('reads the file by rules when the assistant does not say', async () => {
+    const fromBrief = await runIntakeAgent(turnWith(brief), [], scripted(call('update_plan', PLAN), say('Here is the plan.')))
+    expect(fromBrief.proposal.questions.filter((q) => !q.byAssistant)).toEqual([])
+    const fromGuide = await runIntakeAgent(turnWith(guide), [], scripted(call('update_plan', PLAN), say('Here is the plan.')))
+    expect(fromGuide.proposal.questions).toHaveLength(3)
+  })
+  it('leaves nothing to ask "improve or build as written" about, so the Study Plan keeps Build study', async () => {
+    const fromBrief = await runIntakeAgent(turnWith(brief), [], scripted(call('update_plan', { ...PLAN, question_list: false }), say('Here is the plan.')))
+    expect(hasOwnQuestions(fromBrief.proposal)).toBe(false)
+    const fromGuide = await runIntakeAgent(turnWith(guide), [], scripted(call('update_plan', { ...PLAN, question_list: true }), say('Here is the plan.')))
+    expect(hasOwnQuestions(fromGuide.proposal)).toBe(true)
+  })
+  it('tells a guide from research questions by rules', () => {
+    expect(isQuestionList(brief)).toBe(false)
+    expect(isQuestionList(guide)).toBe(true)
+    expect(isQuestionList('Why did you cancel?\nWhat would bring you back?\nWhat did you use instead of us?')).toBe(true)
+    expect(isQuestionList('Concept A: a snack box for kids.\nConcept B: a snack box for adults.')).toBe(false)
   })
 })

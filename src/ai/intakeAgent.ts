@@ -13,6 +13,7 @@ import type { IntakeMode, Proposal } from './intake'
 import { PASTED_NAME, withAttachedFiles, type AttachedFile } from './attachedFile'
 import { studiesNote } from '../intake/projectStudies'
 import { unsupportedAsk } from '../intake/unsupported'
+import { isQuestionList } from '../intake/questionList'
 import { withoutNextStep } from '../intake/modeAsk'
 import { checkPlatform, type CheckPlatform } from './platformFacts'
 
@@ -134,6 +135,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   let seeded = false
   /** The questions the rules read from the typed message itself (not its file), taken out again when the assistant says the message brought no content. */
   let readFromText: string[] = []
+  /** The questions the rules read with an attached file or pasted text, taken out again when it is not a question list (Tamy, 2026-11-23). */
+  let readFromFile: string[] = []
   let stated = { goal: '', audience: '' }
   // The first message too: questions pasted in it are read into the plan by rules even when the model makes no tool call (a live test on 2026-11-10 lost all six to the template).
   // A file attached to this message is read the same way (Tamy, 2026-11-13: the assistant spent its rounds adding a file's questions and wrote no reply).
@@ -153,6 +156,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     seeded = read.questions.length > 0
     readFromText = attachedText ? [] : read.questions.map((q) => q.text)
+    readFromFile = attachedText ? read.questions.map((q) => q.text) : []
     // A goal and an audience stated under their labels are the researcher's words: put in the plan as written, and kept through this turn (Tamy, 2026-11-13).
     stated = statedBrief([turn.text, attachedText].filter((t) => t.trim()).join('\n\n'))
     if (stated.goal && !draft.goal.trim()) draft = { ...draft, goal: stated.goal }
@@ -177,7 +181,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.skip ? SKIP_ASKED : '',
     lengthNote([turn.source, turn.text].join('\n')),
     cutNote(turn.pending?.clarification.question, turn.text),
-    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.${readFromText.length ? ' If they are not interview questions for respondents (the researcher describing what they want to learn, or asking you something), say so with update_plan brought_content false and they are taken out.' : ''}` : '',
+    seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.${readFromText.length ? ' If they are not interview questions for respondents (the researcher describing what they want to learn, or asking you something), say so with update_plan brought_content false and they are taken out.' : ''}${readFromFile.length ? ' Say with update_plan question_list whether what they attached or pasted is a discussion guide or interview questions for respondents (true), or a brief, concepts, notes or research questions (false: they are taken out and the study is planned as if no questions came with it).' : ''}` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
     turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
@@ -235,8 +239,16 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     const read = new Set(readFromText)
     state = { ...state, draft: { ...state.draft, questions: state.draft.questions.filter((q) => q.byAssistant || !read.has(q.text)) } }
   }
+  // A file or pasted text that is not a discussion guide and has no interview questions for respondents (a brief, concepts, notes, research questions) is planned as if no questions came
+  // with it (Tamy, 2026-11-23): what the rules read from it comes out, so there is no "improve or build as written" and the Study Plan keeps its Build study button. The assistant says so
+  // with update_plan question_list; when it doesn't, the rules read the file (`isQuestionList`).
+  const notAList = readFromFile.length > 0 && (state.questionList ?? isQuestionList(attachedText)) === false
+  if (notAList) {
+    const read = new Set(readFromFile)
+    state = { ...state, draft: { ...state.draft, questions: state.draft.questions.filter((q) => q.byAssistant || !read.has(q.text)) } }
+  }
   // A question they brought that can't be built as written (a grid, a scale with other than 3 or 5 points) is asked about now, unless the assistant asks something else (Tamy, 2026-11-20).
-  if (seeded && !state.ask && !turn.skip) {
+  if (seeded && !notAList && !state.ask && !turn.skip) {
     const unsupported = unsupportedAsk(state.draft.questions)
     if (unsupported) state = { ...state, ask: unsupported }
   }
