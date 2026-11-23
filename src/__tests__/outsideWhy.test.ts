@@ -38,7 +38,7 @@ describe('when every question misses the plan, each one gets a replacement (Tamy
     const { improvementsPreview } = await import('../intake/improvements')
     const fit = { missing: [], offTopic: [{ number: 1, text: 'How fast does the ticketing system load?', note: 'None of the learning objectives is about ticketing system speed.', replaceWith: 'What made you decide to cancel your meal kit subscription?' }] }
     const text = improvementsPreview([], 1, fit)
-    expect(text).toContain('Question 1: None of the topics is about ticketing system speed.\n- Replace it with “What made you decide to cancel your meal kit subscription?”')
-    expect(text).not.toMatch(/Remove question|Replace question|don’t match/)
+    expect(text).toContain('Replace Question 1: None of the topics is about ticketing system speed.\n- Replace it with “What made you decide to cancel your meal kit subscription?”')
+    expect(text).not.toMatch(/Remove question|don’t match/)
   })
 })

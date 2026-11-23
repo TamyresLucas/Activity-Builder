@@ -236,11 +236,11 @@ export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined
   // "Question 2: Remove question" (Tamy, 2026-11-17), the reason as its bullet. Every question outside the topics is removed; new questions keep the interview long enough (`extra`).
   const off = (fit?.offTopic ?? []).map((q) =>
     q.replaceWith
-      ? // The reason it goes is the heading, like the other items' headings, and the replacement its bullet (Tamy, 2026-11-23: not "Replace question").
-        { title: `Question ${q.number}: ${outsideWhy(q.note, q.text)}`, steps: [`Replace it with “${q.replaceWith.trim()}”${q.replaceWhy ? ` ${q.replaceWhy}` : ''}`] }
+      ? // "Replace Question N:" and the reason it goes is the heading, and the replacement its bullet (Tamy, 2026-11-23).
+        { title: `Replace Question ${q.number}: ${outsideWhy(q.note, q.text)}`, steps: [`Replace it with “${q.replaceWith.trim()}”${q.replaceWhy ? ` ${q.replaceWhy}` : ''}`] }
       : { title: `Question ${q.number}: Remove question`, steps: [outsideWhy(q.note, q.text)] },
   )
-  const number = (title: string) => Number(title.match(/^Questions? (\d+)/)?.[1] ?? Infinity)
+  const number = (title: string) => Number(title.match(/^(?:Replace )?Questions? (\d+)/)?.[1] ?? Infinity)
   const all = previewItems(changes, Infinity).items
   // A kept question that also has changes is one item: its changes, then why it is outside the topics and kept.
   all.push(...off)

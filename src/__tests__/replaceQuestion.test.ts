@@ -22,9 +22,15 @@ describe('a question removed while others are added', () => {
 
   it('has why it goes as its heading and what replaces it as its bullet', () => {
     const { items } = reviewItems([], pairReplacements(fit))
-    expect(items.map((i) => i.title)).toEqual(['Question 2: None of the topics is about colour preferences.', 'Question 4: None of the topics is about cars.'])
+    expect(items.map((i) => i.title)).toEqual(['Replace Question 2: None of the topics is about colour preferences.', 'Replace Question 4: None of the topics is about cars.'])
     expect(items[0].steps).toEqual(['Replace it with “What made you decide to cancel?” It covers “Understand why they cancel”, which none of your questions covers yet.'])
     expect(improvementsPreview([], 4, pairReplacements(fit))).not.toMatch(/Remove question|Add a question/)
+  })
+
+  it('keeps its place in question order among the other items', () => {
+    const change = (n: number) => ({ id: `c${n}`, key: `q:q${n}:text`, label: `Question ${n}`, original: 'Old?', improved: 'New?', reason: 'Clearer.', size: 'minor' as const })
+    const { items } = reviewItems([change(1), change(3), change(5)], pairReplacements(fit))
+    expect(items.map((i) => i.title.match(/Question (\d+)/)?.[1])).toEqual(['1', '2', '3', '4', '5'])
   })
 
   it('stays a removal when there is nothing to add, and leftover additions keep their heading', () => {
