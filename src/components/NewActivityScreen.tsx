@@ -1,7 +1,7 @@
 import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
+import { Badge, Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle, User } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
@@ -37,6 +37,9 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
     <TopicCard
       icon={icon}
       title={title}
+      // Not available yet: the card keeps its default look (readable, so people can see what is coming) with a Coming soon badge in the Inferred tag's style, top right, and can't be picked
+      // (Tamy, 2026-11-23; it was greyed out at 60% opacity, below the AA contrast for its text).
+      badge={disabled ? <Badge type="secondary">Coming soon</Badge> : undefined}
       description={
         bestIf ? (
           <>
@@ -49,8 +52,8 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column.
-      className={`[&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer transition-shadow hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary'}`}
+      // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; the header row puts a badge in the card's top-right corner, level with the icon (Tamy, 2026-11-23).
+      className={`[&>div:first-child]:items-start [&>div:first-child]:justify-between [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition-shadow hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary'}`}
       onClick={choose}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -156,7 +159,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
     )
 
   // The first step: the data collection mode (Tamy, 2026-11-20). Same pattern as "How do you want to create your study?": a question, one line under it, and a card for each choice with
-  // what it is and a bold "Best if…". Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best if…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI-led interviews can be set up here for now, so the other two say Coming soon and can't be picked.
+  // what it is and a bold "Best if…". Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best if…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI-led interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
   if (step === 'mode')
     return (
       <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -167,8 +170,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want in-depth answers from many people on a short deadline." onSelect={() => goTo('choose')} />
-            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Coming soon. Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want in-depth answers on sensitive or complex topics." disabled />
-            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Coming soon. Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure and compare how people think and behave." disabled />
+            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want in-depth answers on sensitive or complex topics." disabled />
+            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure and compare how people think and behave." disabled />
           </div>
         </div>
       </main>
@@ -193,7 +196,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description="Name your study and write your own questions in the builder." bestIf="Best if you want to create your study yourself." onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
-            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Coming soon. Copy a study from another project and edit it here." disabled />
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description="Copy a study from another project and edit it here." disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
           <div>
