@@ -1,6 +1,6 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
-import { type ComponentPropsWithRef } from 'react'
+import { useState, type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, ToastInline } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
@@ -75,6 +75,10 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const improvedKeys = [...(textImp ? [textKey] : []), ...(optionsImp ? [optionsKey] : [])]
   // The AI wrote this question's wording (it drafted the study's questions, or added this one): the Inferred tag shows it, with no original to go back to (Tamy, 2026-11-12).
   const written = !locked && !textImp && !!question.inferred?.includes('text')
+  // Selecting a card with a click puts its question text in edit mode too, so it is clear which question is selected (Megan's test 2026-11-18; Tamy 2026-11-23). Only a click on the card
+  // itself: not one on its buttons, fields, menus or drag handle, not a selection from the Outline or the chat, not the chat review's highlight. Asked again after the card is deselected.
+  const [openTitle, setOpenTitle] = useState(false)
+  if (!active && openTitle) setOpenTitle(false)
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
@@ -85,6 +89,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation()
+        const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
+        if (!active && !locked && !overlay && !onControl) setOpenTitle(true)
         onSelect(question.id)
       }}
     >
@@ -99,6 +105,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         onTitleMarkDismiss={titleProps.onMarkDismiss}
         onTitleChange={(text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } })}
         active={active}
+        titleEditing={openTitle && active}
         hovered={hovered && !overlay}
         titlePlaceholder={isDescription(question) ? 'Type the text respondents read' : 'Type your question'}
         titlePlaceholderTone="muted"
