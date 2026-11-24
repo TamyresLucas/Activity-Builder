@@ -6,7 +6,7 @@ import { SKIP_ASKED } from '../intake/skip'
 import { cutNote, lengthNote } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
 import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, writtenInAnotherLanguage, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -169,7 +169,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
   const writes = turnWrites(turn.text, draft, turn.mode)
   // English only (Tamy, 2026-11-17): a first message or file in another language, or a message that asks for one, gets one sentence saying studies are in English for now.
-  const otherLanguage = !FEATURES.otherLanguages && (ASKS_LANGUAGE.test(turn.text) || (!turn.previous || !!attachedText) && (await languagesIn([turn.text, attachedText].join('\n'))).some((l) => l !== 'en-US'))
+  const otherLanguage = !FEATURES.otherLanguages && (ASKS_LANGUAGE.test(turn.text) || (!turn.previous || !!attachedText) && writtenInAnotherLanguage(await languagesIn([turn.text, attachedText].join('\n'))))
   const lead = [
     otherLanguage ? ENGLISH_ONLY_NOTE : '',
     `The plan now:\n${planForAgent(draft)}`,

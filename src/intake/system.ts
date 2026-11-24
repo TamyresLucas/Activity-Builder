@@ -470,6 +470,13 @@ export async function languagesIn(text: string): Promise<DetectedLanguage[]> {
 }
 
 /**
+ * Whether the researcher wrote in a language other than English (studies are English only for now: `FEATURES.otherLanguages`). Spanish, the one other language the detector names, counts
+ * whenever it is found; "other" only when no English was found beside it, because the detector reads some short English lines as another language (Tamy, 2026-11-24: an English brief with
+ * three research questions got "Studies can only be written in English for now"). German, French and the rest come back as "other" alone.
+ */
+export const writtenInAnotherLanguage = (found: DetectedLanguage[]): boolean => found.includes('es-ES') || (found.includes('other') && !found.includes('en-US'))
+
+/**
  * What the languages found mean for the study's default language: one supported language sets it; two or more supported ones are a mix the researcher is asked about (in Manual). "other" is not
  * a second language: the detector reads short English sentences as it often ("What made choosing a destination difficult?"), and a language the app can't use is stopped by the guardrails first
  * (user, 2026-11-09: an all-English chat was asked which language to translate from).

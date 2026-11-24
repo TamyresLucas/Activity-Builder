@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-24
+- Fixed: an English message or file no longer gets "Studies can only be written in English for now" when the language detector misreads a few short English lines; Spanish, or another language with no English beside it (German, French…), still gets it (`writtenInAnotherLanguage`). Claude doc updated (Study plan assistant flow table).
+
 ## 2026-11-23
 - **Deployed** deploy-2026-11-23-3: 2d13a0c to https://activity-builder-blush.vercel.app, 27 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.39.0 to 0.39.1: checked checkboxes and selected radios are the accent purple (accent-foreground), the same as the other accent icons and text, instead of the lighter ring colour.
