@@ -15,7 +15,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowLeft, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -38,6 +38,7 @@ import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../in
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
+import { OPENING, OPENING_PLACEHOLDER } from '../intake/opening'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
@@ -49,6 +50,9 @@ const MIN_PLAN_WIDTH = 320
 
 
 interface Props {
+  /** Opened from "Share your brief or idea": the chat starts with its opening message (`OPENING`), and offers Back until the first message is sent (Tamy, 2026-11-25). */
+  opening?: boolean
+  onBack?: () => void
   messages: IntakeMessage[]
   status: IntakeStatus
   typeRanking?: TypeRanking | null
@@ -396,7 +400,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
+export function IntakeChat({ opening = false, onBack, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -584,6 +588,29 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
+          {opening && (
+            // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist.
+            <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
+              <p>{OPENING.intro}</p>
+              <ul className="flex list-disc flex-col gap-1 pl-6">
+                {OPENING.needs.map((n) => (
+                  <li key={n.label}>
+                    <span className="font-semibold">{n.label}:</span> {n.text}
+                  </li>
+                ))}
+              </ul>
+              <p>{OPENING.outro}</p>
+              <p>{OPENING.question}</p>
+              {/* Back to the ways to start, until the first message is sent (the screen this replaces had the same Back). */}
+              {onBack && messages.length === 0 && (
+                <div>
+                  <Button type="button" variant="outline" onClick={onBack}>
+                    <ArrowLeft size={16} aria-hidden /> Back
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className={`${enter(m.id)}flex justify-end`}>
@@ -706,7 +733,7 @@ export function IntakeChat({ messages, status, typeRanking = null, error, mode, 
           onValueChange={setDraft}
           onSubmit={send}
           onPaste={(e) => pasteAsFile(e, file, setFile)}
-          placeholder={optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
+          placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}

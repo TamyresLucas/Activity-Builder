@@ -158,6 +158,9 @@ export function useIntake(
   const sendRef = useRef<(text: string, file?: IntakeFile | null, startMode?: IntakeMode, held?: boolean) => Promise<void>>(async () => undefined)
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
+  /** The chat was opened from "Share your brief or idea" and shows its opening message (`OPENING`) before anything is sent (Tamy, 2026-11-25). */
+  const [opened, setOpened] = useState(false)
+  const open = useCallback(() => setOpened(true), [])
   const modeRef = useRef<IntakeMode>('as-written')
   /** All the researcher has written or attached so far: what the AI's answers are checked against. */
   const sourceRef = useRef<IntakeSource>({ text: '', verifiable: true })
@@ -642,6 +645,7 @@ export function useIntake(
 
   const reset = useCallback(() => {
     setMessages([])
+    setOpened(false)
     setBuiltWith({ added: 0, removed: 0 })
     modeAskRef.current = null
     setModeAsk(null)
@@ -706,5 +710,5 @@ export function useIntake(
     })
   }, [])
 
-  return { builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { opened, open, builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

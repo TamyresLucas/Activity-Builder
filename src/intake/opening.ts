@@ -1,0 +1,23 @@
+/**
+ * The message the New study chat opens with when the researcher picks "Share your brief or idea" (Tamy, 2026-11-25, after Jilleun's design feedback: the chat jumped straight into
+ * follow-up questions, and not knowing what the AI needs is frustrating). Fixed text written here, not a model call: it says what the AI needs before it asks anything. The labels
+ * match the plan checklist (Goal, Objectives, Audience, Details). The study plan assistant's prompt in Braintrust knows this was said, so its first reply doesn't list the four again.
+ */
+export const OPENING = {
+  intro: 'Let’s plan your interview. Before I build it, I need to understand four things:',
+  needs: [
+    { label: 'Goal', text: 'what you want to learn, and why' },
+    { label: 'Objectives', text: 'the topics to cover' },
+    { label: 'Audience', text: 'who you want to interview' },
+    { label: 'Details', text: 'anything else that matters, like your brand or materials you’ll show' },
+  ],
+  outro: 'Tell me what you have so far, or attach a brief. I’ll ask about anything that’s missing.',
+  question: 'What do you want to learn?',
+} as const
+
+/** The same message as plain text, for the conversation kept with the study. */
+export const openingText = (): string =>
+  [OPENING.intro, OPENING.needs.map((n) => `• ${n.label}: ${n.text}`).join('\n'), OPENING.outro, OPENING.question].join('\n\n')
+
+/** The chat box's placeholder before the first message: an example of the level of detail that helps (it was the placeholder of the screen this chat replaces). */
+export const OPENING_PLACEHOLDER = 'For example: Why do customers order less after their first few deliveries?'

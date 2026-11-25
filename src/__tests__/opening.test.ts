@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest'
+import { OPENING, openingText } from '../intake/opening'
+
+describe('the New study chat opening message', () => {
+  it('names the four things, with the plan checklist labels, in order', () => {
+    expect(OPENING.needs.map((n) => n.label)).toEqual(['Goal', 'Objectives', 'Audience', 'Details'])
+  })
+
+  it('keeps the same words as plain text for the conversation saved with the study', () => {
+    const text = openingText()
+    expect(text.startsWith(OPENING.intro)).toBe(true)
+    expect(text).toContain('• Goal: what you want to learn, and why')
+    expect(text.endsWith(OPENING.question)).toBe(true)
+  })
+})

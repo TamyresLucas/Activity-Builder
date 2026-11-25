@@ -44,6 +44,7 @@ import { MIN_INTERVIEW_MINUTES, pairReplacements, type PlanFit } from './intake/
 import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
+import { openingText } from './intake/opening'
 import { improveContent } from './ai/improve'
 import { objectivesFromLines } from './ai/objectives'
 import { useWordingCheck } from './ai/useWordingCheck'
@@ -1060,11 +1061,13 @@ export default function App() {
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
     const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && (intake.mode !== 'review' || !p.questions.length)
-    const history: ChatMessage[] = intake.messages.map((m) =>
+    // The chat's opening message (Share your brief or idea) is kept first, so the conversation reads as it did.
+    const opening: ChatMessage[] = intake.opened ? [{ id: `${Date.now()}-opening`, role: 'ai', text: openingText(), at: intake.messages[0]?.at ?? new Date() }] : []
+    const history: ChatMessage[] = [...opening, ...intake.messages.map((m): ChatMessage =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
         : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.audienceSelection ? { audienceSelection: m.proposal!.audienceSelection } : {}), ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
-    )
+    )]
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (intake.mode !== 'review' && settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
     // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
@@ -1301,10 +1304,12 @@ export default function App() {
           />
           {creating && <UsageNotice />}
           {creating ? (
-            intake.messages.length === 0 ? (
-              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onCreateBlank={createBlank} studyNames={projectStudyNames} />
+            intake.messages.length === 0 && !intake.opened ? (
+              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
             ) : (
               <IntakeChat
+                opening={intake.opened}
+                onBack={intake.reset}
                 messages={intake.messages}
                 status={intake.status}
                 typeRanking={intake.typeRanking}
