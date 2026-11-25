@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The "Upload your discussion guide" card has its upload icon back (the DOC file icon is gone; the .docx badge says the format).
 - The "Upload your discussion guide" card shows a purple ".docx" badge in the top-right corner (where Coming soon sits) instead of the line "Word (.docx) files only".
 - The "Upload your discussion guide" card says AI builds the interview "as written" and shows a DOC file icon.
 - The "Share your brief or idea" card has a light bulb icon instead of the AI sparkle, since uploading a discussion guide uses AI too.
