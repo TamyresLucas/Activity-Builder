@@ -34,10 +34,13 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
   if (isUploadKind(kind)) return <UploadAnswer kind={kind} preview={preview} videoMinutes={videoMinutesOf(question)} />
 
   if (kind === 'screen-recording') {
+    // With no link and no answer field there is nothing to show: render nothing, as an open end does, so the card's gap is not doubled (Tamy, 2026-11-25).
+    const answerField = preview || METHODS[method].responseField
+    if (!question.url && !answerField) return null
     return (
       <div className="flex flex-col items-start gap-4">
         {question.url && <CopyLinkButton url={question.url} />}
-        {(preview || METHODS[method].responseField) && (
+        {answerField && (
           <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />
         )}
       </div>
