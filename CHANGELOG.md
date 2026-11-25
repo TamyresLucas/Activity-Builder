@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- Adopted @discuss-ds/ui 0.40.0 to 0.40.1: hovering an item on the left rail fills its square with accent-soft and turns its icon and caption accent-soft-foreground, as in Figma.
 - The research goal, audience profile, learning objectives and a question's Context for AI have the canvas's Ask AI toggle: switching one on names it at the start of the chat box. Switched-on Ask AI toggles (canvas cards, messages, these cards) now stay visible and filled; the tooltip used to hide their on state. Review study has the sparkle icon.
 - Review study in the chat header is the same size as the Outline's Add Question button (40px).
 - The builder chat scrolls as one area from under its header to the bottom of the panel (the chat box stays at the bottom), and Review study moved into the header, at the right.
