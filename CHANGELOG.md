@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- New study card titles name the action ("Share your brief or idea", "Upload your discussion guide", "Copy an interview"; "Start from scratch" stays), so the first two descriptions are shorter; a long title wraps instead of being cut off.
 - **Deployed** deploy-2026-11-25: e01a3e4 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - New study cards reworded after a UX-writing review: "Start from a brief or idea" (helps you figure out goal, audience and topics before it builds), "Start from a finished guide" (builds right away, then suggestions in the builder), the builder named on every card, and each Best for says who the card is for ("when you…"); Start from a copy gets one too.
 - The New study cards' Best for toasts sit at the bottom of each card, so they line up across the row whatever the paragraph's length.
