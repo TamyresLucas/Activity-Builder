@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- In a question's settings, Label is always the last field in General and reads "Label (not seen by participants)".
 - The question cards' probes tag says "follow-ups" ("2 follow-ups", "No follow-ups") with a speech bubble on the left.
 - Editing a text card (research goal, audience profile, learning objectives, Context for AI, background context) no longer turns the card's border purple: only the text box takes the accent border.
 - The "Upload your discussion guide" card says AI builds the interview as written "and fills in what your guide leaves out, like the goal and audience".

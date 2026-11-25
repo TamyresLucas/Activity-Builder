@@ -88,15 +88,6 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">General</h3>
-          <div>
-            <Input
-              label={<span className="flex items-center gap-2">Label (not seen by respondents){inferred.has('label') && tag('label')}</span>}
-              value={question.label}
-              maxLength={MAX_LABEL_LENGTH}
-              onChange={(e) => onChange({ label: e.target.value })}
-            />
-            {counter(question.label.length, MAX_LABEL_LENGTH)}
-          </div>
           {/* The type is shown and changed only from its tag on the question card (2026-11-13: people looked for it in two places; 2026-11-16: the line here went too). */}
           {/* Off for now (`FEATURES.objectivesPicker`, 2026-11-13): the AI links each question to its objective itself. */}
           {FEATURES.objectivesPicker && !description && objectives.length > 0 && (
@@ -166,6 +157,16 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
               </SelectContent>
             </Select>
           )}
+          {/* The label is always the last field in General, and says participants (Tamy, 2026-11-25). */}
+          <div>
+            <Input
+              label={<span className="flex items-center gap-2">Label (not seen by participants){inferred.has('label') && tag('label')}</span>}
+              value={question.label}
+              maxLength={MAX_LABEL_LENGTH}
+              onChange={(e) => onChange({ label: e.target.value })}
+            />
+            {counter(question.label.length, MAX_LABEL_LENGTH)}
+          </div>
         </section>
 
         {config.aiModerator && hasFollowUps(method, question.kind) && (
