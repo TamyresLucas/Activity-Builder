@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The New study chat's opening message has 24px more room above it, and its "Hello 👋" is in the H3 style.
 - The New study chat's opening message starts with "Hello 👋" (it adds the researcher's first name once the app has sign-in: `openingGreeting`).
 - The New study chat's opening message arrives after a short pause with the AI's thinking avatar, as a reply would, and has no Back button.
 - "Share your brief or idea" opens the New study chat straight away, with a message saying the four things the AI needs (goal, objectives, audience, details), an example in the chat box and a Back button until the first message; the screen with the big chat box is hidden for now (`SHOW_IDEA_STEP`). The opening message is kept with the study's conversation.

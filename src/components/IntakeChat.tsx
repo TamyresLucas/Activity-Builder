@@ -598,8 +598,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           {opening && openingArrived && (
             // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause with the
             // thinking avatar, so it reads as the AI's message (Tamy, 2026-11-25).
-            <div className={`${messages.length ? '' : 'chat-enter '}flex flex-col gap-4 text-body-base text-surface-foreground`}>
-              <p>{openingGreeting()}</p>
+            <div className={`${messages.length ? '' : 'chat-enter '}mt-6 flex flex-col gap-4 text-body-base text-surface-foreground`}>
+              {/* The greeting in the H3 style, with room above the message (Tamy, 2026-11-25). */}
+              <p className="text-heading-h3">{openingGreeting()}</p>
               <p>{OPENING.intro}</p>
               <ul className="flex list-disc flex-col gap-1 pl-6">
                 {OPENING.needs.map((n) => (
