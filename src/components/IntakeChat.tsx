@@ -594,10 +594,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
-          {opening && !openingArrived && <AIMiniAvatar status="thinking" />}
           {opening && openingArrived && (
-            // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause with the
-            // thinking avatar, so it reads as the AI's message (Tamy, 2026-11-25).
+            // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause, with no
+            // loading animation, so it reads as a message just sent (Tamy, 2026-11-25).
             <div className={`${messages.length ? '' : 'chat-enter '}mt-6 flex flex-col gap-4 text-body-base text-surface-foreground`}>
               {/* The greeting in the H3 style, with room above the message (Tamy, 2026-11-25). */}
               <p className="text-heading-h3">{openingGreeting()}</p>
