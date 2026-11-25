@@ -13,8 +13,6 @@ import { isReviewRequest } from '../ai/reviewMode'
 import { skipsQuestions, SKIP_ASKED } from '../intake/skip'
 import { leavesItToTheAi } from '../intake/reply'
 import { statesWhatToLearn } from '../intake/learningStated'
-import { withQuestionDevices } from '../devices'
-import { blankActivity } from '../blankActivity'
 
 // The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no research method, no quality check, no objective picker.
 
@@ -267,24 +265,6 @@ describe('"What do you want to learn with this study?" only when they did not sa
     const said = 'Cancellations, US subscribers.'
     const r = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'review', source: said }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: false }), say('Drafted.')))
     expect(r.pending?.kind).toBe('objectives')
-  })
-})
-
-describe('a screen recording question makes the study desktop only (2026-11-16)', () => {
-  it('switches mobile off while one is in the study, and back on when the last one goes', () => {
-    const base = blankActivity('Study', 'unknown', 'Project')
-    const withRec = withQuestionDevices({ ...base, options: { ...base.options, computer: true, mobile: true }, questions: [{ ...(base.questions[0] ?? ({ id: 'q1', text: 'Open the site and buy a mug', options: [] } as unknown as (typeof base.questions)[number])), kind: 'screen-recording' }] })
-    expect(withRec.options).toMatchObject({ computer: true, mobile: false })
-    expect(withRec.mobileOffForRecording).toBe(true)
-    const without = withQuestionDevices({ ...withRec, questions: [] })
-    expect(without.options.mobile).toBe(true)
-    expect(without.mobileOffForRecording).toBeUndefined()
-  })
-
-  it('leaves mobile off when the researcher had switched it off themselves', () => {
-    const base = blankActivity('Study', 'unknown', 'Project')
-    const desktop = { ...base, options: { ...base.options, computer: true, mobile: false }, questions: [] }
-    expect(withQuestionDevices(desktop)).toBe(desktop)
   })
 })
 

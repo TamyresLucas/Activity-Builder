@@ -1,5 +1,4 @@
 import { useConfirmDelete } from './ConfirmDelete'
-import { hasScreenRecording, SCREEN_RECORDING_DEVICE_REASON } from '../devices'
 import { useEffect, useRef, useState } from 'react'
 import { FEATURES } from '../features'
 import {
@@ -29,9 +28,6 @@ import {
   SelectValue,
   Switch,
   Textarea,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from '@discuss-ds/ui'
 import { Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
@@ -74,21 +70,6 @@ function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInfer
   return { options, set, tag }
 }
 
-/** A device checkbox; when the research type switches it off, a tooltip on it says why (a disabled control can't be hovered, so the wrapper carries the hover and focus). */
-function DeviceCheckbox({ label, checked, disabledBecause, onChange }: { label: string; checked: boolean; disabledBecause: string | null; onChange: (checked: boolean) => void }) {
-  const box = <CheckboxField label={label} checked={checked} disabled={!!disabledBecause} onCheckedChange={(c) => onChange(c === true)} />
-  if (!disabledBecause) return box
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} className="w-fit cursor-not-allowed [&>*]:pointer-events-none">
-          {box}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{disabledBecause}</TooltipContent>
-    </Tooltip>
-  )
-}
 
 /** The choice that opens the form to define a research type of one's own. */
 const NEW_TYPE = '__new__'
@@ -100,12 +81,8 @@ export function ActivitySettings(props: Props) {
   const { activity } = props
   const { method } = activity
   const config = METHODS[method].options
-  // The device restriction only means something where respondents choose devices (the AI interview).
-  // A screen recording question makes the study desktop only, whatever the research method (2026-11-16).
-  const recording = !!config.devices && hasScreenRecording(activity)
-  // The research method no longer locks the devices (Tamy, 2026-11-25: research methods aren't being introduced, so every setting stays available). Only a screen recording question does.
-  const restriction = recording ? 'desktop' : 'any'
-  const reason = recording ? SCREEN_RECORDING_DEVICE_REASON : null
+  // Nothing locks the devices any more (Tamy, 2026-11-25): research methods aren't being introduced, so every setting stays available, and a screen recording question no longer
+  // turns Mobile off either (it did from 2026-11-16, Zolin's code change 5).
   const { options, set, tag } = useOptionEditing(props)
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
@@ -311,9 +288,8 @@ export function ActivitySettings(props: Props) {
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this study using:</p>
-                {/* A research type that restricts devices switches the other one off; hovering or focusing it says why. */}
-                <DeviceCheckbox label="Computer" checked={options.computer} disabledBecause={null} onChange={(computer) => set({ computer })} />
-                <DeviceCheckbox label="Mobile" checked={options.mobile} disabledBecause={restriction === 'desktop' ? reason : null} onChange={(mobile) => set({ mobile })} />
+                <CheckboxField label="Computer" checked={options.computer} onCheckedChange={(c) => set({ computer: c === true })} />
+                <CheckboxField label="Mobile" checked={options.mobile} onCheckedChange={(c) => set({ mobile: c === true })} />
               </div>
             )}
           </section>

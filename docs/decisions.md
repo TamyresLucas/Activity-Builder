@@ -5,6 +5,7 @@ Why things are the way they are, newest first. One entry per decision: date, who
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-10 and earlier are in [decisions-archive.md](decisions-archive.md).
 
 ## 2026-11-25
+- **Every setting is available (Tamy, 2026-11-25):** research methods aren't being introduced, so nothing locks Computer or Mobile; a screen recording question no longer turns Mobile off (supersedes 2026-11-16 below).
 - **The New study chat opens with what the AI needs (Tamy, 2026-11-25, after Jilleun's feedback that not knowing what the AI needs is frustrating):** a fixed app message (no model call) lists goal, objectives, audience and details; the big chat box screen is hidden. In the app, not the prompt, to keep Braintrust changes minimal.
 - **New study card copy (Tamy, 2026-11-25, UX-writing review):** card 1 plans first (goal, audience, topics), then builds; card 2 builds as written, then suggests improvements. Titles name the action; "study plan" isn't named (nobody has seen it yet); each "Best for" says who the card is for.
 
