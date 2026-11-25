@@ -60,3 +60,13 @@ describe('changing a closed question to one the AI moderator probes (Tamy, 2026-
     expect(change(open, 'screen-recording').followUps).toBe(3)
   })
 })
+
+describe('saved screen recordings with no follow-ups (Tamy, 2026-11-25)', () => {
+  it('get the default 2; other questions are left as they are', async () => {
+    const { withScreenRecordingFollowUps } = await import('../state/useActivity')
+    const screen = { ...blankQuestion('screen-recording'), id: 'sr', text: 'Show me how you reorder', followUps: 0 }
+    const choice = { ...blankQuestion('select-one'), id: 'c', text: 'Which one?', options: ['A', 'B'], followUps: 0 }
+    const out = withScreenRecordingFollowUps({ ...seedActivity(), questions: [screen, choice] })
+    expect(out.questions.map((q) => q.followUps)).toEqual([2, 0])
+  })
+})
