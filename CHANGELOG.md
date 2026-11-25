@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The "Upload your discussion guide" card says AI builds the interview "as written" and shows a DOC file icon.
 - The "Share your brief or idea" card has a light bulb icon instead of the AI sparkle, since uploading a discussion guide uses AI too.
 - New study card titles name the action ("Share your brief or idea", "Upload your discussion guide", "Copy an interview"; "Start from scratch" stays), so the first two descriptions are shorter; a long title wraps instead of being cut off.
 - **Deployed** deploy-2026-11-25: e01a3e4 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag

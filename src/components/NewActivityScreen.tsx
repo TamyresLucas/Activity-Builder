@@ -2,7 +2,7 @@ import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Badge, Button, ChatInput, FileAttachment, ToastInline, TopicCard } from '@discuss-ds/ui'
-import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, Lightbulb, PencilSimpleLine, Sparkle, User } from '@phosphor-icons/react'
+import { ArrowLeft, ClipboardText, CopySimple, FileDoc, Lightbulb, PencilSimpleLine, Sparkle, User } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
 import { EMPTY_SCRATCH_PLAN } from '../scratchPlan'
@@ -201,7 +201,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           </div>
           {/* Copy (Tamy, 2026-11-25): card 1 plans first (goal, audience, topics) and then builds; card 2 builds right away and suggests improvements in the builder. Each "Best for" says
               who the card is for ("when you…"), not what it does; "study plan" isn't named, since nobody has seen that panel yet. The first two titles name the action (Share, Upload), so the
-              descriptions don't repeat it; the copy card is "Copy an interview" to match. The brief or idea card has a light bulb, not the AI sparkle, since the upload uses AI too (Tamy, 2026-11-25). */}
+              descriptions don't repeat it; the copy card is "Copy an interview" to match. The brief or idea card has a light bulb, not the AI sparkle, since the upload uses AI too; the guide card has a DOC file icon and says it builds "as written" (Tamy, 2026-11-25). */}
           {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best for…" closes each card so people can pick by need. All four
@@ -209,7 +209,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Lightbulb size={24} aria-hidden />} title="Share your brief or idea" description={`AI helps you figure out your goal, audience and topics to cover before it builds your ${noun.short}.`} bestFor="when you want help figuring out the details." onSelect={() => goTo('guided')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Upload your discussion guide" description={`AI builds your ${noun.short} right away, then suggests improvements in the builder. Word (.docx) files only.`} bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<FileDoc size={24} aria-hidden />} title="Upload your discussion guide" description={`AI builds your ${noun.short} as written, then suggests improvements in the builder. Word (.docx) files only.`} bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your questions in the builder.`} bestFor={`when you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
