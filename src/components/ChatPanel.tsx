@@ -318,8 +318,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
-      {/* The header row on white, with room under it (Tamy, 2026-11-25). */}
-      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 bg-surface px-4 pt-3 pb-3">
+      {/* The header row on white, with a bottom border and room under it (Tamy, 2026-11-25). */}
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4 pt-3 pb-3">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
           className={`min-w-0 flex-1 truncate px-2 text-ui-label text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
@@ -330,6 +330,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
         </p>
         <div className="flex shrink-0 items-center">
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
+          {/* The layout switcher is gone from the sidebar chat (Tamy, 2026-11-25): the chat lives in the left panel and the rail switches it. */}
+          {layout !== 'sidebar' && (
           <DropdownMenu>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -359,6 +361,9 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
+          {/* In the left panel the rail switches back to the Outline, so the sidebar chat has no Hide button (Tamy, 2026-11-25); the floating and full-screen chats keep it. */}
+          {layout !== 'sidebar' && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Hide chat" onClick={onCollapse}>
@@ -367,6 +372,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
             </TooltipTrigger>
             <TooltipContent>Hide chat</TooltipContent>
           </Tooltip>
+          )}
         </div>
       </div>
       <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">

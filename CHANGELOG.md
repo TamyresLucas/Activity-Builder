@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The builder chat in the left panel has a bottom border under its header and no Hide or layout buttons: the rail switches it.
 - The top bar has 12px sides (was 24px), so its left collapse button lines up with the rail's icons.
 - The builder chat's header row is on white with more room under it.
 - With Build with improvements, the building screen names each change by question number ("Replacing questions 1, 2 and 3 with new ones", "Removing question 5, which isn’t about your topics", questions added for uncovered topics and for the 10-minute minimum) before "Improving the wording of your questions".
