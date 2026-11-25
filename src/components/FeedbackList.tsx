@@ -58,7 +58,7 @@ const ISSUE_SUMMARY: Record<string, string> = {
   body: 'Problems with the message.',
   text: 'Problems with the question.',
   options: 'Problems with the answer options.',
-  context: 'Problems with this question’s Context for AI (in its settings).',
+  context: 'Problems with this question’s guidance for the AI moderator (in its settings).',
 }
 /** A recommendation is framed as something to improve; an issue as something that is wrong. */
 const RECOMMENDATION_SUMMARY: Record<string, string> = {
@@ -66,7 +66,7 @@ const RECOMMENDATION_SUMMARY: Record<string, string> = {
   body: 'Improve message wording.',
   text: 'Improve question wording.',
   options: 'Improve answer options.',
-  context: 'Improve this question’s Context for AI (in its settings).',
+  context: 'Improve this question’s guidance for the AI moderator (in its settings).',
 }
 const summaryOf = (g: Group) => {
   if (g.findings.length === 1) return g.findings[0].summary

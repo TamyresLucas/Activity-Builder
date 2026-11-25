@@ -127,7 +127,7 @@ export const targetOfKey = (key: string): string => {
 const partOfKey = (key: string): string => {
   const [kind, , index] = key.split(':')
   if (kind === 'o') return ` in option ${Number(index) + 1}`
-  if (kind === 'c') return ' in Context for AI'
+  if (kind === 'c') return ' in Guidance for AI moderator'
   if (key.endsWith('Title')) return ' in the header'
   return ''
 }

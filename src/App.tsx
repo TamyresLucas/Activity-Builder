@@ -105,7 +105,7 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
     ids.includes(ASK_AI_TEXT_IDS.objectives) ? 'the learning objectives' : '',
     ids.includes('welcome') ? 'the welcome screen' : '',
     picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',
-    ...contexts.map(({ n }) => `the Context for AI of question ${n}`),
+    ...contexts.map(({ n }) => `the guidance for the AI moderator of question ${n}`),
     ids.includes('goodbye') ? 'the goodbye message' : '',
   ].filter(Boolean)
   return parts.length ? `${parts.join(', ')}: ` : ''
@@ -534,11 +534,11 @@ export default function App() {
     else if (f.fix === 'scale') later(q('aside[aria-label^="Edit question"] [aria-label="Scale points"]'))
     else if (f.fix === 'objectives') later(q('aside[aria-label^="Edit question"] [aria-label="Learning objective"]'))
     else if (f.fix === 'probes') later(q('aside[aria-label^="Edit question"] [aria-label="Number of follow-up questions"]'))
-    else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] button[aria-label^="Context for AI:"]'))
+    else if (f.fix === 'context') later(q('aside[aria-label^="Edit question"] button[aria-label^="Guidance for AI moderator:"]'))
     else if (f.fix === 'kind') later(q('aside[aria-label^="Edit question"] [aria-label="Question type"]'))
   }
   /** What the researcher did about something the AI inferred. A thumbs up confirms it; a thumbs down comes with what they want instead, which goes to the AI chat as their own message so the AI answers and updates it. Either way it is no longer Inferred, and the AI learns from it. */
-  const FIELD_NAMES: Record<QuestionField, string> = { label: 'label', kind: 'question type', followUps: 'number of follow-ups', aiContext: 'Context for AI', text: 'wording' }
+  const FIELD_NAMES: Record<QuestionField, string> = { label: 'label', kind: 'question type', followUps: 'number of follow-ups', aiContext: 'guidance for the AI moderator', text: 'wording' }
   const inferredValue = (q: Question, field: QuestionField) => (field === 'followUps' ? String(q.followUps) : field === 'kind' ? q.kind : field === 'aiContext' ? q.aiContext : field === 'text' ? q.text : q.label)
   const confirmInferred = (question: Question, field: QuestionField) => {
     recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'up' })
@@ -1150,7 +1150,7 @@ export default function App() {
     }
     for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
     chat.markResolved(messageId, answers)
-    const done = [contexts && `added the Context for AI to ${contexts === 1 ? 'a question' : `${contexts} questions`}`, reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
+    const done = [contexts && `added guidance for the AI moderator to ${contexts === 1 ? 'a question' : `${contexts} questions`}`, reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
     if (toRewrite.length) {
       if (done.length) chat.say(`I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}`)
       const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)

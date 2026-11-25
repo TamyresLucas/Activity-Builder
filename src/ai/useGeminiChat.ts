@@ -35,7 +35,7 @@ export type ChatBlock =
  */
 export function missingContextIssues(activity: Activity): { number: number; note: string; context: string }[] {
   const missing = new Set(allFindings(activity).filter((f) => f.rule === 'ERR-7').map((f) => f.target))
-  return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing Context for AI.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
+  return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing guidance for the AI moderator.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
 }
 
 export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string }[] {

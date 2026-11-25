@@ -238,7 +238,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             {errors.some((f) => f.rule === 'ERR-7') && (
               // No button: the researcher opens the question's settings to add it, or accepts the context the chat review recommends (Tamy, 2026-11-16).
               <ToastInline variant="destructive" className="w-full">
-                <span className="font-semibold">Missing Context for AI.</span> The AI moderator needs it to know what to listen for before it can ask follow-ups.
+                <span className="font-semibold">Missing guidance for the AI moderator.</span> The AI moderator needs it to know what to listen for before it can ask follow-ups.
               </ToastInline>
             )}
           </div>

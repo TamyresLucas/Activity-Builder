@@ -31,7 +31,7 @@ function changeSentence(before: Activity, after: Activity): string | null {
   if (removed.length) parts.push(`removed question${removed.length > 1 ? 's' : ''} ${list(removed)}`)
   if (reworded.length) parts.push(`reworded question${reworded.length > 1 ? 's' : ''} ${list(reworded)}`)
   if (options.length) parts.push(`changed the answer options of question${options.length > 1 ? 's' : ''} ${list(options)}`)
-  if (context.length) parts.push(`rewrote the Context for AI of question${context.length > 1 ? 's' : ''} ${list(context)}`)
+  if (context.length) parts.push(`rewrote the guidance for the AI moderator of question${context.length > 1 ? 's' : ''} ${list(context)}`)
   if (probes) parts.push(`changed the probe depth of ${probes} question${probes > 1 ? 's' : ''}`)
   if (added) parts.push(`added ${added} question${added > 1 ? 's' : ''}`)
   if (before.goal !== after.goal) parts.push('rewrote the research goal')

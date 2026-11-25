@@ -175,21 +175,21 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           <div className="flex flex-col gap-2">
             <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && tag('followUps')}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
+              {/* No unit after the number: the heading above already says Follow-up Questions (Tamy, 2026-11-25). */}
               <span>Ask up to</span>
               <NumberInput
                 aria-label="Number of follow-up questions"
                 value={question.followUps}
                 min={0}
                 max={MAX_FOLLOW_UPS}
-                unit={question.followUps === 1 ? 'follow-up' : 'follow-ups'}
                 onValueChange={(followUps) => onChange({ followUps })}
               />
             </div>
           </div>
           {/* The same card as the research goal: a label over the inline editor, with its length range. The notes about the Context for AI are on the question's card, not repeated here. */}
           <TextCard
-            label="Context for AI"
-            askAi={{ id: contextAskAiId(question.id), label: `Context for AI of question ${number}` }}
+            label="Guidance for AI moderator"
+            askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
             tag={inferred.has('aiContext') && tag('aiContext')}
             value={question.aiContext}
             min={MIN_CONTEXT_LENGTH}

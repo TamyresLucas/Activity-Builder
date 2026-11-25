@@ -154,7 +154,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { m
       id: `issue:${number}`,
       label: `Question ${number}`,
       title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
-      ...(contextBy.has(number) ? { detail: `Recommended Context for AI: “${contextBy.get(number)}”` } : {}),
+      ...(contextBy.has(number) ? { detail: `Recommended guidance for the AI moderator: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
         { value: 'improve', title: 'Accept', doneTitle: 'Accepted' },
