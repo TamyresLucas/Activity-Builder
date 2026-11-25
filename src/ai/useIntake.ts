@@ -7,6 +7,7 @@ import { settingsSteps } from '../intake/steps'
 import { FEATURES } from '../features'
 import type { Ask } from '../intake/system'
 import { improvementsPreview, type PlanFit, parseImprovementReply, suggestionsText, type ImprovementChoice } from '../intake/improvements'
+import type { ImprovePlan } from '../intake/buildSteps'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
 import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
@@ -142,8 +143,8 @@ export function useIntake(
   /** The question "Improve it, or build it as written?", asked once the plan is ready (the method it waits to go on with). */
   const [modeAsk, setModeAsk] = useState<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
   const modeAskRef = useRef<{ method: ResearchMethod; fit?: PlanFit } | null>(null)
-  /** What Build with improvements added and removed, for the building screen's steps. */
-  const [builtWith, setBuiltWith] = useState<{ added: number; removed: number }>({ added: 0, removed: 0 })
+  /** What Build with improvements replaced, removed and added, by question number, for the building screen's steps. */
+  const [builtWith, setBuiltWith] = useState<ImprovePlan>({ added: 0, removed: 0 })
   /** The researcher brought a file or questions, and whether they have said how to treat them: the chat asks last, just before the plan (Tamy, 2026-11-13). */
   const broughtRef = useRef(false)
   /** A file (or pasted text) came with any message of this chat, readable or not. */
@@ -362,7 +363,15 @@ export function useIntake(
         const swap = swaps.get(q.text.trim())
         return swap ? { text: swap.text, kind: 'open-end', byAssistant: true, ...(swap.topic && topicOf(swap.topic) ? { objective: topicOf(swap.topic) } : {}) } : q
       })
-      setBuiltWith({ added: added.length, removed: plan.questions.length - kept.length })
+      const numbered = (picked: (q: PlanFit['offTopic'][number]) => boolean) => (held.fit?.offTopic ?? []).filter(picked).map((q) => q.number)
+      setBuiltWith({
+        added: added.length,
+        removed: plan.questions.length - kept.length,
+        replaced: numbered((q) => !!q.replaceWith),
+        dropped: numbered((q) => !q.replaceWith),
+        forTopics: adds.length,
+        forLength: extras.length,
+      })
       const next = { ...plan, questions: [...kept, ...added] }
       proposalRef.current = next
       setProposal(next)

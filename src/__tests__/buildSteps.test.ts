@@ -16,6 +16,18 @@ describe('the building screen’s steps follow what was decided in the chat (Tam
     ])
     expect(labels({ kind: 'improve', added: 0, removed: 0 })[0]).toBe('Improving the wording of your questions')
   })
+  it('names each improvement by question number when they are known (Tamy, 2026-11-25)', () => {
+    expect(labels({ kind: 'improve', added: 3, removed: 1, replaced: [3, 1, 2], dropped: [5], forTopics: 2, forLength: 1 })).toEqual([
+      'Replacing questions 1, 2 and 3 with new ones',
+      'Removing question 5, which isn’t about your topics',
+      'Adding 2 questions for the topics none of yours covered',
+      'Adding a question so the interview runs at least 10 minutes',
+      'Improving the wording of your questions',
+      'Writing the welcome and goodbye messages',
+      'Loading the builder',
+    ])
+    expect(labels({ kind: 'improve', added: 0, removed: 0, replaced: [2], dropped: [], forTopics: 0, forLength: 0 })[0]).toBe('Replacing question 2 with a new one')
+  })
   it('keeps the questions as written, and reads a file', () => {
     expect(labels({ kind: 'as-written' })[0]).toBe('Generating your questions as you wrote them')
     expect(labels({ kind: 'file' })).toEqual(['Reading your file', 'Finding its questions, goal and audience', 'Loading the builder'])
