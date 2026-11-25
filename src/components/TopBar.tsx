@@ -54,7 +54,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
   }, [])
 
   return (
-    <header className="relative flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-6">
+    <header className="relative flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
+      {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25). */}
       {/* The left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs. */}
       <div className="flex min-w-0 flex-1 items-center gap-4">
         {!creating && (
