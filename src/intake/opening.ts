@@ -21,3 +21,6 @@ export const openingText = (): string =>
 
 /** The chat box's placeholder before the first message: an example of the level of detail that helps (it was the placeholder of the screen this chat replaces). */
 export const OPENING_PLACEHOLDER = 'For example: Why do customers order less after their first few deliveries?'
+
+/** How long the thinking avatar shows before the opening message arrives, so it reads as the AI's reply rather than text that was already there (Tamy, 2026-11-25). */
+export const OPENING_DELAY_MS = 1200

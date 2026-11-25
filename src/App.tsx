@@ -1309,7 +1309,6 @@ export default function App() {
             ) : (
               <IntakeChat
                 opening={intake.opened}
-                onBack={intake.reset}
                 messages={intake.messages}
                 status={intake.status}
                 typeRanking={intake.typeRanking}

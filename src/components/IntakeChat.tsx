@@ -15,7 +15,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { ArrowClockwise, ArrowLeft, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -38,7 +38,7 @@ import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../in
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
-import { OPENING, OPENING_PLACEHOLDER } from '../intake/opening'
+import { OPENING, OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
@@ -50,9 +50,8 @@ const MIN_PLAN_WIDTH = 320
 
 
 interface Props {
-  /** Opened from "Share your brief or idea": the chat starts with its opening message (`OPENING`), and offers Back until the first message is sent (Tamy, 2026-11-25). */
+  /** Opened from "Share your brief or idea": the chat starts with its opening message (`OPENING`) (Tamy, 2026-11-25). */
   opening?: boolean
-  onBack?: () => void
   messages: IntakeMessage[]
   status: IntakeStatus
   typeRanking?: TypeRanking | null
@@ -400,7 +399,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions...',
 }
 
-export function IntakeChat({ opening = false, onBack, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
+export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -429,6 +428,13 @@ export function IntakeChat({ opening = false, onBack, messages, status, typeRank
   const choicePick = usePick()
   // Messages already there when the chat opens don't animate; each one added after that fades in and rises (Tamy, 2026-11-23; `.chat-enter`).
   const [shownAtOpen] = useState(() => new Set(messages.map((m) => m.id)))
+  // The opening message arrives after a short pause, as a reply would (Tamy, 2026-11-25); it is there at once when the chat already has messages.
+  const [openingArrived, setOpeningArrived] = useState(() => !opening || messages.length > 0)
+  useEffect(() => {
+    if (openingArrived) return
+    const t = window.setTimeout(() => setOpeningArrived(true), OPENING_DELAY_MS)
+    return () => window.clearTimeout(t)
+  }, [openingArrived])
   const enter = (id: string) => (shownAtOpen.has(id) ? '' : 'chat-enter ')
   const lastAi = [...messages].reverse().find((m) => m.role === 'ai' && m.proposal)
   /** The AI still needs details about the questions: it confirms the goal and audience, and offers the methods, only after they are answered. */
@@ -588,9 +594,11 @@ export function IntakeChat({ opening = false, onBack, messages, status, typeRank
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
-          {opening && (
-            // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist.
-            <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
+          {opening && !openingArrived && <AIMiniAvatar status="thinking" />}
+          {opening && openingArrived && (
+            // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause with the
+            // thinking avatar, so it reads as the AI's message (Tamy, 2026-11-25).
+            <div className={`${messages.length ? '' : 'chat-enter '}flex flex-col gap-4 text-body-base text-surface-foreground`}>
               <p>{OPENING.intro}</p>
               <ul className="flex list-disc flex-col gap-1 pl-6">
                 {OPENING.needs.map((n) => (
@@ -601,14 +609,6 @@ export function IntakeChat({ opening = false, onBack, messages, status, typeRank
               </ul>
               <p>{OPENING.outro}</p>
               <p>{OPENING.question}</p>
-              {/* Back to the ways to start, until the first message is sent (the screen this replaces had the same Back). */}
-              {onBack && messages.length === 0 && (
-                <div>
-                  <Button type="button" variant="outline" onClick={onBack}>
-                    <ArrowLeft size={16} aria-hidden /> Back
-                  </Button>
-                </div>
-              )}
             </div>
           )}
           {messages.map((m) =>
