@@ -26,7 +26,7 @@ import {
 import { Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
-import { RIGHT_PANEL_WIDTH } from './SlidePanel'
+import { PANEL_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
 import { type SuggestedChange } from '../types'
@@ -48,12 +48,12 @@ const LAYOUTS: { value: ChatLayout; label: string }[] = [
   { value: 'full', label: 'Full screen' },
 ]
 
-/** The view-switcher glyph: a window with the chat's place filled in (a corner, the right half, or all of it). */
+/** The view-switcher glyph: a window with the chat's place filled in (a corner, the left half since the sidebar chat moved to the left panel on 2026-11-25, or all of it). */
 function LayoutGlyph({ layout }: { layout: ChatLayout }) {
   return (
     <span className="flex h-4 w-[19px] shrink-0 gap-px rounded-[2px] border border-current p-px" aria-hidden>
-      {layout === 'sidebar' && <span className="h-full min-w-px flex-1" />}
       <span className={layout === 'floating' ? 'mt-auto ml-auto h-1.5 w-2 rounded-[1px] bg-current' : layout === 'sidebar' ? 'h-full min-w-px flex-1 rounded-[1.5px] bg-current' : 'h-full w-full rounded-[1px] bg-current'} />
+      {layout === 'sidebar' && <span className="h-full min-w-px flex-1" />}
     </span>
   )
 }
@@ -308,13 +308,13 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
     <aside
       className={
         layout === 'sidebar'
-          ? 'flex shrink-0 flex-col border-l border-border bg-background'
+          ? 'flex shrink-0 flex-col border-r border-border bg-background'
           : layout === 'floating'
             ? 'absolute right-4 bottom-4 z-20 flex h-[min(640px,calc(100%-2rem))] w-105 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-lg'
             : 'absolute inset-0 z-20 flex flex-col bg-background'
       }
       ref={panel}
-      style={layout === 'sidebar' ? { width: RIGHT_PANEL_WIDTH } : layout === 'floating' && (offset.x || offset.y) ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
+      style={layout === 'sidebar' ? { width: PANEL_WIDTH } : layout === 'floating' && (offset.x || offset.y) ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>

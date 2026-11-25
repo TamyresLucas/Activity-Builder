@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- Adopted @discuss-ds/ui 0.39.1 to 0.40.0: the builder has a rail at the left edge (NavRail) to switch the left panel between Outline and Ask AI; the sidebar chat moved from the right column to the left panel, the right column always keeps Summary / Settings / AI Moderator, and the floating Ask AI button is gone. Claude doc needs update (layout rule in docs/architecture/ui-layout.md).
 - The New study chat's first placeholder answers the opening question: "For example: I want to learn why customers order less after their first few deliveries".
 - Prompt intake-agent edited in Braintrust: the first reply no longer says what to expect, since the app's opening message already lists what the AI needs; it starts with what it learned, then asks what is missing; model gpt-6.1-terra, effort low. Claude doc updated.
 - The New study chat's attach button says "Attach a brief" (the builder's chat keeps "Attach").

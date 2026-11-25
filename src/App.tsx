@@ -3,7 +3,8 @@ import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AIMiniAvatar, Button, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { Button, NavRail, NavRailItem, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { List, Sparkle } from '@phosphor-icons/react'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -62,7 +63,7 @@ import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
-import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SLIDE_MS, SlidePanel } from './components/SlidePanel'
+import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
@@ -105,8 +106,6 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
 
 /** Where this viewer's right-column width is kept. */
 const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
-/** The Outline column's width (`PANEL_WIDTH` in SlidePanel), in pixels. */
-const OUTLINE_WIDTH_PX = parseInt(PANEL_WIDTH, 10)
 
 export default function App() {
   useWidePopups()
@@ -233,27 +232,26 @@ export default function App() {
   // The panel on the left shows the outline, or the AI chat, and can be hidden; the activity panel (summary, settings, AI moderator) is on the right.
   const [sideOpen, setSideOpen] = useState(true)
   const [activityOpen, setActivityOpen] = useState(true)
-  // The right column shows the activity's tabs, or the AI chat in their place.
+  // The floating or full-screen chat is open over the page ('chat'); the sidebar chat is in the left panel instead (`leftView`).
   const [rightPanel, setRightPanel] = useState<'activity' | 'chat'>('activity')
+  // What the left panel shows, picked on the rail at the left edge (Tamy, 2026-11-25): the Outline, or the AI chat (its sidebar layout). The right column keeps the study's tabs.
+  const [leftView, setLeftView] = useState<'outline' | 'chat'>('outline')
   // A click on a question's red tag asks the left bar to open that question's note in Optimize.
   const [noteRequest, setNoteRequest] = useState<{ target: string; n: number }>()
   const [tabRequest, setTabRequest] = useState<{ tab: 'summary' | 'settings' | 'moderator'; n: number }>()
   // Safe by default: the AI asks about what a request leaves out, unless the researcher lets it infer.
   const [missing, setMissing] = useState<MissingInputs>('manual')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  // Whether the right column was open before the chat replaced it: closing the chat returns to that.
-  const columnWasOpen = useRef(true)
   // How the chat is shown: floating over the page, as the right column's content (sidebar), or full screen.
   const [chatLayout, setChatLayout] = useState<ChatLayout>('sidebar')
   const resetTimer = useRef<number>(undefined)
   const openChat = () => {
     window.clearTimeout(resetTimer.current)
+    // The sidebar chat opens in the left panel, beside the Outline's place; a question's settings on the right stay open.
     if (chatLayout === 'sidebar') {
-      // Only the first opening counts: reopening a chat that is already the column's content (e.g. hidden with the top toggle) must not overwrite where to return to.
-      if (rightPanel !== 'chat') columnWasOpen.current = activityOpen
-      // The chat takes the place of the right column's content, so a question's settings are closed.
-      setSelectedId(null)
-      setActivityOpen(true)
+      setLeftView('chat')
+      setSideOpen(true)
+      return
     }
     setRightPanel('chat')
   }
@@ -261,12 +259,18 @@ export default function App() {
   const changeChatLayout = (next: ChatLayout) => {
     if (next === chatLayout) return
     window.clearTimeout(resetTimer.current)
-    if (rightPanel === 'chat') {
+    const showing = chatLayout === 'sidebar' ? leftView === 'chat' : rightPanel === 'chat'
+    if (showing) {
       if (next === 'sidebar') {
-        columnWasOpen.current = activityOpen
-        setSelectedId(null)
-        setActivityOpen(true)
-      } else if (chatLayout === 'sidebar' && !columnWasOpen.current) setActivityOpen(false)
+        // Into the left panel.
+        setRightPanel('activity')
+        setLeftView('chat')
+        setSideOpen(true)
+      } else if (chatLayout === 'sidebar') {
+        // Out of the left panel, which shows the Outline again.
+        setLeftView('outline')
+        setRightPanel('chat')
+      }
     }
     setChatLayout(next)
   }
@@ -382,9 +386,9 @@ export default function App() {
   const rightOpen = hasSettings || activityOpen
   /** The chat's close (X) button: returns to what the column showed before: the tabs, or a closed column that slides shut with the chat still in it. */
   const closeChat = () => {
-    if (chatLayout !== 'sidebar' || columnWasOpen.current) return setRightPanel('activity')
-    setActivityOpen(false)
-    resetTimer.current = window.setTimeout(() => setRightPanel('activity'), SLIDE_MS)
+    // The sidebar chat gives the left panel back to the Outline; a floating or full-screen chat closes.
+    if (chatLayout === 'sidebar') return setLeftView('outline')
+    setRightPanel('activity')
   }
   /** The top bar's right toggle: hides the right column, or shows it again with whatever it was showing (the chat stays the chat; only its own close button leaves it). */
   const toggleRight = () => {
@@ -393,18 +397,7 @@ export default function App() {
     setActivityOpen(false)
   }
 
-  // Whether the sidebar chat gave its place to a question's settings: the settings offer "Back to chat", and closing them brings the chat back (2026-11-13: Lev thought the chat was gone).
-  const [chatSwapped, setChatSwapped] = useState(false)
-  useEffect(() => {
-    // Selecting a question swaps the sidebar chat for its settings; a floating or full-screen chat stays.
-    if (hasSettings && chatLayout === 'sidebar') {
-      if (rightPanel === 'chat') setChatSwapped(true)
-      setRightPanel('activity')
-    } else if (!hasSettings && chatSwapped) {
-      setChatSwapped(false)
-      if (chatLayout === 'sidebar') setRightPanel('chat')
-    }
-  }, [hasSettings, chatLayout, rightPanel, chatSwapped])
+  // The sidebar chat is in the left panel, so a question's settings on the right no longer take its place (they used to swap, with "Back to chat").
 
   // The right column's width: dragged from its edge, kept for this viewer (2026-11-13).
   const [panelWidth, setPanelWidth] = useState(() => {
@@ -456,15 +449,18 @@ export default function App() {
   }
   /** A review is waiting for answers in the chat: the canvas can't select questions until it is done or skipped. */
   const reviewOpen = chat.messages.some(isOpenReview)
-  // The Outline is hidden while a review is open (Tamy, 2026-11-16): its rows can't be selected then, and the sidebar chat takes its width. It comes back as it was when the review ends.
-  const outlineBeforeReview = useRef<boolean | null>(null)
+  // While a review is open the left panel shows the sidebar chat, where it is answered (the Outline's rows can't be selected then; Tamy, 2026-11-16). It goes back to what it showed when
+  // the review ends.
+  const leftBeforeReview = useRef<'outline' | 'chat' | null>(null)
   useEffect(() => {
-    if (reviewOpen && outlineBeforeReview.current === null) {
-      outlineBeforeReview.current = sideOpen
-      setSideOpen(false)
-    } else if (!reviewOpen && outlineBeforeReview.current !== null) {
-      if (outlineBeforeReview.current) setSideOpen(true)
-      outlineBeforeReview.current = null
+    if (chatLayout !== 'sidebar') return
+    if (reviewOpen && leftBeforeReview.current === null) {
+      leftBeforeReview.current = leftView
+      setLeftView('chat')
+      setSideOpen(true)
+    } else if (!reviewOpen && leftBeforeReview.current !== null) {
+      setLeftView(leftBeforeReview.current)
+      leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewOpen])
@@ -1202,12 +1198,10 @@ export default function App() {
         ...(recommendationCount ? [{ title: 'Apply all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
         ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
       ]
-  const chatInColumn = rightPanel === 'chat' && chatLayout === 'sidebar'
-  /**
-   * With the Outline collapsed and the sidebar chat showing in the right column, the chat also takes the Outline's width (Tamy, 2026-11-16), and gives it back when the Outline opens or a
-   * question's settings take the column. The floating and full-screen chats are not in the column, so they keep their size.
-   */
-  const chatExtra = !sideOpen && rightOpen && chatInColumn && !hasSettings ? OUTLINE_WIDTH_PX : 0
+  /** The sidebar chat is showing in the left panel. */
+  const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
+  // The sidebar chat no longer shares the right column, so it no longer takes the Outline's width when the Outline is collapsed.
+  const chatExtra = 0
   chatExtraRef.current = chatExtra
   const renderChat = () => (
         <ChatPanel
@@ -1344,7 +1338,19 @@ export default function App() {
             <LaunchPanel studyId={activity.id} />
           ) : (
           <div className="relative flex min-h-0 flex-1">
+            {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden. */}
+            <NavRail aria-label="Left panel" className="bg-surface">
+              <NavRailItem icon={<List />} label="Outline" selected={sideOpen && leftView === 'outline'} onClick={() => { setLeftView('outline'); setSideOpen(true) }} />
+              <NavRailItem
+                icon={<Sparkle />}
+                label="Ask AI"
+                // Selected only while the chat is in the left panel: a floating or full-screen chat is its own window, and the panel still shows the Outline.
+                selected={chatLayout === 'sidebar' && sideOpen && leftView === 'chat'}
+                onClick={openChat}
+              />
+            </NavRail>
             <SlidePanel open={sideOpen} side="left">
+              {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
                 locked={locked}
@@ -1361,15 +1367,8 @@ export default function App() {
                 aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
                 noteRequest={noteRequest}
               />
+              )}
             </SlidePanel>
-            {/* The AI assistant: opens the chat in the right column. */}
-            {!(rightPanel === 'chat' && (chatLayout !== 'sidebar' || (activityOpen && !hasSettings))) && (
-              // More visible than a grey icon (Zolin, 2026-11-05): a raised button with a shadow and its name; the outline style keeps the AI mark readable.
-              <Button variant="outline" className="absolute right-4 bottom-4 h-12 gap-2 rounded-full px-4 shadow-lg" aria-label="Open AI chat" onClick={openChat}>
-                <AIMiniAvatar />
-                Ask AI
-              </Button>
-            )}
 
             {/* The canvas column: the usage notice is its own bar above the canvas (not above the sidebars). */}
             <div className="flex min-w-0 flex-1 flex-col">
@@ -1413,8 +1412,7 @@ export default function App() {
               />
             )}
             <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={resizing}>
-            {!hasSettings && chatInColumn && renderChat()}
-            {!hasSettings && !chatInColumn && (
+            {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
                 activity={activity}
@@ -1463,7 +1461,6 @@ export default function App() {
                 onConfirmInferred={(field) => confirmInferred(selected, field)}
                 onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
                 onClose={() => select(null)}
-                onBackToChat={chatSwapped ? () => select(null) : undefined}
               />
             )}
             </SlidePanel>
