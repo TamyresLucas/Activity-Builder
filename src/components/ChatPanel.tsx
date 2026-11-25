@@ -330,8 +330,9 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
         </p>
         <div className="flex shrink-0 items-center">
           {/* Review study sits in the header, at the right (Tamy, 2026-11-25), so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
+          {/* Review study is the default size, as the Outline's Add Question button (Tamy, 2026-11-25). */}
           {onReviewStudy && !openReview && (
-            <Button size="sm" variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
+            <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
               <Target size={16} aria-hidden /> Review study
             </Button>
           )}

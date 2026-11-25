@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- Review study in the chat header is the same size as the Outline's Add Question button (40px).
 - The builder chat scrolls as one area from under its header to the bottom of the panel (the chat box stays at the bottom), and Review study moved into the header, at the right.
 - The builder chat in the left panel has a bottom border under its header and no Hide or layout buttons: the rail switches it.
 - The top bar has 12px sides (was 24px), so its left collapse button lines up with the rail's icons.
