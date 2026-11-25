@@ -1,7 +1,7 @@
 import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { Badge, Button, ChatInput, FileAttachment, TopicCard } from '@discuss-ds/ui'
+import { Badge, Button, ChatInput, FileAttachment, ToastInline, TopicCard } from '@discuss-ds/ui'
 import { ArrowLeft, ClipboardText, CopySimple, FileArrowUp, PencilSimpleLine, Sparkle, User } from '@phosphor-icons/react'
 import { withFile } from '../ai/attachedFile'
 import { analyzeImport } from '../scratchImport'
@@ -35,10 +35,11 @@ const MODE_NOUNS = {
 } as const
 
 /**
- * A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. The
- * "Best if…" sentence is semibold, the only emphasis on the card, so the four can be compared at a glance (Tamy, 2026-11-16).
+ * A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. When
+ * each one fits ("Best for…", was a semibold "Best if…" in the paragraph) sits under the paragraph, inside the card, in a persistent inline toast like the recommendations', with no close button
+ * (Tamy, 2026-11-25), so the cards can be compared at a glance.
  */
-function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestIf?: string; disabled?: boolean; onSelect?: () => void }) {
+function StartCard({ icon, title, description, bestFor, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestFor?: string; disabled?: boolean; onSelect?: () => void }) {
   const choose = () => !disabled && onSelect?.()
   return (
     <TopicCard
@@ -47,13 +48,12 @@ function StartCard({ icon, title, description, bestIf, disabled, onSelect }: { i
       // Not available yet: the card keeps its default look (readable, so people can see what is coming) with a Coming soon badge in the Inferred tag's style, top right, and can't be picked
       // (Tamy, 2026-11-23; it was greyed out at 60% opacity, below the AA contrast for its text).
       badge={disabled ? <Badge type="secondary" className="absolute top-4 right-4">Coming soon</Badge> : undefined}
-      description={
-        bestIf ? (
-          <>
-            {description} <span className="font-semibold">{bestIf}</span>
-          </>
-        ) : (
-          description
+      description={description}
+      tags={
+        bestFor && (
+          <ToastInline variant="neutral" className="w-full">
+            <span className="text-ui-label text-surface-foreground">Best for</span> {bestFor}
+          </ToastInline>
         )
       }
       role="button"
@@ -173,7 +173,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
     )
 
   // The first step: the data collection mode (Tamy, 2026-11-20). Same pattern as "How do you want to create your study?": a question, one line under it, and a card for each choice with
-  // what it is and a bold "Best if…". Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best if…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI-led interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
+  // what it is and a "Best for…" toast. Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best for…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI-led interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
   if (step === 'mode')
     return (
       <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -183,9 +183,9 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestIf="Best if you want in-depth answers from many people on a short deadline." onSelect={() => { setCollection('ai-interview'); goTo('choose') }} />
-            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Participants talk with a moderator in real time, one on one or in a group." bestIf="Best if you want in-depth answers on sensitive or complex topics." disabled />
-            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Participants answer a set of questions on their own, with no moderator." bestIf="Best if you want to measure and compare how people think and behave." disabled />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestFor="in-depth answers from many people on a short deadline." onSelect={() => { setCollection('ai-interview'); goTo('choose') }} />
+            <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Participants talk with a moderator in real time, one on one or in a group." bestFor="in-depth answers on sensitive or complex topics." disabled />
+            <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Participants answer a set of questions on their own, with no moderator." bestFor="measuring and comparing how people think and behave." disabled />
           </div>
         </div>
       </main>
@@ -201,13 +201,13 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
           </div>
           {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
-              ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best if…" closes each card so people can pick by need. All four
+              ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best for…" closes each card so people can pick by need. All four
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description={`Tell AI what you want to learn and shape the ${noun.short} together.`} bestIf="Best if you’d like help figuring out the details." onSelect={() => goTo('guided')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description={`Import a discussion guide you’ve already written and AI builds your ${noun.short} from it. Word (.docx) files only.`} bestIf="Best if your questions are already written." onSelect={() => filePicker.current?.click()} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your own questions in the builder.`} bestIf={`Best if you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description={`Tell AI what you want to learn and shape the ${noun.short} together.`} bestFor="getting help figuring out the details." onSelect={() => goTo('guided')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description={`Import a discussion guide you’ve already written and AI builds your ${noun.short} from it. Word (.docx) files only.`} bestFor="questions you’ve already written." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your own questions in the builder.`} bestFor={`creating your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description={`Copy ${noun.article} ${noun.short} from another project and edit it here.`} disabled />
