@@ -37,7 +37,7 @@ const MODE_NOUNS = {
 /**
  * A card that starts one way of creating a study: the design system's topic card, clickable and reachable by keyboard; a card for what is not available yet is shown but does nothing. When
  * each one fits ("Best for…", was a semibold "Best if…" in the paragraph) sits under the paragraph, inside the card, in a persistent inline toast like the recommendations', with no close button
- * (Tamy, 2026-11-25), so the cards can be compared at a glance.
+ * and no icon (Tamy, 2026-11-25; the design system wraps the icon in a span), so the cards can be compared at a glance.
  */
 function StartCard({ icon, title, description, bestFor, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestFor?: string; disabled?: boolean; onSelect?: () => void }) {
   const choose = () => !disabled && onSelect?.()
@@ -51,7 +51,7 @@ function StartCard({ icon, title, description, bestFor, disabled, onSelect }: { 
       description={description}
       tags={
         bestFor && (
-          <ToastInline variant="neutral" className="w-full">
+          <ToastInline variant="neutral" className="w-full [&>span:first-child]:hidden">
             <span className="text-ui-label text-surface-foreground">Best for</span> {bestFor}
           </ToastInline>
         )

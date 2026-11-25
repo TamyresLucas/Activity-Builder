@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The New study cards' Best for toasts and the recommendation toasts show no info icon again (the design system now wraps the icon in a span, which the old rule missed).
 - The New study cards say when each one fits as "Best for…" (was a semibold "Best if…" in the paragraph), in a persistent inline toast under the paragraph, inside the card, with no close button.
 - Hid the "What do you want to create?" step for now: New study opens on "How do you want to create your AI-led interview?", with no Back button (`SHOW_MODE_STEP` in `NewActivityScreen.tsx` brings it back).
 

@@ -147,8 +147,8 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
             variant={g.variant}
             // Dismiss, Apply and Fix sit under the text in a narrow card (the messages are long and wrap, and buttons beside them squeeze the words) and at its right when it is wider.
             actionsPlacement={placement}
-            // Recommendations go without the info icon for now.
-            className={g.variant === 'neutral' ? '[&>svg:first-child]:hidden' : undefined}
+            // Recommendations go without the info icon for now (the design system wraps it in a span).
+            className={g.variant === 'neutral' ? '[&>span:first-child]:hidden' : undefined}
             data-rule={g.findings.map((f) => f.rule).join(' ')}
             actions={
               !readOnly && (
