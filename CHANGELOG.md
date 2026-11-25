@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- Editing a text card (research goal, audience profile, learning objectives, Context for AI, background context) no longer turns the card's border purple: only the text box takes the accent border.
 - The "Upload your discussion guide" card says AI builds the interview as written "and fills in what your guide leaves out, like the goal and audience".
 - Adopted @discuss-ds/ui 0.40.0 to 0.40.1: hovering an item on the left rail fills its square with accent-soft and turns its icon and caption accent-soft-foreground, as in Figma.
 - The research goal, audience profile, learning objectives and a question's Context for AI have the canvas's Ask AI toggle: switching one on names it at the start of the chat box. Switched-on Ask AI toggles (canvas cards, messages, these cards) now stay visible and filled; the tooltip used to hide their on state. Review study has the sparkle icon.

@@ -50,7 +50,7 @@ const AUDIENCE_MAX_CHARS = 1000
 
 /**
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
- * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
+ * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
 export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string } }) {
   const quality = useQuality()
@@ -59,7 +59,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const textProps = markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
-      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
@@ -124,7 +124,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   }
   return (
     <QuestionCard
-      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
