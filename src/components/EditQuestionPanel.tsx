@@ -171,7 +171,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
 
         {config.aiModerator && hasFollowUps(method, question.kind) && (
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">AI moderator</h3>
+          <h3 className="text-base font-semibold text-surface-foreground">Follow-ups</h3>
           <div className="flex flex-col gap-2">
             <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && tag('followUps')}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
