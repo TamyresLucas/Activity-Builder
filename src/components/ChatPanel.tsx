@@ -318,7 +318,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
-      <div className="flex min-w-0 items-center justify-between gap-2 px-4 pt-3">
+      {/* The header row on white, with room under it (Tamy, 2026-11-25). */}
+      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 bg-surface px-4 pt-3 pb-3">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
           className={`min-w-0 flex-1 truncate px-2 text-ui-label text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}

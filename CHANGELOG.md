@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The builder chat's header row is on white with more room under it.
 - With Build with improvements, the building screen names each change by question number ("Replacing questions 1, 2 and 3 with new ones", "Removing question 5, which isn’t about your topics", questions added for uncovered topics and for the 10-minute minimum) before "Improving the wording of your questions".
 - The New study chat asks for the learning objectives as "What topics do you want to cover?" (was "What do you want to learn with this study?", which repeated the opening message's question).
 - Adopted @discuss-ds/ui 0.39.1 to 0.40.0: the builder has a rail at the left edge (NavRail) to switch the left panel between Outline and Ask AI; the sidebar chat moved from the right column to the left panel, the right column always keeps Summary / Settings / AI Moderator, and the floating Ask AI button is gone. Claude doc needs update (layout rule in docs/architecture/ui-layout.md).
