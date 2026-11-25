@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-20",
+  "syncedAt": "2026-11-25",
   "prompts": {
     "answer-options": "9641c8aa1fa5",
     "brief-review": "81d5814753ae",
@@ -9,7 +9,7 @@
     "fix": "d20bb1d95aa8",
     "improve-content": "748816a23c05",
     "improve-repair": "58d2d929620b",
-    "intake-agent": "42a79ab60f96",
+    "intake-agent": "71766e649ec5",
     "intake-clarify": "ca283a488431",
     "intake-conversation": "06b094bf3089",
     "learning-objectives": "3d1ab5438992",
