@@ -137,7 +137,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         )}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-        <IconTip label={`Ask AI about the ${label.toLowerCase()}`}>
+        <IconTip label={`Ask AI about the ${label.toLowerCase()}`} wrap>
           <AskAiToggle
             type="action"
             pressed={askAiPressed}

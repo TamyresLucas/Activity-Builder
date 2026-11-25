@@ -1,4 +1,5 @@
 import { FEATURES } from '../features'
+import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
@@ -51,14 +52,14 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor; the card takes the accent border while it is being edited.
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode }) {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string } }) {
   const quality = useQuality()
   const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
   const textProps = markProps(proofread, proofreadKey, value, onChange)
   return (
     <QuestionCard
-      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
@@ -70,7 +71,12 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
         <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
           {label}
           {tag}
-          {action && <span className="ml-auto">{action}</span>}
+          {(askAi || action) && (
+            <span className="ml-auto flex items-center gap-1">
+              {askAi && <CardAskAi id={askAi.id} label={askAi.label} />}
+              {action}
+            </span>
+          )}
         </p>
         <InlineEdit
           multiline
@@ -118,7 +124,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   }
   return (
     <QuestionCard
-      className={`flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow focus-within:border-accent hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
@@ -129,6 +135,9 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
         <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
           Learning Objectives
           {tag}
+          <span className="ml-auto">
+            <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
+          </span>
         </p>
         <LineListEdit
           items={objectives.map((o) => ({ key: o.id, text: o.text, checked: fulfilled(o) }))}
@@ -253,8 +262,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
           </div>
         )}
       </div>
-      <TextCard label="Research Goal" target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <TextCard label="Audience Profile" target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
+      <TextCard label="Research Goal" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <TextCard label="Audience Profile" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )

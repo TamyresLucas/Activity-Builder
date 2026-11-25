@@ -23,7 +23,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
+import { Copy, Lightbulb, Minus, Sparkle, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
@@ -333,7 +333,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           {/* Review study is the default size, as the Outline's Add Question button (Tamy, 2026-11-25). */}
           {onReviewStudy && !openReview && (
             <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
-              <Target size={16} aria-hidden /> Review study
+              <Sparkle size={16} aria-hidden /> Review study
             </Button>
           )}
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}

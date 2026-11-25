@@ -5,6 +5,7 @@ import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, NavRail, NavRailItem, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
+import { ASK_AI_TEXT_IDS, AskAiContext, contextAskAiId } from './components/CardAskAi'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -96,9 +97,15 @@ function askAiPrefix(activity: Activity, ids: string[]): string {
     .map((q, i) => ({ q, n: i + 1 }))
     .filter(({ q }) => ids.includes(q.id))
   const label = ({ q, n }: { q: Question; n: number }) => `${n} (“${q.text}”)`
+  // The study's texts picked on their cards (Tamy, 2026-11-25), and a question's Context for AI by its number.
+  const contexts = activity.questions.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => ids.includes(contextAskAiId(q.id)))
   const parts = [
+    ids.includes(ASK_AI_TEXT_IDS.goal) ? 'the research goal' : '',
+    ids.includes(ASK_AI_TEXT_IDS.audience) ? 'the audience profile' : '',
+    ids.includes(ASK_AI_TEXT_IDS.objectives) ? 'the learning objectives' : '',
     ids.includes('welcome') ? 'the welcome screen' : '',
     picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',
+    ...contexts.map(({ n }) => `the Context for AI of question ${n}`),
     ids.includes('goodbye') ? 'the goodbye message' : '',
   ].filter(Boolean)
   return parts.length ? `${parts.join(', ')}: ` : ''
@@ -1412,6 +1419,8 @@ export default function App() {
               />
             )}
             <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={resizing}>
+            {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
+            <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
@@ -1463,6 +1472,7 @@ export default function App() {
                 onClose={() => select(null)}
               />
             )}
+            </AskAiContext.Provider>
             </SlidePanel>
             {/* A floating or full-screen chat sits over the page (the top bar stays); the sidebar chat is in the column above. */}
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}

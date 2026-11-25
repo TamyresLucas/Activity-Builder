@@ -1,3 +1,4 @@
+import { contextAskAiId } from './CardAskAi'
 import {
   Button,
   Field,
@@ -187,6 +188,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           {/* The same card as the research goal: a label over the inline editor, with its length range. The notes about the Context for AI are on the question's card, not repeated here. */}
           <TextCard
             label="Context for AI"
+            askAi={{ id: contextAskAiId(question.id), label: `Context for AI of question ${number}` }}
             tag={inferred.has('aiContext') && tag('aiContext')}
             value={question.aiContext}
             min={MIN_CONTEXT_LENGTH}
