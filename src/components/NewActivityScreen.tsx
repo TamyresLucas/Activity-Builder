@@ -199,18 +199,20 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your {noun.full}?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
           </div>
+          {/* Copy (Tamy, 2026-11-25): card 1 plans first (goal, audience, topics) and then builds; card 2 builds right away and suggests improvements in the builder. Each "Best for" says
+              who the card is for ("when you…"), not what it does; "study plan" isn't named, since nobody has seen that panel yet. */}
           {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best for…" closes each card so people can pick by need. All four
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from an idea" description={`Tell AI what you want to learn and shape the ${noun.short} together.`} bestFor="getting help figuring out the details." onSelect={() => goTo('guided')} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a file" description={`Import a discussion guide you’ve already written and AI builds your ${noun.short} from it. Word (.docx) files only.`} bestFor="questions you’ve already written." onSelect={() => filePicker.current?.click()} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your own questions in the builder.`} bestFor={`creating your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="Start from a brief or idea" description={`Share a brief or describe your idea. AI helps you figure out your goal, audience and topics to cover before it builds your ${noun.short}.`} bestFor="when you want help figuring out the details." onSelect={() => goTo('guided')} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Start from a finished guide" description={`Upload your discussion guide and AI builds your ${noun.short} right away. Then review its suggestions in the builder. Word (.docx) files only.`} bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your questions in the builder.`} bestFor={`when you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
-            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description={`Copy ${noun.article} ${noun.short} from another project and edit it here.`} disabled />
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description={`Copy ${noun.article} ${noun.short} from another project and edit it in the builder.`} bestFor={`when you’re repeating a past ${noun.short}.`} disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
           {SHOW_MODE_STEP && (

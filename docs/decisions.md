@@ -4,6 +4,9 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-10 and earlier are in [decisions-archive.md](decisions-archive.md).
 
+## 2026-11-25
+- **New study card copy (Tamy, 2026-11-25, UX-writing review):** the two AI cards differ by when the plan happens: "Start from a brief or idea" helps you figure out goal, audience and topics before it builds; "Start from a finished guide" builds right away and suggests improvements in the builder. "Study plan" is not named on the card (people haven't seen that panel yet), and each "Best for" says who the card is for ("when you…"), not what it does.
+
 ## 2026-11-23
 - **Start from an idea: a file that isn't a question list brings no questions (Tamy, 2026-11-23):** a brief or concepts with research questions was read as the researcher's own questions, so the chat asked "improve or build as written" and the Study Plan lost Build study. The intake assistant now says whether an attachment is a discussion guide or interview questions (`question_list`, in the tool's description and the turn note, so no Braintrust edit); the rules (`isQuestionList`: a question to "you", and a guide heading or most questions so) decide when it doesn't. The clarifying questions are unchanged.
 - **Grids split on file import, asked about from an idea (Tamy, 2026-11-23):** Start from a file splits first and says so in the recap; Start from an idea keeps asking first (`unsupportedAsk`).
