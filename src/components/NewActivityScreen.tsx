@@ -86,8 +86,11 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  * The New study screen. It opens on four ways to create a study (Tamy, 2026-11-16; three since 2026-11-05): from an idea (the AI-guided setup: describe what you want to learn, or attach a file),
  * from scratch and from a file (`ScratchSetup`, then the study in the builder), and from a copy of another project's study (not available yet).
  */
+/** The "What do you want to create?" step (data collection mode) is hidden for now (Tamy, 2026-11-25): the screen opens on the ways to create an AI-led interview. Set to true to bring it back. */
+const SHOW_MODE_STEP = false
+
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props) {
-  const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>('mode')
+  const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>(SHOW_MODE_STEP ? 'mode' : 'choose')
   // The data collection mode picked in the first step names what is created in the second ("How do you want to create your AI-led interview?"), instead of "study" (Tamy, 2026-11-23).
   // Only AI-led interviews can be picked for now; the others are here for when they open.
   const [collection, setCollection] = useState<keyof typeof MODE_NOUNS>('ai-interview')
@@ -210,12 +213,14 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
             <StartCard icon={<CopySimple size={24} aria-hidden />} title="Start from a copy" description={`Copy ${noun.article} ${noun.short} from another project and edit it here.`} disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
-          <div>
-            {/* Back to the data collection mode, the same Back as the other steps. */}
-            <Button type="button" variant="outline" onClick={() => goTo('mode', 'back')}>
-              <ArrowLeft size={16} aria-hidden /> Back
-            </Button>
-          </div>
+          {SHOW_MODE_STEP && (
+            <div>
+              {/* Back to the data collection mode, the same Back as the other steps. */}
+              <Button type="button" variant="outline" onClick={() => goTo('mode', 'back')}>
+                <ArrowLeft size={16} aria-hidden /> Back
+              </Button>
+            </div>
+          )}
           <input
             ref={filePicker}
             type="file"
