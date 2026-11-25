@@ -736,7 +736,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onPaste={(e) => pasteAsFile(e, file, setFile)}
           placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
-          trailing={<AttachButton onClick={() => picker.current?.click()} />}
+          trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}
           attachments={
             file ? (
