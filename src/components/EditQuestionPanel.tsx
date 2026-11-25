@@ -173,10 +173,9 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">Follow-ups</h3>
           <div className="flex flex-col gap-2">
-            <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Follow-up Questions{inferred.has('followUps') && tag('followUps')}</span>
+            <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Ask up to{inferred.has('followUps') && tag('followUps')}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
-              {/* No unit after the number: the heading above already says Follow-up Questions (Tamy, 2026-11-25). */}
-              <span>Ask up to</span>
+              {/* The label above says "Ask up to" and the section heading says Follow-ups, so the field is just the number (Tamy, 2026-11-25). */}
               <NumberInput
                 aria-label="Number of follow-up questions"
                 value={question.followUps}

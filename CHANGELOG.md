@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- In a question's Follow-ups section, the field's label is "Ask up to" (was "Follow-up Questions"), over just the number.
 - In a question's settings, the "AI moderator" section is called "Follow-ups".
 - A question with follow-ups and no guidance for the AI moderator shows a red "Guidance missing" badge with an error icon beside its follow-ups badge, instead of a red message under it.
 - A screen recording with no link has the same 16px between its question and the follow-ups badge as an open end (an empty answer area doubled the gap).
