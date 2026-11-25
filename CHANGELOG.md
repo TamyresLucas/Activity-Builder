@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- **Deployed** deploy-2026-11-25-2: 81a4030 to https://activity-builder-blush.vercel.app, 38 commits since the last deploy tag
 - A screen recording question no longer turns Mobile off or locks it: Computer and Mobile are always the researcher's choice.
 - The research method no longer locks the Computer or Mobile setting; only a screen recording question still turns Mobile off.
 - In a question's Follow-ups section, the field's label is "Ask up to" (was "Follow-up Questions"), over just the number.
