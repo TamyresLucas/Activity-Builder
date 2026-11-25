@@ -49,3 +49,14 @@ describe('the type of an imported question', () => {
     expect(grid.grid).toBe(true)
   })
 })
+
+describe('changing a closed question to one the AI moderator probes (Tamy, 2026-11-25)', () => {
+  it('starts it with the default 2 follow-ups', () => {
+    const choice = { ...blankQuestion('select-multiple'), id: 's', text: 'Which keep you subscribed?', options: ['A', 'B'], followUps: 0 }
+    expect(change(choice, 'screen-recording').followUps).toBe(2)
+  })
+  it('keeps the follow-ups a probed question already had', () => {
+    const open = { ...blankQuestion('open-end'), id: 'o', text: 'Why did you stay?', options: [], followUps: 3 }
+    expect(change(open, 'screen-recording').followUps).toBe(3)
+  })
+})

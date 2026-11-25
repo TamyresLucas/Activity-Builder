@@ -7,7 +7,7 @@ import { cohortsOf } from '../projectAudiences'
 import { applySuggestions } from '../suggestions'
 import { answersFor } from '../kindSwitch'
 import { matchesMethodSettings } from '../researchTypes'
-import { fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
+import { DEFAULT_FOLLOW_UPS, fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
   | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'audienceSelection' | 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'coverageReview' | 'chatReview' | 'coverageFailedKey' | 'aiWritten' | 'inferred' | 'improvements' | 'suggestedChanges' | 'researchType' | 'inferredResearchType'>> }
@@ -140,7 +140,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
             // The answers carry over between the closed-ended types (a rating's scale becomes options and back): see `answersFor`.
             ...(action.kind === x.kind ? {} : answersFor(x, action.kind)),
             // Where an AI moderator probes, a closed question can't be probed: the probe setting goes with the type.
-            followUps: METHODS[a.method].aiModerator && !hasFollowUps(a.method, action.kind) ? 0 : x.followUps,
+            // A type that can be probed, coming from one that couldn't (so at 0), starts with the default 2 follow-ups (Tamy, 2026-11-25: a screen recording showed No follow-ups).
+            followUps: METHODS[a.method].aiModerator && !hasFollowUps(a.method, action.kind) ? 0 : METHODS[a.method].aiModerator && !hasFollowUps(a.method, x.kind) ? DEFAULT_FOLLOW_UPS : x.followUps,
             // Choosing a different type is the researcher's own decision (choosing the same one changes nothing).
             inferred: x.inferred?.filter((f) => f !== 'kind' || action.kind === x.kind).length ? x.inferred.filter((f) => f !== 'kind' || action.kind === x.kind) : undefined,
           }

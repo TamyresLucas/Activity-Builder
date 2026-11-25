@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- A screen recording (or open end, or upload) shows no choice count or Add choice, even with options kept from its earlier type; changing a closed question to a type the AI moderator probes starts it with 2 follow-ups instead of none.
 - The "Upload your discussion guide" card says AI "fills in what might be missing from your guide, for you to review later".
 - A question's "Context for AI" is called "Guidance for AI moderator" wherever researchers see it (its card, the canvas error, Optimize notes, chat recommendations and summaries, the Ask AI prefix); the AI prompts are unchanged. The follow-ups field reads "Ask up to [2]" without repeating "follow-ups" after the number.
 - In a question's settings, Label is always the last field in General and reads "Label (not seen by participants)".

@@ -60,7 +60,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // In a translation, a question that changed in the written language since it was translated says so, with a button to translate just it.
   const sync = useTranslationSync()
   const outOfSync = !!locked && !!sync.stale?.questions.has(question.id)
-  const choices = question.options.length
+  // Only the types answered by picking have a choice list: a screen recording, an open end or an upload shows no count and no Add choice, even with options kept from an earlier type (Tamy, 2026-11-25).
+  const choices = ['select-one', 'select-multiple', 'ranking', 'rating'].includes(question.kind) ? question.options.length : 0
   const proofread = useProofread()
   // Typos, repeated punctuation, placeholders and sentence case are underlined in the saved text; Apply writes the correction, Dismiss keeps the word from being marked again.
   const spellProps = markProps(proofread, `q:${question.id}`, question.text, (text) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text } }), !locked)
