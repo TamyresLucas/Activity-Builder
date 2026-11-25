@@ -820,7 +820,8 @@ export function objectivesPicked(picked: number, offered: number): string {
     : `These ${topics(picked)} will shape your questions, and the AI moderator will dig into each one in every interview.`
 }
 
-export const OBJECTIVES_QUESTION = 'What do you want to learn with this study?'
+/** Asks for the learning objectives as the topics to cover, so it doesn't repeat the opening message's "What do you want to learn?" (Tamy, 2026-11-25; matches its "Objectives: the topics to cover"). */
+export const OBJECTIVES_QUESTION = 'What topics do you want to cover?'
 
 /** Which of the goal and the audience are still empty (the ones the AI would write). */
 export const missingBrief = (draft: Draft): BriefField[] => [...(draft.goal.trim() ? [] : (['goal'] as const)), ...((draft.objectives?.length ?? 0) >= MIN_OBJECTIVES ? [] : (['objectives'] as const))]

@@ -49,7 +49,7 @@ describe('the scoped-down prototype', () => {
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))
     expect(r.pending?.kind).toBe('objectives')
-    expect(r.pending?.clarification).toMatchObject({ question: 'What do you want to learn with this study?', multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
+    expect(r.pending?.clarification).toMatchObject({ question: 'What topics do you want to cover?', multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
     expect(r.proposal.intro).not.toContain(OBJECTIVES_WHY)
     expect(r.proposal.intro).not.toContain('research method')
   })
