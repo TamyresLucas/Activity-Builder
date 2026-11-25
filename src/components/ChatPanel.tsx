@@ -319,7 +319,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       {/* The header row on white, with a bottom border and room under it (Tamy, 2026-11-25). */}
-      <div className="mb-2 flex min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4 pt-3 pb-3">
+      <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
           className={`min-w-0 flex-1 truncate px-2 text-ui-label text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
@@ -329,6 +329,12 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           AI assistant
         </p>
         <div className="flex shrink-0 items-center">
+          {/* Review study sits in the header, at the right (Tamy, 2026-11-25), so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
+          {onReviewStudy && !openReview && (
+            <Button size="sm" variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
+              <Target size={16} aria-hidden /> Review study
+            </Button>
+          )}
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
           {/* The layout switcher is gone from the sidebar chat (Tamy, 2026-11-25): the chat lives in the left panel and the rail switches it. */}
           {layout !== 'sidebar' && (
@@ -375,7 +381,9 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           )}
         </div>
       </div>
-      <div ref={log} className="flex flex-1 flex-col gap-6 overflow-y-auto p-6" role="log" aria-live="polite">
+      {/* Everything under the header scrolls as one, so the scrollbar runs the panel's full height below the header; the chat box stays at the bottom (sticky) over the messages (Tamy, 2026-11-25). */}
+      <div ref={log} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-1 flex-col gap-6 p-6 pt-8" role="log" aria-live="polite">
         {messages.length === 0 && (
           // A new chat: the greeting and the options sit at the bottom left, one option per line.
           <div className="mt-auto flex flex-col items-start">
@@ -442,7 +450,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
         {suggestions?.length ? <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} /> : null}
         {status !== 'idle' && <AIMiniAvatar status={status} />}
       </div>
-      <div className="p-6 pt-0">
+      <div className="sticky bottom-0 bg-background p-6 pt-0">
         <input
           ref={picker}
           type="file"
@@ -457,14 +465,6 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           }}
         />
         <div className="flex flex-col gap-1">
-        {/* Outside the scrolling messages, so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
-        {onReviewStudy && !openReview && (
-          <div className="mb-2 flex">
-            <Button size="sm" variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
-              <Target size={16} aria-hidden /> Review study
-            </Button>
-          </div>
-        )}
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}
@@ -483,6 +483,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
         />
         <AiDisclaimer />
         </div>
+      </div>
       </div>
       </div>
     </aside>
