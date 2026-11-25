@@ -15,9 +15,15 @@ export const OPENING = {
   question: 'What do you want to learn?',
 } as const
 
+/**
+ * The greeting on the opening message's first line (Tamy, 2026-11-25): with the researcher's first name when the app knows it. It has no sign-in yet, so there is no name for now
+ * and the greeting is "Hello 👋"; pass the name here once there is one.
+ */
+export const openingGreeting = (firstName?: string): string => (firstName?.trim() ? `Hello, ${firstName.trim()} 👋` : 'Hello 👋')
+
 /** The same message as plain text, for the conversation kept with the study. */
-export const openingText = (): string =>
-  [OPENING.intro, OPENING.needs.map((n) => `• ${n.label}: ${n.text}`).join('\n'), OPENING.outro, OPENING.question].join('\n\n')
+export const openingText = (firstName?: string): string =>
+  [openingGreeting(firstName), OPENING.intro, OPENING.needs.map((n) => `• ${n.label}: ${n.text}`).join('\n'), OPENING.outro, OPENING.question].join('\n\n')
 
 /** The chat box's placeholder before the first message: an example of the level of detail that helps (it was the placeholder of the screen this chat replaces). */
 export const OPENING_PLACEHOLDER = 'For example: Why do customers order less after their first few deliveries?'

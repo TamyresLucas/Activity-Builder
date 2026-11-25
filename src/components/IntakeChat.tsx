@@ -38,7 +38,7 @@ import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../in
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
-import { OPENING, OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
+import { OPENING, OPENING_DELAY_MS, OPENING_PLACEHOLDER, openingGreeting } from '../intake/opening'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
@@ -599,6 +599,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause with the
             // thinking avatar, so it reads as the AI's message (Tamy, 2026-11-25).
             <div className={`${messages.length ? '' : 'chat-enter '}flex flex-col gap-4 text-body-base text-surface-foreground`}>
+              <p>{openingGreeting()}</p>
               <p>{OPENING.intro}</p>
               <ul className="flex list-disc flex-col gap-1 pl-6">
                 {OPENING.needs.map((n) => (
