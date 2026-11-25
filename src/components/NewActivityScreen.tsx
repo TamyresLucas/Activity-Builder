@@ -39,7 +39,7 @@ const MODE_NOUNS = {
  * each one fits ("Best for…", was a semibold "Best if…" in the paragraph) sits under the paragraph, inside the card, in a persistent inline toast like the recommendations', with no close button
  * and no icon (Tamy, 2026-11-25; the design system wraps the icon in a span), so the cards can be compared at a glance.
  */
-function StartCard({ icon, title, description, bestFor, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestFor?: string; disabled?: boolean; onSelect?: () => void }) {
+function StartCard({ icon, title, description, bestFor, tag, disabled, onSelect }: { icon: React.ReactNode; title: string; description: string; bestFor?: string; tag?: string; disabled?: boolean; onSelect?: () => void }) {
   const choose = () => !disabled && onSelect?.()
   return (
     <TopicCard
@@ -47,7 +47,8 @@ function StartCard({ icon, title, description, bestFor, disabled, onSelect }: { 
       title={title}
       // Not available yet: the card keeps its default look (readable, so people can see what is coming) with a Coming soon badge in the Inferred tag's style, top right, and can't be picked
       // (Tamy, 2026-11-23; it was greyed out at 60% opacity, below the AA contrast for its text).
-      badge={disabled ? <Badge type="secondary" className="absolute top-4 right-4">Coming soon</Badge> : undefined}
+      // A card can also carry a tag in the same place, in the primary (purple) badge: the guide card's ".docx" says which files it takes (Tamy, 2026-11-25).
+      badge={disabled ? <Badge type="secondary" className="absolute top-4 right-4">Coming soon</Badge> : tag ? <Badge type="primary" className="absolute top-4 right-4">{tag}</Badge> : undefined}
       description={description}
       tags={
         bestFor && (
@@ -209,7 +210,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames }: Props)
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StartCard icon={<Lightbulb size={24} aria-hidden />} title="Share your brief or idea" description={`AI helps you figure out your goal, audience and topics to cover before it builds your ${noun.short}.`} bestFor="when you want help figuring out the details." onSelect={() => goTo('guided')} />
-            <StartCard icon={<FileDoc size={24} aria-hidden />} title="Upload your discussion guide" description={`AI builds your ${noun.short} as written, then suggests improvements in the builder. Word (.docx) files only.`} bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<FileDoc size={24} aria-hidden />} title="Upload your discussion guide" description={`AI builds your ${noun.short} as written, then suggests improvements in the builder.`} tag=".docx" bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
             <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your questions in the builder.`} bestFor={`when you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
