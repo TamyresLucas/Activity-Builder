@@ -1,7 +1,7 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, ChatCircle, Copy, Eye, Plus, Trash, VideoCamera } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, ToastInline } from '@discuss-ds/ui'
 import { MinutesEdit } from './MinutesEdit'
 import { IconTip } from './IconTip'
@@ -229,7 +229,11 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         {/* Where the AI moderator probes the question, how many probes: at the bottom of the card, on the left (Tamy, 2026-11-05). */}
         {hasFollowUps(method, question.kind) && (
           <div className="flex flex-col items-start gap-2">
-            <Tag variant="default">{question.followUps === 0 ? 'No probes' : `${question.followUps} ${question.followUps === 1 ? 'probe' : 'probes'}`}</Tag>
+            {/* Called follow-ups, with a speech bubble on the left (Tamy, 2026-11-25). */}
+            <Tag variant="default">
+              <ChatCircle size={14} aria-hidden />
+              {question.followUps === 0 ? 'No follow-ups' : `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`}
+            </Tag>
             {/* The one error a question can have, under the probes it is about (Tamy, 2026-11-16): probes on with no Context for AI. The design system's inline message, with a way to fix it. */}
             {errors.some((f) => f.rule === 'ERR-7') && (
               // No button: the researcher opens the question's settings to add it, or accepts the context the chat review recommends (Tamy, 2026-11-16).
