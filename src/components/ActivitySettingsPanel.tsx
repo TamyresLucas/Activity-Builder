@@ -37,7 +37,7 @@ import { Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
-import { addCustomResearchType, deviceReason, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
+import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
 import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
 import { readIntakeFile } from '../lib'
 import { BACKGROUND_MAX_CHARS } from '../background'
@@ -103,8 +103,9 @@ export function ActivitySettings(props: Props) {
   // The device restriction only means something where respondents choose devices (the AI interview).
   // A screen recording question makes the study desktop only, whatever the research method (2026-11-16).
   const recording = !!config.devices && hasScreenRecording(activity)
-  const restriction = recording ? 'desktop' : activity.researchType && config.devices ? researchTypeInfo(activity.researchType).device : 'any'
-  const reason = recording ? SCREEN_RECORDING_DEVICE_REASON : activity.researchType && config.devices ? deviceReason(activity.researchType) : null
+  // The research method no longer locks the devices (Tamy, 2026-11-25: research methods aren't being introduced, so every setting stays available). Only a screen recording question does.
+  const restriction = recording ? 'desktop' : 'any'
+  const reason = recording ? SCREEN_RECORDING_DEVICE_REASON : null
   const { options, set, tag } = useOptionEditing(props)
   const [defining, setDefining] = useState(false)
   const [typeName, setTypeName] = useState('')
@@ -311,7 +312,7 @@ export function ActivitySettings(props: Props) {
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
                 <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this study using:</p>
                 {/* A research type that restricts devices switches the other one off; hovering or focusing it says why. */}
-                <DeviceCheckbox label="Computer" checked={options.computer} disabledBecause={restriction === 'mobile' ? reason : null} onChange={(computer) => set({ computer })} />
+                <DeviceCheckbox label="Computer" checked={options.computer} disabledBecause={null} onChange={(computer) => set({ computer })} />
                 <DeviceCheckbox label="Mobile" checked={options.mobile} disabledBecause={restriction === 'desktop' ? reason : null} onChange={(mobile) => set({ mobile })} />
               </div>
             )}
