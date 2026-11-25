@@ -25,8 +25,8 @@ export const openingGreeting = (firstName?: string): string => (firstName?.trim(
 export const openingText = (firstName?: string): string =>
   [openingGreeting(firstName), OPENING.intro, OPENING.needs.map((n) => `• ${n.label}: ${n.text}`).join('\n'), OPENING.outro, OPENING.question].join('\n\n')
 
-/** The chat box's placeholder before the first message: an example of the level of detail that helps (it was the placeholder of the screen this chat replaces). */
-export const OPENING_PLACEHOLDER = 'For example: Why do customers order less after their first few deliveries?'
+/** The chat box's placeholder before the first message: an example answer to the message's last line ("What do you want to learn?"), at the level of detail that helps (Tamy, 2026-11-25). */
+export const OPENING_PLACEHOLDER = 'For example: I want to learn why customers order less after their first few deliveries'
 
 /** The pause before the opening message slides in, so it reads as a message just sent rather than text that was already there; short enough to need no loading animation (Tamy, 2026-11-25). */
 export const OPENING_DELAY_MS = 400

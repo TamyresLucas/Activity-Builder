@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-25
+- The New study chat's first placeholder answers the opening question: "For example: I want to learn why customers order less after their first few deliveries".
 - Prompt intake-agent edited in Braintrust: the first reply no longer says what to expect, since the app's opening message already lists what the AI needs; it starts with what it learned, then asks what is missing; model gpt-6.1-terra, effort low. Claude doc updated.
 - The New study chat's attach button says "Attach a brief" (the builder's chat keeps "Attach").
 - The New study chat's opening message slides in after 0.4 seconds with no thinking animation (was 1.2 seconds behind the AI's thinking avatar).
