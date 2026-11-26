@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-26
 - Adopted @discuss-ds/ui 0.40.1 to 0.41.0: the project sidebar and its rows, the organization rail with the org monogram and an account avatar, and video players that can show controls only on hover, a badge over the video and the "more" button beside the video's name.
+- The prototype opens on the Meal kit retention project's Overview (org rail, project sidebar that slides closed, meeting room, studies table with Mode, live interviews, uploads, documents, members, services, insights with a sentiment-tagged video, interview materials, downloads); New AI Interview opens the New study screen, Edit opens a study, and the top bar's project link comes back here.
 
 ## 2026-11-25
 - **Deployed** deploy-2026-11-25-2: 81a4030 to https://activity-builder-blush.vercel.app, 38 commits since the last deploy tag

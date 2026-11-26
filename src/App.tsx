@@ -30,6 +30,7 @@ import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { UsageNotice } from './components/UsageNotice'
 import { NewActivityScreen } from './components/NewActivityScreen'
+import { ProjectOverview } from './components/ProjectOverview'
 import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
@@ -289,6 +290,19 @@ export default function App() {
   const showPreview = () => {}
   // The "New activity" start screen shows instead of the activity until another activity is picked. The app opens on it (Tamy, 2026-11-12: "have the app's first screen be new study").
   const [creating, setCreating] = useState(true)
+  // The project's Overview page comes first (Tamy, 2026-11-26): New AI Interview leads to the New study screen, Edit opens an interview, the top bar's "Back to project" returns here.
+  const [overview, setOverview] = useState(true)
+  /** Opens an activity in the builder, or the New study screen for `NEW_ACTIVITY`. */
+  const openActivity = (id: string) => {
+    setOverview(false)
+    setSelectedId(null)
+    setAskAiIds([])
+    setCreating(id === NEW_ACTIVITY)
+    setStage('design')
+    // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
+    intake.reset()
+    if (id !== NEW_ACTIVITY) switchTo(id)
+  }
   // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
   const [stage, setStage] = useState<Stage>('design')
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
@@ -1281,18 +1295,17 @@ export default function App() {
         <ProofreadContext.Provider value={proofread}>
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
+          {overview ? (
+            <ProjectOverview activities={activities} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} />
+          ) : (<>
           <TopBar
             activity={activity}
             activities={activities}
             creating={creating}
-            onSwitchActivity={(id) => {
-              setSelectedId(null)
-              setAskAiIds([])
-              setCreating(id === NEW_ACTIVITY)
-              setStage('design')
-              // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
-              intake.reset()
-              if (id !== NEW_ACTIVITY) switchTo(id)
+            onSwitchActivity={openActivity}
+            onBack={() => {
+              openActivity(NEW_ACTIVITY)
+              setOverview(true)
             }}
             sideOpen={sideOpen}
             onToggleSide={() => setSideOpen((v) => !v)}
@@ -1478,6 +1491,7 @@ export default function App() {
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
+          </>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did

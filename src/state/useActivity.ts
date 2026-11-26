@@ -143,6 +143,8 @@ export interface ActivityListItem {
   /** What the study is about, and the project it belongs to: the New study chat bases its quick topic choices on the project's other studies. */
   goal: string
   projectName: string
+  /** Last edit, for the project Overview's Asynchronous Studies list (newest first). */
+  updatedAt: string
 }
 
 export function useActivity() {
@@ -229,7 +231,7 @@ export function useActivity() {
   }, [])
 
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
-  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName }))
+  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt }))
   /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
   const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, title: creationChatTitle(a), creationChat: a.creationChat }))
 
