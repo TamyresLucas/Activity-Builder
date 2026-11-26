@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-26
+- Adopted @discuss-ds/ui 0.40.1 to 0.41.0: the project sidebar and its rows, the organization rail with the org monogram and an account avatar, and video players that can show controls only on hover, a badge over the video and the "more" button beside the video's name.
+
 ## 2026-11-25
 - **Deployed** deploy-2026-11-25-2: 81a4030 to https://activity-builder-blush.vercel.app, 38 commits since the last deploy tag
 - A screen recording question no longer turns Mobile off or locks it: Computer and Mobile are always the researcher's choice.
