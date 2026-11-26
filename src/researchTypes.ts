@@ -610,7 +610,7 @@ export function researchTypeLine(id: ResearchTypeId | undefined): string {
  * The settings each research method starts with (user, 2026-10-30, from the "Master Configuration Matrix" and the "Master Respondent Limits by Method"): how the study ends, whether the respondent is
  * recorded on video, whether the questions are randomized and which devices may take part. They are set when the method is chosen (in the intake, in Settings or by the chat) and the researcher
  * changes them freely afterwards; a change that no longer suits the method makes it Custom (`matchesMethodSettings`). Each only applies where the data collection mode has the setting (video, devices
- * and randomizing are for an AI-led interview; randomizing also for a self-paced activity).
+ * and randomizing are for an AI interview; randomizing also for a self-paced study).
  */
 export interface MethodSettings {
   /** The respondent limit: the default cap and the recommended range (`perLanguage`: for each language the study is in); null for no limit. */

@@ -31,7 +31,7 @@ interface Props {
 
 /** What each data collection mode is called in the second step: in full in the heading, and short in the cards' text (Tamy, 2026-11-23). */
 const MODE_NOUNS = {
-  'ai-interview': { full: 'AI-led interview', short: 'interview', article: 'an' },
+  'ai-interview': { full: 'AI interview', short: 'interview', article: 'an' },
   'live-interview': { full: 'live interview', short: 'interview', article: 'an' },
   survey: { full: 'survey', short: 'survey', article: 'a' },
 } as const
@@ -89,15 +89,15 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  * The New study screen. It opens on four ways to create a study (Tamy, 2026-11-16; three since 2026-11-05): from an idea (the AI-guided setup: describe what you want to learn, or attach a file),
  * from scratch and from a file (`ScratchSetup`, then the study in the builder), and from a copy of another project's study (not available yet).
  */
-/** The "What do you want to create?" step (data collection mode) is hidden for now (Tamy, 2026-11-25): the screen opens on the ways to create an AI-led interview. Set to true to bring it back. */
+/** The "What do you want to create?" step (data collection mode) is hidden for now (Tamy, 2026-11-25): the screen opens on the ways to create an AI interview. Set to true to bring it back. */
 const SHOW_MODE_STEP = false
 /** The screen with the big chat box ("Let’s turn your questions into insights") is hidden for now (Tamy, 2026-11-25): Share your brief or idea opens the chat with its opening message. Set to true to bring it back. */
 const SHOW_IDEA_STEP = false
 
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenChat }: Props) {
   const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>(SHOW_MODE_STEP ? 'mode' : 'choose')
-  // The data collection mode picked in the first step names what is created in the second ("How do you want to create your AI-led interview?"), instead of "study" (Tamy, 2026-11-23).
-  // Only AI-led interviews can be picked for now; the others are here for when they open.
+  // The data collection mode picked in the first step names what is created in the second ("How do you want to create your AI interview?"), instead of "study" (Tamy, 2026-11-23).
+  // Only AI interviews can be picked for now; the others are here for when they open.
   const [collection, setCollection] = useState<keyof typeof MODE_NOUNS>('ai-interview')
   const noun = MODE_NOUNS[collection]
   // Which way the last move went, so the step slides in from the right (next) or the left (Back) (Tamy, 2026-11-23; `.step-enter` in index.css).
@@ -178,7 +178,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
     )
 
   // The first step: the data collection mode (Tamy, 2026-11-20). Same pattern as "How do you want to create your study?": a question, one line under it, and a card for each choice with
-  // what it is and a "Best for…" toast. Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best for…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI-led interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
+  // what it is and a "Best for…" toast. Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best for…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
   if (step === 'mode')
     return (
       <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
@@ -188,7 +188,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI-led interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestFor="in-depth answers from many people on a short deadline." onSelect={() => { setCollection('ai-interview'); goTo('choose') }} />
+            <StartCard icon={<Sparkle size={24} aria-hidden />} title="AI interview" description="Participants choose when to talk one on one with an AI moderator, who follows up to dig deeper into each answer." bestFor="in-depth answers from many people on a short deadline." onSelect={() => { setCollection('ai-interview'); goTo('choose') }} />
             <StartCard icon={<User size={24} aria-hidden />} title="Live interview" description="Participants talk with a moderator in real time, one on one or in a group." bestFor="in-depth answers on sensitive or complex topics." disabled />
             <StartCard icon={<ClipboardText size={24} aria-hidden />} title="Survey" description="Participants answer a set of questions on their own, with no moderator." bestFor="measuring and comparing how people think and behave." disabled />
           </div>

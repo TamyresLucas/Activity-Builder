@@ -193,7 +193,7 @@ describe('guardrails against repetitive interviews, as a researcher sees them', 
 })
 
 describe('respondents are told how the interview is structured', () => {
-  it('is asked of an AI-led interview with at least three questions, and met by a sentence that says it', () => {
+  it('is asked of an AI interview with at least three questions, and met by a sentence that says it', () => {
     const a = study()
     expect(missingWelcomeItems(a).map((m) => m.id)).toContain('structure')
     expect(missingWelcomeItems({ ...a, welcome: `${a.welcome} We start with open questions, then get more specific.` }).map((m) => m.id)).not.toContain('structure')

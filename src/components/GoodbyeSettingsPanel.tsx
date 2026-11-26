@@ -18,7 +18,7 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
   return (
     <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label="Goodbye message settings">
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h2 className="text-base font-semibold">Goodbye Message</h2>
+        <h2 className="text-heading-h3 text-surface-foreground">Goodbye Message</h2>
         <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
           <X size={18} />
         </Button>

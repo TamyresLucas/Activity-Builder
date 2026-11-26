@@ -77,7 +77,7 @@ describe('the prompt registry', () => {
     // With no total given the "target_count" section is left out; with one, its text is in.
     expect(render(t('questions-from-type'), { kinds: 'open-end, rating' })).toBe(render(POPULATE_SYSTEM(['open-end', 'rating']), {}))
     expect(render(t('questions-from-type'), { kinds: 'open-end, rating', target_count: '12' })).toContain('write 12 questions in total')
-    expect(render(t('chat-quality-review'), { method: 'AI-led interview', max_recommendations: 3, kinds: 'open-end' })).toBe(reviewSystemFor('AI-led interview', 3, 'open-end'))
+    expect(render(t('chat-quality-review'), { method: 'AI interview', max_recommendations: 3, kinds: 'open-end' })).toBe(reviewSystemFor('AI interview', 3, 'open-end'))
     expect(render(t('translation-fallback'), { from_name: 'English', to_name: 'Spanish' })).toBe(translateSystem('en', 'es'))
   })
 

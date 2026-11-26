@@ -70,7 +70,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
   return (
     <aside className="flex w-(--right-panel-width) shrink-0 flex-col border-l border-border bg-surface" aria-label={description ? `Edit description ${number}` : `Edit question ${number}`}>
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h2 className="text-base font-semibold">{description ? 'Edit description' : `Edit Question ${number}`}</h2>
+        <h2 className="text-heading-h3 text-surface-foreground">{description ? 'Edit description' : `Edit Question ${number}`}</h2>
         <div className="flex items-center gap-1">
         {/* No "Back to chat" button (Tamy and Zolin, 2026-11-16: it read as redundant): closing the settings brings the chat back, and the close tooltip says so. */}
         {/* Closing the question's settings brings back the study's Summary, Settings and AI Moderator tabs (feedback, 2026-11-05: the way back to the summary was not obvious). */}

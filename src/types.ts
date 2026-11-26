@@ -37,9 +37,9 @@ export const asked = <T extends { kind: QuestionKind }>(questions: T[]): T[] => 
 export type ResearchMethod = 'ai-interview' | 'live-interview' | 'self-paced'
 
 export const RESEARCH_METHOD_LABELS: Record<ResearchMethod, string> = {
-  'ai-interview': 'AI-led interview',
+  'ai-interview': 'AI interview',
   'live-interview': 'Live interview',
-  'self-paced': 'Self-paced activity',
+  'self-paced': 'Self-paced study',
 }
 
 export interface RatingConfig {

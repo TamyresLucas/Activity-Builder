@@ -46,7 +46,7 @@ describe('the settings a research method starts with (Master Configuration Matri
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'self-paced')).toEqual(DEFAULT_OPTIONS)
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'ai-interview')).toEqual(DEFAULT_OPTIONS)
   })
-  it('sets only what the data collection mode has: a self-paced activity gets the end and the limit, never video or devices', () => {
+  it('sets only what the data collection mode has: a self-paced study gets the end and the limit, never video or devices', () => {
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'concept-testing', 'self-paced')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 40, recordVideo: false, computer: true, mobile: true })
   })

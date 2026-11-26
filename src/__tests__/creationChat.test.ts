@@ -13,7 +13,7 @@ describe('the conversation that led to a study', () => {
       // What the researcher described, the goal and audience the AI understood, the method they picked, the settings they confirmed.
       expect(chat[0].text).toContain(a.goal.trim())
       expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
-      expect(chat[2].text).toBe({ 'ai-interview': 'AI-led interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced activity' }[a.method])
+      expect(chat[2].text).toBe({ 'ai-interview': 'AI interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced study' }[a.method])
       expect(chat[3].text).toContain('please confirm the settings')
       expect(chat[4].text).toContain('Translate from')
       expect(new Set(chat.map((m) => m.id)).size, 'unique ids').toBe(chat.length)
@@ -73,7 +73,7 @@ describe('the conversation that led to a study', () => {
     expect(chat[1].proposal).toBeUndefined()
     expect(chat.map((m) => m.text)).not.toContain('Continue to method selection')
     expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Translate from|please confirm the settings/)
-    expect(chat[2].text).toBe('AI-led interview')
+    expect(chat[2].text).toBe('AI interview')
     expect(chat[3].text).toContain('project’s settings')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
     expect(chat[4].text).toContain('I have created your Decision Drivers study from your message, with 8 questions.')
@@ -107,7 +107,7 @@ describe('the name of that conversation', () => {
   })
 
   it('falls back to what the conversation is for when there is no goal', () => {
-    expect(title('')).toBe('AI-led interview setup')
+    expect(title('')).toBe('AI interview setup')
   })
 })
 

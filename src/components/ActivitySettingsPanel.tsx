@@ -147,7 +147,7 @@ export function ActivitySettings(props: Props) {
             </div>
           )}
           </>)}
-          {/* A self-paced activity's research type (its label), above the default language like an AI interview's. */}
+          {/* A self-paced study's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
             <Field label="Research method" description="Choose the research method that best describes this study. It appears next to the study's name.">
               {(control) => (

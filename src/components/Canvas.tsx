@@ -110,7 +110,7 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
           maxLength={NAME_LENGTH.max}
           showLimits
           onValueChange={(name) => dispatch({ type: 'UPDATE_META', updates: { name } })}
-          textClassName="font-display text-3xl font-semibold text-primary"
+          textClassName="text-heading-h1 text-primary"
         />
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>

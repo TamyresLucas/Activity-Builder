@@ -41,7 +41,7 @@ export function LaunchPanel({ studyId }: { studyId: string }) {
         <section className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between" aria-labelledby="launch-invite">
           <div className="flex max-w-150 flex-col gap-2">
             <h2 id="launch-invite" className="text-heading-h4 text-surface-foreground">Send Invite to My Participants</h2>
-            <p className="text-body-base text-secondary-muted-foreground">Use Respondent Hub to send the activity invites to your selected respondents, or copy a shareable link to this activity that you can send directly in emails, screeners, or more.</p>
+            <p className="text-body-base text-secondary-muted-foreground">Use Respondent Hub to send the study invites to your selected respondents, or copy a shareable link to this study that you can send directly in emails, screeners, or more.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
             <Elsewhere label="Respondent Hub" variant="outline" />

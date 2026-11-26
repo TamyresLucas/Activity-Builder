@@ -19,7 +19,7 @@ describe('data collection modes', () => {
     expect(METHODS['live-interview'].responseField).toBe(false)
   })
 
-  it('applies AI follow-ups only to open-ended types in an AI-led interview', () => {
+  it('applies AI follow-ups only to open-ended types in an AI interview', () => {
     expect(hasFollowUps('ai-interview', 'open-end')).toBe(true)
     expect(hasFollowUps('ai-interview', 'select-one')).toBe(false)
     expect(hasFollowUps('self-paced', 'open-end')).toBe(false)
@@ -56,7 +56,7 @@ describe('data collection modes', () => {
     expect(estimateMinutes({ ...interview, questions: Array.from({ length: 13 }, () => open(3)) })).toBe(28)
     // A closed question counts 25 s next to the open ones.
     expect(estimateMinutes({ ...interview, questions: [...Array.from({ length: 13 }, () => open(0)), blankQuestion('select-one')] })).toBe(22)
-    // A self-paced activity has no moderator: 13 x 45 s + 2 min.
+    // A self-paced study has no moderator: 13 x 45 s + 2 min.
     expect(estimateMinutes({ ...seedActivityFor('self-paced'), questions: Array.from({ length: 13 }, () => blankQuestion('open-end')) })).toBe(12)
   })
 
@@ -68,8 +68,8 @@ describe('data collection modes', () => {
   })
 
   it('flags a question whose type the method does not offer, in as few words as possible', () => {
-    expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-paced activity')
-    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI-led interview')
+    expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-paced study')
+    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI interview')
     expect(questionError('ai-interview', 'open-end')).toBeUndefined()
   })
 

@@ -27,7 +27,7 @@ const has = (a: Activity, rule: string) => rules(a).includes(rule)
 const none = (a: Activity, rule: string) => !rules(a).includes(rule)
 
 describe('the sample studies', () => {
-  it('have no errors and no findings: Auto already improved the AI-led interview sample’s yes/no question', () => {
+  it('have no errors and no findings: Auto already improved the AI interview sample’s yes/no question', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
     expect(rules(seedActivityFor('live-interview'))).toEqual([]) // 26 minutes, under the recommended 30
@@ -290,7 +290,7 @@ describe('quality issues', () => {
     expect(f?.headline).toBe('They read almost the same, so respondents may answer them differently and the data will conflict.')
     expect(none(withQuestions({ text: 'How satisfied are you with the delivery?' }, { text: 'What made you subscribe in the first place?' }), 'ERR-16')).toBe(true)
   })
-  it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI-led interview)', () => {
+  it('QLT-LONG over 200 characters where nothing reads the question aloud (not in an AI interview)', () => {
     const long = 'Thinking about everything you have ever received from us, including the boxes, the recipe cards, the packaging, the delivery windows, the app, the emails and the support team, tell me what you remember.'
     expect(long.length).toBeGreaterThan(200)
     const self = { ...seedActivityFor('self-paced'), questions: [{ ...blankQuestion(), id: 'x', text: long }] }
@@ -425,11 +425,11 @@ describe('the welcome message basics', () => {
   const withWelcome = (welcome: string, over: Partial<Activity> = {}): Activity => ({ ...base, welcomeTitle: 'Welcome', welcome, ...over })
   const missing = (a: Activity) => missingWelcomeItems(a).map((m) => m.id)
 
-  it('asks an AI-led interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
+  it('asks an AI interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
     expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'structure', 'ai'])
     expect(missing(base)).toEqual([])
   })
-  it('only asks for what applies to the method (no AI or recording for a self-paced activity)', () => {
+  it('only asks for what applies to the method (no AI or recording for a self-paced study)', () => {
     const self = seedActivityFor('self-paced')
     expect(missingWelcomeItems({ ...self, welcome: 'Hi there, thanks for joining.' }).map((m) => m.id)).toEqual(['topic', 'time', 'confidentiality', 'voluntary'])
   })

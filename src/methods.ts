@@ -118,6 +118,6 @@ export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' 
     return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
   }, 0)
   const probed = seconds / 60 + INTRO_OUTRO_MINUTES
-  // The 1.5 minutes per open-ended question is an AI Interview figure: a self-paced activity has no moderator to talk with.
+  // The 1.5 minutes per open-ended question is an AI Interview figure: a self-paced study has no moderator to talk with.
   return Math.max(1, Math.round(config.aiModerator ? Math.max(probed, minimumMinutes(activity)) : probed))
 }

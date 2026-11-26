@@ -51,7 +51,7 @@ describe('every study has a research method', () => {
   })
 })
 
-describe('a self-paced activity has one Research method setting', () => {
+describe('a self-paced study has one Research method setting', () => {
   it('is the kind of study; the old study label setting is off, so the name is not used twice', () => {
     expect(METHODS['self-paced'].options.activityLabel).toBe(false)
     // What activities saved earlier hold stays as it is.

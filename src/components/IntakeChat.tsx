@@ -406,7 +406,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const [draft, setDraft] = useState('')
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
-  // The data collection mode is not asked: the guided setup only builds AI-led interviews, and the assistant says so.
+  // The data collection mode is not asked: the guided setup only builds AI interviews, and the assistant says so.
   const chosenMode = useRef(false)
   useEffect(() => {
     if (!proposal) chosenMode.current = false
