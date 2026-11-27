@@ -21,6 +21,8 @@ interface Props {
   onAdjust: (request: string) => void
   /** Builds the study, once the plan is ready and the researcher brought nothing to improve (Tamy, 2026-11-18): the plan's footer shows Build study. */
   onBuild?: () => void
+  /** Build study shows from the first item on (Tamy, 2026-11-27), as an outline button that waits until `onBuild` is given; not when the chat's Build with improvements / Build it as written builds instead. */
+  showBuild?: boolean
   building?: boolean
   /** The width the researcher dragged the plan to (px), or undefined for the default widths by screen size. */
   width?: number
@@ -56,7 +58,7 @@ function Bullets({ lines }: { lines: string[] }) {
  * of them while the chat works). No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
-export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjust, onBuild, building, width }: Props) {
+export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjust, onBuild, showBuild, building, width }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
   const [open, setOpen] = useState<Item['key'][]>([])
   const toggle = (key: Item['key']) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]))
@@ -138,9 +140,10 @@ export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjus
       </div>
       {/* Build study is a button on the plan again when the researcher started from an idea (Tamy, 2026-11-18), not an option in the chat box; with a file or questions brought, the
           chat's "Build with improvements / Build it as written" builds it instead. */}
-      {onBuild && (
+      {/* From the research goal on, Build study is an outline button that waits (Tamy, 2026-11-27); once the whole plan is ready it is the primary button and builds. */}
+      {(onBuild || showBuild) && (
         <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
-          <Button disabled={building} onClick={onBuild}>
+          <Button variant={onBuild ? 'default' : 'outline'} disabled={!onBuild || building} title={onBuild ? undefined : 'Available once the plan is ready'} onClick={onBuild}>
             Build study
           </Button>
         </footer>

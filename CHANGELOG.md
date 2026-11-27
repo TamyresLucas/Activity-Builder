@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- Build study shows on the Study Plan as soon as the research goal is in, as an outline button that waits, and turns primary once the plan is ready to build.
 - The Study Plan checklist says how many steps are ready above them ("1 of 3 ready").
 - **Deployed** deploy-2026-11-27-2: 2730066 to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 - The Study Plan checklist has a straight line joining its steps, and each step's icon is centred on its name.
