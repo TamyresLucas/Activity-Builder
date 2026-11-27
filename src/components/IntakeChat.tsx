@@ -852,7 +852,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} buildReady={readyToBuild && !sawModeAsk} showBuild={!sawModeAsk && !modeAsk} building={building} width={planWidth} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!sawModeAsk && !modeAsk} building={building} width={planWidth} />}
     </main>
   )
 }

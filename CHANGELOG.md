@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The Study Plan shows no Inferred tags (the builder still tags what the AI wrote for a study imported from a file), and Build study turns primary as soon as every step is checked.
 - The outline Build study is clickable as soon as it shows: clicked before the plan is ready, the AI stops asking, fills in what is missing and the study is built. Claude doc needs update (the intake assistant's Flow).
 - Build study shows on the Study Plan as soon as the research goal is in, as an outline button that waits, and turns primary once the plan is ready to build.
 - The Study Plan checklist says how many steps are ready above them ("1 of 3 ready").
