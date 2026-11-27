@@ -113,9 +113,6 @@ export interface AgentTurn {
 /** A message that asks for the study in another language ("in Spanish", "en français"). */
 const ASKS_LANGUAGE = /\b(in|into|en)\s+(spanish|español|espanol|french|français|francais|german|deutsch|portuguese|português|italian|italiano|dutch|japanese|chinese|korean|arabic|hindi|polish|russian|turkish)\b/i
 /** Said to the assistant when the researcher writes in, or asks for, another language: studies are in English only for now (Tamy, 2026-11-17). */
-/** The last question before the Study Plan is complete, and its "no" answer. The plan's cards are on screen by then (Tamy, 2026-11-27), so it says "finish", not "write". */
-export const FINAL_QUESTION = 'Is there anything else I should know before I finish your study plan, like the brand or the context?'
-export const FINAL_NONE = 'No, that’s everything'
 
 export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies can only be written in English for now: say so in one short sentence, in English, then go on in English (the goal, objectives and questions you write are in English).'
 
@@ -283,20 +280,13 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     }
     if ((state.draft.objectives?.length ?? 0) >= MIN_OBJECTIVES) held = undefined
   }
-  // The last question before the plan is shown (Jilleun, design review 2026-11-20; Tamy: "the last question before generating the study plan"): once nothing is missing, the chat asks
-  // once whether there is anything else to know (a brand, the context), so it can go into the plan. One click says no.
-  const finalAsked = !!turn.previous?.finalAsked
-  let askingFinal = false
-  if (!state.ask && !turn.skip && !turn.planShown && !finalAsked && !planGaps(state.draft).length) {
-    state = { ...state, ask: { question: FINAL_QUESTION, choices: [{ label: FINAL_NONE }] } }
-    askingFinal = true
-  }
+  // The last question ("anything else I should know, like the brand or the context?", Jilleun's design review 2026-11-20) is no longer asked here with a "No, that’s everything"
+  // button: it is a line of the chat's plan-ready message (`planReadyText`), answered by typing or by clicking Build study (Tamy, 2026-11-27).
   // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to build the study?" itself, so a sentence telling the researcher to click it, or that "a draft to review comes
   // next", is dropped from every reply (the saved prompt still asks for them; live tests, 2026-11-17).
   const proposal = await proposalFrom(state, turn, withoutNextStep(reply))
   if (held) proposal.suggested = held
   if (typeof state.broughtContent === 'boolean') proposal.broughtContent = state.broughtContent
-  if (finalAsked || askingFinal) proposal.finalAsked = true
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }
 }
 

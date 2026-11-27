@@ -1,4 +1,3 @@
-import { FINAL_QUESTION } from '../ai/intakeAgent'
 import { describe, expect, it, vi, beforeAll, afterAll } from 'vitest'
 import type { Content } from '@google/genai'
 import { buildActivity, toQuestions, type Proposal } from '../ai/intake'
@@ -210,17 +209,16 @@ describe('a reply written beside the tool calls (Zolin\'s log review, 2026-11-19
   })
 })
 
-describe('the last question before the plan (Jilleun, design review 2026-11-20)', () => {
-  it('is asked once, when nothing else is missing, and not once the plan is on screen', async () => {
+describe('the last question before the plan (Jilleun, design review 2026-11-20; in the chat text since 2026-11-27)', () => {
+  it('is not an ask with a button: once nothing is missing the assistant asks nothing', async () => {
     const said = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const first = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'as-written', source: said }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: true, reply: 'Drafted.' })))
-    expect(first.pending?.clarification.question).toBe(FINAL_QUESTION)
-    expect(first.pending?.clarification.choices?.[0].label).toBe('No, that’s everything')
-    expect(first.proposal.finalAsked).toBe(true)
-    const second = await runIntakeAgent({ text: 'It is for the brand FreshBox.', previous: first.proposal, pending: first.pending, mode: 'as-written', source: `${said}\nIt is for the brand FreshBox.` }, [], scripted(say('Noted: FreshBox.')))
-    expect(second.pending).toBeNull()
-    const shown = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'as-written', source: said, planShown: true }, [], scripted(call('update_plan', { ...PLAN, name: 'Cancellations', learning_stated: true, reply: 'Drafted.' })))
-    expect(shown.pending).toBeNull()
+    expect(first.pending).toBeNull()
+  })
+  it('is a line of the plan-ready message, answered by typing or by Build study', async () => {
+    const { planReadyText, PLAN_READY_QUESTION } = await import('../intake/modeAsk')
+    expect(planReadyText(3)).toContain(PLAN_READY_QUESTION)
+    expect(planReadyText(3)).toMatch(/click Build study/)
   })
 })
 
@@ -395,8 +393,8 @@ describe('the flow with the agent', () => {
       expect(r.proposal.objectives).toEqual(PLAN.objectives)
       expect(r.proposal.objectivesPicked).toBe(true)
       expect(r.proposal.questions).toHaveLength(1)
-      // Nothing else is missing, so the last question before the plan comes instead (2026-11-20).
-      expect(r.pending?.clarification.question).toBe(FINAL_QUESTION)
+      // Nothing else is missing: no question (the last one is a line of the plan-ready message since 2026-11-27).
+      expect(r.pending).toBeNull()
     })
     it('keeps only the ones still ticked', async () => {
       const held = await offer()
@@ -565,14 +563,14 @@ describe('"What do you want to learn with this study?" after a focus choice (Tam
     const turn1 = await first()
     const typed = 'I want to understand why people cancel in the first month, to fix onboarding.'
     const turn2 = await runIntakeAgent({ text: typed, previous: turn1.proposal, pending: turn1.pending, mode: 'as-written', source: `${vague}\n${typed}` }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true }), say('Here is the plan.')))
-    // Nothing else is missing, so the last question before the plan comes instead (2026-11-20).
-    expect(turn2.pending?.clarification.question).toBe(FINAL_QUESTION)
+    // Nothing else is missing: no question (the last one is a line of the plan-ready message since 2026-11-27).
+    expect(turn2.pending).toBeNull()
   })
   it('is not asked when the first message said it', async () => {
     const clear = 'I want to understand why US subscribers cancel in their first month, to decide whether to redesign onboarding.'
     const turn1 = await runIntakeAgent({ text: clear, previous: null, pending: null, mode: 'as-written', source: clear }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true }), say('Here is the plan.')))
-    // Nothing else is missing, so the last question before the plan comes instead (2026-11-20).
-    expect(turn1.pending?.clarification.question).toBe(FINAL_QUESTION)
+    // Nothing else is missing: no question (the last one is a line of the plan-ready message since 2026-11-27).
+    expect(turn1.pending).toBeNull()
     expect(turn1.proposal.learningStatedAtStart).toBe(true)
   })
 })
@@ -586,8 +584,8 @@ describe('objectives typed in one sentence (Tamy, 2026-11-17)', () => {
     const split = ['Understand how slow delivery felt to subscribers.', 'Identify what annoyed subscribers about the recipes.']
     const agent = vi.fn<NonNullable<IntakeAi['agent']>>((turn) => runIntakeAgent(turn, [], scripted(call('update_plan', { objectives: split }), say('Got it.'))))
     const r = await advanceIntake({ text: typed, file: null, previous: held.proposal, pending: held.pending, mode: 'as-written', context: `${text}\n${typed}`, ticked: [] }, { fromDocument: vi.fn(async () => { throw new Error('no model') }), options: vi.fn(async () => { throw new Error('no model') }), full: vi.fn(async () => { throw new Error('no model') }), agent } as unknown as IntakeAi)
-    // Nothing else is missing, so the last question before the plan comes instead (2026-11-20).
-    expect(r.pending?.clarification.question).toBe(FINAL_QUESTION)
+    // Nothing else is missing: no question (the last one is a line of the plan-ready message since 2026-11-27).
+    expect(r.pending).toBeNull()
     expect(r.proposal.objectives).toEqual(split)
   })
 })

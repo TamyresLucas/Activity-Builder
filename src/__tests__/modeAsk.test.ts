@@ -73,7 +73,7 @@ describe('the ready ask that replaces Build study (2026-11-17)', () => {
     expect(planReadyText(1)).toContain('the topic you want to find out about')
     expect(planReadyText(3)).not.toMatch(/learning objective/i)
     // Build study is a button on the plan again (Tamy, 2026-11-18); adding or changing something is said in the reply.
-    expect(planReadyText(3)).toMatch(/add or change something, tell me here/)
+    expect(planReadyText(3)).toMatch(/anything else I should know, like the brand or the context\? Tell me here/)
     expect(planReadyText(3)).toMatch(/click Build study/)
   })
 })

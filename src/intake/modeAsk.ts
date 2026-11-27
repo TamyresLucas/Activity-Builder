@@ -50,8 +50,14 @@ export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(
  * they can add or change something here and click Build study, a button on the plan (Tamy, 2026-11-18; it was an option in the chat box, "Ready for me to build the study?", from
  * 2026-11-17). A typed yes still builds it (`readsReady`).
  */
+/**
+ * The last question before building (Jilleun, design review 2026-11-20), asked in the chat's own words since 2026-11-27 (Tamy: "show only in chat instead of displaying as option to
+ * choose"): no "No, that’s everything" button. The researcher types what else matters, or clicks Build study.
+ */
+export const PLAN_READY_QUESTION = 'Is there anything else I should know, like the brand or the context?'
+
 export const planReadyText = (objectives: number): string =>
-  `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.\n\nIf you’d like to add or change something, tell me here. When you’re happy with the plan, click Build study.`
+  `That’s everything I need. The plan on the right shows what I’ll build your study from: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} you want to find out about and who you want to interview.\n\n${PLAN_READY_QUESTION} Tell me here, or click Build study when you’re ready.`
 
 /** The words of the question once asked in the chat box when the plan was ready (2026-11-17 to 2026-11-18); `DRAFT_IT` is still read as a yes. */
 export const READY_QUESTION = 'Ready for me to build the study?'
