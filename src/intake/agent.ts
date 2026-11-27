@@ -44,6 +44,9 @@ const questionProps = {
 const REPLY = { type: Type.STRING, description: 'Your reply to the researcher for this turn, following HOW TO REPLY. Give it on one of the calls you make in this answer.' }
 const APPROVED = { type: Type.BOOLEAN, description: 'True only when the researcher asked for this change in their latest message. Never set it on your own.' }
 
+/** What a question to the researcher is about (`ask_researcher`'s `about`). */
+export const ASK_TOPICS = ['focus', 'purpose', 'audience', 'objectives', 'details', 'other'] as const
+
 export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
     name: 'update_plan',
@@ -113,6 +116,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         question: { type: Type.STRING },
         reply: { type: Type.STRING, description: 'What you now understand, in one or two sentences, shown before your question (see HOW TO REPLY). Never repeat the question.' },
         choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers.' },
+        about: { type: Type.STRING, enum: [...ASK_TOPICS], description: 'What the question is about. Never ask about something the plan already has: a question about the audience is refused once the plan has an audience profile.' },
       },
       required: ['question'],
     },
@@ -120,6 +124,10 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
   // A platform question is looked up, never answered from memory (2026-11-05): run in `runIntakeAgent`, which awaits the lookup.
   CHECK_PLATFORM_TOOL,
 ]
+
+/** A question about who should take part, read by rules when the assistant does not say what it asks about. */
+export const asksAboutAudience = (question: string): boolean =>
+  /\baudience\b|\b(take part|participants?|respondents?|recruit|to interview|talk to|speak (to|with))\b|^\s*(who|which [a-z]+) (should|do you want|would you like|are you|will)\b/i.test(question)
 
 /** What the plan still misses before the chat can go on to the research method, in words the assistant reads. Empty when it is ready. */
 export function planGaps(draft: Draft): string[] {
@@ -333,6 +341,10 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
     case 'ask_researcher': {
       const question = str(args.question)
       if (!question) return refuse('the question is empty')
+      // Never asked who to interview once the plan has an audience (Tamy, 2026-11-27: it wrote the audience, then asked "Which employees should take part?"). The assistant says what it
+      // asks about; when it does not, the question's words decide.
+      if ((d.audience.trim() || d.audienceSelection) && (args.about === 'audience' || (args.about === undefined && asksAboutAudience(question))))
+        return refuse('the plan already has an audience profile: do not ask about it. Reply without a question, or ask about something still missing. Change the audience only when the researcher asks, with update_plan.')
       // The limit is for questions asked before the goal, audience and objectives are written (Zolin's log review, 2026-11-19: it was applied after the plan was written).
       if (briefGaps(d) && state.asked >= MAX_AGENT_ASKS) return refuse(`you already asked ${MAX_AGENT_ASKS} questions: write the plan now from what you have, and say in your reply what you assumed`)
       const choices = (Array.isArray(args.choices) ? args.choices : [])

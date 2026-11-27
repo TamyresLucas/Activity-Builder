@@ -640,3 +640,32 @@ describe('an attached file that is not a question list (Tamy, 2026-11-23)', () =
     expect(isQuestionList('Concept A: a snack box for kids.\nConcept B: a snack box for adults.')).toBe(false)
   })
 })
+
+describe('no question about the audience once the plan has one (Tamy, 2026-11-27)', () => {
+  const withAudience = () => runAgentTool(start(), 'update_plan', { goal: PLAN.goal, audience: PLAN.audience }).state
+  it('refuses a question the assistant says is about the audience, and allows it before there is one', () => {
+    const r = runAgentTool(withAudience(), 'ask_researcher', { question: 'Which employees should take part?', about: 'audience' })
+    expect(r.result.ok).toBe(false)
+    expect(r.result.error).toMatch(/already has an audience profile/)
+    expect(r.state.ask).toBeNull()
+    expect(runAgentTool(start(), 'ask_researcher', { question: 'Which employees should take part?', about: 'audience' }).result.ok).toBe(true)
+  })
+  it('reads the question when the assistant does not say what it is about', async () => {
+    const { asksAboutAudience } = await import('../intake/agent')
+    for (const q of ['Which employees should take part?', 'Who do you want to interview?', 'Who should we talk to?', 'What audience do you have in mind?']) expect(asksAboutAudience(q), q).toBe(true)
+    for (const q of ['Which area matters most to you?', 'What decision will the findings inform?', 'Is there a link to the prototype?']) expect(asksAboutAudience(q), q).toBe(false)
+    expect(runAgentTool(withAudience(), 'ask_researcher', { question: 'Who should take part?' }).result.ok).toBe(false)
+    expect(runAgentTool(withAudience(), 'ask_researcher', { question: 'Which area matters most to you?', about: 'focus' }).result.ok).toBe(true)
+  })
+  it('in a turn that writes the audience and then asks about it, the question is dropped and the assistant replies instead', async () => {
+    const said = 'Understand employees’ experiences of the system’s speed, interface and interruptions, to prioritize which issues to fix first.'
+    const ask = scripted(
+      { content: { role: 'model', parts: [] }, functionCalls: [{ name: 'update_plan', args: { ...PLAN, learning_stated: true } }, { name: 'ask_researcher', args: { question: 'Which employees should take part?', about: 'audience', choices: [{ label: 'Recent users' }, { label: 'Daily users' }] } }] },
+      say('I wrote the plan from what you told me.'),
+    )
+    const r = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'as-written', source: said }, [], ask)
+    expect(r.pending).toBeNull()
+    expect(r.proposal.audience).toBe(PLAN.audience)
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+})

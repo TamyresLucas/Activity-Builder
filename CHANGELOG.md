@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The chat no longer asks who should take part once the plan has an audience: the assistant says what each question is about and the app refuses an audience question then; prompt intake-agent edited in Braintrust to say so (model gpt-6.1-terra, effort low). Claude doc updated (also for the early Build study and the last question in the ready message).
 - **Deployed** deploy-2026-11-27-3: 9a8d5c7 to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 - The Study Plan panel is as tall as its content and grows or shrinks as its steps open and close.
 - The chat's last question before building ("Is there anything else I should know, like the brand or the context?") is part of its plan-ready message, with no "No, that’s everything" option. Claude doc needs update (the intake assistant's Flow).
