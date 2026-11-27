@@ -71,17 +71,18 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, b
   const current = working ? items.findIndex((i) => !i.done) : -1
   const allDone = items.every((i) => i.done)
   return (
-    // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px).
+    // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px). The plan is as tall as what it shows, up to the chat's height, and grows and
+    // shrinks as steps open and close (Tamy, 2026-11-27); past that its steps scroll.
     <aside
       aria-label="Study plan"
-      className={`mt-4 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface ${width ? '' : 'w-88 lg:w-100 xl:w-120'}`}
+      className={`mt-4 flex max-h-[calc(100%-1rem)] min-h-0 shrink-0 flex-col self-start overflow-hidden rounded-2xl border border-border bg-surface ${width ? '' : 'w-88 lg:w-100 xl:w-120'}`}
       style={width ? { width, maxWidth: 'calc(100% - 424px)' } : undefined}
     >
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className="min-h-0 overflow-y-auto p-5">
         {/* How far the plan is, above the steps (Tamy, 2026-11-27): "1 of 3 ready", counting the study details only when they are listed. Announced as it changes. */}
         <p className="mb-3 text-body-small text-secondary-muted-foreground" aria-live="polite">
           {items.filter((i) => i.done).length} of {items.length} ready
