@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-26
+- **Deployed** deploy-2026-11-26-6: 0b17cc9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Upload Recordings on the Overview has an upload icon.
 - **Deployed** deploy-2026-11-26-5: 2cd736c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The studies table's view, edit and more buttons show only while their row is hovered (or one of them has keyboard focus).
