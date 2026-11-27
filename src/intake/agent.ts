@@ -50,7 +50,7 @@ export const ASK_TOPICS = ['focus', 'purpose', 'audience', 'objectives', 'detail
 export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
     name: 'update_plan',
-    description: 'Write or change the study name, research goal, audience profile, learning objectives or study details (links, material wording, stimuli, task length, device). Give only the fields that change.',
+    description: 'Write or change the study name, research goal, audience profile, learning objectives or study details (links, material wording, stimuli, task length, device, and context such as the brand). Give only the fields that change.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -79,6 +79,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         stimuli: { type: Type.INTEGER, description: 'How many images or videos respondents are shown.' },
         task_minutes: { type: Type.INTEGER, description: 'About how long the task on the site or prototype takes, in minutes. Not the interview length.' },
         device: { type: Type.STRING, enum: ['any', 'desktop', 'mobile'], description: 'The device the study needs: desktop for screen recording, mobile to flip the camera, any otherwise.' },
+        context: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Anything else the researcher said matters for the study, one short line each: the brand, the product or market context, a launch or constraint, what respondents should know. Not the goal, audience or objectives. Give all of them each time.' },
         reply: REPLY,
       },
     },
@@ -189,6 +190,7 @@ function detailsFrom(args: Record<string, unknown>, base: StudyDetails | undefin
     ...(count(args.stimuli) ? { stimuli: count(args.stimuli) } : {}),
     ...(count(args.task_minutes) ? { taskMinutes: Math.min(120, count(args.task_minutes)!) } : {}),
     ...(DEVICES.includes(args.device as (typeof DEVICES)[number]) ? { device: args.device as StudyDetails['device'] } : {}),
+    ...(list(args.context) ? { context: list(args.context) } : {}),
   }
   return Object.keys(given).length ? { ...base, ...given } : undefined
 }

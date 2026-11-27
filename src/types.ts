@@ -435,9 +435,11 @@ export interface StudyDetails {
   taskMinutes?: number
   /** The device the study needs: desktop for screen recording, mobile to flip the camera. */
   device?: 'any' | 'desktop' | 'mobile'
+  /** Anything else the researcher said matters: the brand, the context, a constraint (Tamy, 2026-11-27: shown as the Study details step). */
+  context?: string[]
 }
 
-export const hasStudyDetails = (d?: StudyDetails): d is StudyDetails => !!d && (!!d.links?.length || !!d.material?.length || !!d.stimuli || !!d.taskMinutes || (!!d.device && d.device !== 'any'))
+export const hasStudyDetails = (d?: StudyDetails): d is StudyDetails => !!d && (!!d.links?.length || !!d.material?.length || !!d.stimuli || !!d.taskMinutes || (!!d.device && d.device !== 'any') || !!d.context?.length)
 
 /** The study details as lines: what the Study Plan lists and what questions-from-type reads. */
 export function studyDetailLines(d?: StudyDetails): string[] {
@@ -448,5 +450,6 @@ export function studyDetailLines(d?: StudyDetails): string[] {
     ...(d.stimuli ? [`Images or videos shown: ${d.stimuli}`] : []),
     ...(d.taskMinutes ? [`Task length: about ${d.taskMinutes} minutes`] : []),
     ...(d.device && d.device !== 'any' ? [`Device: ${d.device}`] : []),
+    ...(d.context ?? []),
   ]
 }

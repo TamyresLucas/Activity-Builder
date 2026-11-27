@@ -669,3 +669,15 @@ describe('no question about the audience once the plan has one (Tamy, 2026-11-27
     expect(ask).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('context the researcher adds becomes a study detail (Tamy, 2026-11-27)', () => {
+  it('is kept by update_plan, listed with the study details, and shows the Study details step', async () => {
+    const { planCards } = await import('../intake/planCards')
+    const { studyDetailLines } = await import('../types')
+    const s = runAgentTool(start(), 'update_plan', { ...PLAN, context: ['The brand is FreshBox.', 'Launching in Canada next month.'] }).state
+    expect(s.draft.details?.context).toEqual(['The brand is FreshBox.', 'Launching in Canada next month.'])
+    expect(studyDetailLines(s.draft.details)).toEqual(['The brand is FreshBox.', 'Launching in Canada next month.'])
+    const r = await runIntakeAgent({ text: 'It is for FreshBox.', previous: null, pending: null, mode: 'as-written', source: 'It is for FreshBox.' }, [], scripted(call('update_plan', { ...PLAN, learning_stated: true, context: ['The brand is FreshBox.'], reply: 'Noted.' })))
+    expect(planCards(r.proposal).details).toBe(true)
+  })
+})
