@@ -190,8 +190,9 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                         <TableCell>0</TableCell>
                         <TableCell>0</TableCell>
                         <TableCell>
-                          {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26). */}
-                          <div className="flex items-center justify-end">
+                          {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
+                              They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
+                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
                             <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`View ${a.name}`}><Eye aria-hidden /></Button>
                             <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" onClick={() => onEdit(a.id)} aria-label={`Edit ${a.name}`}><PencilSimple aria-hidden /></Button>
                             <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></Button>
