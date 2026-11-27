@@ -171,31 +171,33 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                 </>
               }
             >
-              <div className="overflow-x-auto">
-                <Table className="[&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
+              {/* The table always fits the card, with no sideways scroll (Tamy, 2026-11-27): the name takes the room the fixed-width columns leave and ends in "…", and the columns
+                  that matter least step out as the card narrows (Incomplete and Complete under 56rem, Recent and End Date under 40rem), by the card's width, not the screen's. */}
+              <div className="@container">
+                <Table className="table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Study Name</TableHead>
-                      <TableHead>Mode</TableHead>
-                      <TableHead>Recent</TableHead>
-                      <TableHead>End Date</TableHead>
-                      <TableHead>Incomplete</TableHead>
-                      <TableHead>Complete</TableHead>
-                      <TableHead><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className="w-32">Mode</TableHead>
+                      <TableHead className={`w-28 ${WIDE}`}>Recent</TableHead>
+                      <TableHead className={`w-28 ${WIDE}`}>End Date</TableHead>
+                      <TableHead className={`w-24 ${WIDEST}`}>Incomplete</TableHead>
+                      <TableHead className={`w-24 ${WIDEST}`}>Complete</TableHead>
+                      <TableHead className="w-30"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {interviews.map((a) => (
                       <TableRow key={a.id}>
-                        {/* The name stays on one line, up to 240px, and ends in "…" past that, with the full name on hover (Tamy, 2026-11-27). */}
+                        {/* The name stays on one line and ends in "…" when it does not fit, with the full name on hover (Tamy, 2026-11-27). */}
                         <TableCell className="text-surface-foreground">
                           <TruncatedName name={a.name} />
                         </TableCell>
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
-                        <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
-                        <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
-                        <TableCell>0</TableCell>
-                        <TableCell>0</TableCell>
+                        <TableCell className={`whitespace-nowrap text-secondary-muted-foreground ${WIDE}`}>{shortDate(a.updatedAt)}</TableCell>
+                        <TableCell className={`whitespace-nowrap italic text-secondary-muted-foreground ${WIDE}`}>Open Ended</TableCell>
+                        <TableCell className={WIDEST}>0</TableCell>
+                        <TableCell className={WIDEST}>0</TableCell>
                         <TableCell>
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
@@ -376,6 +378,10 @@ function shortDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+/** Studies table columns shown only on a card at least this wide (container queries on the table's wrapper). */
+const WIDE = 'hidden @min-[40rem]:table-cell'
+const WIDEST = 'hidden @min-[56rem]:table-cell'
+
 /** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. */
 function TruncatedName({ name }: { name: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -384,7 +390,7 @@ function TruncatedName({ name }: { name: string }) {
   return (
     <Tooltip open={open} onOpenChange={(next) => setOpen(next && cut())}>
       <TooltipTrigger asChild>
-        <span ref={ref} className="block max-w-60 truncate">
+        <span ref={ref} className="block truncate">
           {name}
         </span>
       </TooltipTrigger>

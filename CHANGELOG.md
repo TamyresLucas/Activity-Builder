@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The Overview's studies table fits its card with no sideways scroll: the name takes the room left and ends in "…", and Incomplete and Complete (under 56rem), then Recent and End Date (under 40rem), step out as the card narrows.
 - On the Overview's studies table a long study name stays on one line (up to 240px), ends in "…", and shows in full on hover.
 - **Deployed** deploy-2026-11-27-4: 0095c12 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The chat no longer asks who should take part once the plan has an audience: the assistant says what each question is about and the app refuses an audience question then; prompt intake-agent edited in Braintrust to say so (model gpt-6.1-terra, effort low). Claude doc updated (also for the early Build study and the last question in the ready message).
