@@ -88,36 +88,45 @@ export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjus
         <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        <ol aria-label="What I need" className="flex min-w-0 flex-col gap-3">
+        <ol aria-label="What I need" className="flex min-w-0 flex-col">
           {items.map((item, i) => {
             const now = i === current
             const expanded = item.done && open.includes(item.key)
             const bodyId = `plan-item-${item.key}`
+            const last = i === items.length - 1
+            // The line to the next step is in the accent when both steps are done, as the design system's StepPath turns green between two completed steps.
+            const joined = item.done && !!items[i + 1]?.done
             return (
-              <li key={item.key} className="flex flex-col gap-2" aria-current={now ? 'step' : undefined}>
-                <div className="flex items-start gap-2.5">
-                  <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden>
+              <li key={item.key} className="flex gap-2.5" aria-current={now ? 'step' : undefined}>
+                {/* The step's icon and, under it, the straight line to the next step (Tamy, 2026-11-27), running past what an open step shows. */}
+                <span className="flex w-6 shrink-0 flex-col items-center" aria-hidden>
+                  <span className="flex h-7 w-6 shrink-0 items-center justify-center">
                     {item.done ? <CheckCircle size={20} weight="fill" className="block text-accent-foreground" /> : now ? <GradientSpinner /> : <Circle size={20} className="block text-muted-foreground" />}
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className={`text-body-base ${item.done || now ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>
-                      {item.label}
-                      <span className="sr-only">{item.done ? ' (done)' : now ? ' (in progress)' : ' (not yet)'}</span>
+                  {!last && <span className={`my-1 w-0.5 flex-1 rounded-full ${joined ? 'bg-accent-foreground' : 'bg-border'}`} />}
+                </span>
+                <div className={`flex min-w-0 flex-1 flex-col gap-2 ${last ? '' : 'pb-4'}`}>
+                  <div className="flex min-h-7 items-center gap-2">
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={`text-body-base ${item.done || now ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>
+                        {item.label}
+                        <span className="sr-only">{item.done ? ' (done)' : now ? ' (in progress)' : ' (not yet)'}</span>
+                      </span>
+                      {item.done && item.badge}
                     </span>
-                    {item.done && item.badge}
-                  </span>
-                  {item.done && (
-                    <Button type="button" variant="ghost" size="icon-sm" aria-expanded={expanded} aria-controls={bodyId} aria-label={`${expanded ? 'Hide' : 'Show'} the ${item.label.toLowerCase()}`} onClick={() => toggle(item.key)}>
-                      {expanded ? <CaretUp size={16} aria-hidden /> : <CaretDown size={16} aria-hidden />}
-                    </Button>
+                    {item.done && (
+                      <Button type="button" variant="ghost" size="icon-sm" className="-my-1" aria-expanded={expanded} aria-controls={bodyId} aria-label={`${expanded ? 'Hide' : 'Show'} the ${item.label.toLowerCase()}`} onClick={() => toggle(item.key)}>
+                        {expanded ? <CaretUp size={16} aria-hidden /> : <CaretDown size={16} aria-hidden />}
+                      </Button>
+                    )}
+                  </div>
+                  {expanded && (
+                    <div id={bodyId} className="chat-enter flex flex-col gap-2 rounded-xl border border-border p-4">
+                      <span className="text-body-small text-secondary-muted-foreground">{item.support}</span>
+                      <div className="text-body-base text-surface-foreground break-words">{item.body}</div>
+                    </div>
                   )}
                 </div>
-                {expanded && (
-                  <div id={bodyId} className="chat-enter ml-8.5 flex flex-col gap-2 rounded-xl border border-border p-4">
-                    <span className="text-body-small text-secondary-muted-foreground">{item.support}</span>
-                    <div className="text-body-base text-surface-foreground break-words">{item.body}</div>
-                  </div>
-                )}
               </li>
             )
           })}

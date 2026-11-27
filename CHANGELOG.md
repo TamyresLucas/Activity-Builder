@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The Study Plan checklist has a straight line joining its steps, and each step's icon is centred on its name.
 - The Study Plan is a checklist in the building screen's step style: each item (goal, audience, objectives, details) is checked once collected and opens to show its content, items still to collect are empty circles, and the next one spins while the chat works.
 - The Study Plan's subtitle reads "Here’s what I’ll need to build your study." (was "what I’ll build your study from").
 - The Study Plan shows a card only once it has content: no more "I’ll fill this in as we talk." placeholders.
