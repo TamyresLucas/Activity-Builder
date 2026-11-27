@@ -57,6 +57,7 @@ import {
   SmileyMeh,
   Sliders,
   Tag as TagIcon,
+  UploadSimple,
   UserCircle,
   Users,
   VideoCamera,
@@ -239,7 +240,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
               <Row label="12 Past Interviews" trailing={<CaretDown aria-hidden />} />
             </Card>
 
-            <Card title="Upload Off-Platform Research" actions={<Button variant="outline">Upload Recordings</Button>}>
+            <Card title="Upload Off-Platform Research" actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}>
               <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
               <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
                 <p>Uncover insights from your previously recorded research</p>
