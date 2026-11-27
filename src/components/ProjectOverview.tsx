@@ -171,18 +171,18 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                 </>
               }
             >
-              {/* The table always fits the card, with no sideways scroll (Tamy, 2026-11-27): the name takes the room the fixed-width columns leave and ends in "…", and the columns
-                  that matter least step out as the card narrows (Incomplete and Complete under 56rem, Recent and End Date under 40rem), by the card's width, not the screen's. */}
-              <div className="@container">
-                <Table className="table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
+              {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
+                  On a card too narrow for even that, the table scrolls sideways as before. */}
+              <div className="overflow-x-auto">
+                <Table className="min-w-183 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Study Name</TableHead>
-                      <TableHead className="w-32">Mode</TableHead>
-                      <TableHead className={`w-28 ${WIDE}`}>Recent</TableHead>
-                      <TableHead className={`w-28 ${WIDE}`}>End Date</TableHead>
-                      <TableHead className={`w-24 ${WIDEST}`}>Incomplete</TableHead>
-                      <TableHead className={`w-24 ${WIDEST}`}>Complete</TableHead>
+                      <TableHead className="w-28">Mode</TableHead>
+                      <TableHead className="w-28">Recent</TableHead>
+                      <TableHead className="w-27">End Date</TableHead>
+                      <TableHead className="w-24">Incomplete</TableHead>
+                      <TableHead className="w-22">Complete</TableHead>
                       <TableHead className="w-30"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -194,10 +194,10 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                           <TruncatedName name={a.name} />
                         </TableCell>
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
-                        <TableCell className={`whitespace-nowrap text-secondary-muted-foreground ${WIDE}`}>{shortDate(a.updatedAt)}</TableCell>
-                        <TableCell className={`whitespace-nowrap italic text-secondary-muted-foreground ${WIDE}`}>Open Ended</TableCell>
-                        <TableCell className={WIDEST}>0</TableCell>
-                        <TableCell className={WIDEST}>0</TableCell>
+                        <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
+                        <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
+                        <TableCell>0</TableCell>
+                        <TableCell>0</TableCell>
                         <TableCell>
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
@@ -377,10 +377,6 @@ function shortDate(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
-
-/** Studies table columns shown only on a card at least this wide (container queries on the table's wrapper). */
-const WIDE = 'hidden @min-[40rem]:table-cell'
-const WIDEST = 'hidden @min-[56rem]:table-cell'
 
 /** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. */
 function TruncatedName({ name }: { name: string }) {

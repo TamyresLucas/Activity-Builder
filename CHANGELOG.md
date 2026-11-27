@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The Overview's studies table shows every column again: the other columns are as narrow as their content allows and the study name takes the rest, ending in "…" (the table scrolls sideways only on a card narrower than 732px).
 - The Overview's studies table fits its card with no sideways scroll: the name takes the room left and ends in "…", and Incomplete and Complete (under 56rem), then Recent and End Date (under 40rem), step out as the card narrows.
 - On the Overview's studies table a long study name stays on one line (up to 240px), ends in "…", and shows in full on hover.
 - **Deployed** deploy-2026-11-27-4: 0095c12 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
