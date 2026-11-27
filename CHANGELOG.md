@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-26
+- Adopted @discuss-ds/ui 0.41.0 to 0.42.0: a video player can be 16:9 (Full HD proportions) and can have 16px padding all round under the video.
 - The Claude doc says "AI interview" instead of "AI-led interview" in its three mentions (New activity intake, Study plan assistant, To Do details). Claude doc updated.
 - **Deployed** deploy-2026-11-26: 6578871 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.40.1 to 0.41.0: the project sidebar and its rows, the organization rail with the org monogram and an account avatar, and video players that can show controls only on hover, a badge over the video and the "more" button beside the video's name.
