@@ -22,6 +22,7 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { anyPlanCard, planCards } from '../intake/planCards'
+import { BUILD_NOW } from '../intake/skip'
 import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
@@ -543,6 +544,19 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   useEffect(() => {
     if (readyToBuild && sawModeAsk && !modeAsk) draftNow()
   })
+  /**
+   * Build study clicked before the plan was ready (Tamy, 2026-11-27): the chat is asked to stop the questions and fill in the rest itself (the skip path, `skipsQuestions` and
+   * `SKIP_ASKED`), and the study is built as soon as the plan is complete, with no click more.
+   */
+  const [buildWhenReady, setBuildWhenReady] = useState(false)
+  if (!proposal && buildWhenReady) setBuildWhenReady(false)
+  useEffect(() => {
+    if (buildWhenReady && readyToBuild && !modeAsk) draftNow()
+  })
+  const buildEarly = () => {
+    setBuildWhenReady(true)
+    onSend(BUILD_NOW, null, pickedMode)
+  }
   const mainRef = useRef<HTMLElement>(null)
   // The Study Plan's width: the divider between the chat and the plan is dragged (or moved with the arrow keys) to make the chat wider or narrower, kept for this viewer (Tamy,
   // 2026-11-18), as the builder's side panel does. Undefined until dragged: the plan keeps its widths by screen size.
@@ -838,7 +852,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} showBuild={!sawModeAsk && !modeAsk} building={building} width={planWidth} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} buildReady={readyToBuild && !sawModeAsk} showBuild={!sawModeAsk && !modeAsk} building={building} width={planWidth} />}
     </main>
   )
 }

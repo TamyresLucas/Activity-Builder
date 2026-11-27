@@ -27,6 +27,9 @@ const SKIP_PATTERNS: RegExp[] = [
   /^(ok(ay)?[,.!]? )?i'?m done( (talking|answering|here))?[.!]*$/,
 ]
 
+/** Sent as the researcher's message when they click Build study before the plan is ready (Tamy, 2026-11-27): a skip request, so the AI fills in the rest and the study is built. */
+export const BUILD_NOW = 'Build the study now and fill in the rest yourself.'
+
 const norm = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
 
 /** Whether the message asks the chat to stop asking clarifying questions and fill in the rest itself. */

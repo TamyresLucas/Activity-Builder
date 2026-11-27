@@ -36,3 +36,10 @@ describe('the Study Plan cards, each shown once the chat has collected it', () =
     expect(planCards(plan({ details: { links: ['https://example.com'] } })).details).toBe(true)
   })
 })
+
+describe('Build study clicked before the plan is ready', () => {
+  it('sends a message the chat reads as "stop asking and fill in the rest"', async () => {
+    const { BUILD_NOW, skipsQuestions } = await import('../intake/skip')
+    expect(skipsQuestions(BUILD_NOW)).toBe(true)
+  })
+})
