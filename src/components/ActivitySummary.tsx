@@ -89,7 +89,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           value={value}
           placeholder={placeholder ?? `Add the ${label.toLowerCase()}`}
           onValueChange={onChange}
-          textClassName="whitespace-pre-line text-body-small"
+          textClassName="whitespace-pre-line"
           {...textProps}
         />
       </div>
