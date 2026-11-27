@@ -88,6 +88,10 @@ export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjus
         <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {/* How far the plan is, above the steps (Tamy, 2026-11-27): "1 of 3 ready", counting the study details only when they are listed. Announced as it changes. */}
+        <p className="mb-3 text-body-small text-secondary-muted-foreground" aria-live="polite">
+          {items.filter((i) => i.done).length} of {items.length} ready
+        </p>
         <ol aria-label="What I need" className="flex min-w-0 flex-col">
           {items.map((item, i) => {
             const now = i === current
