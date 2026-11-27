@@ -46,7 +46,7 @@ export function StudyPlanPanel({ proposal, cards, kept, onKeep, onAdjust, onBuil
     >
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4">
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
-        <p className="text-body-small text-surface-foreground">Here’s what I’ll build your study from. You can keep refining it in the chat.</p>
+        <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
       {/* The goal, objectives, audience and details only: no drafted questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy). */}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">

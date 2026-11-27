@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The Study Plan's subtitle reads "Here’s what I’ll need to build your study." (was "what I’ll build your study from").
 - The Study Plan shows a card only once it has content: no more "I’ll fill this in as we talk." placeholders.
 - Prompt intake-agent edited in Braintrust: the research goal is written as soon as the focus and purpose are known, before the audience question, so its Study Plan card shows first; model gpt-6.1-terra, effort low. Claude doc updated.
 - The Study Plan lists Learning Objectives below Audience Profile.
