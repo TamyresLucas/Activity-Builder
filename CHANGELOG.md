@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-26
+- **Deployed** deploy-2026-11-26-5: 2cd736c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The studies table's view, edit and more buttons show only while their row is hovered (or one of them has keyboard focus).
 - **Deployed** deploy-2026-11-26-4: 2e6a23c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.42.0 to 0.42.1: hovering an unselected tab (Summary, Settings, AI Moderator, All, Mine) turns its text accent-foreground.
