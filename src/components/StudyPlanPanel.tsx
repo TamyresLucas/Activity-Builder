@@ -1,17 +1,19 @@
-import { Button, TopicCard } from '@discuss-ds/ui'
-import { ListBullets, Target } from '@phosphor-icons/react'
-import { AudienceTopicCard } from './AudienceTopicCard'
-import { ObjectivesTopicCard } from './ObjectivesTopicCard'
+import { useState, type ReactNode } from 'react'
+import { Button } from '@discuss-ds/ui'
+import { CaretDown, CaretUp, CheckCircle, Circle } from '@phosphor-icons/react'
+import { AudienceText } from './AudienceTopicCard'
 import { briefTag } from './BriefTag'
-import { withSupport } from './CardSupport'
+import { GradientSpinner } from './BuildSteps'
 import type { Proposal } from '../ai/intake'
 import { studyDetailLines } from '../types'
 import type { PlanCards } from '../intake/planCards'
 
 interface Props {
   proposal: Proposal
-  /** Which cards have what they need (`planCards`): only those are shown. */
+  /** Which items have what they need (`planCards`): those are checked and can be opened; the others wait, empty. */
   cards: PlanCards
+  /** The chat is working on a turn: the first item still to collect shows the spinner, as the building screen's current step does. */
+  working?: boolean
   /** The goal and the objectives the researcher kept (thumbs up), by text: their Inferred tag is gone. */
   kept: string[]
   onKeep: (key: string) => void
@@ -24,19 +26,56 @@ interface Props {
   width?: number
 }
 
-/** A card's header wraps when the card is narrow, so the title, the Inferred tag and its thumbs are never cut off. */
-const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
-/** A card fades in when its content arrives, as chat messages do (`.chat-enter`). */
-const FILL_IN = 'chat-enter'
+interface Item {
+  key: 'goal' | 'audience' | 'objectives' | 'details'
+  label: string
+  /** What the item holds, in the chat's plain words (Tamy, 2026-11-17). */
+  support: string
+  done: boolean
+  body: ReactNode
+  badge?: ReactNode
+}
 
+/** A bulleted list, as the cards showed the objectives and the study details. */
+function Bullets({ lines }: { lines: string[] }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {lines.map((line, i) => (
+        <li key={`${i}-${line}`} className="flex gap-2 break-words">
+          <span aria-hidden>•</span>
+          <span className="min-w-0 flex-1">{line}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /**
- * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the learning objectives, the audience profile and the study details, what the
- * interview will be drafted from. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method card (Tamy): the questions are written when the study is built.
+ * The study plan beside the chat as a checklist (Tamy, 2026-11-27), in the building screen's step pattern (`BuildSteps`): the research goal, the audience profile, the learning objectives
+ * and, when there are any, the study details. An item the chat has collected is checked and opens to show what it holds; one still to collect is an empty circle (the spinner on the first
+ * of them while the chat works). No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
-export function StudyPlanPanel({ proposal, cards, kept, onKeep, onAdjust, onBuild, building, width }: Props) {
+export function StudyPlanPanel({ proposal, cards, working, kept, onKeep, onAdjust, onBuild, building, width }: Props) {
   const tag = (field: 'goal' | 'audience' | 'objectives', text: string, name: string) => briefTag(proposal, field, text, name, kept, onKeep, onAdjust)
+  const [open, setOpen] = useState<Item['key'][]>([])
+  const toggle = (key: Item['key']) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]))
+  const items: Item[] = [
+    { key: 'goal', label: 'Research Goal', support: 'What you want to learn, and why', done: cards.goal, body: proposal.goal },
+    { key: 'audience', label: 'Audience Profile', support: 'Who you want to interview', done: cards.audience, body: <AudienceText text={proposal.audience} selection={proposal.audienceSelection} /> },
+    // The learning objectives sit under the audience profile (Tamy, 2026-11-27; under the goal before, user 2026-11-05).
+    {
+      key: 'objectives',
+      label: 'Learning Objectives',
+      support: 'The topics you want to find out about',
+      done: cards.objectives,
+      body: <Bullets lines={proposal.objectives ?? []} />,
+      badge: tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives'),
+    },
+    // What the questions depend on (Zolin's item 3, 2026-11-16): optional, so listed only when there are some.
+    ...(cards.details ? [{ key: 'details' as const, label: 'Study details', support: 'What your questions depend on', done: true, body: <Bullets lines={studyDetailLines(proposal.details)} /> }] : []),
+  ]
+  const current = working ? items.findIndex((i) => !i.done) : -1
   return (
     // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px).
     <aside
@@ -48,42 +87,41 @@ export function StudyPlanPanel({ proposal, cards, kept, onKeep, onAdjust, onBuil
         <h2 className="text-heading-h3 text-foreground">Study Plan</h2>
         <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
-      {/* The goal, objectives, audience and details only: no drafted questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy). */}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. Each card has a support line in the chat's plain
-              words, under its research term (Tamy, 2026-11-17). */}
-          {/* Each card shows only once the chat has collected what it holds (Tamy, 2026-11-27): no empty cards. */}
-          {cards.goal && (
-            <TopicCard key="goal" icon={<Target size={24} aria-hidden />} title="Research Goal" className={`${WRAP_HEADER} ${FILL_IN}`} description={withSupport('What you want to learn, and why', proposal.goal)} />
-          )}
-          {cards.audience && (
-            <AudienceTopicCard key="audience" className={`${WRAP_HEADER} ${FILL_IN}`} support="Who you want to interview" text={proposal.audience} selection={proposal.audienceSelection} />
-          )}
-          {/* The learning objectives sit under the audience profile (Tamy, 2026-11-27; under the goal before, user 2026-11-05). */}
-          {cards.objectives && (
-            <ObjectivesTopicCard key="objectives" className={`${WRAP_HEADER} ${FILL_IN}`} support="The topics you want to find out about" objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
-          )}
-          {/* What the questions depend on, in their own fields (Zolin's item 3, 2026-11-16): links, the wording to test, how many images or videos, the task length and the device. */}
-          {cards.details && (
-            <TopicCard
-              icon={<ListBullets size={24} aria-hidden />}
-              title="Study details"
-              className={WRAP_HEADER}
-              description={withSupport(
-                'What your questions depend on',
-                <span className="flex flex-col gap-1 text-body-base text-surface-foreground break-words">
-                  {studyDetailLines(proposal.details).map((line) => (
-                    <span key={line} className="flex gap-2">
-                      <span aria-hidden>•</span>
-                      <span>{line}</span>
+        <ol aria-label="What I need" className="flex min-w-0 flex-col gap-3">
+          {items.map((item, i) => {
+            const now = i === current
+            const expanded = item.done && open.includes(item.key)
+            const bodyId = `plan-item-${item.key}`
+            return (
+              <li key={item.key} className="flex flex-col gap-2" aria-current={now ? 'step' : undefined}>
+                <div className="flex items-start gap-2.5">
+                  <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden>
+                    {item.done ? <CheckCircle size={20} weight="fill" className="block text-accent-foreground" /> : now ? <GradientSpinner /> : <Circle size={20} className="block text-muted-foreground" />}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={`text-body-base ${item.done || now ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>
+                      {item.label}
+                      <span className="sr-only">{item.done ? ' (done)' : now ? ' (in progress)' : ' (not yet)'}</span>
                     </span>
-                  ))}
-                </span>,
-              )}
-            />
-          )}
-        </div>
+                    {item.done && item.badge}
+                  </span>
+                  {item.done && (
+                    <Button type="button" variant="ghost" size="icon-sm" aria-expanded={expanded} aria-controls={bodyId} aria-label={`${expanded ? 'Hide' : 'Show'} the ${item.label.toLowerCase()}`} onClick={() => toggle(item.key)}>
+                      {expanded ? <CaretUp size={16} aria-hidden /> : <CaretDown size={16} aria-hidden />}
+                    </Button>
+                  )}
+                </div>
+                {expanded && (
+                  <div id={bodyId} className="chat-enter ml-8.5 flex flex-col gap-2 rounded-xl border border-border p-4">
+                    <span className="text-body-small text-secondary-muted-foreground">{item.support}</span>
+                    <div className="text-body-base text-surface-foreground break-words">{item.body}</div>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
       </div>
       {/* Build study is a button on the plan again when the researcher started from an idea (Tamy, 2026-11-18), not an option in the chat box; with a file or questions brought, the
           chat's "Build with improvements / Build it as written" builds it instead. */}

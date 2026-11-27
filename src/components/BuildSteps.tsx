@@ -31,7 +31,7 @@ export function BuildSteps({ steps, current }: { steps: BuildStep[]; current: nu
  * The step under way: a ring whose colour sweeps from transparent to the accent and turns, like Claude's spinner (Tamy, 2026-11-17). A conic gradient in the current colour (the orchid
  * accent of the checks), cut to a 2.5px ring by a radial mask.
  */
-function GradientSpinner() {
+export function GradientSpinner() {
   const ring = 'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px))'
   return (
     <span
