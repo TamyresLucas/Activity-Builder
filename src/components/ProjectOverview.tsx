@@ -40,6 +40,8 @@ import {
   ChartDonut,
   ClipboardText,
   DotsThreeVertical,
+  DownloadSimple,
+  EnvelopeSimple,
   Eye,
   FolderOpen,
   Globe,
@@ -188,10 +190,11 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                         <TableCell>0</TableCell>
                         <TableCell>0</TableCell>
                         <TableCell>
+                          {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26). */}
                           <div className="flex items-center justify-end">
-                            <Button variant="ghost" size="icon-sm" aria-label={`View ${a.name}`}><Eye aria-hidden /></Button>
-                            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(a.id)} aria-label={`Edit ${a.name}`}><PencilSimple aria-hidden /></Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></Button>
+                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`View ${a.name}`}><Eye aria-hidden /></Button>
+                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" onClick={() => onEdit(a.id)} aria-label={`Edit ${a.name}`}><PencilSimple aria-hidden /></Button>
+                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -216,7 +219,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                   </TabNavigation>
                 </Tabs>
               }
-              actions={<><Button variant="outline"><CalendarBlank aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button>Schedule Interview</Button></>}>
+              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button><CalendarBlank aria-hidden /> Schedule Interview</Button></>}>
               <div className="flex items-center gap-3">
                 <span className="text-ui-label text-surface-foreground">Timezone:</span>
                 <Select defaultValue="toronto">
@@ -236,7 +239,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
             </Card>
 
             <Card title="Upload Off-Platform Research" actions={<Button variant="outline">Upload Recordings</Button>}>
-              <ToastInline variant="info" actions={<Button variant="ghost" size="sm">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
+              <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
               <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
                 <p>Uncover insights from your previously recorded research</p>
                 <p>10 GB max per file. <Button variant="link" size="sm" className="h-auto p-0">View supported formats.</Button></p>
@@ -259,12 +262,12 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
 
           <div className="flex min-w-0 flex-col gap-6">
             <Card title="Project Members (11)">
-              <Button variant="outline" className="self-start">Manage Members</Button>
+              <Button variant="outline" className="self-start"><Users aria-hidden /> Manage Members</Button>
             </Card>
 
             <Card title="Services" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
               <p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>
-              <ToastInline variant="info">Your subscription includes some services!</ToastInline>
+              <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
             <Card title="Insights" actions={<Button variant="outline">Explore Insights</Button>}>
@@ -279,6 +282,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
                 <VideoPlayer
+                  aspect="video"
+                  compactInfo
                   controls="hover"
                   moreIn="info"
                   // The clip's overall sentiment, in the warning tone like Neutral in Clips Sentiment.
@@ -319,8 +324,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
             <Card title="Quick Downloads">
               <p className="text-body-small text-surface-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline">All Transcripts</Button>
-                <Button variant="outline">All Recordings</Button>
+                <Button variant="outline"><DownloadSimple aria-hidden /> All Transcripts</Button>
+                <Button variant="outline"><DownloadSimple aria-hidden /> All Recordings</Button>
               </div>
             </Card>
           </div>

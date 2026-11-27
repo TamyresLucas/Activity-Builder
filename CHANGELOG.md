@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-26
 - Adopted @discuss-ds/ui 0.41.0 to 0.42.0: a video player can be 16:9 (Full HD proportions) and can have 16px padding all round under the video.
+- On the Overview, the Latest Insight video is 16:9 with 16px around its name, the files-left and services messages sit on the secondary background at the same height (files left has Learn more), Manage Members, Invites, Schedule Interview and the downloads have icons, the studies table's row buttons hover a little darker than the row, and the Summary's goal, audience and objectives share one text size.
 - The Claude doc says "AI interview" instead of "AI-led interview" in its three mentions (New activity intake, Study plan assistant, To Do details). Claude doc updated.
 - **Deployed** deploy-2026-11-26: 6578871 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.40.1 to 0.41.0: the project sidebar and its rows, the organization rail with the org monogram and an account avatar, and video players that can show controls only on hover, a badge over the video and the "more" button beside the video's name.
