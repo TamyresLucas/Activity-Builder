@@ -63,16 +63,16 @@ export function StudyPlanPanel({ proposal, cards, kept, onKeep, onAdjust, onBuil
           ) : (
             <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={withSupport('What you want to learn, and why', <Collecting />)} />
           )}
-          {/* The learning objectives sit under the research goal they break down (user, 2026-11-05). */}
-          {cards.objectives ? (
-            <ObjectivesTopicCard key="objectives" className={`${WRAP_HEADER} ${FILL_IN}`} support="The topics you want to find out about" objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
-          ) : (
-            <TopicCard icon={<ListChecks size={24} aria-hidden />} title="Learning Objectives" className={WRAP_HEADER} description={withSupport('The topics you want to find out about', <Collecting />)} />
-          )}
           {cards.audience ? (
             <AudienceTopicCard key="audience" className={`${WRAP_HEADER} ${FILL_IN}`} support="Who you want to interview" text={proposal.audience} selection={proposal.audienceSelection} />
           ) : (
             <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" className={WRAP_HEADER} description={withSupport('Who you want to interview', <Collecting />)} />
+          )}
+          {/* The learning objectives sit under the audience profile (Tamy, 2026-11-27; under the goal before, user 2026-11-05). */}
+          {cards.objectives ? (
+            <ObjectivesTopicCard key="objectives" className={`${WRAP_HEADER} ${FILL_IN}`} support="The topics you want to find out about" objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
+          ) : (
+            <TopicCard icon={<ListChecks size={24} aria-hidden />} title="Learning Objectives" className={WRAP_HEADER} description={withSupport('The topics you want to find out about', <Collecting />)} />
           )}
           {/* What the questions depend on, in their own fields (Zolin's item 3, 2026-11-16): links, the wording to test, how many images or videos, the task length and the device. */}
           {cards.details && (

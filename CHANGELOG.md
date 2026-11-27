@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- Prompt intake-agent edited in Braintrust: the research goal is written as soon as the focus and purpose are known, before the audience question, so its Study Plan card shows first; model gpt-6.1-terra, effort low. Claude doc updated.
+- The Study Plan lists Learning Objectives below Audience Profile.
 - The Summary's Research Goal, Audience Profile and Learning Objectives text is the same size as the Welcome and Goodbye message paragraphs (16px).
 - **Deployed** deploy-2026-11-27: ad30ac3 to https://activity-builder-blush.vercel.app, 2 commit since the last deploy tag
 - The Study Plan fills in card by card: the research goal, learning objectives and audience each show as soon as the chat has collected them, the rest say "I’ll fill this in as we talk.", and Build study still waits for the whole plan; the last question now asks "before I finish your study plan".
