@@ -239,7 +239,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
             </Card>
 
             <Card title="Upload Off-Platform Research" actions={<Button variant="outline">Upload Recordings</Button>}>
-              <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
+              <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
               <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
                 <p>Uncover insights from your previously recorded research</p>
                 <p>10 GB max per file. <Button variant="link" size="sm" className="h-auto p-0">View supported formats.</Button></p>

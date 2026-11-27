@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-26
+- A ghost button on the oat background (the Overview's files-left Learn more) hovers with accent-foreground text and no fill.
 - **Deployed** deploy-2026-11-26-2: cfbec4b to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.41.0 to 0.42.0: a video player can be 16:9 (Full HD proportions) and can have 16px padding all round under the video.
 - On the Overview, the Latest Insight video is 16:9 with 16px around its name, the files-left and services messages sit on the secondary background at the same height (files left has Learn more), Manage Members, Invites, Schedule Interview and the downloads have icons, the studies table's row buttons hover a little darker than the row, and the Summary's goal, audience and objectives share one text size.
