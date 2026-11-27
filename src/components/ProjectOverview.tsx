@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Button,
@@ -26,6 +26,9 @@ import {
   TabNavigation,
   Tabs,
   ToastInline,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   VideoPlayer,
 } from '@discuss-ds/ui'
 import {
@@ -169,7 +172,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
               }
             >
               <div className="overflow-x-auto">
-                <Table className="[&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:px-3 [&_th]:py-0">
+                <Table className="[&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Study Name</TableHead>
@@ -184,7 +187,10 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                   <TableBody>
                     {interviews.map((a) => (
                       <TableRow key={a.id}>
-                        <TableCell className="text-surface-foreground">{a.name}</TableCell>
+                        {/* The name stays on one line, up to 240px, and ends in "…" past that, with the full name on hover (Tamy, 2026-11-27). */}
+                        <TableCell className="text-surface-foreground">
+                          <TruncatedName name={a.name} />
+                        </TableCell>
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
                         <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
                         <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
@@ -368,4 +374,21 @@ function Row({ label, value, trailing }: { label: string; value?: string; traili
 function shortDate(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. */
+function TruncatedName({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+  const cut = () => !!ref.current && ref.current.scrollWidth > ref.current.clientWidth
+  return (
+    <Tooltip open={open} onOpenChange={(next) => setOpen(next && cut())}>
+      <TooltipTrigger asChild>
+        <span ref={ref} className="block max-w-60 truncate">
+          {name}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{name}</TooltipContent>
+    </Tooltip>
+  )
 }
