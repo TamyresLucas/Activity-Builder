@@ -1,5 +1,5 @@
 import { Button, TopicCard } from '@discuss-ds/ui'
-import { ListBullets, ListChecks, Target, Users } from '@phosphor-icons/react'
+import { ListBullets, Target } from '@phosphor-icons/react'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
@@ -10,7 +10,7 @@ import type { PlanCards } from '../intake/planCards'
 
 interface Props {
   proposal: Proposal
-  /** Which cards have what they need (`planCards`): the others show as still being collected. */
+  /** Which cards have what they need (`planCards`): only those are shown. */
   cards: PlanCards
   /** The goal and the objectives the researcher kept (thumbs up), by text: their Inferred tag is gone. */
   kept: string[]
@@ -29,10 +29,6 @@ const WRAP_HEADER = '[&>div:first-child]:flex-wrap [&>div:first-child]:gap-y-2'
 /** A card fades in when its content arrives, as chat messages do (`.chat-enter`). */
 const FILL_IN = 'chat-enter'
 
-/** What a card says until the chat has collected what it holds. */
-function Collecting() {
-  return <span className="text-body-base text-muted-foreground italic">I’ll fill this in as we talk.</span>
-}
 
 /**
  * The study plan beside the chat, like a document that fills in as the chat collects it: the research goal, the learning objectives, the audience profile and the study details, what the
@@ -57,22 +53,16 @@ export function StudyPlanPanel({ proposal, cards, kept, onKeep, onAdjust, onBuil
         <div className="flex min-w-0 flex-col gap-4">
           {/* No Inferred tag on the goal or the audience (Tamy, 2026-11-13): the chat's clarifying questions settled them with the researcher. Each card has a support line in the chat's plain
               words, under its research term (Tamy, 2026-11-17). */}
-          {/* Each card fills in once the chat has collected it (Tamy, 2026-11-27); until then it says so, in the same place. */}
-          {cards.goal ? (
+          {/* Each card shows only once the chat has collected what it holds (Tamy, 2026-11-27): no empty cards. */}
+          {cards.goal && (
             <TopicCard key="goal" icon={<Target size={24} aria-hidden />} title="Research Goal" className={`${WRAP_HEADER} ${FILL_IN}`} description={withSupport('What you want to learn, and why', proposal.goal)} />
-          ) : (
-            <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" className={WRAP_HEADER} description={withSupport('What you want to learn, and why', <Collecting />)} />
           )}
-          {cards.audience ? (
+          {cards.audience && (
             <AudienceTopicCard key="audience" className={`${WRAP_HEADER} ${FILL_IN}`} support="Who you want to interview" text={proposal.audience} selection={proposal.audienceSelection} />
-          ) : (
-            <TopicCard icon={<Users size={24} aria-hidden />} title="Audience Profile" className={WRAP_HEADER} description={withSupport('Who you want to interview', <Collecting />)} />
           )}
           {/* The learning objectives sit under the audience profile (Tamy, 2026-11-27; under the goal before, user 2026-11-05). */}
-          {cards.objectives ? (
+          {cards.objectives && (
             <ObjectivesTopicCard key="objectives" className={`${WRAP_HEADER} ${FILL_IN}`} support="The topics you want to find out about" objectives={proposal.objectives} badge={tag('objectives', (proposal.objectives ?? []).join('\n'), 'learning objectives')} />
-          ) : (
-            <TopicCard icon={<ListChecks size={24} aria-hidden />} title="Learning Objectives" className={WRAP_HEADER} description={withSupport('The topics you want to find out about', <Collecting />)} />
           )}
           {/* What the questions depend on, in their own fields (Zolin's item 3, 2026-11-16): links, the wording to test, how many images or videos, the task length and the device. */}
           {cards.details && (
