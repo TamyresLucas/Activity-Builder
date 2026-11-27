@@ -113,8 +113,8 @@ export interface AgentTurn {
 /** A message that asks for the study in another language ("in Spanish", "en français"). */
 const ASKS_LANGUAGE = /\b(in|into|en)\s+(spanish|español|espanol|french|français|francais|german|deutsch|portuguese|português|italian|italiano|dutch|japanese|chinese|korean|arabic|hindi|polish|russian|turkish)\b/i
 /** Said to the assistant when the researcher writes in, or asks for, another language: studies are in English only for now (Tamy, 2026-11-17). */
-/** The last question before the Study Plan is shown, and its "no" answer. */
-export const FINAL_QUESTION = 'Is there anything else I should know before I write your study plan, like the brand or the context?'
+/** The last question before the Study Plan is complete, and its "no" answer. The plan's cards are on screen by then (Tamy, 2026-11-27), so it says "finish", not "write". */
+export const FINAL_QUESTION = 'Is there anything else I should know before I finish your study plan, like the brand or the context?'
 export const FINAL_NONE = 'No, that’s everything'
 
 export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies can only be written in English for now: say so in one short sentence, in English, then go on in English (the goal, objectives and questions you write are in English).'

@@ -21,6 +21,7 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
+import { anyPlanCard, planCards } from '../intake/planCards'
 import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
@@ -506,17 +507,22 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
-  // The plan is shown once the Build study button is (everything collected and nothing left to ask; Tamy, 2026-11-06), and stays after that, also while the chat works on a change the researcher asked for.
-  const planBase = !!proposal && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES && (agentPlan || (mode !== 'review' || !!method))
+  // The rules flow in review mode fills the plan only once the method is set; the assistant fills it as the conversation goes.
+  const planPath = agentPlan || mode !== 'review' || !!method
+  // Each card shows as soon as the chat has collected what it holds (Tamy, 2026-11-27; `planCards`): the plan opens with the first one and stays after that, also while the chat works on a
+  // change the researcher asked for. It used to wait until everything was collected (Tamy, 2026-11-06).
+  const cards = planCards(proposal, pending)
+  const planBase = !!proposal && planPath && anyPlanCard(cards)
+  /** Everything the plan is built from is collected: the goal and the learning objectives (the audience is written with them). Build study waits for it. */
+  const planComplete = !!proposal && planPath && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES
   const canBuild = !working && !modeAsk && !(link && !link.answered) && !pending && !!proposal && !!method && !!settings && !improvement && status === 'idle'
   const [planSeen, setPlanSeen] = useState(false)
-  if (planBase && canBuild && !planSeen) setPlanSeen(true)
+  if (planBase && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
-  // The plan shows the goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready, so it shows
-  // as soon as everything is collected.
+  // The plan shows the goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
   // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
-  const showBrief = planBase && (planSeen || canBuild || !!modeAsk)
-  const readyToBuild = canBuild && showBrief && !!settings
+  const showBrief = !!proposal && (planBase || planSeen)
+  const readyToBuild = canBuild && planComplete && showBrief && !!settings
   /**
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without
    * asking again whether they are ready.
@@ -831,7 +837,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} building={building} width={planWidth} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} kept={kept} onKeep={(key) => setKept((k) => [...k, key])} onAdjust={(request) => onSend(request, null, pickedMode)} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : undefined} building={building} width={planWidth} />}
     </main>
   )
 }

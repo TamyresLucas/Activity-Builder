@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-27
+- The Study Plan fills in card by card: the research goal, learning objectives and audience each show as soon as the chat has collected them, the rest say "I’ll fill this in as we talk.", and Build study still waits for the whole plan; the last question now asks "before I finish your study plan".
+
 ## 2026-11-26
 - **Deployed** deploy-2026-11-26-6: 0b17cc9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Upload Recordings on the Overview has an upload icon.

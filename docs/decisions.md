@@ -4,6 +4,9 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-12 and earlier are in [decisions-archive.md](decisions-archive.md).
 
+## 2026-11-27
+- **Study Plan cards show one at a time (Tamy, 2026-11-27):** each card shows as soon as the chat has collected what it holds, so the researcher sees the plan take shape instead of waiting for all of it. Readiness is decided by rules over the fields the assistant already writes each turn (no extra model call); Build study still waits for the whole plan. The last question now says "before I finish your study plan", since the plan is on screen by then; the wording is worth confirming with Jilleun (it came from the 2026-11-20 design review).
+
 ## 2026-11-26
 - **The project sidebar and the org rail were built in the design system, not in the app (Tamy, 2026-11-26, "Build it in the DS first"; "this one should be using the org rail in primary hierarchy"):** the Overview needed Figma's Project navigation and Application navigation, which were only placeholders (or a secondary-only `NavRail`) in `@discuss-ds/ui`, so `ProjectSidebar`, `SidebarNavItem`, `NavRail hierarchy="primary"`, `Avatar`, `OrgMonogram` and `VideoPlayer controls="hover"` ("have this displayed only on hover"), `moreIn` and `badge` were added there (Discuss-UI-Storybook PR 151) rather than composed from token classes in the app.
 
