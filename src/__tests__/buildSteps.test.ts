@@ -4,15 +4,15 @@ import { buildSteps, currentStep } from '../intake/buildSteps'
 describe('the building screen’s steps follow what was decided in the chat (Tamy, 2026-11-17)', () => {
   const labels = (p: Parameters<typeof buildSteps>[0]) => buildSteps(p).map((s) => s.label)
   it('drafts questions when the researcher brought none', () => {
-    expect(labels({ kind: 'draft' })).toEqual(['Drafting your questions from your plan', 'Briefing your AI moderator on each question', 'Writing the welcome and goodbye messages', 'Loading the builder'])
+    expect(labels({ kind: 'draft' })).toEqual(['Writing your questions', 'Adding follow-up guidance for each question', 'Writing your welcome and closing messages', 'Working out the final details'])
   })
   it('names what Build with improvements removes and adds, only when it does', () => {
     expect(labels({ kind: 'improve', added: 1, removed: 2 })).toEqual([
       'Removing 2 questions that aren’t about your topics',
       'Adding a question for the topics none of yours covered',
       'Improving the wording of your questions',
-      'Writing the welcome and goodbye messages',
-      'Loading the builder',
+      'Writing your welcome and closing messages',
+      'Working out the final details',
     ])
     expect(labels({ kind: 'improve', added: 0, removed: 0 })[0]).toBe('Improving the wording of your questions')
   })
@@ -23,14 +23,14 @@ describe('the building screen’s steps follow what was decided in the chat (Tam
       'Adding 2 questions for the topics none of yours covered',
       'Adding a question so the interview runs at least 10 minutes',
       'Improving the wording of your questions',
-      'Writing the welcome and goodbye messages',
-      'Loading the builder',
+      'Writing your welcome and closing messages',
+      'Working out the final details',
     ])
     expect(labels({ kind: 'improve', added: 0, removed: 0, replaced: [2], dropped: [], forTopics: 0, forLength: 0 })[0]).toBe('Replacing question 2 with a new one')
   })
   it('keeps the questions as written, and reads a file', () => {
-    expect(labels({ kind: 'as-written' })[0]).toBe('Generating your questions as you wrote them')
-    expect(labels({ kind: 'file' })).toEqual(['Reading your file', 'Finding its questions, goal and audience', 'Loading the builder'])
+    expect(labels({ kind: 'as-written' })[0]).toBe('Setting up your questions as you wrote them')
+    expect(labels({ kind: 'file' })).toEqual(['Reading your file', 'Finding its questions, goal and audience', 'Working out the final details'])
   })
   it('marks every step before the reported stage as done', () => {
     const steps = buildSteps({ kind: 'improve', added: 1, removed: 1 })

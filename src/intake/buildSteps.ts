@@ -66,12 +66,13 @@ function improveSteps(path: ImprovePlan): BuildStep[] {
   ]
 }
 
+/** What each step makes, in plain words (Tamy, 2026-11-28). Only real stages are listed: question types are chosen while the questions are written, so they have no step of their own. */
 export function buildSteps(path: BuildPath): BuildStep[] {
-  const messages: BuildStep = { stage: 'messages', label: 'Writing the welcome and goodbye messages' }
-  const open: BuildStep = { stage: 'open', label: 'Loading the builder' }
+  const messages: BuildStep = { stage: 'messages', label: 'Writing your welcome and closing messages' }
+  const open: BuildStep = { stage: 'open', label: 'Working out the final details' }
   switch (path.kind) {
     case 'draft':
-      return [{ stage: 'questions', label: 'Drafting your questions from your plan' }, { stage: 'check', label: 'Briefing your AI moderator on each question' }, messages, open]
+      return [{ stage: 'questions', label: 'Writing your questions' }, { stage: 'check', label: 'Adding follow-up guidance for each question' }, messages, open]
     case 'improve':
       return [
         ...improveSteps(path),
@@ -80,7 +81,7 @@ export function buildSteps(path: BuildPath): BuildStep[] {
         open,
       ]
     case 'as-written':
-      return [{ stage: 'questions', label: 'Generating your questions as you wrote them' }, { stage: 'check', label: 'Briefing your AI moderator on each question' }, messages, open]
+      return [{ stage: 'questions', label: 'Setting up your questions as you wrote them' }, { stage: 'check', label: 'Adding follow-up guidance for each question' }, messages, open]
     case 'file':
       return [{ stage: 'read', label: 'Reading your file' }, { stage: 'find', label: 'Finding its questions, goal and audience' }, open]
   }
