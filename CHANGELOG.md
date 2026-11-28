@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- **Deployed** deploy-2026-11-28-3: 0c3aa6e to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - With a file and no message, the chat now says what it found in the file before asking: the assistant's first-round reply ("Your survey has 7 questions…") is kept when a later round asks a question, instead of being replaced; the attached-file note asks for the file's kind and number of questions first. Claude doc updated.
 - On the Overview's studies table, clicking a row (or Enter on it) opens the study in the builder; the pencil renames the study in a dialog with Save and Cancel; the eye is Preview (it shows nothing yet, like the builder's Preview); each row button has a tooltip.
 - The conversation carried into the builder shows the researcher's "Build study" click as their message, between the plan and "I have created your … study".
