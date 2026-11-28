@@ -220,6 +220,23 @@ export function useActivity() {
     dispatch({ type: 'LOAD_ACTIVITY', activity })
   }, [])
 
+  /** Renames a study, open or not (the Overview's studies table, Tamy 2026-11-28): the open one through the reducer, any other where it is kept, and saved. */
+  const renameActivity = useCallback((id: string, name: string) => {
+    const updates = { name }
+    if (id === current.current.id) return dispatch({ type: 'UPDATE_META', updates })
+    const target = othersNow.current[id]
+    if (!target) return
+    const next = activityReducer({ activity: target, past: [] }, { type: 'UPDATE_META', updates }).activity
+    const all = { ...othersNow.current, [id]: next }
+    othersNow.current = all
+    setOthers(all)
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: current.current.id, activities: orderNow.current.map((x) => (x === current.current.id ? current.current : all[x])) }))
+    } catch {
+      /* ignore quota / private-mode errors */
+    }
+  }, [])
+
   const reset = useCallback(() => {
     try {
       localStorage.removeItem(STORAGE_KEY)
@@ -241,6 +258,7 @@ export function useActivity() {
     chatSources,
     switchTo,
     addActivity,
+    renameActivity,
     canUndo: state.past.length > 0,
     /** The study as it was before the last change that can be undone (deleting, moving or retyping a question), for the chat assistant's undo. */
     lastBeforeChange: state.past[state.past.length - 1] as Activity | undefined,

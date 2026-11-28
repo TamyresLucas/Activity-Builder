@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- On the Overview's studies table, clicking a row (or Enter on it) opens the study in the builder; the pencil renames the study in a dialog with Save and Cancel; the eye is Preview (it shows nothing yet, like the builder's Preview); each row button has a tooltip.
 - The conversation carried into the builder shows the researcher's "Build study" click as their message, between the plan and "I have created your … study".
 - The building screen's steps say what's being made in plain words: Writing your questions, Adding follow-up guidance for each question, Writing your welcome and closing messages, Working out the final details.
 - The New study chat's opening lists "Learning objectives: the topics to cover", matching the Study Plan's Learning Objectives step (it said "Topics" briefly).

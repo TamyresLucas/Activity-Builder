@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Button,
@@ -26,6 +26,14 @@ import {
   TabNavigation,
   Tabs,
   ToastInline,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  Input,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -68,6 +76,7 @@ import {
 import avatarUrl from '../assets/avatar.png'
 import { SlidePanel } from './SlidePanel'
 import type { ActivityListItem } from '../state/useActivity'
+import { fitName, NAME_LENGTH } from '../types'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -80,15 +89,19 @@ interface Props {
   activities: ActivityListItem[]
   /** New AI Interview: the only working button, opens "What do you want to create?". */
   onNewInterview: () => void
-  /** Edit on a row opens that interview in the builder. */
+  /** A click on a row opens that interview in the builder (Tamy, 2026-11-28). */
   onEdit: (id: string) => void
+  /** The pencil on a row renames the study in place (Tamy, 2026-11-28). */
+  onRename: (id: string, name: string) => void
 }
 
 /**
  * The project's Overview page, the prototype's first screen (Tamy, 2026-11-26): today's platform Overview rebuilt from the design system, with the
  * global rail and the project sidebar (Figma 848:223 and 848:263) holding the platform's menu names in its order. Only New AI Interview and Edit work.
  */
-export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
+export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }: Props) {
+  /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const interviews = activities
     // Asynchronous: every AI interview (and self-paced study) of the project; a live interview is listed under Upcoming Live Interviews, not here.
@@ -188,7 +201,18 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                   </TableHeader>
                   <TableBody>
                     {interviews.map((a) => (
-                      <TableRow key={a.id}>
+                      // A click anywhere on the row opens the study in the builder, and Enter does when the row has keyboard focus (Tamy, 2026-11-28); the row's buttons and the
+                      // rename field keep their clicks to themselves.
+                      <TableRow
+                        key={a.id}
+                        tabIndex={0}
+                        aria-label={`Open ${a.name}`}
+                        className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-accent focus-visible:ring-inset"
+                        onClick={() => onEdit(a.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && e.target === e.currentTarget) onEdit(a.id)
+                        }}
+                      >
                         {/* The name stays on one line and ends in "…" when it does not fit, with the full name on hover (Tamy, 2026-11-27). */}
                         <TableCell className="text-surface-foreground">
                           <TruncatedName name={a.name} />
@@ -202,9 +226,10 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
-                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`View ${a.name}`}><Eye aria-hidden /></Button>
-                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" onClick={() => onEdit(a.id)} aria-label={`Edit ${a.name}`}><PencilSimple aria-hidden /></Button>
-                            <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></Button>
+                            {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
+                            <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
+                            <RowButton tip="Rename" label={`Rename ${a.name}`} onClick={() => setRenaming({ id: a.id, name: a.name })}><PencilSimple aria-hidden /></RowButton>
+                            <RowButton tip="More" label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></RowButton>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -341,6 +366,15 @@ export function ProjectOverview({ activities, onNewInterview, onEdit }: Props) {
           </div>
         </div>
       </main>
+      {/* Outside the table, so clicks in the dialog never reach a row (which opens its study). */}
+      <RenameDialog
+        study={renaming}
+        onCancel={() => setRenaming(null)}
+        onSave={(name) => {
+          if (renaming) onRename(renaming.id, name)
+          setRenaming(null)
+        }}
+      />
     </div>
   )
 }
@@ -376,6 +410,95 @@ function Row({ label, value, trailing }: { label: string; value?: string; traili
 function shortDate(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** Renames a study from its row (Tamy, 2026-11-28): the name in a field, then Save or Cancel. Save waits for a name of at least the minimum length; Enter saves too. */
+function RenameDialog({ study, onSave, onCancel }: { study: { id: string; name: string } | null; onSave: (name: string) => void; onCancel: () => void }) {
+  const [name, setName] = useState('')
+  const [shownFor, setShownFor] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  if (study && shownFor !== study.id) {
+    setShownFor(study.id)
+    setName(study.name)
+  }
+  if (!study && shownFor) setShownFor(null)
+  // Selected again just after the dialog opens: its own focus handling runs after the open-focus step and leaves the cursor at the end.
+  useEffect(() => {
+    if (!shownFor) return
+    const t = window.setTimeout(() => {
+      field.current?.focus()
+      field.current?.select()
+    }, 60)
+    return () => window.clearTimeout(t)
+  }, [shownFor])
+  const fitted = fitName(name)
+  const valid = fitted.length >= NAME_LENGTH.min
+  const save = () => valid && onSave(fitted)
+  return (
+    <Dialog open={!!study} onOpenChange={(open) => !open && onCancel()}>
+      {/* The dialog's own opening focus is replaced: the name field takes it with the name selected, so typing replaces it. */}
+      <DialogContent
+        closeLabel="Cancel"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          field.current?.focus()
+          field.current?.select()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Rename study</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field label="Study name" status={valid ? undefined : 'error'} message={valid ? undefined : `Use at least ${NAME_LENGTH.min} characters.`}>
+            {(control) => (
+              <Input
+                {...control}
+                ref={field}
+                value={name}
+                maxLength={NAME_LENGTH.max}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') save()
+                }}
+              />
+            )}
+          </Field>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button disabled={!valid} onClick={save}>
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** A button on a study's row, with a tooltip naming what it does (Tamy, 2026-11-28). Its click stays on the button, so the row doesn't open the study too. */
+function RowButton({ tip, label, onClick, children }: { tip: string; label: string; onClick?: () => void; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5"
+          aria-label={label}
+          onClick={(e) => {
+            e.stopPropagation()
+            onClick?.()
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{tip}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 /** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. */

@@ -117,7 +117,7 @@ const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, renameActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
   const lastBeforeRef = useRef(lastBeforeChange)
   lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
@@ -1299,7 +1299,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} />
+            <ProjectOverview activities={activities} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
           ) : (<>
           <TopBar
             activity={activity}
