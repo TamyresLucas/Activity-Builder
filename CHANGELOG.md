@@ -2,6 +2,8 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-28
+- **Deployed** deploy-2026-11-28: 09d1098 to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 ## 2026-11-27
 - Prompt intake-agent edited in Braintrust: replies speak as "I" to "you", open with a short reaction specific to what the researcher said, never start with "The study will…", never parrot their words, vary how they open, confirm changes in the active voice and pair any limit with what is possible; model gpt-6.1-terra, effort low. Wording only. Claude doc updated.
 - The New study chat's own lines sound more conversational, with no change to when they show: the plan-ready message no longer says "that’s everything" before asking for more, the fallback questions drop the repeated "Thanks." and say "topics" instead of "learning objectives", errors and the not-an-AI-Interview line are plainer and say what's possible, and "…" is used throughout.
