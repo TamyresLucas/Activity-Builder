@@ -8,6 +8,9 @@ export const BUILD_IT_AS_IS = 'Build it as written'
 
 /** What the chat says when the researcher brought something to build from. */
 export const MODE_QUESTION = 'Should I build your study with improvements (fixing the wording and filling in what’s missing), or build it as written?'
+/** What the chat says when the review of their questions could not be made (no model answered, even after a retry): the Improve my questions switch beside Build study is the choice
+ *  (Tamy, 2026-11-28), so it says what each position does instead of asking the old question. */
+export const REVIEW_UNAVAILABLE = 'I couldn’t check your questions just now. Keep Improve my questions on and I’ll fix the wording and fill in what’s missing as I build, or turn it off to keep them as written. Then click Build study.'
 
 /**
  * The first message brought content to build from (a list of questions in the text, or a file) and did not already say how to treat it. Only then is the researcher asked whether to improve it or

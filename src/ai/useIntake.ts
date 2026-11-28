@@ -10,7 +10,7 @@ import { improvementsPreview, type PlanFit, parseImprovementReply, suggestionsTe
 import type { ImprovePlan } from '../intake/buildSteps'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, planReadyText, withoutPlanReady, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
+import { REVIEW_UNAVAILABLE, planReadyText, withoutPlanReady, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -535,7 +535,7 @@ export function useIntake(
       // After a list of changes the question is about those changes (Tamy, 2026-11-13); otherwise the general one. The list goes on the message as data (a heading per question with
       // its steps) and the question after it.
       // The review ends with what each button does (`previewClose`), so the question is asked only when no review could be made (Tamy, 2026-11-17).
-      const asked = changes ? '' : MODE_QUESTION
+      const asked = changes ? '' : REVIEW_UNAVAILABLE
       const preview = changes ? { preview: changes, previewTotal: plan?.questions.filter((q) => !q.byAssistant).length ?? 0, ...(next.fit ? { previewFit: next.fit } : {}) } : {}
       setMessages((m) => {
         const last = m[m.length - 1]

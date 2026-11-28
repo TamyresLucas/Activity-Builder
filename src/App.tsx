@@ -161,7 +161,12 @@ export default function App() {
     // that serve none of them. It runs beside the wording review; when it fails, the review shows without it.
     const asked = created.questions.filter((q) => q.kind !== 'description')
     const [out, coverage] = await Promise.all([
-      improveContent(created, { record: [], silent: [], suggest: theirs }),
+      // One "busy" or rate-limited answer would drop the whole review (live test, 2026-11-28: a 503 "busy" left the old mode question), so it is asked once more after a short wait.
+      improveContent(created, { record: [], silent: [], suggest: theirs }).catch(async (err) => {
+        if (!(err instanceof Error && ['busy', 'rate_limited'].includes(err.message))) throw err
+        await new Promise((r) => setTimeout(r, 2500))
+        return improveContent(created, { record: [], silent: [], suggest: theirs })
+      }),
       objectivesOf(created).length ? reviewCoverage(created).catch(() => null) : Promise.resolve(null),
     ])
     const topics = objectivesOf(created)
