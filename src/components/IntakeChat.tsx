@@ -21,7 +21,8 @@ import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
-import { anyPlanCard, planCards } from '../intake/planCards'
+import { anyPlanCard, planAskPrefix, planCards } from '../intake/planCards'
+import { AskAiContext } from './CardAskAi'
 import { BUILD_NOW } from '../intake/skip'
 import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
@@ -406,6 +407,14 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const [draft, setDraft] = useState('')
+  // The Study Plan's steps picked with Ask AI (Tamy, 2026-11-28): their names lead the message in the chat box, as the builder's cards do; sending clears them.
+  const [askIds, setAskIds] = useState<string[]>([])
+  const toggleAsk = (id: string, pressed: boolean) => {
+    const next = pressed ? [...askIds, id] : askIds.filter((x) => x !== id)
+    const old = planAskPrefix(askIds)
+    setDraft((d) => planAskPrefix(next) + (d.startsWith(old) ? d.slice(old.length) : d))
+    setAskIds(next)
+  }
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
   // The data collection mode is not asked: the guided setup only builds AI interviews, and the assistant says so.
@@ -504,6 +513,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
     }
     onSend(text, file, pickedMode, pending?.multiple ? ticked.current : undefined)
     setDraft('')
+    setAskIds([])
     setFile(null)
   }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
@@ -851,7 +861,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} />}
+      {showBrief && proposal && <AskAiContext.Provider value={{ ids: askIds, toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider>}
     </main>
   )
 }

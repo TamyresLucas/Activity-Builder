@@ -3,6 +3,7 @@ import { Button, Switch } from '@discuss-ds/ui'
 import { CaretDown, CaretUp, CheckCircle, Circle } from '@phosphor-icons/react'
 import { AudienceText } from './AudienceTopicCard'
 import { GradientSpinner } from './BuildSteps'
+import { CardAskAi } from './CardAskAi'
 import type { Proposal } from '../ai/intake'
 import { studyDetailLines } from '../types'
 import type { PlanCards } from '../intake/planCards'
@@ -122,8 +123,15 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
                     )}
                   </div>
                   {expanded && (
-                    <div id={bodyId} className="chat-enter flex flex-col gap-2 rounded-xl border border-border p-4">
-                      <span className="text-body-small text-secondary-muted-foreground">{item.support}</span>
+                    <div id={bodyId} className="group/ask chat-enter flex flex-col gap-2 rounded-xl border border-border p-4">
+                      {/* Ask AI inside the open card, on its support line, as on the builder's cards (Tamy, 2026-11-28): shown while the card is hovered or focused, or while it is on; it puts
+                          the step's name in front of the chat message. */}
+                      <span className="flex min-h-5 items-center gap-2">
+                        <span className="min-w-0 flex-1 text-body-small text-secondary-muted-foreground">{item.support}</span>
+                        <span className="-my-1.5 flex">
+                          <CardAskAi id={item.key} label={item.label.toLowerCase()} />
+                        </span>
+                      </span>
                       <div className="text-body-base text-surface-foreground break-words">{item.body}</div>
                     </div>
                   )}

@@ -32,3 +32,17 @@ export function planCards(proposal: Proposal | null | undefined, pending?: Clari
 
 /** Whether any card of the three the plan is made of (goal, objectives, audience) is ready: the plan opens with the first one. */
 export const anyPlanCard = (cards: PlanCards) => cards.goal || cards.objectives || cards.audience
+
+/** The Study Plan's items the Ask AI toggle can pick (Tamy, 2026-11-28), in the plan's order, with the words the chat box's prefix uses for each. */
+export const PLAN_ASK_ITEMS = [
+  { id: 'goal', words: 'the research goal' },
+  { id: 'audience', words: 'the audience profile' },
+  { id: 'objectives', words: 'the learning objectives' },
+  { id: 'details', words: 'the study details' },
+] as const
+
+/** "the research goal, the audience profile: " for the items picked with Ask AI, as the builder's cards put it in front of the message (`askAiPrefix` in App.tsx). */
+export function planAskPrefix(ids: string[]): string {
+  const parts = PLAN_ASK_ITEMS.filter((i) => ids.includes(i.id)).map((i) => i.words)
+  return parts.length ? `${parts.join(', ')}: ` : ''
+}

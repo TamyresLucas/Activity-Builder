@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anyPlanCard, planCards } from '../intake/planCards'
+import { anyPlanCard, planAskPrefix, planCards } from '../intake/planCards'
 import type { Proposal } from '../ai/intake'
 
 const plan = (over: Partial<Proposal> = {}) => ({ name: '', goal: '', audience: '', questions: [], ...over }) as Proposal
@@ -41,5 +41,13 @@ describe('Build study clicked before the plan is ready', () => {
   it('sends a message the chat reads as "stop asking and fill in the rest"', async () => {
     const { BUILD_NOW, skipsQuestions } = await import('../intake/skip')
     expect(skipsQuestions(BUILD_NOW)).toBe(true)
+  })
+})
+
+describe('planAskPrefix (Ask AI on the Study Plan, Tamy 2026-11-28)', () => {
+  it('names the picked steps in the plan’s order, or nothing', () => {
+    expect(planAskPrefix([])).toBe('')
+    expect(planAskPrefix(['objectives', 'goal'])).toBe('the research goal, the learning objectives: ')
+    expect(planAskPrefix(['details'])).toBe('the study details: ')
   })
 })
