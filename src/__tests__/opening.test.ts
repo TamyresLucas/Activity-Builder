@@ -3,7 +3,7 @@ import { OPENING, openingGreeting, openingText } from '../intake/opening'
 
 describe('the New study chat opening message', () => {
   it('names the four things, with the plan checklist labels, in order', () => {
-    expect(OPENING.needs.map((n) => n.label)).toEqual(['Goal', 'Objectives', 'Audience', 'Details'])
+    expect(OPENING.needs.map((n) => n.label)).toEqual(['Goal', 'Topics', 'Audience', 'Details'])
   })
 
   it('keeps the same words as plain text for the conversation saved with the study', () => {

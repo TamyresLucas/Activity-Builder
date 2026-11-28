@@ -69,8 +69,9 @@ describe('the ready ask that replaces Build study (2026-11-17)', () => {
   })
   it('says what the interview is drafted from', async () => {
     const { planReadyText } = await import('../intake/modeAsk')
-    expect(planReadyText(3)).toContain('the 3 topics to find out about')
-    expect(planReadyText(1)).toContain('the topic to find out about')
+    expect(planReadyText(3)).toContain('I have what I need to build your study.')
+    // The topics are said in the line before (objectivesPicked), so the ready message doesn't repeat them (2026-11-28).
+    expect(planReadyText(3)).not.toMatch(/\d+ topics/)
     expect(planReadyText(3)).not.toMatch(/learning objective/i)
     // Build study is a button on the plan again (Tamy, 2026-11-18); adding or changing something is said in the reply.
     expect(planReadyText(3)).toMatch(/anything else I should know, like the brand or the context\? Tell me here/)

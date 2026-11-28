@@ -622,7 +622,7 @@ export const ASK_AS_YOU = 'Ask them as “you”'
 export const KEEP_AS_THEY = 'Keep my wording'
 
 /** What the AI would say about a gap in how questions are answered: asked in the system's own words. */
-const FORMAT_INTRO = 'I read your questions and need a detail about how one of them is answered before I draft the research goal.'
+const FORMAT_INTRO = 'Before I go on, I need one detail about how a question is answered.'
 
 /**
  * The next thing the system has to ask, or null when the draft is complete. In Manual mode the gaps in how questions are answered come first (a rating's scale, a

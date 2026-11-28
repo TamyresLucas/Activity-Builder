@@ -94,14 +94,17 @@ export interface PreviewItem {
   steps: string[]
 }
 
+/** A sentence that ends in a quote that already ends in a question mark or other stop takes no period after it (“…?”, not “…?”.). */
+const stop = (quoted: string) => (/[?!.…]\s*$/.test(quoted.trim()) ? '' : '.')
+
 /** The change itself as a step that starts with a verb, with the new wording: what the researcher would see in the plan. */
 function step(c: SuggestedChange): string[] {
   const options = (text: string) => text.split('\n').filter(Boolean).join(' / ')
-  if (c.key.startsWith('split:')) return [`Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}.`]
-  if (c.key.startsWith('combine:')) return [`Combine them into ${quote(c.improved)}.`]
+  if (c.key.startsWith('split:')) return [`Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}${stop(c.improved)}`]
+  if (c.key.startsWith('combine:')) return [`Combine them into ${quote(c.improved)}${stop(c.improved)}`]
   if (c.key.endsWith(':options')) return [c.original.trim() ? `Change answer options to: ${options(c.improved)}.` : `Add answer options: ${options(c.improved)}.`]
-  if (c.key.endsWith(':focus')) return [`Reword to ${quote(c.improved)}.`, 'Let the moderator ask the rest as follow-ups.']
-  return [`Reword to ${quote(c.improved)}.`]
+  if (c.key.endsWith(':focus')) return [`Reword to ${quote(c.improved)}${stop(c.improved)}`, 'Let the moderator ask the rest as follow-ups.']
+  return [`Reword to ${quote(c.improved)}${stop(c.improved)}`]
 }
 
 /**
@@ -178,8 +181,8 @@ function extraWhy(e: { topic?: string; already?: number }): string {
   if (!e.topic) return 'It covers another part of what you want to learn.'
   const topic = `“${e.topic.trim().replace(/[.]+$/, '')}”`
   if (!e.already) return `It’s the first question on ${topic}.`
-  if (e.already === 1) return `It’s a second question on ${topic}, which has only one so far, so the AI moderator gets another way into it.`
-  return `It adds another angle on ${topic}, one of the topics in your plan.`
+  if (e.already === 1) return `It gives ${topic} a second question, so the moderator has another way in.`
+  return `It adds another angle on ${topic}.`
 }
 
 /**

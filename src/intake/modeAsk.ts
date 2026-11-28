@@ -56,8 +56,9 @@ export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(
  */
 export const PLAN_READY_QUESTION = 'Is there anything else I should know, like the brand or the context?'
 
-export const planReadyText = (objectives: number): string =>
-  `I have what I need to build your study: what you want to learn, ${objectives === 1 ? 'the topic' : `the ${objectives} topics`} to find out about and who to interview.\n\n${PLAN_READY_QUESTION} Tell me here, or click Build study whenever you’re ready.`
+/** The plan is on screen beside the chat and the line before this one already says how many topics (`objectivesPicked`), so this doesn't repeat them (Tamy, 2026-11-28). */
+export const planReadyText = (_objectives: number): string =>
+  `I have what I need to build your study.\n\n${PLAN_READY_QUESTION} Tell me here, or click Build study whenever you’re ready.`
 
 /** The words of the question once asked in the chat box when the plan was ready (2026-11-17 to 2026-11-18); `DRAFT_IT` is still read as a yes. */
 export const READY_QUESTION = 'Ready for me to build the study?'

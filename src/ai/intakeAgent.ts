@@ -114,7 +114,7 @@ export interface AgentTurn {
 const ASKS_LANGUAGE = /\b(in|into|en)\s+(spanish|español|espanol|french|français|francais|german|deutsch|portuguese|português|italian|italiano|dutch|japanese|chinese|korean|arabic|hindi|polish|russian|turkish)\b/i
 /** Said to the assistant when the researcher writes in, or asks for, another language: studies are in English only for now (Tamy, 2026-11-17). */
 
-export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies can only be written in English for now: say so in one short sentence, in English, then go on in English (the goal, objectives and questions you write are in English).'
+export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies are written in English for now: say once, in one short, friendly sentence in English, that you’ll write their study in English (never "can only" or "only in English"), then go on in English (the goal, objectives and questions you write are in English).'
 
 /** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
 function pushUser(history: Content[], parts: Part[]) {

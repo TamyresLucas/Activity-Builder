@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- Follow-ups from reviewing the new chat replies in Braintrust: prompt intake-agent now varies its sentence shapes and leads with "I" or "you", doesn't echo the researcher's product or questions, doesn't list the choices the buttons show, confirms a requested change first, and never asks a question in its reply text (model gpt-6.1-terra, effort low); the English-only note says "I’ll write your study in English" instead of "can only"; the improvements review is shorter and drops stray periods after quotes; the scale question opens "Before I go on, I need one detail…"; the ready message no longer repeats the topic count; the opening says "Topics". Claude doc updated.
 - **Deployed** deploy-2026-11-28: 09d1098 to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 ## 2026-11-27
 - Prompt intake-agent edited in Braintrust: replies speak as "I" to "you", open with a short reaction specific to what the researcher said, never start with "The study will…", never parrot their words, vary how they open, confirm changes in the active voice and pair any limit with what is possible; model gpt-6.1-terra, effort low. Wording only. Claude doc updated.

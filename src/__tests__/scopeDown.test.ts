@@ -152,13 +152,13 @@ describe('improvementsPreview', () => {
       change('q:e:options', 'Question 5: answer options', 'Yes\nNo\nNot sure', 'Removes an unclear reference and works for everyone.'),
     ])
     expect(items).toEqual([
-      { title: 'Question 2: Set a timeframe and make response options distinct.', steps: ['Reword to “On how many of the past 7 days did you use secondary protocols through the primary interface?”.', 'Add answer options: 7 days / 4–6 days / 1–3 days / 0 days.'] },
-      { title: 'Question 3: Ask one thing at a time.', steps: ['Split into “What interrupts your work?” and “How do you prefer to be notified?”.'] },
+      { title: 'Question 2: Set a timeframe and make response options distinct.', steps: ['Reword to “On how many of the past 7 days did you use secondary protocols through the primary interface?”', 'Add answer options: 7 days / 4–6 days / 1–3 days / 0 days.'] },
+      { title: 'Question 3: Ask one thing at a time.', steps: ['Split into “What interrupts your work?” and “How do you prefer to be notified?”'] },
       { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
     ])
     expect(improvementsPreview(null)).toBe('')
     expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. They’re ready as they are.\n\nChoose Build it as written to go ahead, or Build with improvements to let me fill in anything missing.')
-    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”.\n\nChoose Build with improvements to make these changes, or Build it as written to keep your wording.')
+    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”\n\nChoose Build with improvements to make these changes, or Build it as written to keep your wording.')
     const { previewIntro } = await import('../intake/improvements')
     expect(previewIntro(3, 3)).toContain('I’d suggest changes to all of them.')
     expect(previewIntro(1, 1)).toContain('your question against')
@@ -295,7 +295,7 @@ describe('the review checks the questions against what the researcher said (Tamy
     expect(text).toBe([
       'I checked your 4 questions against what you told me and against how AI interviews work. I’d suggest changes to 2 of them.',
       'Add a question to address an uncovered topic\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
-      'Question 2: Clarify the question.\n- Reword to “What did you order?”.',
+      'Question 2: Clarify the question.\n- Reword to “What did you order?”',
       'Question 3: Remove question\n- None of the topics is about the logo.',
       'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
     ].join('\n\n'))
@@ -304,7 +304,7 @@ describe('the review checks the questions against what the researcher said (Tamy
   it('adds questions from the study plan when the removals would leave the interview under 10 minutes', async () => {
     const { improvementsPreview } = await import('../intake/improvements')
     const text = improvementsPreview([], 3, { missing: [], offTopic: [{ number: 2, text: 'Q' }], extra: [{ question: 'What did you expect from the service before you subscribed?', topic: 'Understand what subscribers expected.', already: 1 }] })
-    expect(text).toContain('- I’d also add “What did you expect from the service before you subscribed?” It’s a second question on “Understand what subscribers expected”, which has only one so far, so the AI moderator gets another way into it.')
+    expect(text).toContain('- I’d also add “What did you expect from the service before you subscribed?” It gives “Understand what subscribers expected” a second question, so the moderator has another way in.')
     const first = improvementsPreview([], 3, { missing: [], offTopic: [], extra: [{ question: 'Q?', topic: 'Topic A.', already: 0 }] })
     expect(first).toContain('It’s the first question on “Topic A”.')
     expect(first).not.toContain('at least 10 minutes.')

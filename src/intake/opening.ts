@@ -7,7 +7,7 @@ export const OPENING = {
   intro: 'Let’s plan your interview. Before I build it, I need to understand four things:',
   needs: [
     { label: 'Goal', text: 'what you want to learn, and why' },
-    { label: 'Objectives', text: 'the topics to cover' },
+    { label: 'Topics', text: 'what you want to find out' },
     { label: 'Audience', text: 'who you want to interview' },
     { label: 'Details', text: 'anything else that matters, like your brand or materials you’ll show' },
   ],
