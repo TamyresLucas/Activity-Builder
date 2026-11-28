@@ -676,10 +676,10 @@ export function nextAsk(draft: Draft, mode: IntakeMode, answered?: AskKind): Ask
   // The audience: what the researcher said or the AI inferred joins the project's audience profiles (there are no project settings yet); only when there is none is it chosen from the list.
   if (!draft.audience.trim() && !draft.audienceSelection)
     return PROJECT_AUDIENCE_PROFILES.length
-      ? { kind: 'audience', intro: 'Thanks. Now, who is this study for?', clarification: { question: 'Who should take part? Choose an audience profile of the project, or tell me about their country, behaviour, tenure or demographics.', choices: [...(PROJECT_AUDIENCE_PROFILES.length > 1 ? [{ label: ALL_PROFILES_LABEL, description: 'Every audience profile of the project' }] : []), ...PROJECT_AUDIENCE_PROFILES.map((p) => ({ label: p.name, description: p.text }))] } }
-      : { kind: 'audience', intro: 'Thanks. Now, who is this for?', clarification: { question: 'Who should take part? Tell me about their country, behaviour, tenure or demographics.' } }
+      ? { kind: 'audience', intro: 'Next, who you want to hear from.', clarification: { question: 'Who should take part? Choose an audience profile of the project, or tell me about their country, behavior, tenure or demographics.', choices: [...(PROJECT_AUDIENCE_PROFILES.length > 1 ? [{ label: ALL_PROFILES_LABEL, description: 'Every audience profile of the project' }] : []), ...PROJECT_AUDIENCE_PROFILES.map((p) => ({ label: p.name, description: p.text }))] } }
+      : { kind: 'audience', intro: 'Next, who you want to hear from.', clarification: { question: 'Who should take part? Tell me about their country, behavior, tenure or demographics.' } }
   // The learning objectives come after the goal and the audience. Auto mode never asks for them (the AI infers them, and a missing set is only suggested in the Summary); Manual asks when no model could write them.
-  if (mode === 'as-written' && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) return { kind: 'objectives', intro: 'Thanks. Last, what should the study learn?', clarification: { question: 'List at least two learning objectives, one per line, in the order the interview covers them. Each is a sentence that starts with a verb, for example “Understand why subscribers cancel.”' } }
+  if (mode === 'as-written' && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES) return { kind: 'objectives', intro: 'Last, what should the study find out?', clarification: { question: 'List at least two topics, one per line, in the order the interview covers them. Start each with a verb, for example “Understand why subscribers cancel.”' } }
   return null
 }
 
@@ -835,7 +835,7 @@ export function briefSource(draft: Draft, written: string): string {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // The reply
 
-const OUTRO = 'Let me know if I understood correctly, or ask me to make adjustments.'
+const OUTRO = 'Tell me if I got anything wrong, or what you’d change.'
 
 /** The chat message for a draft: the next question when something is missing, otherwise the goal and audience to confirm. Same shape as the AI's. */
 export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal {
@@ -843,7 +843,7 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
   return {
     ...draft,
     name: draft.name || 'New research study',
-    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : `${found ? `Based on your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, audience profile and learning objectives.` : 'I drafted the research goal, audience profile and learning objectives.'}${FEATURES.askObjectives ? '' : ` ${OBJECTIVES_WHY}`}`,
+    intro: ask ? `${note ? `${note} ` : ''}${ask.intro}` : `${found ? `From your ${found === 1 ? 'question' : `${found} questions`}, I’ve drafted the research goal, the audience and the topics to find out about.` : 'I’ve drafted the research goal, the audience and the topics to find out about.'}${FEATURES.askObjectives ? '' : ` ${OBJECTIVES_WHY}`}`,
     outro: !ask && note ? `${note} ${OUTRO}` : OUTRO,
     clarifications: ask ? [ask.clarification] : [],
   }

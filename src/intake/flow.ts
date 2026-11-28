@@ -115,7 +115,7 @@ export function briefWithTurn(brief: string, asked: string | undefined, text: st
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** The question that offers drafted learning objectives as checkboxes (one or more), or the researcher's own typed; "None of the above" asks for different ones. */
-const objectivesAsk = (objectives: string[], intro = 'I inferred your research goal from what you brought.'): Ask => ({
+const objectivesAsk = (objectives: string[], intro = 'I’ve drafted your research goal from what you brought.'): Ask => ({
   kind: 'objectives',
   intro,
   clarification: { question: OBJECTIVES_QUESTION, multiple: true, choices: objectives.map((label) => ({ label })) },
@@ -342,13 +342,13 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       const read = await ai.fromDocument({ name: '', type: 'text/plain', text: briefSource(d, briefContext?.trim() || context?.trim() || text) }, `None of these learning objectives were right for the researcher, so propose different ones, about other aspects of the research goal:\n${rejected.map((o) => `- ${o}`).join('\n')}`, { name: d.name, goal: d.goal, audience: d.audienceSelection ? d.audience : '' })
       const fresh = (read.objectives ?? []).filter((o) => !rejected.some((r) => norm(r) === norm(o)))
       if (fresh.length >= MIN_OBJECTIVES) {
-        const ask = objectivesAsk(fresh, 'Here are different learning objectives.')
+        const ask = objectivesAsk(fresh, 'Here are some other topics you could cover.')
         return marked({ proposal: { ...replyFor(d, ask), suggested: { objectives: fresh, links: [] }, aiBriefTried: true }, pending: ask, usedAi }, previous)
       }
     } catch {
       // No model answers: the researcher types their own.
     }
-    const again: Ask = { kind: 'objectives', intro: 'I couldn’t suggest other learning objectives right now.', clarification: { question: 'What do you want to learn? Type your learning objectives, one per line.' } }
+    const again: Ask = { kind: 'objectives', intro: 'I couldn’t come up with other topics just now.', clarification: { question: 'What do you want to find out? Type one topic per line.' } }
     return marked({ proposal: replyFor(d, again), pending: again, usedAi }, previous)
   }
 
@@ -369,7 +369,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         // No model answers: the chat says it couldn't use the reply, as before.
       }
     }
-    return marked({ proposal: replyFor(draftOf(previous), pending, 'I couldn’t use that.'), pending, usedAi }, previous)
+    return marked({ proposal: replyFor(draftOf(previous), pending, 'I didn’t quite follow that.'), pending, usedAi }, previous)
   }
 
   // Anything else once there is an understanding: a request for changes.
@@ -381,7 +381,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
       // No model can answer: the goal, audience and name can still be changed by rules.
       const changed = applyOfflineChange(draftOf(previous), text)
       if (changed) return marked(await finish(changed, 'Done.'), previous)
-      return marked({ proposal: { ...previous, intro: 'I couldn’t make that change. I can change the goal, the audience or the name, for example “change the audience to US adults”.' }, pending: null, usedAi }, previous)
+      return marked({ proposal: { ...previous, intro: 'I couldn’t make that change on my own. I can change the goal, the audience or the name, for example “change the audience to US adults”.' }, pending: null, usedAi }, previous)
     }
   }
 

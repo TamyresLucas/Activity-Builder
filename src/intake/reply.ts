@@ -5,7 +5,7 @@ import { MIN_OBJECTIVES } from '../types'
 const EXPLANATIONS: Partial<Record<Ask['kind'], string>> = {
   goal: 'The research goal says what you want to learn and why it matters, for example “Understand why subscribers cancel, so we can decide what to change in onboarding.”',
   audience: 'The audience profile says who should answer: a segment, a role, a country or a behavior, for example “US adults who cancelled a meal kit in the last 3 months.”',
-  objectives: 'Learning objectives are the specific things the study should find out, one per line, each starting with a verb, for example “Understand what triggers cancellation.” I need at least two.',
+  objectives: 'Topics are the specific things the study should find out, one per line, each starting with a verb, for example “Understand what triggers cancellation.” I need at least two.',
   scale: 'A rating question needs a scale so respondents know what the numbers mean: 3 or 5 points, for example “5 points: 1 = Poor, 5 = Excellent.”',
   options: 'A choice question needs at least two answer options, so respondents have something to pick. List them separated by commas or on separate lines.',
   questions: 'I need the questions you want to ask: paste them, attach a file, or tell me what you want to learn.',

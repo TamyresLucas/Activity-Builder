@@ -394,11 +394,11 @@ const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2
 
 /** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
 const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
-  'reading-document': 'Reading your document...',
-  'reading-questions': 'Reading your questions...',
-  'clarifying': 'Checking what I need to know...',
-  'drafting-goal': 'Drafting your research goal...',
-  'checking-questions': 'Checking your questions...',
+  'reading-document': 'Reading your document…',
+  'reading-questions': 'Reading your questions…',
+  'clarifying': 'Checking what I need to know…',
+  'drafting-goal': 'Drafting your research goal…',
+  'checking-questions': 'Checking your questions…',
 }
 
 export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
@@ -721,7 +721,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
-              <p>{error} Nothing was changed. Please try again in a moment.</p>
+              <p>{error} Nothing was changed, so you can try again in a moment.</p>
               <Button variant="outline" onClick={onRegenerate}>
                 <ArrowClockwise size={16} aria-hidden />
                 Try again
@@ -755,7 +755,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onValueChange={setDraft}
           onSubmit={send}
           onPaste={(e) => pasteAsFile(e, file, setFile)}
-          placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything...' : proposal ? 'Add context, ask for changes, or ask me anything...' : 'Describe what you want to learn, or ask me anything...'}
+          placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything…' : proposal ? 'Add context, ask for changes, or ask me anything…' : 'Describe what you want to learn, or ask me anything…'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}

@@ -71,12 +71,12 @@ describe('a message that talks to the assistant', () => {
     const first = await advanceIntake({ text: RATING, file: null, previous: null, pending: null, mode: 'as-written' }, noAi(converse))
     const read = await advanceIntake({ text: 'it depends', file: null, previous: first.proposal, pending: first.pending, mode: 'as-written', conversed: true }, noAi(converse))
     expect(converse).not.toHaveBeenCalled()
-    expect(read.proposal.intro).toContain('I couldn’t use that.')
+    expect(read.proposal.intro).toContain('I didn’t quite follow that.')
     const failing = vi.fn<NonNullable<IntakeAi['converse']>>(async () => {
       throw new Error('no model')
     })
     const offline = await advanceIntake({ text: 'it depends', file: null, previous: first.proposal, pending: first.pending, mode: 'as-written' }, noAi(failing))
-    expect(offline.proposal.intro).toContain('I couldn’t use that.')
+    expect(offline.proposal.intro).toContain('I didn’t quite follow that.')
   })
 
   it('sends the AI the recent conversation, with what the assistant asked', () => {

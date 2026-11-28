@@ -364,18 +364,18 @@ export function intakeErrorMessage(err: unknown): string {
   const resetAt = (err as { resetAt?: unknown } | null)?.resetAt
   switch (err instanceof Error ? err.message : '') {
     case 'daily_limit':
-      return typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : 'The daily AI limit has been reached.'
+      return typeof resetAt === 'number' ? `The AI has reached today’s limit. It’s back on ${formatReset(resetAt)}.` : 'The AI has reached today’s limit.'
     case 'rate_limited':
-      return 'The AI service is receiving too many requests right now.'
+      return 'The AI is getting too many requests right now.'
     case 'busy':
-      return 'The AI service is overloaded at the moment.'
+      return 'The AI is busy right now.'
     case 'not_configured':
-      return 'The AI service isn’t set up: no API key is configured.'
+      return 'The AI isn’t set up yet: no API key is configured.'
     case 'key_rejected':
     case 'model_unavailable':
-      return 'The AI service rejected the request.'
+      return 'The AI couldn’t take that request.'
     default:
-      return 'No AI model answered.'
+      return 'The AI didn’t answer.'
   }
 }
 
@@ -680,7 +680,7 @@ export const NAME_SYSTEM = `You name a market research study from what it is abo
 export type IntakeFormat = 'ai_interview' | 'other_format' | 'unrelated'
 
 /** Said when the model flags another format but gives no message of its own. */
-export const UNSUPPORTED_FORMAT_MESSAGE = 'I set up AI Interviews, so a survey, a focus group or a live interview run by a person is not possible here today.'
+export const UNSUPPORTED_FORMAT_MESSAGE = 'I set up AI Interviews, where an AI moderator talks with each person one on one, so a survey, a focus group or a live interview isn’t possible here. I can set your study up as an AI Interview instead.'
 
 export const clarifySystemFor = (asked: string) => `You help a market researcher set up an AI Interview. They have told you a little so far, and you decide whether it is enough to write three things without inventing anything: the research goal (what they want to learn AND why it matters or what decision it will inform), the audience profile (who should take part: a segment, a role, a country or a behavior) and at least two learning objectives.
 

@@ -45,7 +45,7 @@ describe('what the researcher says besides the plain answer', () => {
     const { log } = await chat([RATING, 'what is a scale?', '5 points: 1 = Poor, 5 = Excellent'])
     expect(log.map((l) => l.asked)).toEqual(['scale', 'scale', 'goal'])
     expect(log[1].intro).toContain('A rating question needs a scale so respondents know what the numbers mean')
-    expect(log[1].intro).not.toContain('I couldn’t use that')
+    expect(log[1].intro).not.toContain('I didn’t quite follow that')
   })
 
   it('does not take a question about the goal for the goal', async () => {
@@ -78,6 +78,6 @@ describe('what the researcher says besides the plain answer', () => {
   it('still repeats the question, with a note, when the reply is none of these', async () => {
     const { log } = await chat([RATING, 'the blue one', '3 points'])
     expect(log.map((l) => l.asked)).toEqual(['scale', 'scale', 'goal'])
-    expect(log[1].intro).toContain('I couldn’t use that')
+    expect(log[1].intro).toContain('I didn’t quite follow that')
   })
 })

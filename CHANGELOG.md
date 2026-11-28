@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-27
+- The New study chat's own lines sound more conversational, with no change to when they show: the plan-ready message no longer says "that’s everything" before asking for more, the fallback questions drop the repeated "Thanks." and say "topics" instead of "learning objectives", errors and the not-an-AI-Interview line are plainer and say what's possible, and "…" is used throughout.
 - Anything else the researcher tells the chat, like the brand or the context, is kept as a study detail, and the Study Plan shows it as a Study details step. Claude doc updated.
 - The Overview's studies table shows every column again: the other columns are as narrow as their content allows and the study name takes the rest, ending in "…" (the table scrolls sideways only on a card narrower than 732px).
 - The Overview's studies table fits its card with no sideways scroll: the name takes the room left and ends in "…", and Incomplete and Complete (under 56rem), then Recent and End Date (under 40rem), step out as the card narrows.

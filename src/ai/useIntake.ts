@@ -69,8 +69,8 @@ export const MODE_STATEMENT =
   'I’ll set this up as an AI interview: an AI moderator talks with each participant one on one and asks follow-up questions. Surveys, focus groups and live interviews run by a person are not available in the guided setup yet.'
 
 /** What the assistant says around the goal, the audience and the objectives it drafted from the researcher's context (Auto, no questions given). */
-export const AUTO_BRIEF_INTRO = 'Thanks for the context. Here’s what I understand you’re looking into:'
-export const AUTO_BRIEF_OUTRO = 'Does that sound right? Tell me if I missed something, or just carry on.'
+export const AUTO_BRIEF_INTRO = 'Here’s what I understand you’re looking into:'
+export const AUTO_BRIEF_OUTRO = 'Does that sound right? Tell me what I missed, or carry on.'
 
 /** The least time the drafting line is shown. */
 export const MIN_DRAFTING_MS = 3000
