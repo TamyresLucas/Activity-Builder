@@ -25,7 +25,7 @@ import { anyPlanCard, planAskPrefix, planCards } from '../intake/planCards'
 import { AskAiContext } from './CardAskAi'
 import { BUILD_NOW } from '../intake/skip'
 import { TextDiff } from './TextDiff'
-import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
+import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, cutHeading, cutLines, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
@@ -346,9 +346,22 @@ function ChangesPreview({ changes, total = 0, fit }: { changes: SuggestedChange[
   const fits = fitLines(fit)
   // A question kept so the interview runs long enough is listed but is not a change.
   const suggested = changed
+  // The questions to remove for the length they stated come first (Tamy, 2026-11-28), as a section of the review like the others.
+  const cut = fit?.cut ? cutLines(fit.cut, total) : null
   return (
     <div className="flex flex-col gap-4 text-body-base text-surface-foreground">
-      <p>{previewIntro(suggested, Math.max(total, suggested), fits.length)}</p>
+      <p>{previewIntro(suggested, Math.max(total, suggested), fits.length + (cut ? 1 : 0))}</p>
+      {fit?.cut && cut && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-body-section text-surface-foreground">{cutHeading(fit.cut)}</h4>
+          <p>{cut.why}</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            {cut.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {fits.length > 0 && (
         <section className="flex flex-col gap-1">
           <h4 className="text-body-section text-surface-foreground">{fitHeading(fit)}</h4>
@@ -370,7 +383,7 @@ function ChangesPreview({ changes, total = 0, fit }: { changes: SuggestedChange[
         </section>
       ))}
       {more > 0 && <p>And {more} more.</p>}
-      <p>{previewClose(suggested + fits.length > 0)}</p>
+      <p>{previewClose(suggested + fits.length + (cut ? 1 : 0) > 0)}</p>
     </div>
   )
 }

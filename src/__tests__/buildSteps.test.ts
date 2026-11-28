@@ -40,3 +40,10 @@ describe('the building screen’s steps follow what was decided in the chat (Tam
     expect(currentStep(buildSteps({ kind: 'improve', added: 0, removed: 0 }), 'remove')).toBe(0)
   })
 })
+
+describe('the length cut has its own step (Tamy, 2026-11-28)', () => {
+  it('says which questions go and the length they fit', () => {
+    const steps = buildSteps({ kind: 'improve', added: 0, removed: 3, dropped: [], cut: { numbers: [4, 9, 11], minutes: 5 } }).map((s) => s.label)
+    expect(steps).toContain('Removing questions 4, 9 and 11 so the interview fits 5 minutes')
+  })
+})

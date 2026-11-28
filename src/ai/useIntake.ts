@@ -103,7 +103,7 @@ const reviewedKey = (p: Proposal | null) => JSON.stringify([p?.goal, p?.audience
 export function useIntake(
   project?: { name: string; studies: { name: string; goal: string }[] },
   /** What improve-content would change in the researcher's questions, said before "Improve it, or build it as written?"; null when no model answered. */
-  previewImprovements?: (proposal: Proposal, method: ResearchMethod) => Promise<{ changes: SuggestedChange[]; fit?: PlanFit } | null>,
+  previewImprovements?: (proposal: Proposal, method: ResearchMethod, said: string) => Promise<{ changes: SuggestedChange[]; fit?: PlanFit } | null>,
 ) {
   const previewRef = useRef(previewImprovements)
   previewRef.current = previewImprovements
@@ -282,7 +282,7 @@ export function useIntake(
       historyMark.current = agentHistory.current.length
       priorPendingRef.current = pendingRef.current
       takeIntakeLogId()
-      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed, ticked }, ai.current, {
+      const { proposal: next, pending } = await advanceIntake({ text, file, previous, pending: pendingRef.current, mode: modeRef.current, reviewAhead: !modeChosenRef.current, context: sourceRef.current.text.trim(), briefContext: briefRef.current, seed, ticked }, ai.current, {
         phase: (phase) => {
           if (phase === 'drafting-goal') draftingSince = Date.now()
           setStatus(phase)
@@ -345,7 +345,8 @@ export function useIntake(
     // Build with improvements also adds the questions the review suggested for topics none of theirs covers (Tamy, 2026-11-17), written by the assistant, under the topic they cover.
     // It also removes the questions the review recommended removing, those that serve none of the topics (Tamy, 2026-11-17).
     const adds = picked === 'review' ? (held.fit?.missing ?? []).filter((m) => m.question?.trim()) : []
-    const drops = new Set(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => !q.replaceWith).map((q) => q.text.trim()) : [])
+    // And, with Improve my questions on, the ones the review would cut to fit the length they stated (Tamy, 2026-11-28); off keeps them all.
+    const drops = new Set(picked === 'review' ? [...(held.fit?.offTopic ?? []).filter((q) => !q.replaceWith).map((q) => q.text.trim()), ...(held.fit?.cut?.questions ?? []).map((q) => q.text.trim())] : [])
     // When every question missed the plan, each is replaced in place by the one the review wrote for it (Tamy, 2026-11-17).
     // A question removed while others are added is replaced by one of them, in its place and under that question's topic (Tamy, 2026-11-23).
     const swaps = new Map(picked === 'review' ? (held.fit?.offTopic ?? []).filter((q) => q.replaceWith).map((q) => [q.text.trim(), { text: q.replaceWith!.trim(), topic: q.replaceTopic }] as const) : [])
@@ -369,6 +370,7 @@ export function useIntake(
         removed: plan.questions.length - kept.length,
         replaced: numbered((q) => !!q.replaceWith),
         dropped: numbered((q) => !q.replaceWith),
+        ...(held.fit?.cut ? { cut: { numbers: held.fit.cut.questions.map((q) => q.number), minutes: held.fit.cut.minutes } } : {}),
         forTopics: adds.length,
         forLength: extras.length,
       })
@@ -522,7 +524,7 @@ export function useIntake(
       if (previewRef.current && plan?.questions.some((q) => !q.byAssistant)) {
         setStatus('checking-questions')
         try {
-          const reviewed = await previewRef.current(plan, picked).catch(() => null)
+          const reviewed = await previewRef.current(plan, picked, sourceRef.current.text).catch(() => null)
           changes = reviewed?.changes ?? null
           next.fit = reviewed?.fit
         } finally {

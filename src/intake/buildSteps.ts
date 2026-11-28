@@ -21,6 +21,8 @@ export interface ImprovePlan {
   forTopics?: number
   /** Questions added so the interview runs at least the shortest length. */
   forLength?: number
+  /** Questions removed to fit the length the researcher stated (Tamy, 2026-11-28), and that length. */
+  cut?: { numbers: number[]; minutes: number }
 }
 
 export type BuildPath =
@@ -48,7 +50,7 @@ const questionNumbers = (numbers: number[]) => {
 
 function improveSteps(path: ImprovePlan): BuildStep[] {
   // With the numbers known, each change is named by question number; without them, by count (as before 2026-11-25).
-  if (path.replaced || path.dropped || path.forTopics !== undefined || path.forLength !== undefined) {
+  if (path.replaced || path.dropped || path.cut || path.forTopics !== undefined || path.forLength !== undefined) {
     const replaced = path.replaced ?? []
     const dropped = path.dropped ?? []
     const forTopics = path.forTopics ?? 0
@@ -56,6 +58,7 @@ function improveSteps(path: ImprovePlan): BuildStep[] {
     return [
       ...(replaced.length ? [{ stage: 'replace' as const, label: `Replacing ${questionNumbers(replaced)} with ${replaced.length === 1 ? 'a new one' : 'new ones'}` }] : []),
       ...(dropped.length ? [{ stage: 'remove' as const, label: `Removing ${questionNumbers(dropped)}, which ${dropped.length === 1 ? 'isn’t' : 'aren’t'} about your topics` }] : []),
+      ...(path.cut?.numbers.length ? [{ stage: 'remove' as const, label: `Removing ${questionNumbers(path.cut.numbers)} so the interview fits ${path.cut.minutes} minutes` }] : []),
       ...(forTopics ? [{ stage: 'add' as const, label: `Adding ${n(forTopics, 'a question', 'questions')} for the topics none of yours covered` }] : []),
       ...(forLength ? [{ stage: 'extra' as const, label: `Adding ${n(forLength, 'a question', 'questions')} so the interview runs at least ${MIN_INTERVIEW_MINUTES} minutes` }] : []),
     ]

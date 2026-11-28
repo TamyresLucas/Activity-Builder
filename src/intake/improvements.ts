@@ -148,6 +148,85 @@ export interface PlanFit {
    * questions that topic had before it: the thinnest topics get them first, and that is their main reason.
    */
   extra?: { question: string; topic?: string; already?: number }[]
+  /**
+   * The researcher stated a length (in a message or their file) that their questions run well over (Tamy, 2026-11-28): the questions to remove so it fits, chosen by rules from the
+   * coverage check's topic links (a question whose topic has the most questions goes first, the later one of a tie, and a topic's last question only when nothing else is left), shown as
+   * a section of the review instead of a separate "Keep all or cut?" question. Improve my questions on removes them; off keeps every question.
+   */
+  cut?: { minutes: number; estimate: number; after: number; questions: { number: number; text: string }[]; covered?: number; topics?: number }
+}
+
+/** Word stems (first 5 letters of words of 4+ letters) for matching a question to a topic. */
+const stems = (t: string) => new Set((t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)))
+const STOP = new Set(['what', 'have', 'your', 'with', 'about', 'this', 'that', 'they', 'their', 'them', 'does', 'would', 'should', 'how', 'when', 'which', 'from', 'into', 'users', 'understand', 'explore', 'identify', 'experiences', 'experience', 'think', 'like'])
+
+/**
+ * The questions to remove so the interview fits the stated length (Tamy, 2026-11-28), by rules: each question's topic is the one the coverage check linked, or else the topic whose words it
+ * shares most. A question goes from the topic with the most questions left, the later one of a tie, so every topic keeps a question for as long as the length allows; only then does a topic
+ * lose its last one (the later topic first). `minutes` says how long a set of questions runs. Null when nothing needs to go.
+ */
+export function chooseCut<Q extends { id: string; text: string }>(
+  questions: Q[],
+  removable: (q: Q) => boolean,
+  topics: { id: string; text: string }[],
+  linked: (q: Q) => string | undefined,
+  minutes: (qs: Q[]) => number,
+  stated: number,
+): { removed: Q[]; kept: Q[]; covered: number } | null {
+  if (minutes(questions) <= Math.ceil(stated * 1.25)) return null
+  const topicStems = topics.map((t) => ({ id: t.id, stems: stems(t.text) }))
+  const topicOf = new Map(
+    questions.map((q) => {
+      const link = linked(q)
+      if (link) return [q.id, link] as const
+      const own = stems(q.text)
+      let best: string | undefined
+      let score = 0
+      for (const t of topicStems) {
+        const shared = [...own].filter((w) => t.stems.has(w)).length
+        if (shared > score) [best, score] = [t.id, shared]
+      }
+      return [q.id, best] as const
+    }),
+  )
+  const kept = [...questions]
+  const removed: Q[] = []
+  const order = (id?: string) => (id ? topics.findIndex((t) => t.id === id) : topics.length)
+  while (minutes(kept) > stated && kept.length > 1) {
+    const count = (id?: string) => (id ? kept.filter((q) => topicOf.get(q.id) === id).length : 0)
+    const candidates = kept.filter(removable)
+    if (!candidates.length) break
+    // Unlinked questions count as their own crowd of one, after any topic with more than one question.
+    const rank = (q: Q) => {
+      const id = topicOf.get(q.id)
+      return [id ? count(id) : 1.5, order(id), kept.indexOf(q)] as const
+    }
+    const best = candidates.reduce((a, b) => {
+      const [ra, rb] = [rank(a), rank(b)]
+      for (let i = 0; i < 3; i++) if (rb[i] !== ra[i]) return rb[i] > ra[i] ? b : a
+      return a
+    })
+    removed.push(best)
+    kept.splice(kept.indexOf(best), 1)
+  }
+  if (!removed.length) return null
+  const covered = topics.filter((t) => kept.some((q) => topicOf.get(q.id) === t.id)).length
+  return { removed, kept, covered }
+}
+
+/** The heading over the questions to remove for the stated length: "Remove 8 questions to fit a 5-minute interview". */
+export const cutHeading = (cut: NonNullable<PlanFit['cut']>) =>
+  `Remove ${cut.questions.length === 1 ? 'a question' : `${cut.questions.length} questions`} to fit a ${cut.minutes}-minute interview`
+
+/** Why, then one line per question removed, in the chat's plain words. */
+export function cutLines(cut: NonNullable<PlanFit['cut']>, total: number): { why: string; lines: string[] } {
+  const all = total === 1 ? 'your question takes' : `your ${total} questions take`
+  return {
+    why: `You asked for a ${cut.minutes}-minute interview, and ${all} about ${cut.estimate} minutes with the AI moderator’s follow-ups. Without these, it runs about ${cut.after} minutes${
+      cut.topics === undefined || cut.covered === undefined ? '.' : cut.covered >= cut.topics ? ' and still covers every topic.' : ` and covers ${cut.covered} of your ${cut.topics} topics: ${cut.minutes} minutes isn’t enough for all of them.`
+    }`,
+    lines: cut.questions.map((q) => `Question ${q.number}: “${q.text.trim()}”`),
+  }
 }
 /**
  * The heading over the questions to add, summing up what is under it (Tamy, 2026-11-17: not a fixed "How they fit what you told me"): how many questions, for uncovered topics and to
@@ -277,11 +356,13 @@ export function improvementsPreview(changes: SuggestedChange[] | null, total = 0
   const fits = fitLines(fit)
   const { items, more, changed } = reviewItems(changes, fit)
   const suggested = changed
+  const cut = fit?.cut ? cutLines(fit.cut, total) : null
   return [
-    previewIntro(suggested, Math.max(total, suggested), fits.length),
+    previewIntro(suggested, Math.max(total, suggested), fits.length + (cut ? 1 : 0)),
+    ...(fit?.cut && cut ? [[cutHeading(fit.cut), cut.why, ...cut.lines.map((l) => `- ${l}`)].join('\n')] : []),
     ...(fits.length ? [[fitHeading(fit), ...fits.map((f) => `- ${f}`)].join('\n')] : []),
     ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')),
     ...(more ? [`And ${more} more.`] : []),
-    previewClose(suggested + fits.length > 0),
+    previewClose(suggested + fits.length + (cut ? 1 : 0) > 0),
   ].join('\n\n')
 }

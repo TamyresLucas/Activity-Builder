@@ -43,7 +43,7 @@ import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { setBuild } from './ai/askJson'
 import { reviewCoverage } from './ai/wording'
-import { MIN_INTERVIEW_MINUTES, pairReplacements, type PlanFit } from './intake/improvements'
+import { MIN_INTERVIEW_MINUTES, chooseCut, pairReplacements, type PlanFit } from './intake/improvements'
 import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
@@ -153,7 +153,7 @@ export default function App() {
   // Before "Improve it, or build it as written?": what improve-content would change in the researcher's own questions, as suggestions only (nothing is applied; Tamy, 2026-11-13).
   // The New study chat is not told the project's name or its other studies (Tamy, 2026-11-17): the prototype has one project holding unrelated studies, so neither may shape how a
   // study's questions are suggested or reviewed.
-  const intake = useIntake(undefined, async (proposal, method) => {
+  const intake = useIntake(undefined, async (proposal, method, said) => {
     const created = buildActivity(proposal, method, activity.projectName, undefined, 'review')
     const theirs = created.questions.filter((q) => q.text.trim() && !q.inferred?.includes('text')).map((q) => `q:${q.id}` as const)
     if (!theirs.length || aiFailingNow()) return null
@@ -201,8 +201,12 @@ export default function App() {
       }
       pool = offered
     }
+    // A length the researcher stated (in a message or their file) is the interview's length (Tamy, 2026-11-28): no questions are added past it, and when their questions run well over it
+    // (a quarter over is tolerated, as `lengthPushback`), the review lists the ones to remove so it fits.
+    const stated = statedMinutes(said ?? '')
+    const floor = stated ? Math.min(stated, MIN_INTERVIEW_MINUTES) : MIN_INTERVIEW_MINUTES
     const extra: NonNullable<PlanFit['extra']> = []
-    if (coverage && minutes(kept) < MIN_INTERVIEW_MINUTES) {
+    if (coverage && minutes(kept) < floor) {
       const known = kept.map((q) => q.text)
       const more = await written()
       // Each extra question serves a topic; the thinnest topics come first, so each question gives the study more where it has least, which is its reason beside the length (Tamy,
@@ -212,11 +216,25 @@ export default function App() {
       const count = (id?: string) => kept.filter((q) => id && (q.objectiveId ?? assigned.get(q.id)) === id).length
       const ordered = more.filter((q) => q.objectiveId).sort((x, y) => count(x.objectiveId) - count(y.objectiveId))
       for (const q of ordered) {
-        if (minutes(kept) >= MIN_INTERVIEW_MINUTES) break
+        if (minutes(kept) >= floor) break
         if ([...known, ...extra.map((e) => e.question)].some((t) => similar(t, q.text))) continue
         const topic = topics.find((o) => o.id === q.objectiveId)?.text
         extra.push({ question: q.text, ...(topic ? { topic, already: count(q.objectiveId) } : {}) })
         kept.push({ ...blankQuestion('open-end'), text: q.text, followUps: 2, objectiveId: q.objectiveId })
+      }
+    }
+    let cut: PlanFit['cut']
+    if (stated) {
+      const assigned = new Map((coverage?.assignments ?? []).filter((a) => a.objectiveId).map((a) => [a.questionId, a.objectiveId as string]))
+      // How long all their questions run, as the review's sentence says ("your 8 questions take about…"), before anything is removed.
+      const estimate = minutes(created.questions)
+      // Only their own questions are cut: the ones the review adds were added for a reason.
+      const chosen = chooseCut(kept, (q) => theirs.includes(`q:${q.id}`), topics, (q) => q.objectiveId ?? assigned.get(q.id), minutes, stated)
+      if (chosen) {
+        kept.splice(0, kept.length, ...chosen.kept)
+        const numberOf = (id: string) => asked.findIndex((q) => q.id === id) + 1
+        const questions = chosen.removed.map((q) => ({ number: numberOf(q.id), text: q.text })).filter((q) => q.number > 0).sort((a, b) => a.number - b.number)
+        if (questions.length) cut = { minutes: stated, estimate, after: minutes(kept), questions, ...(topics.length ? { covered: chosen.covered, topics: topics.length } : {}) }
       }
     }
     // A removal while questions are added reads as a replacement (Tamy, 2026-11-23): `pairReplacements`.
@@ -229,10 +247,14 @@ export default function App() {
             return a ? [{ number: i + 1, text: q.text, ...(a.note ? { note: a.note } : {}), ...(by ? { replaceWith: by } : {}) }] : []
           }),
           ...(extra.length ? { extra } : {}),
+          ...(cut ? { cut } : {}),
         })
-      : undefined
+      : cut
+        ? { missing: [], offTopic: [], cut }
+        : undefined
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).
-    const changes = (out.suggestedChanges ?? []).filter((c) => ![...removed].some((id) => c.key.split(':').includes(id)))
+    const gone = new Set([...removed, ...(cut?.questions ?? []).map((q) => asked[q.number - 1]?.id).filter(Boolean)])
+    const changes = (out.suggestedChanges ?? []).filter((c) => ![...gone].some((id) => c.key.split(':').includes(id as string)))
     return { changes, fit }
   })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).

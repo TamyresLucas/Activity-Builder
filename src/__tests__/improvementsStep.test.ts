@@ -113,3 +113,54 @@ describe('what improve-content is asked to look at when a study is created', () 
     expect(improveWho(study(p), p, '', 'as-written', false).silent).toContain('objectives')
   })
 })
+
+describe('the cut for a stated length is a section of the review (Tamy, 2026-11-28)', () => {
+  const cut = { minutes: 5, estimate: 17, after: 5, questions: [{ number: 4, text: 'What is your role?' }, { number: 9, text: 'Anything else?' }] }
+  it('heads it with how many go and the length, says why, and lists each question', async () => {
+    const { cutHeading, cutLines, improvementsPreview } = await import('../intake/improvements')
+    expect(cutHeading(cut)).toBe('Remove 2 questions to fit a 5-minute interview')
+    const { why, lines } = cutLines(cut, 11)
+    expect(why).toContain('You asked for a 5-minute interview, and your 11 questions take about 17 minutes')
+    expect(lines).toEqual(['Question 4: “What is your role?”', 'Question 9: “Anything else?”'])
+    const text = improvementsPreview([], 11, { missing: [], offTopic: [], cut })
+    expect(text).toContain('Remove 2 questions to fit a 5-minute interview')
+    expect(text).toContain('Keep Improve my questions on to make these changes')
+  })
+})
+
+describe('chooseCut picks what goes for a stated length (Tamy, 2026-11-28)', () => {
+  const topics = [
+    'Explore students’ and faculty members’ overall experiences of the renovated classrooms.',
+    'Understand their experiences with the furniture, audiovisual equipment and room temperature.',
+    'Identify how the renovated spaces affect teaching and learning.',
+    'Identify problems users encounter in the renovated classrooms.',
+    'Explore which changes users would prioritize for future renovations.',
+  ].map((text, i) => ({ id: `o${i + 1}`, text }))
+  const questions = [
+    'How would you describe the new classrooms overall?',
+    'What do you think of the new furniture?',
+    'How well does the audiovisual equipment work for you?',
+    'How comfortable is the temperature in the rooms?',
+    'How has the space changed the way you teach or learn?',
+    'What problems have you run into in the renovated rooms?',
+    'What would you change about the renovated spaces?',
+    'What should we prioritize in future renovations?',
+  ].map((text, i) => ({ id: `q${i + 1}`, text }))
+  const minutes = (qs: unknown[]) => qs.length * 2
+  it('takes from the most crowded topic first, so each topic keeps a question as long as the length allows', async () => {
+    const { chooseCut } = await import('../intake/improvements')
+    const roomy = chooseCut(questions, () => true, topics, () => undefined, minutes, 10)!
+    // 5 questions fit: one per topic.
+    expect(roomy.kept).toHaveLength(5)
+    expect(roomy.covered).toBe(5)
+    expect(roomy.kept.map((q) => q.id)).toContain('q1')
+    expect(roomy.kept.filter((q) => ['q2', 'q3', 'q4'].includes(q.id))).toHaveLength(1)
+  })
+  it('loses whole topics only when the length leaves no room, and says how many are left', async () => {
+    const { chooseCut } = await import('../intake/improvements')
+    const tight = chooseCut(questions, () => true, topics, () => undefined, minutes, 5)!
+    expect(tight.kept).toHaveLength(2)
+    expect(tight.covered).toBe(2)
+    expect(chooseCut(questions, () => true, topics, () => undefined, minutes, 16)).toBeNull()
+  })
+})

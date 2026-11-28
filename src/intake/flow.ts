@@ -73,6 +73,9 @@ interface Input {
   seed?: boolean
   /** The learning objectives ticked when the message was typed while they were offered (all of them unless the researcher unticked some). */
   ticked?: string[]
+  /** How to treat what they brought is still to be chosen, so the review of their questions comes before the build: a length their questions run over is part of that review
+   *  (`PlanFit.cut`), not a question of its own (Tamy, 2026-11-28). */
+  reviewAhead?: boolean
   /** The researcher asked to stop the questions, in this message or earlier (`skipsQuestions`): nothing more is asked and the AI fills in the rest. Set by `advanceIntake`. */
   skip?: boolean
 }
@@ -603,7 +606,9 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   // Let me know if I understood correctly" read oddly right after the pick, with the next question below it).
   if (confirming && !result.pending && (result.proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES) result = { ...result, proposal: { ...result.proposal, intro: objectivesPicked(result.proposal.objectives!.length, core.previous?.suggested?.objectives?.length ?? result.proposal.objectives!.length), outro: '' } }
   // A stated length the questions don't fit is said once, with the choice to keep them all or cut (2026-11-13).
-  result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
+  // With a review ahead and questions of their own in the plan, the review shows the cut instead (Tamy, 2026-11-28).
+  const reviewTakesLength = !!input.reviewAhead && result.proposal.questions.some((q) => !q.byAssistant)
+  if (!reviewTakesLength) result = lengthPushback([context, text].filter(Boolean).join('\n'), result) ?? result
   // What was chosen stays on the proposal: the language is the researcher's own (stated), and nothing is asked twice.
   const proposal = { ...result.proposal }
   if (skip) proposal.skipQuestions = true
