@@ -6,7 +6,7 @@ import { SKIP_ASKED } from '../intake/skip'
 import { cutNote, lengthNote } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
 import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, writtenInAnotherLanguage, nameFromGoal, readMessage, withDefaultScales, withListedScales, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, writtenInAnotherLanguage, nameFromGoal, readMessage, withDefaultScales, withListedScales, nextAsk, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -257,6 +257,18 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // Asked to skip the questions: whatever the assistant still asked is dropped, and the plan is shown with what it filled in.
   if (turn.skip && state.ask) state = { ...state, ask: null }
   let pendingKind: Ask['kind'] = 'clarify'
+  // A question of theirs that needs a detail to be built as written (a rating's scale, a choice's options) is asked about by the app, as the rules flow does (`nextAsk`), when the
+  // assistant asks nothing this turn: otherwise the plan stays incomplete with no question waiting and the chat stops (live test, 2026-11-28: "How likely are you to reorder?" pasted, no
+  // scale set and nothing asked). The answer is read by the rules (`RULE_ASKS`). In review mode the default scale is filled in instead (`proposalFrom`).
+  let formatIntro = ''
+  if (!state.ask && !turn.skip && turn.mode !== 'review' && !notAList && state.broughtContent !== false) {
+    const format = nextAsk(state.draft, 'as-written')
+    if (format && (format.kind === 'scale' || format.kind === 'options')) {
+      state = { ...state, ask: format.clarification }
+      pendingKind = format.kind
+      formatIntro = format.intro
+    }
+  }
   let held: Proposal['suggested'] | undefined = turn.previous?.suggested
   const atStart = turn.previous ? !!turn.previous.learningStatedAtStart : (state.learningStated ?? statesWhatToLearn(turn.source))
   // The message is one of the choices the assistant offered (sent as "label" or "label: description"): its words are the assistant's.
@@ -289,7 +301,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // button: it is a line of the chat's plan-ready message (`planReadyText`), answered by typing or by clicking Build study (Tamy, 2026-11-27).
   // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to build the study?" itself, so a sentence telling the researcher to click it, or that "a draft to review comes
   // next", is dropped from every reply (the saved prompt still asks for them; live tests, 2026-11-17).
-  const proposal = await proposalFrom(state, turn, withoutNextStep(reply))
+  const proposal = await proposalFrom(state, turn, [withoutNextStep(reply), formatIntro].filter(Boolean).join('\n\n'))
   if (held) proposal.suggested = held
   if (typeof state.broughtContent === 'boolean') proposal.broughtContent = state.broughtContent
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }

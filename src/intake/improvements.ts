@@ -269,7 +269,7 @@ export const PREVIEW_NONE = 'I checked your questions against what you told me a
 
 /** The line after the review: what each button does; both build the study (Tamy, 2026-11-17). */
 export const previewClose = (anything: boolean) =>
-  anything ? 'Choose Build with improvements to make these changes, or Build it as written to keep your wording.' : 'Choose Build it as written to go ahead, or Build with improvements to let me fill in anything missing.'
+  anything ? 'Keep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.' : 'Turn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.'
 
 /** The list as plain text (copied, and read by the assistant as the conversation). Empty when no model answered. */
 export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit): string {

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Button } from '@discuss-ds/ui'
+import { Button, Switch } from '@discuss-ds/ui'
 import { CaretDown, CaretUp, CheckCircle, Circle } from '@phosphor-icons/react'
 import { AudienceText } from './AudienceTopicCard'
 import { GradientSpinner } from './BuildSteps'
@@ -17,6 +17,9 @@ interface Props {
   onBuild?: () => void
   /** Build study shows from the first item on (Tamy, 2026-11-27); not when the chat's Build with improvements / Build it as written builds instead. */
   showBuild?: boolean
+  /** The researcher brought questions: Improve my questions, beside Build study, says whether to build them with the review's improvements or as written (Tamy, 2026-11-28; it replaces the
+   *  chat's Build with improvements / Build it as written). */
+  improve?: { on: boolean; onChange: (on: boolean) => void }
   building?: boolean
   /** The width the researcher dragged the plan to (px), or undefined for the default widths by screen size. */
   width?: number
@@ -51,7 +54,7 @@ function Bullets({ lines }: { lines: string[] }) {
  * of them while the chat works). No Inferred tags here (Tamy, 2026-11-27): they are only in the builder, for a study imported from a file. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
-export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, building, width }: Props) {
+export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, improve, building, width }: Props) {
   const [open, setOpen] = useState<Item['key'][]>([])
   const toggle = (key: Item['key']) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]))
   const items: Item[] = [
@@ -135,7 +138,15 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, b
       {/* From the research goal on, Build study is an outline button (Tamy, 2026-11-27): clicking it before the plan is ready has the AI fill in the rest, then builds. Once every
           step is checked it is the primary button (Tamy, 2026-11-27). It waits (disabled) while the chat works. */}
       {(onBuild || showBuild) && (
-        <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
+        <footer className="flex items-center justify-end gap-4 border-t border-border px-5 py-4">
+          {improve && (
+            <span className="mr-auto flex items-center gap-2">
+              <Switch id="improve-questions" checked={improve.on} onCheckedChange={improve.onChange} disabled={building} />
+              <label htmlFor="improve-questions" className="text-ui-label text-surface-foreground">
+                Improve my questions
+              </label>
+            </span>
+          )}
           <Button variant={allDone ? 'default' : 'outline'} disabled={!onBuild || building} onClick={onBuild}>
             Build study
           </Button>

@@ -700,3 +700,24 @@ describe('a reply from an earlier round that stands is kept (Tamy, 2026-11-28)',
     expect(r.proposal.intro).not.toContain('I wrote one topic.')
   })
 })
+
+describe('a rating brought with no scale does not stall the chat (live test, 2026-11-28)', () => {
+  it('asks the app’s scale question when the assistant asks nothing, after its reply', async () => {
+    const said = 'We want to talk to coffee subscribers about our new cold brew. Here are my questions:\n1. How often do you drink cold brew?\n2. How likely are you to reorder?'
+    const ask = scripted(
+      call('update_plan', {
+        goal: 'Understand how subscribers feel about the new cold brew.',
+        audience: 'Coffee subscribers who tried the new cold brew.',
+        objectives: ['How often they drink it.', 'What they think of the taste.', 'Whether they would reorder.'],
+        brought_content: true,
+        learning_stated: true,
+        reply: 'Your questions cover how often and reordering.',
+      }),
+    )
+    const r = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'as-written', source: said }, [], ask)
+    expect(r.pending?.kind).toBe('scale')
+    expect(r.pending?.clarification.question).toMatch(/Question 2 is a rating question/)
+    expect(r.proposal.intro).toContain('Your questions cover how often and reordering.')
+    expect(r.proposal.intro).toContain('Before I go on')
+  })
+})

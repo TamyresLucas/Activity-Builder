@@ -157,8 +157,8 @@ describe('improvementsPreview', () => {
       { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
     ])
     expect(improvementsPreview(null)).toBe('')
-    expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. They’re ready as they are.\n\nChoose Build it as written to go ahead, or Build with improvements to let me fill in anything missing.')
-    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”\n\nChoose Build with improvements to make these changes, or Build it as written to keep your wording.')
+    expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. They’re ready as they are.\n\nTurn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.')
+    expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”\n\nKeep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.')
     const { previewIntro } = await import('../intake/improvements')
     expect(previewIntro(3, 3)).toContain('I’d suggest changes to all of them.')
     expect(previewIntro(1, 1)).toContain('your question against')
@@ -297,7 +297,7 @@ describe('the review checks the questions against what the researcher said (Tamy
       'Add a question to address an uncovered topic\n- None of your questions covers “Identify what would bring them back” yet. I’d add “What, if anything, would make you subscribe again?”',
       'Question 2: Clarify the question.\n- Reword to “What did you order?”',
       'Question 3: Remove question\n- None of the topics is about the logo.',
-      'Choose Build with improvements to make these changes, or Build it as written to keep your wording.',
+      'Keep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.',
     ].join('\n\n'))
     expect(text).not.toMatch(/objective/i)
   })

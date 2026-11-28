@@ -1094,7 +1094,7 @@ export default function App() {
     // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
     const source = attached ? 'the content of your attached file' : 'your message'
     const proposal = intake.proposal
-    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.inferred)
+    const summary = creationSummary(created, source, intake.mode === 'review' ? { wroteBrief: !!proposal.inferredBrief, fromProject: (['language', 'recordVideo'] as const).filter((k) => !proposal.settings[k]) } : null, created.importedFrom ? created.inferred : undefined)
     const custom = !created.researchType || created.researchType === 'unknown'
     const templated = fromTemplate && created.questions.length ? (custom ? ' I drafted its questions from your research goal, audience profile and learning objectives.' : ` I started it with the questions of the ${researchTypeInfo(created.researchType ?? 'unknown').label} template, adapted to your research goal, audience profile and learning objectives.`) : ''
     const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)

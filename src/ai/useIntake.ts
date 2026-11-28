@@ -10,7 +10,7 @@ import { improvementsPreview, type PlanFit, parseImprovementReply, suggestionsTe
 import type { ImprovePlan } from '../intake/buildSteps'
 import { readLinkReply } from '../intake/needs'
 import { statesAsWritten } from '../intake/asWritten'
-import { MODE_QUESTION, planReadyText, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
+import { MODE_QUESTION, planReadyText, withoutPlanReady, asksMode, bringsMaterial, hasOwnQuestions, readModeReply, readyToChooseMode, statedMode, withoutNextStep } from '../intake/modeAsk'
 import { stepFor, talksToAssistant } from '../intake/converse'
 import { runIntakeAgent } from './intakeAgent'
 import { withFile, type AttachedFile } from './attachedFile'
@@ -540,7 +540,7 @@ export function useIntake(
         if (last?.role !== 'ai') return [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'ai', text: '', ...preview, followUp: asked }]
         // Answering drafts the interview at once (2026-11-17), so the reply's line about a draft to review next is dropped too (live test, 2026-11-17).
         const text = withoutNextStep(last.text)
-        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutNextStep(last.proposal.intro ?? '') } } : {}), ...preview, followUp: [last.followUp, asked].filter(Boolean).join('\n\n') }]
+        return [...m.slice(0, -1), { ...last, text, ...(last.proposal ? { proposal: { ...last.proposal, intro: withoutNextStep(last.proposal.intro ?? '') } } : {}), ...preview, followUp: [last.followUp ? withoutPlanReady(last.followUp) : '', asked].filter(Boolean).join('\n\n') }]
       })
       return
     }

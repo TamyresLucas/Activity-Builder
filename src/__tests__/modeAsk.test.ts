@@ -103,3 +103,11 @@ describe('how the AI is told about pasted text (Tamy, 2026-11-18)', () => {
     expect(attachedFileSection({ name: 'guide.pdf', text: 'Why?' })).toBe('Attached file "guide.pdf":\nWhy?')
   })
 })
+
+describe('the review of what they brought has one next step (Tamy, 2026-11-28)', () => {
+  it('drops the plan-ready lines from the message the review joins', async () => {
+    const { planReadyText, withoutPlanReady } = await import('../intake/modeAsk')
+    expect(withoutPlanReady(planReadyText(3))).toBe('')
+    expect(withoutPlanReady(`Something else.\n\n${planReadyText(3)}`)).toBe('Something else.')
+  })
+})

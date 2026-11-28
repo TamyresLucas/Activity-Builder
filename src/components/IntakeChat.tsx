@@ -529,6 +529,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without
    * asking again whether they are ready.
    */
+  /** Improve my questions, beside Build study while the review of what they brought waits: on builds with the improvements, off builds as written (Tamy, 2026-11-28). */
+  const [improveOn, setImproveOn] = useState(true)
+  const buildBrought = () => (improveOn ? onAnswerMode?.('review', IMPROVE_IT) : onAnswerMode?.('as-written', BUILD_IT_AS_IS))
   const [sawModeAsk, setSawModeAsk] = useState(false)
   if (modeAsk && !sawModeAsk) setSawModeAsk(true)
   if (!proposal && sawModeAsk) setSawModeAsk(false)
@@ -768,12 +771,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             ) : undefined
           }
           choices={
-            working ? undefined : modeAsk ? (
-              <Choices title="How should I treat what you brought?">
-                <ChatOption title={IMPROVE_IT} description="Builds your study with the changes described above." onClick={() => onAnswerMode?.('review', IMPROVE_IT)} />
-                <ChatOption title={BUILD_IT_AS_IS} description="Builds your study with your goal, questions and messages as you wrote them." onClick={() => onAnswerMode?.('as-written', BUILD_IT_AS_IS)} />
-              </Choices>
-            ) : link && !link.answered ? (
+            // How to treat what the researcher brought is chosen on the Study Plan (Improve my questions and Build study, Tamy 2026-11-28), not with options here; a typed answer still works.
+            working || modeAsk ? undefined : link && !link.answered ? (
               <Choices title="Paste the link to the site or prototype, or skip it for now.">
                 <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
               </Choices>
@@ -852,7 +851,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!sawModeAsk && !modeAsk} building={building} width={planWidth} />}
+      {showBrief && proposal && <StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} />}
     </main>
   )
 }

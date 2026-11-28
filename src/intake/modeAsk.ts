@@ -57,6 +57,13 @@ export const statedMode = (text: string): IntakeMode | null => (statesAsWritten(
 export const PLAN_READY_QUESTION = 'Is there anything else I should know, like the brand or the context?'
 
 /** The plan is on screen beside the chat and the line before this one already says how many topics (`objectivesPicked`), so this doesn't repeat them (Tamy, 2026-11-28). */
+/** A message's text without the plan-ready lines: the review of what they brought ends with its own next step (`previewClose`), so the two never stack (Tamy, 2026-11-28). */
+export const withoutPlanReady = (text: string): string =>
+  text
+    .split('\n\n')
+    .filter((p) => !p.startsWith('I have what I need to build your study') && !p.startsWith(PLAN_READY_QUESTION))
+    .join('\n\n')
+
 export const planReadyText = (_objectives: number): string =>
   `I have what I need to build your study.\n\n${PLAN_READY_QUESTION} Tell me here, or click Build study whenever you’re ready.`
 
