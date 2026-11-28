@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- **Deployed** deploy-2026-11-28-4: 8c47992 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - When the researcher brings questions, the review ends with one call to action and the Study Plan shows an Improve my questions switch (on by default) beside Build study, which stays visible; Build study builds with the improvements or as written, and the chat no longer offers those as options. When the assistant asks nothing and a question the researcher brought still needs a scale or options, the chat asks about it, so it no longer stops before the review. The builder's "I added what was missing" sentence shows only for a study imported from a file. Claude doc updated.
 - **Deployed** deploy-2026-11-28-3: 0c3aa6e to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - With a file and no message, the chat now says what it found in the file before asking: the assistant's first-round reply ("Your survey has 7 questions…") is kept when a later round asks a question, instead of being replaced; the attached-file note asks for the file's kind and number of questions first. Claude doc updated.
