@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- **Deployed** deploy-2026-11-28-5: 8fa3ca2 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The review of the researcher's questions is asked once more when the AI service answers "busy" or rate-limited, instead of falling back after one failure; when it still can't be made, the chat says what the Improve my questions switch does ("I couldn’t check your questions just now…") instead of the old "improvements or as written?" question.
 - When the researcher's questions run well over the length they stated (in a message or their file), the review of their questions lists the ones to remove in its own section ("Remove 4 questions to fit a 5-minute interview", with the minutes and how many topics are left) instead of asking "Keep all or cut?" first; Improve my questions on removes them at Build study, off keeps every question. The questions to cut are picked so each topic keeps one as long as the length allows.
 - Each open step of the Study Plan has the Ask AI toggle inside its card, as the builder's cards do: it shows on hover, puts the step's name in front of the chat message ("the research goal, the learning objectives: "), and clears when the message is sent.
