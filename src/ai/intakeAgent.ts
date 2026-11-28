@@ -180,11 +180,13 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     cutNote(turn.pending?.clarification.question, turn.text),
     seeded ? `The ${draft.questions.length === 1 ? 'question' : `${draft.questions.length} questions`} in this ${attachedText ? 'message and its file' : 'message'} ${draft.questions.length === 1 ? 'was' : 'were'} read into the plan exactly as written.${readFromText.length ? ' If they are not interview questions for respondents (the researcher describing what they want to learn, or asking you something), say so with update_plan brought_content false and they are taken out.' : ''}${readFromFile.length ? ' Say with update_plan question_list whether what they attached or pasted is a discussion guide or interview questions for respondents (true), or a brief, concepts, notes or research questions (false: they are taken out and the study is planned as if no questions came with it).' : ''}` : '',
     stated.goal || stated.audience ? `The ${[stated.goal ? 'research goal' : '', stated.audience ? 'audience' : ''].filter(Boolean).join(' and ')} in the plan ${stated.goal && stated.audience ? 'are' : 'is'} the researcher's own words, read exactly as written: keep ${stated.goal && stated.audience ? 'them' : 'it'}, and never rewrite ${stated.goal && stated.audience ? 'them' : 'it'} with update_plan unless they ask.` : '',
-    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Your reply starts by saying what you found in it: what it is about, the goal and audience if it states them, how many questions, and what is missing or unclear.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Your reply starts with one or two sentences, spoken to them, on what you found in it: the first names what it is and what it holds, with the number of questions (for example \"Your survey has 7 questions for internal staff, on system speed, their managers and recent policy changes.\"), then the goal or audience if it states them; never call anything in it unclear, never say it lacks something, and never explain why you are about to ask. Then ask about what is missing with ask_researcher.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
   ].filter(Boolean)
   pushUser(history, [{ text: lead.join('\n\n') }])
   let reply = ''
+  /** The last round's reply stands: none of its calls was refused or sent back to reword or retype, and it looked nothing up (Tamy, 2026-11-28). */
+  let replyStands = false
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let answer: AgentReply
     try {
@@ -200,8 +202,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     const calls = answer.functionCalls ?? []
     // The reply comes as the answer's text, or as the `reply` argument of one of its calls (no model wrote a reply beside a plan tool call: Tamy's comparison, 2026-11-20).
     const given = answer.text?.trim() || calls.map((c) => (c.args as { reply?: unknown } | undefined)?.reply).find((x): x is string => typeof x === 'string' && !!x.trim())
-    // The chat shows plain text: bold and headings the model adds anyway are taken out.
-    if (given) reply = plain(given)
+    // The chat shows plain text: bold and headings the model adds anyway are taken out. A reply from an earlier round that stands is kept, with this one after it: a file's first round
+    // says what it found and the next one asks (Tamy, 2026-11-28: "Your survey has 7 questions…" was replaced by the question's lead-in); one from a round that was redone is replaced.
+    if (given) reply = reply && replyStands && !reply.includes(plain(given)) ? `${reply} ${plain(given)}` : plain(given)
     if (!calls.length) break
     const responses: Part[] = []
     for (const call of calls) {
@@ -223,7 +226,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // It also goes on while the goal, audience or objectives are missing and nothing was asked: a reply that promises questions it did not ask (2026-11-20 comparison, a vague brief) would
     // otherwise end the turn with none.
     const results = responses.map((r) => (r.functionResponse?.response ?? {}) as { ok?: unknown; reword?: unknown; check_type?: unknown })
-    const more = results.some((r) => r.ok === false || r.reword || r.check_type) || calls.some((c) => c.name === 'check_platform') || briefGaps(state.draft)
+    const redo = results.some((r) => r.ok === false || r.reword || r.check_type) || calls.some((c) => c.name === 'check_platform')
+    replyStands = !!given && !redo
+    const more = redo || briefGaps(state.draft)
     if (given && !more) break
   }
   // The objectives the assistant wrote (the researcher did not write them), whether they chose Keep as is or Improve it, are not put in the plan: they are held and offered as checkboxes to pick from, or the researcher types their own

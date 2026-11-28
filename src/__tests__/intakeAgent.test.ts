@@ -681,3 +681,22 @@ describe('context the researcher adds becomes a study detail (Tamy, 2026-11-27)'
     expect(planCards(r.proposal).details).toBe(true)
   })
 })
+
+describe('a reply from an earlier round that stands is kept (Tamy, 2026-11-28)', () => {
+  it('keeps what the first round found in a file and adds the next round’s lead-in to its question', async () => {
+    const said = ''
+    const ask = scripted(
+      call('update_plan', { name: 'Staff feedback', question_list: true, reply: 'Your survey has 7 questions for internal staff.' }),
+      call('ask_researcher', { question: 'Which area matters most to you?', about: 'focus', reply: 'Each area would lead to a different conversation.', choices: [{ label: 'System' }, { label: 'Workplace' }] }),
+    )
+    const r = await runIntakeAgent({ text: said, previous: null, pending: null, mode: 'as-written', source: said }, [], ask)
+    expect(r.proposal.intro).toContain('Your survey has 7 questions for internal staff.')
+    expect(r.proposal.intro).toContain('Each area would lead to a different conversation.')
+    expect(r.proposal.intro.indexOf('Your survey')).toBeLessThan(r.proposal.intro.indexOf('Each area'))
+  })
+  it('replaces a reply from a round that was refused', async () => {
+    const ask = scripted(call('update_plan', { objectives: ['Only one.'], reply: 'I wrote one topic.' }), say('Fixed it.'))
+    const r = await runIntakeAgent({ text: 'Help me', previous: null, pending: null, mode: 'as-written', source: 'Help me' }, [], ask)
+    expect(r.proposal.intro).not.toContain('I wrote one topic.')
+  })
+})
