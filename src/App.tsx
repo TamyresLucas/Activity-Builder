@@ -1087,6 +1087,9 @@ export default function App() {
     )]
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (intake.mode !== 'review' && settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })
+    // Clicking Build study is the researcher's turn: shown as their message, so the saved conversation doesn't jump from the plan straight to "I have created…" (Tamy, 2026-11-28).
+    // Only when the conversation ends with the assistant: a typed yes, an early Build study (its message) or a build choice is already the researcher's last message.
+    if (history.at(-1)?.role === 'ai') history.push({ id: `${Date.now()}-build`, role: 'user', text: 'Build study', at: new Date() })
     // The conversation that led to this activity is kept with it: it opens its chat, and is in the chat's list with the others.
     // What the AI says on landing in the builder is part of that conversation too (the live message also carries the issues found, so it is added by `announce`).
     const source = attached ? 'the content of your attached file' : 'your message'

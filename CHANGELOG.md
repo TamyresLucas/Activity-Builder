@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-28
+- The conversation carried into the builder shows the researcher's "Build study" click as their message, between the plan and "I have created your … study".
 - The building screen's steps say what's being made in plain words: Writing your questions, Adding follow-up guidance for each question, Writing your welcome and closing messages, Working out the final details.
 - The New study chat's opening lists "Learning objectives: the topics to cover", matching the Study Plan's Learning Objectives step (it said "Topics" briefly).
 - **Deployed** deploy-2026-11-28-2: 29ba083 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
