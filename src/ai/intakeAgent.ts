@@ -11,6 +11,7 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
 import { PASTED_NAME, withAttachedFiles, type AttachedFile } from './attachedFile'
+import { recentTurns } from './recentTurns'
 import { studiesNote } from '../intake/projectStudies'
 import { unsupportedAsk } from '../intake/unsupported'
 import { isQuestionList } from '../intake/questionList'
@@ -196,7 +197,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let answer: AgentReply
     try {
-      answer = await ask(withAttachedFiles(history, turn.files), turn.mode, writes)
+      answer = await ask(withAttachedFiles(recentTurns(history), turn.files), turn.mode, writes)
     } catch (err) {
       if (round === 0) {
         history.length = size

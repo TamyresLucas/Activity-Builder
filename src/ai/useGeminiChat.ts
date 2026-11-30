@@ -12,6 +12,7 @@ import { chatReviewKey, reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
 import { briefKey } from '../quality/brief'
 import { withAttachedFiles, withFile } from './attachedFile'
+import { recentTurns } from './recentTurns'
 import { checkPlatform } from './platformFacts'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
@@ -226,7 +227,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         })
 
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-          const reply = await askGemini(withAttachedFiles(history.current, files), activityRef.current.method, languagesRef.current)
+          const reply = await askGemini(withAttachedFiles(recentTurns(history.current), files), activityRef.current.method, languagesRef.current)
           aiAnswered = true
           const calls = reply.functionCalls ?? []
           if (reply.content) history.current.push(reply.content)
