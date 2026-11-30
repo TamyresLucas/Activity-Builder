@@ -233,6 +233,8 @@ export function ActivitySettings(props: Props) {
                 checked={endOn}
                 onCheckedChange={(on) => {
                   setEndOn(on)
+                  // Switched on, it starts at one month from today (Tamy, 2026-11-30); off clears it.
+                  if (on && !options.endDate) set({ endDate: monthAhead(new Date()).toISOString() })
                   if (!on && options.endDate) set({ endDate: '' })
                 }}
               />
@@ -556,4 +558,13 @@ function PlayButton({ voice, playing, onPlay, inMenu }: { voice: Voice; playing:
       </span>
     </Button>
   )
+}
+
+/**
+ * The end date a newly switched-on Set end date starts with (Tamy, 2026-11-30): the same day next month, at the end of that day so the whole day counts. A day the next month does not
+ * have (Jan 31) becomes its last day (Feb 28 or 29).
+ */
+export function monthAhead(from: Date): Date {
+  const lastDay = new Date(from.getFullYear(), from.getMonth() + 2, 0).getDate()
+  return new Date(from.getFullYear(), from.getMonth() + 1, Math.min(from.getDate(), lastDay), 23, 59, 0, 0)
 }

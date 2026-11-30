@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-30
+- Switching Set end date on fills in the date one month from today (end of that day; the last day of a shorter month), which the researcher can change.
 - In Settings, End date is a Set end date switch like Set respondent limit: switching it on shows the date field, switching it off clears the date.
 
 ## 2026-11-28
