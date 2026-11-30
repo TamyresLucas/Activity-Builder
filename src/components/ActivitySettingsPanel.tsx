@@ -85,6 +85,16 @@ export function ActivitySettings(props: Props) {
   // turns Mobile off either (it did from 2026-11-16, Zolin's code change 5).
   const { options, set, tag } = useOptionEditing(props)
   const [defining, setDefining] = useState(false)
+  // Set end date is on while a date is saved, or once switched on before one is picked.
+  const [endOn, setEndOn] = useState(() => !!options.endDate)
+  // Another study opened, or a date saved from elsewhere: the switch follows the saved date.
+  useEffect(() => {
+    if (options.endDate) setEndOn(true)
+  }, [options.endDate])
+  useEffect(() => {
+    setEndOn(!!options.endDate)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the study changes
+  }, [activity.id])
   const [typeName, setTypeName] = useState('')
   const [typeDescription, setTypeDescription] = useState('')
   const aiInterview = METHODS[method].aiModerator
@@ -214,17 +224,32 @@ export function ActivitySettings(props: Props) {
 
         <section className="flex flex-col gap-4">
           {heading(aiInterview ? 'Interview end' : 'Study end')}
-          <div className="flex flex-col gap-2">
-            {/* Key remounts the picker so it follows the saved value (it keeps its own draft until Apply). */}
-            <DatePicker
-              key={options.endDate}
-              label="End date"
-              placeholder="No end date set"
-              showTime
-              value={options.endDate ? new Date(options.endDate) : undefined}
-              onValueChange={(date) => set({ endDate: date ? date.toISOString() : '' })}
-            />
+          {/* End date is a toggle like the respondent limit (Tamy, 2026-11-30): on shows the date field; off clears the date. */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span id="end-title" className="text-sm font-medium text-surface-foreground">Set end date</span>
+              <Switch
+                aria-labelledby="end-title"
+                checked={endOn}
+                onCheckedChange={(on) => {
+                  setEndOn(on)
+                  if (!on && options.endDate) set({ endDate: '' })
+                }}
+              />
+            </div>
             <p className="text-ui-caption text-secondary-muted-foreground">Respondents will be unable to access the study once the end date is done.</p>
+            {endOn && (
+              // Key remounts the picker so it follows the saved value (it keeps its own draft until Apply). No visible label: the switch above names it, as the respondent limit's field.
+              <DatePicker
+                key={options.endDate}
+                ref={(el) => el?.setAttribute('aria-label', 'End date')}
+                className="w-75"
+                placeholder="Select a date"
+                showTime
+                value={options.endDate ? new Date(options.endDate) : undefined}
+                onValueChange={(date) => set({ endDate: date ? date.toISOString() : '' })}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">

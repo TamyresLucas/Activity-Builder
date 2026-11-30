@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-11-30
+- In Settings, End date is a Set end date switch like Set respondent limit: switching it on shows the date field, switching it off clears the date.
+
 ## 2026-11-28
 - **Deployed** deploy-2026-11-28-5: 8fa3ca2 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The review of the researcher's questions is asked once more when the AI service answers "busy" or rate-limited, instead of falling back after one failure; when it still can't be made, the chat says what the Improve my questions switch does ("I couldn’t check your questions just now…") instead of the old "improvements or as written?" question.
