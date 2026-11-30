@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-30
+- The Clips Sentiment bar has a 2px line between its segments, white in light mode and the card's dark surface in dark mode.
 - On the Overview, the Clips Sentiment bar's segments have square ends, cropped by the bar's rounded outline.
 - On the Overview, the Upcoming Live Interviews description fills the card's width.
 - Switching Set end date on fills in the date one month from today (end of that day; the last day of a shorter month), which the researcher can change.
