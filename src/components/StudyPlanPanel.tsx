@@ -72,6 +72,13 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
     // What the questions depend on (Zolin's item 3, 2026-11-16): optional, so listed only when there are some.
     ...(cards.details ? [{ key: 'details' as const, label: 'Study details', support: 'What your questions depend on', done: true, body: <Bullets lines={studyDetailLines(proposal.details)} /> }] : []),
   ]
+  // Each item opens by itself the first time it is filled in, so the researcher sees what the chat wrote without clicking (Tamy, 2026-11-30); one they close stays closed.
+  const [seen, setSeen] = useState<Item['key'][]>([])
+  const newlyDone = items.filter((i) => i.done && !seen.includes(i.key)).map((i) => i.key)
+  if (newlyDone.length) {
+    setSeen((s) => [...s, ...newlyDone.filter((k) => !s.includes(k))])
+    setOpen((o) => [...o, ...newlyDone.filter((k) => !o.includes(k))])
+  }
   const current = working ? items.findIndex((i) => !i.done) : -1
   const allDone = items.every((i) => i.done)
   return (

@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-11-30
 - **Deployed** deploy-2026-11-30-4: a0a588f to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
+- In the New study chat, each Study Plan item opens by itself the first time it is filled in, so what the chat wrote shows without a click; one the researcher closes stays closed.
 - The New study chat asks for the purpose when a first message leaves it out (what decision the findings serve), and only for that, instead of guessing it; a message that gives everything the goal needs is written into the plan at once. The assistant says with the goal whether the purpose was stated, and a guessed one is refused once with an instruction to ask (never twice, never after an early Build study). `scripts/eval-purpose.test.ts` checks it on real briefs: 6 of 6 without a purpose asked it, 4 of 4 with one went straight to the plan. Claude doc updated.
 - `scripts/replay-voice.test.ts` takes REPLAY_UNTIL, to replay one logged turn by its time window.
 - A long New study chat or builder chat no longer fails on every message with "The AI didn't answer": the server refuses more than 100 conversation parts, and each turn adds several, so both chats now send only their recent turns (the plan or the study goes with every turn), cut where a researcher's message starts (`src/ai/recentTurns.ts`). The full chat stays on screen. No prompt changed.
