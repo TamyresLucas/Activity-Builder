@@ -75,10 +75,10 @@ export function fitImported(questions: ProposedQuestion[], fileText = ''): { que
           const { grid: _grid, scale: _scale, ...rest } = q
           fitted.push({ ...rest, text: rowQuestion(q.text, row), kind: 'select-one', options: table.columns, label: row.slice(0, 40) })
         }
-        notes.push(`Question ${n} was a grid, which a study can't have, so I split it into questions ${n} to ${n + table.rows.length - 1}, one per row, as single choice. Tell me if you'd rather keep it as one question or remove them.`)
+        notes.push(`Question ${n} was a grid, which a study can't have, so I split it into questions ${n} to ${n + table.rows.length - 1}, one per row, as Select one questions. Tell me if you'd rather keep it as one question or remove them.`)
         continue
       }
-      notes.push(`Question ${n} looks like a grid, which a study can't have: I set it up as one ${q.kind === 'rating' ? 'rating' : q.kind === 'select-multiple' ? 'multiple choice' : q.kind === 'select-one' ? 'single choice' : 'open-ended'} question. Split it into one question per row if each row needs its own answer.`)
+      notes.push(`Question ${n} looks like a grid, which a study can't have: I set it up as one ${q.kind === 'rating' ? 'rating' : q.kind === 'select-multiple' ? 'Select multiple' : q.kind === 'select-one' ? 'Select one' : 'open-ended'} question. Split it into one question per row if each row needs its own answer.`)
     }
     if (q.kind === 'rating' && q.scale && !RATING_SIZES.includes(q.scale.max)) {
       const max = q.scale.max <= 3 ? 3 : 5

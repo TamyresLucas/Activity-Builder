@@ -4,7 +4,7 @@ import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
 import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
-import { aiError, formatReset, noteAiResult } from './availability'
+import { aiError, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
 import { FEATURES } from '../features'
@@ -93,8 +93,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   not_configured: 'The AI assistant isn’t configured yet. The server needs a Braintrust key and a model saved for this prompt.',
   key_rejected: 'The AI service rejected the API key. Check the BRAINTRUST_API_KEY on the server.',
   model_unavailable: 'The AI model is no longer available. The model saved in Braintrust needs updating.',
-  busy: 'The AI service is very busy right now. Please try again in a moment.',
-  rate_limited: 'The AI service is busy or over its limit. Please try again in a moment.',
+  busy: 'The AI service is busy right now. Try again in a moment.',
+  daily_limit: 'The AI service is busy right now. Try again in a moment.',
+  rate_limited: 'The AI service is getting too many requests right now. Try again in a moment.',
 }
 
 async function askGemini(contents: Content[], method: Activity['method'], languages: LanguageInfo | null): Promise<ChatReply> {
@@ -118,7 +119,7 @@ async function askGemini(contents: Content[], method: Activity['method'], langua
 export type MissingInputs = 'manual' | 'auto'
 
 const MISSING_RULES: Record<MissingInputs, string> = {
-  manual: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), do not guess: make no change for it, and ask me one short question about it.',
+  manual: 'If the request leaves out a new question\'s type, make it open-ended when this method has open-ended questions (a rating or choice only when I ask for a number or a pick) and say so in your reply. If it leaves out a choice question\'s options or a rating\'s scale, do not guess: make no change for it, and ask me one short question about it, with your suggestion so I can just say yes.',
   auto: 'If the request leaves out something you need (a question\'s type, its options, a rating scale), decide it yourself and carry on, and say in your reply what you assumed.',
 }
 
@@ -249,7 +250,6 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       } catch (err) {
         console.error(err)
         const reason = err instanceof Error ? err.message : ''
-        const resetAt = (err as { resetAt?: unknown }).resetAt
         // No model answered at all (nothing was changed yet): the rules still read a few plain commands.
         if (!aiAnswered && !file) {
           history.current.pop()
@@ -263,7 +263,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           })
           push('ai', calls.length ? said.join(' ') : OFFLINE_HELP)
         } else {
-          push('ai', reason === 'daily_limit' && typeof resetAt === 'number' ? `The daily AI limit has been reached. AI will be available again on ${formatReset(resetAt)}.` : (ERROR_MESSAGES[reason] ?? 'Something went wrong talking to the AI service. Please try again.'))
+          push('ai', ERROR_MESSAGES[reason] ?? 'I couldn’t reach the AI service. Try again in a moment.')
         }
       } finally {
         setMessages((m) => m.map((x) => (x.id === sentId && x.turn ? { ...x, turn: { ...x.turn, endedAt: Date.now() } } : x)))

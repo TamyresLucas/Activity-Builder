@@ -28,7 +28,6 @@ import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type 
 import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
-import { UsageNotice } from './components/UsageNotice'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { ProjectOverview } from './components/ProjectOverview'
 import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
@@ -1346,7 +1345,6 @@ export default function App() {
             stage={stage}
             onStageChange={changeStage}
           />
-          {creating && <UsageNotice />}
           {creating ? (
             intake.messages.length === 0 && !intake.opened ? (
               <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
@@ -1420,9 +1418,8 @@ export default function App() {
               )}
             </SlidePanel>
 
-            {/* The canvas column: the usage notice is its own bar above the canvas (not above the sidebars). */}
+            {/* The canvas column. */}
             <div className="flex min-w-0 flex-1 flex-col">
-            <UsageNotice className="px-2 pt-2" />
             <div ref={scroller} className="min-h-0 min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
               <div className="min-w-[420px] px-8 pt-16">
                 <Canvas

@@ -7,7 +7,6 @@ import { readInferredList } from '../intake/written'
 import { settingsSteps } from '../intake/steps'
 import { FEATURES } from '../features'
 import { goodbyeMessage, welcomeMessage } from '../messages'
-import { formatReset } from './availability'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { attachedFileSections, attachedLabel, type AttachedFile } from './attachedFile'
@@ -361,12 +360,11 @@ const EMPTY: Proposal = { name: 'New research study', goal: '', audience: '', ob
 
 /** Why the AI could not answer, in words for the researcher. */
 export function intakeErrorMessage(err: unknown): string {
-  const resetAt = (err as { resetAt?: unknown } | null)?.resetAt
+  // The daily limit is not named to the researcher (Tamy, 2026-11-30): it reads as busy.
   switch (err instanceof Error ? err.message : '') {
-    case 'daily_limit':
-      return typeof resetAt === 'number' ? `The AI has reached today’s limit. It’s back on ${formatReset(resetAt)}.` : 'The AI has reached today’s limit.'
     case 'rate_limited':
       return 'The AI is getting too many requests right now.'
+    case 'daily_limit':
     case 'busy':
       return 'The AI is busy right now.'
     case 'not_configured':

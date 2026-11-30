@@ -17,8 +17,8 @@ export type QuestionKind =
 
 export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
-  'select-one': 'Single choice',
-  'select-multiple': 'Multiple choice',
+  'select-one': 'Select one',
+  'select-multiple': 'Select multiple',
   ranking: 'Ranking',
   rating: 'Rating scale',
   'screen-recording': 'Screen recording',

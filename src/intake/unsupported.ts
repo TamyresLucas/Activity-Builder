@@ -14,9 +14,9 @@ type Read = { text: string; kind: string; scale?: { max: number }; grid?: boolea
 export function unsupportedAsk(questions: Read[]): Ask['clarification'] | null {
   for (const [i, q] of questions.entries()) {
     const n = i + 1
-    if (q.grid || GRID.test(q.text)) return { question: `Question ${n} is a grid, which a study can't have. How should I build it?`, choices: [{ label: 'Build as several Select one questions', description: 'One single choice question per row, with the same options.' }, { label: 'Remove from study' }] }
+    if (q.grid || GRID.test(q.text)) return { question: `Question ${n} is a grid, which a study can't have. How should I build it?`, choices: [{ label: 'Build as several Select one questions', description: 'One Select one question per row, with the same options.' }, { label: 'Remove from study' }] }
     if (q.kind === 'rating' && q.scale && !RATING_SIZES.includes(q.scale.max))
-      return { question: `Question ${n} has ${[8, 11, 18].includes(q.scale.max) ? 'an' : 'a'} ${q.scale.max}-point scale, and a rating here has 3 or 5 points. How should I build it?`, choices: [{ label: 'Use a 5-point scale' }, { label: 'Make it a single choice question', description: `Keeps all ${q.scale.max} answers as options.` }, { label: 'Remove from study' }] }
+      return { question: `Question ${n} has ${[8, 11, 18].includes(q.scale.max) ? 'an' : 'a'} ${q.scale.max}-point scale, and a rating here has 3 or 5 points. How should I build it?`, choices: [{ label: 'Use a 5-point scale' }, { label: 'Make it a Select one question', description: `Keeps all ${q.scale.max} answers as options.` }, { label: 'Remove from study' }] }
   }
   return null
 }

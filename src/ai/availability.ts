@@ -84,8 +84,7 @@ export function useAiLimit(): number | null {
 export function useAiNotice(): string | null {
   const code = useSyncExternalStore(subscribe, () => problem)
   if (code === null) return null
-  if (code === 'daily_limit' && limitUntil !== null) return `The daily AI limit has been reached. AI will be available again on ${formatReset(limitUntil)}. You can keep editing: the checks above and the score don’t need it.`
   const why =
-    code === 'rate_limited' ? 'is receiving too many requests right now' : code === 'busy' ? 'is overloaded at the moment' : code === 'not_configured' ? 'isn’t set up (no API key)' : code === 'key_rejected' || code === 'model_unavailable' ? 'rejected the request' : 'can’t be reached'
+    code === 'rate_limited' ? 'is receiving too many requests right now' : code === 'busy' || code === 'daily_limit' ? 'is busy at the moment' : code === 'not_configured' ? 'isn’t set up (no API key)' : code === 'key_rejected' || code === 'model_unavailable' ? 'rejected the request' : 'can’t be reached'
   return `The AI service ${why}. You can keep editing: the checks above and the score don’t need it.`
 }
