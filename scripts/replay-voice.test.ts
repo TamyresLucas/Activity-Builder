@@ -38,7 +38,7 @@ describe.skipIf(!env.REPLAY_EDITS)('replay logged chat turns with edited wording
     const since = new Date(env.REPLAY_SINCE || Date.now() - 7 * 86_400_000).toISOString()
     const headers = { authorization: `Bearer ${config!.apiKey}`, 'content-type': 'application/json' }
     const project = (await (await fetch(`${config!.apiUrl}/v1/project?project_name=${encodeURIComponent(config!.project)}&limit=1`, { headers })).json()) as { objects: { id: string }[] }
-    const query = `select created, input, output, metadata from project_logs('${project.objects[0].id}') where metadata.slug = '${slug}' and created > '${since}' order by created desc limit 500`
+    const query = `select created, input, output, metadata from project_logs('${project.objects[0].id}') where metadata.slug = '${slug}' and created > '${since}'${env.REPLAY_UNTIL ? ` and created < '${new Date(env.REPLAY_UNTIL).toISOString()}'` : ''} order by created desc limit 500`
     const events = ((await (await fetch(`${config!.apiUrl}/btql`, { method: 'POST', headers, body: JSON.stringify({ query, fmt: 'json' }) })).json()) as { data: LogEvent[] }).data
     const seen = new Set<string>()
     const picked = events.filter((e) => {
