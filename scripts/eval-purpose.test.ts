@@ -14,6 +14,8 @@ import { AGENT_TOOLS } from '../src/intake/agent'
  * reports whether the assistant asked and about what, or wrote the plan (Tamy, 2026-11-30: ask only for what is missing). Spends API credit; does nothing unless EVAL_PURPOSE is set:
  *
  *   EVAL_PURPOSE=1 [EVAL_REPEATS=2] pnpm exec vitest run scripts/eval-purpose.test.ts --silent=false
+ *
+ * EVAL_FILE=/path/file.json ({"name": …, "text": …}) runs only a first turn with that file attached and no message, to read the reply to a file.
  */
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env } as Record<string, string | undefined>
 
@@ -43,6 +45,14 @@ describe.skipIf(!env.EVAL_PURPOSE)('the purpose is asked for only when it is mis
       return { content: body.content, text: body.text, functionCalls: body.functionCalls }
     }
     const repeats = Number(env.EVAL_REPEATS || 2)
+    if (env.EVAL_FILE) {
+      const file = JSON.parse((await import('node:fs')).readFileSync(env.EVAL_FILE, 'utf8')) as { name: string; text: string }
+      for (let r = 0; r < repeats; r++) {
+        const out = await runIntakeAgent({ text: '', previous: null, pending: null, mode: 'as-written', source: file.text, planShown: true, attached: file.name, files: [file] }, [], ask)
+        console.log(`file run ${r + 1}\n  reply: ${(out.proposal.intro ?? '').replace(/\s+/g, ' ')}\n  asks: ${out.pending?.clarification.question ?? 'nothing'} ${(out.pending?.clarification.choices ?? []).map((c) => c.label).join(' | ')}`)
+      }
+      return
+    }
     for (const b of BRIEFS) {
       for (let r = 0; r < repeats; r++) {
         const out = await runIntakeAgent({ text: b.text, previous: null, pending: null, mode: 'as-written', source: b.text, planShown: true }, [], ask)
