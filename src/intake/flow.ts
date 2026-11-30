@@ -258,7 +258,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
         try {
           proposed = await ai.options(missing.map((i) => ({ text: d.questions[i].text, kind: d.questions[i].kind })), d.goal, d.audience)
         } catch {
-          note = 'I filled in generic answer options: please edit them.'
+          note = 'I filled in standard answer options. You can edit them.'
         }
         const lists = new Map<number, string[]>(missing.map((i, n) => [i, proposed[n]?.length >= 2 ? proposed[n] : placeholderOptions(d.questions[i].text)]))
         d = { ...d, questions: d.questions.map((q, i) => (lists.has(i) ? { ...q, options: lists.get(i)! } : q)) }
@@ -504,7 +504,7 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
   const unreadable = file && file.text === undefined ? [draft.goal, draft.audience, ...draft.questions.map((q) => q.text)].filter(Boolean).join('\n') : ''
   const asked = await clarifyTurn(draft, [(context ?? text).trim(), unreadable].filter(Boolean).join('\n'), 0)
   if (asked) return marked(asked)
-  return marked(await finish(draft, first.note && !draft.goal ? 'Thanks for the context.' : undefined), { inferredBrief, languageConflict })
+  return marked(await finish(draft, undefined), { inferredBrief, languageConflict })
 }
 
 

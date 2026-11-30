@@ -23,7 +23,7 @@ export function assumedSentence(inferred: InferredField[] | undefined): string |
   if (!assumed.length) return null
   const names = assumed.map((f) => BRIEF_PARTS[f])
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
-  return `I assumed ${list} from what you gave me and marked ${assumed.length === 1 ? 'it' : 'them'} Inferred in the Summary. Tell me if ${assumed.length === 1 ? 'it is' : 'any is'} wrong and I will change ${assumed.length === 1 ? 'it' : 'them'}.`
+  return `I assumed ${list} from what you gave me and marked ${assumed.length === 1 ? 'it' : 'them'} Inferred in the Summary. Tell me if ${assumed.length === 1 ? 'it’s' : 'any is'} wrong and I’ll change ${assumed.length === 1 ? 'it' : 'them'}.`
 }
 
 /** Said on landing when the AI has suggestions for what the researcher wrote: they wait for the researcher's answer in the chat (the card above the message box lists them). */
@@ -33,7 +33,7 @@ export function suggestionsSentence(count: number): string | null {
 
 export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null, assumed?: InferredField[]): string {
   const count = a.questions.length
-  const made = `I have created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
+  const made = `I’ve created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
   // The kind of study the AI read this as (AI interviews), said in both modes: the researcher can correct it in the Summary.
   // Only when the AI chose it: a type the researcher picked from the list needs no comment.
   const type = a.researchType && a.inferredResearchType

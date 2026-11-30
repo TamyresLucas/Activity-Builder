@@ -18,5 +18,5 @@ export function importRecap(a: Activity, written: BriefField[], notes: string[],
     `I also wrote the welcome and goodbye messages${openEnded ? ' and what the AI moderator should probe for on each open-ended question' : ''}.`,
   ].filter(Boolean)
   const changed = notes.length ? `\n\nWhat I couldn’t build exactly as written:\n${notes.map((x) => `- ${x}`).join('\n')}` : ''
-  return `${parts.join(' ')}${changed}\n\nTell me if you’d like to change anything, or keep it as it is.`
+  return `${parts.join(' ')}${changed}\n\nTell me anything you’d change.`
 }

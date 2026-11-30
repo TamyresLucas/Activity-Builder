@@ -1199,7 +1199,7 @@ export default function App() {
       if (done.length) chat.say(`I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}`)
       const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)
       void chat.send(`Improve ${asks.length === 1 ? asks[0] : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`}, following these recommendations. Keep what each question asks about.`, missing, null)
-    } else chat.say(done.length ? `Done: I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}` : 'Done: nothing changed.')
+    } else chat.say(done.length ? `I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}` : 'Nothing needed changing.')
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1264,11 +1264,11 @@ export default function App() {
             if (chosen.length) dispatch({ type: 'APPLY_SUGGESTIONS', ids: chosen })
             if (rest.length) dispatch({ type: 'DISMISS_SUGGESTIONS', ids: rest })
             const n = chosen.length
-            chat.say(n ? `Done: I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}.${FEATURES.chatUndo ? ' You can undo it.' : ''}` : 'Understood: I kept what you wrote, exactly as it is.')
+            chat.say(n ? `I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}.${FEATURES.chatUndo ? ' You can undo it.' : ''}` : 'I kept what you wrote, exactly as it is.')
           }}
           onDismissSuggestions={() => {
             dispatch({ type: 'DISMISS_SUGGESTIONS' })
-            chat.say('Understood: I kept what you wrote, exactly as it is.')
+            chat.say('I kept what you wrote, exactly as it is.')
           }}
           messages={chat.messages}
           status={chat.status}

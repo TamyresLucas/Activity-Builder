@@ -227,7 +227,7 @@ export function useIntake(
     setMessages((m) => [
       ...m,
       { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: said },
-      { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'url' in reply ? 'Thanks, I will give people that link.' : 'Understood: you can add the link later.' },
+      { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'url' in reply ? 'I’ll give people that link.' : 'You can add the link later.' },
     ])
   }, [])
 
@@ -436,7 +436,7 @@ export function useIntake(
           reply = readLinkReply(talked.text)
         }
         if (reply) return answerLink(reply, text.trim())
-        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not find a link in that. Paste it (starting with https://), or choose Skip.' }])
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I couldn’t find a link in that. Paste it (starting with https://), or choose Skip.' }])
         return
       }
       // The study is waiting for the answer about the suggested improvements: what they write is read as that answer, by rules.
@@ -449,7 +449,7 @@ export function useIntake(
           choice = parseImprovementReply(talked.text, waiting.changes.length)
         }
         if (choice) return answerImprovements(choice, text.trim())
-        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I could not tell which you want. Say “as written”, “all”, or the numbers, for example “only 1 and 3”.' }])
+        setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, at: new Date(), role: 'user', text: text.trim() }, { id: `${Date.now()}-${m.length + 1}`, at: new Date(), role: 'ai', text: 'I couldn’t tell which you want. Say “as written”, “all”, or the numbers, for example “only 1 and 3”.' }])
         return
       }
       // The assistant may ask itself whether to improve what was brought or build it as written (with a document, before it adds the questions): the answer sets the mode, as the buttons do.
@@ -611,10 +611,10 @@ export function useIntake(
           ? rankingRef.current && rankingRef.current !== 'failed' && rankingRef.current.assign
             ? assignedText(rankingRef.current.assign, rankingRef.current.reason)
             : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
-          : `Before I build your ${label} study, please confirm the settings that have the biggest impact on how it runs.`
+          : `Before I build your ${label} study, confirm the settings that matter most for how it runs.`
         : modeRef.current === 'review'
-          ? `${setWhy || 'Thanks. '}Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
-          : `Thanks. I have everything I need to build your ${label} study.`),
+          ? `${setWhy}Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
+          : `I have everything I need to build your ${label} study.`),
     })
   }, [setMethod, setTypeRanking])
   chooseMethodRef.current = chooseMethod

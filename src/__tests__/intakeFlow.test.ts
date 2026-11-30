@@ -112,7 +112,7 @@ describe('nothing that states a goal', () => {
     const ai = noAi()
     const { proposal, log } = await chat([{ text: 'meal kit subscribers' }], 'as-written', ai)
     expect(log).toEqual([{ asked: 'goal', used: [] }])
-    expect(proposal.intro).toContain('Thanks for the context.')
+    expect(proposal.intro).not.toMatch(/^Thanks/)
     expect(proposal.goal).toBe('')
   })
 
@@ -304,7 +304,7 @@ describe('Auto mode and the options', () => {
     const { proposal } = await chat([{ text: `${GOAL}. Audience profile: adults who subscribed this year.\n1. What is your gender? Select one\n2. Which factor mattered most? Select one` }], 'review', ai)
     expect(proposal.questions[0].options).toContain('Non-binary')
     expect(proposal.questions[1].options).toEqual(['Option 1', 'Option 2', 'Option 3'])
-    expect(proposal.outro).toContain('generic answer options')
+    expect(proposal.outro).toContain('standard answer options')
   })
 })
 
@@ -453,10 +453,10 @@ describe('when no AI model can answer', () => {
     expect(proposal.questions).toHaveLength(2)
   })
 
-  it('fills in generic answer options in Auto mode and says so', async () => {
+  it('fills in standard answer options in Auto mode and says so', async () => {
     const { proposal } = await chat([{ text: `${GOAL}. Audience profile: adults who subscribed this year.\n1. Did you ever skip a delivery? Select one\n2. Which of the following mattered most?` }], 'review', down())
     expect(proposal.questions.map((q) => q.options)).toEqual([['Yes', 'No', 'Not sure'], ['Option 1', 'Option 2', 'Option 3']])
-    expect(proposal.outro).toContain('generic answer options')
+    expect(proposal.outro).toContain('standard answer options')
   })
 
   it('changes the goal, audience or name by rules, and says what it cannot do for anything else', async () => {

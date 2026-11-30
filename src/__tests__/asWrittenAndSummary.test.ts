@@ -18,7 +18,7 @@ describe('the researcher says to build what they brought exactly as written', ()
 describe('what the AI tells the researcher on landing', () => {
   const a = seedActivityFor('ai-interview')
   it('names what it assumed, in a sentence the researcher can answer', () => {
-    expect(assumedSentence(['audience'])).toBe('I assumed the audience profile from what you gave me and marked it Inferred in the Summary. Tell me if it is wrong and I will change it.')
+    expect(assumedSentence(['audience'])).toBe('I assumed the audience profile from what you gave me and marked it Inferred in the Summary. Tell me if it’s wrong and I’ll change it.')
     expect(assumedSentence(['goal', 'audience', 'objectives'])).toContain('the research goal, the audience profile and the learning objectives')
     expect(assumedSentence(['goal', 'audience'])).toContain('Tell me if any is wrong')
     expect(assumedSentence([])).toBeNull()

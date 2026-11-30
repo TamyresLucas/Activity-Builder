@@ -52,7 +52,7 @@ describe('a study imported from a file', () => {
     expect(text).toContain('couldn’t find the audience profile')
     expect(text).toContain('probe for on each open-ended question')
     expect(text).toContain('- Question 1 has a 4-point scale')
-    expect(text).toMatch(/keep it as it is\.$/)
+    expect(text).toMatch(/anything you’d change\.$/)
   })
 })
 

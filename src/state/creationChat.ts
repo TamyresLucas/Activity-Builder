@@ -16,7 +16,7 @@ export const toStored = (messages: ChatMessage[]): CreationMessage[] =>
 
 export const fromStored = (messages: CreationMessage[]): ChatMessage[] => messages.map((m) => ({ id: m.id, role: m.role, text: m.text, at: new Date(m.at), file: m.file, proposal: m.proposal, after: m.after }))
 
-const OUTRO = 'Let me know if I understood correctly, or ask me to make adjustments.'
+const OUTRO = 'Tell me what I got wrong, or what you’d change.'
 
 /** The conversation an activity would have had if it had been made in the New activity chat. */
 export function reconstructCreationChat(a: Activity): CreationMessage[] {
@@ -31,7 +31,7 @@ export function reconstructCreationChat(a: Activity): CreationMessage[] {
     { role: 'user', text: about || `A ${method} study called ${a.name}.` },
     { role: 'ai', text: 'Here’s the bigger picture I think you’re after:', proposal: { goal: a.goal, audience: a.audienceDescription ?? '', ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(objectivesOf(a).length ? { objectives: objectivesOf(a).map((o) => o.text) } : {}) }, after: OUTRO },
     { role: 'user', text: method },
-    { role: 'ai', text: `Before I build your ${method} study, please confirm the settings that have the biggest impact on how it runs.` },
+    { role: 'ai', text: `Before I build your ${method} study, confirm the settings that matter most for how it runs.` },
     { role: 'user', text: confirmedSettingsText({ language: a.options.language, ...(config.recordVideo ? { recordVideo: a.options.recordVideo } : {}) }) },
     // The conversation always ends with the assistant, saying what it built.
     { role: 'ai', text: creationSummary(a, 'what you described', null) },

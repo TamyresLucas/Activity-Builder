@@ -14,7 +14,7 @@ describe('the conversation that led to a study', () => {
       expect(chat[0].text).toContain(a.goal.trim())
       expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
       expect(chat[2].text).toBe({ 'ai-interview': 'AI interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced study' }[a.method])
-      expect(chat[3].text).toContain('please confirm the settings')
+      expect(chat[3].text).toContain('confirm the settings that matter most')
       expect(chat[4].text).toContain('Translate from')
       expect(new Set(chat.map((m) => m.id)).size, 'unique ids').toBe(chat.length)
     }
@@ -37,7 +37,7 @@ describe('the conversation that led to a study', () => {
 
   it('is given to every study, and the real one of a study made in the chat is kept', () => {
     for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBeGreaterThanOrEqual(5)
-    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I have created your study.', at: '2026-10-16T10:01:00.000Z' }]
+    const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I’ve created your study.', at: '2026-10-16T10:01:00.000Z' }]
     const made: Activity = { ...all[0], creationChat: real }
     expect(withCreationChat(made).creationChat).toBe(real)
   })
@@ -49,7 +49,7 @@ describe('the conversation that led to a study', () => {
     expect(fixed.slice(0, 2)).toEqual(endsWithUser)
     expect(fixed).toHaveLength(3)
     expect(fixed[2].role).toBe('ai')
-    expect(fixed[2].text).toContain('I have created your')
+    expect(fixed[2].text).toContain('I’ve created your')
   })
 
   it('survives being saved: dates come back as dates, and the cards of the goal and audience with them', () => {
@@ -76,7 +76,7 @@ describe('the conversation that led to a study', () => {
     expect(chat[2].text).toBe('AI interview')
     expect(chat[3].text).toContain('project’s settings')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
-    expect(chat[4].text).toContain('I have created your Decision Drivers study from your message, with 8 questions.')
+    expect(chat[4].text).toContain('I’ve created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
     // Studies are English only (2026-11-17): the summary says nothing about the language.
     expect(chat[4].text).not.toContain('Translate from')

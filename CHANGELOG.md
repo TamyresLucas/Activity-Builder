@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-11-30
+- The New study chat and the builder chat speak in the chat voice in more of their own lines: no "Thanks."/"Understood:"/"Done:" openers, no "please", contractions ("I couldn’t", "I’ve created"), "topics" instead of "learning objectives" in the New study chat. A voice check (`scripts/chat-voice-check.test.ts`, rules in `src/ai/chatVoice.ts`) reads the chat replies in the Braintrust logs and reports how often each rule is broken. No prompt or chat tool changed.
 - **Deployed** deploy-2026-11-30: e8dc230 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - The Clips Sentiment bar has a 2px line between its segments, white in light mode and the card's dark surface in dark mode.
 - On the Overview, the Clips Sentiment bar's segments have square ends, cropped by the bar's rounded outline.

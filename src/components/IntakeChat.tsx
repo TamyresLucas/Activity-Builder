@@ -175,7 +175,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
   const finish = (chosenLanguage = language) => onConfirm({ language: chosenLanguage, ...(asksType ? { researchType: researchType ?? 'unknown' } : {}) })
   /** The assistant's reply to a pick: it leads to the next step, or says everything is collected. */
   const replyFor = (nextStep: SettingsStep | undefined) =>
-    nextStep === 'language' ? 'Thanks. I found more than one language in what you wrote: which should the study translate from?' : 'Thanks, that’s everything I need.'
+    nextStep === 'language' ? 'I found more than one language in what you wrote. Which should the study translate from?' : 'That’s everything I need.'
   const inferred = (setting: { stated?: boolean } | undefined) => mode === 'review' && !!setting && !setting.stated && <InferredTag />
 
   const choose = (id: ResearchTypeId, said = researchTypeInfo(id).label, picked = false) => {
@@ -259,7 +259,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
       )
     // The list scrolls under its header: the question stays in view.
     return (
-      <Choices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Please pick the research method for your study.">
+      <Choices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Pick the research method for your study.">
         {listed.map((t) => (
           <ChatOption
             key={t.id}
@@ -276,7 +276,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
   if (steps[step] === 'language') {
     // Picking a language confirms it, like the method.
     return (
-      <Choices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Please confirm the language to translate from' : 'Please confirm the language to translate from, to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
+      <Choices title={<span className="flex items-center gap-2">{method === 'self-paced' ? 'Confirm the language to translate from' : 'Confirm the language to translate from, to improve text and transcript processing'}{inferred(proposedLanguage)}</span>}>
         {LANGUAGES.map((l) => (
           <ChatOption
             key={l.value}

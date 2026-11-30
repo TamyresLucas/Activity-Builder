@@ -5,7 +5,7 @@ export const SKIP_METHOD = 'Not sure, skip for now'
 export const SHOW_ALL_METHODS = 'Show all methods'
 
 /** What the chat says when the researcher skips the research method (it is set to Custom: a general open-ended interview). */
-export const SKIP_REPLY = 'No problem, I’ll plan it as a general interview; you can pick a method later in Settings.'
+export const SKIP_REPLY = 'I’ll plan it as a general interview. You can pick a method later in Settings.'
 
 /** What the chat says when asked to pick but nothing in what was said points at a method. */
 export const NO_PICK_REPLY = 'I can’t tell which method fits best from what you wrote, so I won’t guess. Pick one from the list, or skip for now.'

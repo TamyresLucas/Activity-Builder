@@ -798,7 +798,7 @@ export const NONE_OF_THE_ABOVE = 'None of the above'
 
 /** The question that offers the drafted learning objectives, all ticked to start with (Tamy and Zolin, 2026-11-05): the researcher unticks what they don't need, asks for others, or types their own. One line (Tamy, 2026-11-05). */
 /** What the learning objectives are for, said when the AI writes them (2026-11-13: researchers didn't know what they were or why they appeared). */
-export const OBJECTIVES_WHY = 'I split your goal into learning objectives so each question covers one of them and none overlap. Tell me if you’d change any.'
+export const OBJECTIVES_WHY = 'I split your goal into topics so each question covers one of them and none overlap. Tell me if you’d change any.'
 
 /** What the chat says once the researcher picked what they want to learn. */
 /**
