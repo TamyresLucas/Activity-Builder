@@ -15,7 +15,7 @@ import { voiceBreaks } from '../src/ai/chatVoice'
  *
  *   REPLAY_EDITS=/path/edits.json [REPLAY_SLUG=intake-agent|chat-assistant] [REPLAY_SINCE=2026-11-28T00:53:00Z] [REPLAY_LIMIT=12] pnpm exec vitest run scripts/replay-voice.test.ts --silent=false
  *
- * edits.json is [[old text, new text], ...]; each is replaced wherever it appears. A turn the edits do not touch is still replayed (the model may answer differently by chance).
+ * edits.json is [[old text, new text], ...]; each is replaced wherever it appears. REPLAY_ALL=1 replays every turn, not only those that broke a rule. A turn the edits do not touch is still replayed (the model may answer differently by chance).
  */
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env } as Record<string, string | undefined>
 
@@ -44,7 +44,7 @@ describe.skipIf(!env.REPLAY_EDITS)('replay logged chat turns with edited wording
     const picked = events.filter((e) => {
       const replies = repliesOf(e.output)
       const key = JSON.stringify(e.input?.messages ?? '').slice(-400)
-      if (!replies.some((r) => voiceBreaks(r, assistant).length) || seen.has(key)) return false
+      if ((!env.REPLAY_ALL && !replies.some((r) => voiceBreaks(r, assistant).length)) || seen.has(key)) return false
       seen.add(key)
       return true
     }).slice(0, Number(env.REPLAY_LIMIT || 12))

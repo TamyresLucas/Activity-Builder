@@ -415,6 +415,12 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'checking-questions': 'Checking your questions…',
 }
 
+/**
+ * What the indicator says while the assistant works on a turn, in place of a bare "Thinking" (Tamy, 2026-11-30: status lines such as "I have what I need to build your study" belong here,
+ * not in the reply). Read from the plan before the turn: what it will most likely be doing.
+ */
+export const thinkingLabel = (filled: boolean, complete: boolean): string => (complete ? 'Checking I have what I need to build your study…' : filled ? 'Updating your study plan…' : 'Filling in your study plan…')
+
 export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
@@ -744,7 +750,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
               </div>
             ),
           )}
-          {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status]} />}
+          {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status] ?? thinkingLabel(!!proposal && anyPlanCard(cards), planComplete)} />}
           {error && status === 'idle' && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4 text-body-base text-surface-foreground">
               <p>{error} Nothing was changed, so you can try again in a moment.</p>

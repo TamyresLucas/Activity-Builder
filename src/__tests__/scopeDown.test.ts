@@ -183,7 +183,7 @@ describe('a survey instruction is not a question', () => {
   })
 })
 
-describe('the plan is not mentioned before it shows', () => {
+describe('what the assistant is told about the plan beside the chat', () => {
   it('tells the assistant the plan is hidden until the build question is answered (Tamy, 2026-11-13)', async () => {
     const { PLAN_HIDDEN } = await import('../ai/intakeAgent')
     const text = 'Why do people cancel in the first month?'
@@ -193,6 +193,17 @@ describe('the plan is not mentioned before it shows', () => {
     const shown: Parameters<typeof runIntakeAgent>[1] = []
     await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text, planShown: true }, shown, scripted(say('Noted.')))
     expect(JSON.stringify(shown)).not.toContain(PLAN_HIDDEN)
+  })
+  it('asks the turn that writes the plan to say how it read the message, and only that turn (Tamy, 2026-11-30)', async () => {
+    const { PLAN_WALKTHROUGH } = await import('../ai/intakeAgent')
+    const text = 'Why do people cancel in the first month?'
+    const first: Parameters<typeof runIntakeAgent>[1] = []
+    await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text, planShown: true }, first, scripted(say('Noted.')))
+    expect(JSON.stringify(first)).toContain(PLAN_WALKTHROUGH.slice(0, 60))
+    const done: Proposal = { name: 'Cancel', goal: 'Understand why people cancel in their first month to decide what to fix.', audience: 'People who cancelled in the last 3 months.', objectives: ['Identify why people cancel.', 'Understand what would have kept them.'], questions: [], settings: {}, intro: '', outro: '', clarifications: [] }
+    const later: Parameters<typeof runIntakeAgent>[1] = []
+    await runIntakeAgent({ text: 'Add a question about price.', previous: done, pending: null, mode: 'as-written', source: text, planShown: true }, later, scripted(say('Noted.')))
+    expect(JSON.stringify(later)).not.toContain(PLAN_WALKTHROUGH.slice(0, 60))
   })
 })
 

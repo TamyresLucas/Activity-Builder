@@ -79,6 +79,12 @@ const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').tri
 /** The Study Plan is not on screen yet: the reply talks about what the assistant understood, not about the plan (Tamy, 2026-11-13). */
 export const PLAN_HIDDEN = 'The study plan is not shown to the researcher yet: it appears only after they choose how to build it. Never mention the plan, the panel on the right, Build study, or that you added, wrote or changed anything in it; say what you understood from what they said or attached.'
 
+/**
+ * Told while the plan still lacks its goal or topics: the turn that writes them says how the assistant read the researcher's message to fill the plan (Tamy, 2026-11-30: "I expected to see
+ * AI saying how it interpreted and filled the study plan"; it had said one vague line). In the code, not the prompt, because only the code knows the plan is still being written.
+ */
+export const PLAN_WALKTHROUGH = 'If this turn writes the research goal, the audience and the topics, your reply walks them through how you read their message to fill the plan beside the chat, spoken to them, in up to 90 words: who you will talk to and what in their words points to it, what the topics will find out and the decision they serve, and anything you assumed that they may want to change (for example that participants have already bought or tried it). Don’t list the plan back: it is on screen; tie it to their words.'
+
 export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of sending the ones they ticked, so those they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
 
 export interface AgentTurn {
@@ -174,7 +180,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     turn.note ?? '',
     turn.objectivesTaken ? OBJECTIVES_TAKEN : '',
     studiesNote(turn.project ?? '', turn.studies ?? [], !!draft.goal?.trim()),
-    turn.planShown === false ? PLAN_HIDDEN : '',
+    turn.planShown === false ? PLAN_HIDDEN : briefGaps(draft) ? PLAN_WALKTHROUGH : '',
     turn.skip ? SKIP_ASKED : '',
     lengthNote([turn.source, turn.text].join('\n')),
     cutNote(turn.pending?.clarification.question, turn.text),

@@ -194,8 +194,9 @@ export function useIntake(
     options: proposeOptions,
     clarify: clarifyIntake,
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
-    // The plan shows once the method is set, which happens after the build question (or straight away when nothing was brought).
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: !!methodRef.current || !!modeAskRef.current }, agentHistory.current),
+    // The plan fills in beside the chat card by card as the assistant writes it (since 2026-11-27), so the assistant is never told it is hidden: told so, it said one vague line about a plan
+    // it had just filled (Tamy, 2026-11-30: "I expected to see AI saying how it interpreted and filled the study plan").
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: true }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 

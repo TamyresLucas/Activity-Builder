@@ -67,8 +67,8 @@ export const withoutPlanReady = (text: string): string =>
     .filter((p) => !p.startsWith('I have what I need to build your study') && !p.startsWith(PLAN_READY_QUESTION))
     .join('\n\n')
 
-export const planReadyText = (_objectives: number): string =>
-  `I have what I need to build your study.\n\n${PLAN_READY_QUESTION} Tell me here, or click Build study whenever you’re ready.`
+/** "I have what I need to build your study." is no longer said: it is a status, shown while the assistant works ("Checking I have what I need…", `thinkingLabel` in IntakeChat), not a line of its reply (Tamy, 2026-11-30). */
+export const planReadyText = (_objectives: number): string => `${PLAN_READY_QUESTION} Tell me here, or click Build study whenever you’re ready.`
 
 /** The words of the question once asked in the chat box when the plan was ready (2026-11-17 to 2026-11-18); `DRAFT_IT` is still read as a yes. */
 export const READY_QUESTION = 'Ready for me to build the study?'

@@ -67,9 +67,10 @@ describe('the ready ask that replaces Build study (2026-11-17)', () => {
     const { readsReady } = await import('../intake/modeAsk')
     for (const t of ['yes but add a question about price', 'ok change the audience', 'no', 'what will you draft?', 'yes, and please make it shorter and in Spanish for the team']) expect(readsReady(t), t).toBe(false)
   })
-  it('says what the interview is drafted from', async () => {
+  it('asks the last question, with no status line before it', async () => {
     const { planReadyText } = await import('../intake/modeAsk')
-    expect(planReadyText(3)).toContain('I have what I need to build your study.')
+    // "I have what I need to build your study" is a status, shown while the assistant works, not a line of the reply (Tamy, 2026-11-30).
+    expect(planReadyText(3)).not.toContain('I have what I need')
     // The topics are said in the line before (objectivesPicked), so the ready message doesn't repeat them (2026-11-28).
     expect(planReadyText(3)).not.toMatch(/\d+ topics/)
     expect(planReadyText(3)).not.toMatch(/learning objective/i)
@@ -118,5 +119,14 @@ describe('the review could not be made (Tamy, 2026-11-28)', () => {
     expect(REVIEW_UNAVAILABLE).toContain('Improve my questions')
     expect(REVIEW_UNAVAILABLE).toContain('Then click Build study.')
     expect(REVIEW_UNAVAILABLE).not.toMatch(/\?/)
+  })
+})
+
+describe('the thinking line while the assistant works (Tamy, 2026-11-30)', () => {
+  it('says what it is doing instead of a bare "Thinking"', async () => {
+    const { thinkingLabel } = await import('../components/IntakeChat')
+    expect(thinkingLabel(false, false)).toBe('Filling in your study plan…')
+    expect(thinkingLabel(true, false)).toBe('Updating your study plan…')
+    expect(thinkingLabel(true, true)).toBe('Checking I have what I need to build your study…')
   })
 })
