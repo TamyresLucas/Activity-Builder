@@ -721,3 +721,44 @@ describe('a rating brought with no scale does not stall the chat (live test, 202
     expect(r.proposal.intro).toContain('Before I go on')
   })
 })
+
+describe('the purpose is asked for when it is missing, and only then (Tamy, 2026-11-30)', () => {
+  const brief = 'I want to discover how my customers feel about my new line of matching Apple cases sold as a bundle'
+  const plan = { goal: 'Understand how customers react to matching Apple case bundles.', audience: 'Customers who own two or more Apple devices.', objectives: ['Explore reactions to matching designs.', 'Understand how customers judge the bundle price.'] }
+
+  it('refuses a goal whose purpose the assistant would guess, and says to ask only that', async () => {
+    const { PURPOSE_MISSING } = await import('../intake/agent')
+    const r = runAgentTool(start(), 'update_plan', { ...plan, purpose_stated: false })
+    expect(r.result).toMatchObject({ ok: false, error: PURPOSE_MISSING })
+    expect(r.state.draft.goal).toBe('')
+  })
+
+  it('writes the plan at once when the researcher said why', () => {
+    const r = runAgentTool(start(), 'update_plan', { ...plan, goal: `${plan.goal} to decide whether to launch it`, purpose_stated: true })
+    expect(r.state.draft.goal).toMatch(/decide whether to launch/)
+  })
+
+  it('never makes it ask twice: once asked, the goal is written from what the researcher said', () => {
+    let s = runAgentTool(start(), 'ask_researcher', { question: 'What decision will this help you make?', about: 'purpose', choices: [{ label: 'Launch or not' }, { label: 'Refine the bundle' }] }).state
+    expect(s.purposeAsked).toBe(true)
+    s = { ...s, ask: null }
+    expect(runAgentTool(s, 'update_plan', { ...plan, purpose_stated: false }).state.draft.goal).toBe(plan.goal)
+  })
+
+  it('carries the asked purpose to the next turn, and lets an early Build study write the plan', async () => {
+    // Turn 1: the model writes the plan with a guessed purpose, is refused, and asks.
+    const first = await runIntakeAgent({ text: brief, previous: null, pending: null, mode: 'as-written', source: brief, planShown: true }, [], scripted(
+      call('update_plan', { ...plan, purpose_stated: false, reply: 'I’ll focus on reactions to the matching designs and the bundle price.' }),
+      call('ask_researcher', { question: 'What decision will this help you make?', about: 'purpose', choices: [{ label: 'Launch or not' }, { label: 'Refine the bundle' }], reply: 'Matching cases across devices is a concrete idea to react to.' }),
+    ))
+    expect(first.proposal.goal).toBe('')
+    expect(first.proposal.agentAskedPurpose).toBe(true)
+    expect(first.pending?.clarification.question).toBe('What decision will this help you make?')
+    // Turn 2: whatever they answer, the plan is written.
+    const second = await runIntakeAgent({ text: 'Not sure yet', previous: first.proposal, pending: first.pending, mode: 'as-written', source: brief, planShown: true }, [], scripted(call('update_plan', { ...plan, purpose_stated: false, reply: 'I’ll keep it open.' })))
+    expect(second.proposal.goal).toBe(plan.goal)
+    // Build study before the plan is ready: nothing more is asked, the plan is written.
+    const skipped = await runIntakeAgent({ text: brief, previous: null, pending: null, mode: 'as-written', source: brief, planShown: true, skip: true }, [], scripted(call('update_plan', { ...plan, purpose_stated: false })))
+    expect(skipped.proposal.goal).toBe(plan.goal)
+  })
+})

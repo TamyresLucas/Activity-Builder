@@ -57,6 +57,11 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
         name: { type: Type.STRING, description: 'Short study name, 3 to 5 words.' },
         goal: { type: Type.STRING, description: 'What the researcher wants to learn and why it matters or what decision it informs, in one or two sentences.' },
         audience: { type: Type.STRING, description: 'Who should take part: a segment, role, country or behaviour.' },
+        purpose_stated: {
+          type: Type.BOOLEAN,
+          description:
+            'Give it with the goal. true when the researcher\'s own words say why they want to learn it: the decision, action or use the findings serve ("so we can decide which onboarding changes to make", "to set its price before launch"), or they answered your question about it. false when you would have to guess it.',
+        },
         objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The learning objectives, all of them (${MIN_OBJECTIVES} to ${MAX_OBJECTIVES}), each a sentence that starts with a verb.` },
         learning_stated: {
           type: Type.BOOLEAN,
@@ -175,7 +180,18 @@ export interface AgentState {
   broughtContent?: boolean
   /** The assistant said, with update_plan, whether the attached file or pasted text is a question list to build from (Tamy, 2026-11-23). */
   questionList?: boolean
+  /** The assistant already asked what decision the findings serve (`about` "purpose"), in this chat: it is never made to ask again. */
+  purposeAsked?: boolean
+  /** The researcher asked to build now (Build study before the plan was ready): nothing more is asked. */
+  skip?: boolean
 }
+
+/**
+ * A research goal states why it matters or what decision it informs (the research goal checklist). When the researcher's words give everything the goal needs, the assistant writes it
+ * without asking; when the purpose is missing, it asks for that alone instead of guessing it (Tamy, 2026-11-30: "If first input does not contain all the info, AI will ask specifically for
+ * the missing info, not for the things user has already informed"). The logs showed briefs with a clear focus and no purpose written straight into a plan about half the time.
+ */
+export const PURPOSE_MISSING = 'the researcher has not said what decision or action the findings serve, and the research goal needs it: write nothing yet and ask only that, with ask_researcher (about "purpose"), offering 2 to 4 likely decisions for their study as choices. Do not ask about anything they already said. Write the goal, audience and objectives once they answer.'
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const DEVICES = ['any', 'desktop', 'mobile'] as const
@@ -283,6 +299,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
   const d = state.draft
   switch (name) {
     case 'update_plan': {
+      if (str(args.goal) && !d.goal.trim() && args.purpose_stated === false && !state.purposeAsked && !state.skip && state.asked < MAX_AGENT_ASKS) return refuse(PURPOSE_MISSING)
       const next = { ...d }
       if (str(args.name)) next.name = fitName(str(args.name))
       if (str(args.goal)) next.goal = str(args.goal)
@@ -353,7 +370,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         .map((c) => ({ label: str((c as Record<string, unknown>)?.label), description: str((c as Record<string, unknown>)?.description) || undefined }))
         .filter((c) => c.label)
         .slice(0, 4)
-      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked })
+      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked, ...(args.about === 'purpose' ? { purposeAsked: true } : {}) })
     }
     default:
       return refuse(`unknown tool ${name}`)

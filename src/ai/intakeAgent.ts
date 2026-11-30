@@ -168,7 +168,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   }
   // A rating that came with its answers listed but no scale takes them as its scale, so the assistant never has to ask about it (Tamy, 2026-11-10).
   draft = withListedScales(draft)
-  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written' }
+  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written', ...(turn.previous?.agentAskedPurpose ? { purposeAsked: true } : {}), ...(turn.skip ? { skip: true } : {}) }
   const size = history.length
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
   const writes = turnWrites(turn.text, draft, turn.mode)
@@ -359,6 +359,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
     ...(languageConflict ? { languageConflict: true } : {}),
     ...(incomplete ? { incomplete: true } : {}),
     agentAsked: state.asked,
+    ...(state.purposeAsked ? { agentAskedPurpose: true } : {}),
     learningStatedAtStart: turn.previous ? !!turn.previous.learningStatedAtStart : (state.learningStated ?? statesWhatToLearn(turn.source)),
     // The rules flow, if it takes over, does not ask the AI for the brief again.
     aiBriefTried: true,

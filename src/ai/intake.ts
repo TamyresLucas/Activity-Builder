@@ -128,6 +128,8 @@ export interface Proposal {
   incomplete?: boolean
   /** How many questions the intake assistant asked while the plan was not ready (at most three). */
   agentAsked?: number
+  /** The intake assistant already asked what decision the findings serve, so it is never made to ask again (`PURPOSE_MISSING`, Tamy, 2026-11-30). */
+  agentAskedPurpose?: boolean
   /**
    * Whether the researcher's first message (or file) said what they want to learn, as decided on that first turn (Tamy, 2026-11-17): picking one of the assistant's focus choices later
    * does not count, so "What do you want to learn with this study?" is still asked when the first input did not say it clearly.
