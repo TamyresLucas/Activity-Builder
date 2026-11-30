@@ -266,7 +266,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
                   </SelectContent>
                 </Select>
               </div>
-              <p className="max-w-150 text-body-small text-surface-foreground">
+              <p className="text-body-small text-surface-foreground">
                 Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
                 <Button variant="link" size="sm" className="h-auto p-0">Learn how to get started</Button>
               </p>
