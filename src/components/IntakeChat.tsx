@@ -711,8 +711,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                 ) : (
                   (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{composeReply(m.proposal?.intro ?? m.text, m.improvedNote)}</p>
                 )}
-                {/* The message ends with the question it asks, also when its choices sit above the input with the same question as their title (Tamy, 2026-11-13), unless the reply already says it. */}
-                {m.proposal?.clarifications.filter((c) => !(m.proposal?.intro ?? '').includes(c.question.trim())).map((c) => (
+                {/* The message ends with the question it asks, unless the reply already says it. While its choices are open above the input, the card's title asks it, so the message
+                    doesn't say it twice (Tamy, 2026-11-30, UX writing review; it showed in both from 2026-11-13); once answered the card goes and the message keeps the question. */}
+                {m.proposal?.clarifications.filter((c) => !(m.proposal?.intro ?? '').includes(c.question.trim()) && !(optionsShown && m === lastAi && c.question === pending?.question)).map((c) => (
                   <p key={c.question} className="text-body-base text-surface-foreground">
                     {c.question}
                   </p>
