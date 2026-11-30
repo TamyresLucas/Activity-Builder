@@ -306,13 +306,14 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
             </Card>
 
             <Card title="Insights" actions={<Button variant="outline">Explore Insights</Button>}>
-              {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. */}
+              {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
+                  rounded track crops it (Tamy, 2026-11-30). */}
               <Progress
                 value={33}
                 label="Clips Sentiment"
                 detailsStart={<span className="text-success-foreground">33% Positive</span>}
                 detailsEnd={<span className="text-warning-foreground">67% Neutral</span>}
-                className="[&_[role=progressbar]]:bg-warning [&_[role=progressbar]>div]:bg-success"
+                className="[&_[role=progressbar]]:overflow-hidden [&_[role=progressbar]]:bg-warning [&_[role=progressbar]>div]:rounded-none [&_[role=progressbar]>div]:bg-success"
               />
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
