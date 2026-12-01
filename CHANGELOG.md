@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- Opening a study from the Overview eases the builder in: it fades in and settles from slightly below and smaller over about a third of a second (a short fade only with reduced motion).
 - **Deployed** deploy-2026-12-01-2: 530d861 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - In the Overview's breadcrumb, "Projects" darkens on hover and shows "Back to projects" at once, like the builder's project crumb; this prototype has no projects page, so a click does nothing.
 - The Overview's top bar has a breadcrumb, Projects / the project (with its open folder), and a menu beside it to switch project: the Overview then shows that project's studies, and a new study started there is created in it. The prototype has one real project, so two sample projects with no studies (Checkout redesign, Brand perception) stand in for the others. While a new study is being created, the builder's breadcrumb shows the project it goes into.

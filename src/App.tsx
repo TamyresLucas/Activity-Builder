@@ -1334,7 +1334,10 @@ export default function App() {
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
           {overview ? (
             <ProjectOverview activities={activities} project={project} onSwitchProject={setProject} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
-          ) : (<>
+          ) : (
+          // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
+          // does not replay it, since this wrapper stays mounted.
+          <div className="study-enter flex min-h-0 flex-1 flex-col">
           <TopBar
             activity={activity}
             activities={activities}
@@ -1527,7 +1530,7 @@ export default function App() {
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
-          </>)}
+          </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
