@@ -128,5 +128,6 @@ describe('the thinking line while the assistant works (Tamy, 2026-11-30)', () =>
     expect(thinkingLabel(false, false)).toBe('Filling in your study plan…')
     expect(thinkingLabel(true, false)).toBe('Updating your study plan…')
     expect(thinkingLabel(true, true)).toBe('Checking your study plan…')
-  })
+    // Importing the whole New study chat can take over 5 s while the full suite runs.
+  }, 30_000)
 })

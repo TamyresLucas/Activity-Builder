@@ -250,7 +250,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       />
     )
   }
-  return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} onSkip={onSkip && (() => onSkip(message.id))} skipLabel="Skip review" />
+  return <ChatStepper title={message.resolved ? "Study review" : "Review your questions"}
+        summaryCard items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} onSkip={onSkip && (() => onSkip(message.id))} skipLabel="Skip review" />
 }
 
 /** Where this viewer's floating chat was dragged to. */

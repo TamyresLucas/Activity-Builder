@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, ChatChoices, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Button, ChatChoices, QuestionCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, CaretLeft, CaretRight, CaretUp, Check, X } from '@phosphor-icons/react'
 
 export interface StepChoice {
@@ -41,6 +41,7 @@ export function ChatStepper({
   picked,
   onSkip,
   skipLabel = 'Skip',
+  summaryCard,
 }: {
   title: ReactNode
   items: StepperItem[]
@@ -57,6 +58,8 @@ export function ChatStepper({
   onSkip?: () => void
   /** The Skip button's label. */
   skipLabel?: string
+  /** Once resolved, show a collapsible card like the Summary's ("Research Goal"): white, bordered, the title as its label (the chat review's "Study review"; Tamy, 2026-12-01). The open steps keep the chat box's header. */
+  summaryCard?: boolean
 }) {
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -68,22 +71,49 @@ export function ChatStepper({
   }, [])
   if (!items.length) return null
 
+  // The header: the title and on the right the X (onSkip) or the caret that hides the card.
+  const header = (control: ReactNode) => (
+    <span className="flex items-start justify-between gap-2">
+      <span className="min-w-0">{title}</span>
+      {control}
+    </span>
+  )
+  const caret = (
+    // The same caret as the setup's choice lists: the card can be hidden to read the conversation above.
+    <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide' : 'Show'} onClick={() => setOpen((v) => !v)}>
+      {open ? <CaretDown size={16} aria-hidden /> : <CaretUp size={16} aria-hidden />}
+    </Button>
+  )
+
   if (resolved) {
-    return (
-      <ChatChoices title={title}>
-        <ul className="flex flex-col gap-2 px-6 py-4">
-          {items.map((item) => {
-            const picked = item.choices.find((c) => c.value === resolved[item.id] && c.value !== 'dismiss')
-            return (
-              <li key={item.id} className="flex items-start gap-3 text-body-small text-surface-foreground">
-                <span className="min-w-0 flex-1">{item.label ?? item.title}</span>
-                <span className="shrink-0 text-ui-caption text-secondary-muted-foreground">{picked ? (picked.doneTitle ?? picked.title) : 'No change'}</span>
-              </li>
-            )
-          })}
-        </ul>
-      </ChatChoices>
+    // Afterwards a collapsible card lists only what changed, with the done word ("Applied"), or says nothing changed (Tamy, 2026-12-01).
+    const changed = items.flatMap((item) => {
+      const c = item.choices.find((ch) => ch.value === resolved[item.id] && ch.value !== 'dismiss')
+      return c ? [{ item, done: c.doneTitle ?? c.title }] : []
+    })
+    const body = changed.length ? (
+      <ul className={`flex flex-col gap-2 ${summaryCard ? 'px-4 pb-4' : 'px-6 py-4'}`}>
+        {changed.map(({ item, done }) => (
+          <li key={item.id} className="flex items-start gap-3 text-body-small text-surface-foreground">
+            <span className="min-w-0 flex-1">{item.label ?? item.title}</span>
+            <span className="shrink-0 text-ui-caption text-secondary-muted-foreground">{done}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className={`text-body-small text-secondary-muted-foreground ${summaryCard ? 'px-4 pb-4' : 'px-6 py-4'}`}>No changes were made.</p>
     )
+    if (summaryCard)
+      return (
+        <QuestionCard className="flex w-full flex-col gap-0 rounded-xl border border-border p-0">
+          <div className="flex items-center justify-between gap-2 p-4">
+            <p className="text-ui-label text-surface-foreground">{title}</p>
+            {caret}
+          </div>
+          {open && body}
+        </QuestionCard>
+      )
+    return <ChatChoices title={header(caret)}>{open && body}</ChatChoices>
   }
 
   const last = items.length - 1
@@ -111,27 +141,21 @@ export function ChatStepper({
 
   return (
     <ChatChoices
-      title={
-        <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0">{title}</span>
-          {onSkip ? (
-            // The chat review: Skip closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16). An X icon button, named by its label and tooltip (Tamy, 2026-12-01).
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={skipLabel} disabled={disabled} onClick={onSkip}>
-                  <X size={16} aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{skipLabel}</TooltipContent>
-            </Tooltip>
-          ) : (
-            // The same caret as the setup's choice lists: the steps can be hidden to read the conversation above.
-            <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide the steps' : 'Show the steps'} onClick={() => setOpen((v) => !v)}>
-              {open ? <CaretDown size={16} aria-hidden /> : <CaretUp size={16} aria-hidden />}
-            </Button>
-          )}
-        </span>
-      }
+      title={header(
+        onSkip ? (
+          // The chat review: the X closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16). An X icon button, named by its label and tooltip (Tamy, 2026-12-01).
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={skipLabel} disabled={disabled} onClick={onSkip}>
+                <X size={16} aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{skipLabel}</TooltipContent>
+          </Tooltip>
+        ) : (
+          caret
+        ),
+      )}
     >
       {open && (
         <>
