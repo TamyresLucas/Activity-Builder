@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- A replaced answer option now shows its change inside its own card ("18 ~~to 25~~ –24"), instead of a red row plus a separate green one. Options that are only added appear where they fall in the list. The inline diff compares words, numbers and punctuation, so only what changes is marked.
 - A chat review note on a question's answer options now shows the new options on the question's card: options to be removed are crossed out in red (a blank one by its placeholder), and new ones are shown in green after the list, until Apply. Apply then writes that list. Duplicate, blank and "Other, please specify" options are fixed by rules. Any other options note (such as overlapping or missing ranges) goes to the fix prompt in the note's own words. Claude doc updated (Fix tab).
 - In an inline rewording, the words to be removed are crossed out in the destructive color.
 - A proposed rewording now reads inline in the text's place on its card (questions, welcome, goodbye, research goal, audience profile): removed words are crossed out, added words show in the success color, and unchanged words stay as they are. The text keeps its own style, and its editor stays hidden until Apply.

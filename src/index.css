@@ -128,6 +128,10 @@
   color: var(--color-destructive-foreground);
   text-decoration: line-through;
 }
+[data-option-changed] input,
+[data-option-changed] input + div[aria-hidden] {
+  color: transparent;
+}
 [data-option-added] input + div[aria-hidden],
 [data-option-added] input {
   color: var(--color-success-foreground);

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -7,7 +7,8 @@ import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, Ques
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
-import { listDiff } from '../../wordDiff'
+import { listRows, type ListRow } from '../../wordDiff'
+import { WordDiff } from '../WordDiff'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
@@ -104,7 +105,7 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
         </div>
       )
     }
-    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} proposed={proposedOptions ? listDiff(options, proposedOptions) : undefined} />
+    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} proposed={proposedOptions ? listRows(options, proposedOptions) : undefined} />
   }
 
   if (kind === 'ranking') {
@@ -188,6 +189,32 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
   )
 }
 
+/**
+ * One option row under a review step's proposal (Tamy, 2026-12-01): removed, it is crossed out (index.css, [data-option-removed]); replaced, its card shows the diff ("18 ~~to 25~~ –24")
+ * over its own text, which is hidden ([data-option-changed]), placed where the option's input sits.
+ */
+function ChangedOption({ to, from, removed, children }: { to?: string; from: string; removed: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
+  useLayoutEffect(() => {
+    const input = to === undefined ? null : ref.current?.querySelector('input')
+    if (!input || !ref.current) return setBox(null)
+    const outer = ref.current.getBoundingClientRect()
+    const r = input.getBoundingClientRect()
+    setBox({ left: r.left - outer.left, top: r.top - outer.top, width: r.width, height: r.height })
+  }, [to, from])
+  return (
+    <div ref={ref} className="relative" data-option-removed={removed ? '' : undefined} data-option-changed={to !== undefined ? '' : undefined}>
+      {children}
+      {to !== undefined && box && (
+        <div className="pointer-events-none absolute flex items-center overflow-hidden text-body-base text-surface-foreground" style={box}>
+          <WordDiff before={from} after={to} className="truncate whitespace-nowrap" />
+        </div>
+      )}
+    </div>
+  )
+}
+
 let nextOptionId = 0
 const newOptionId = () => `option-${nextOptionId++}`
 
@@ -195,7 +222,26 @@ const newOptionId = () => `option-${nextOptionId++}`
  * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
-function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps>; proposed?: { removed: number[]; added: string[] } }) {
+function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps>; proposed?: ListRow[] }) {
+  // A review step's proposed options, by current option: changed (its diff shows in its own card), removed, and the new ones that follow it (index -1: before the first).
+  const changeTo = new Map<number, string>()
+  const removed = new Set<number>()
+  const addedAfter = new Map<number, string[]>()
+  let at = -1
+  for (const row of proposed ?? []) {
+    if (row.kind === 'ins') addedAfter.set(at, [...(addedAfter.get(at) ?? []), row.text])
+    else {
+      at = row.index
+      if (row.kind === 'change') changeTo.set(row.index, row.to)
+      if (row.kind === 'del') removed.add(row.index)
+    }
+  }
+  const addedRows = (after: number) =>
+    (addedAfter.get(after) ?? []).map((text, k) => (
+      <div key={`added-${after}-${k}`} data-option-added="">
+        <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={after + 2 + k} label={text} locked placeholder="" placeholderTone="regular" onLabelChange={() => undefined} />
+      </div>
+    ))
   const [dragging, setDragging] = useState<string | null>(null)
   const [stored, setStored] = useState<string[]>(() => options.map(newOptionId))
   // Options changed from outside (another panel, the AI): give any rows that no longer line up fresh ids.
@@ -244,8 +290,10 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="flex flex-col gap-2">
+          {addedRows(-1)}
           {options.map((text, i) => (
-            <div key={ids[i]} data-option-removed={proposed?.removed.includes(i) ? '' : undefined}>
+            <Fragment key={ids[i]}>
+            <ChangedOption to={changeTo.get(i)} from={text} removed={removed.has(i)}>
             <SortableOption
               id={ids[i]}
               kind={kind}
@@ -259,13 +307,9 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
               addDisabled={options.length >= MAX_CHOICES}
               {...markFor(i)}
             />
-            </div>
-          ))}
-          {/* The options the review step adds, shown in green after the list until Apply. */}
-          {proposed?.added.map((text, k) => (
-            <div key={`added-${k}`} data-option-added="">
-              <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={options.length + k + 1} label={text} locked placeholder="" placeholderTone="regular" onLabelChange={() => undefined} />
-            </div>
+            </ChangedOption>
+            {addedRows(i)}
+            </Fragment>
           ))}
         </div>
       </SortableContext>
