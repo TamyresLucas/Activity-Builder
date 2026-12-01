@@ -44,9 +44,9 @@ export function missingContextIssues(activity: Activity): { number: number; note
   return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing guidance for the AI moderator.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
 }
 
-/** An out-of-scope note as a removal: the reason, then "Remove this question." (in place of linking it to an objective). */
+/** An out-of-scope note as a removal: "Remove this question." first, then why (Tamy, 2026-12-01: "the recommended action should be displayed first, then the relevance"), in place of linking it to an objective. */
 export const outOfScopeNote = (headline: string) =>
-  `${headline.replace(/\s*(You can also link it to the objective it serves\.|Link it to the objective it serves, or remove it\.)\s*$/, '').replace(/[.\s]*$/, '.')} Remove this question.`
+  `Remove this question. ${headline.replace(/\s*(You can also link it to the objective it serves\.|Link it to the objective it serves, or remove it\.)\s*$/, '').replace(/[.\s]*$/, '.')}`
 
 export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string; /** A note that asks for new wording and has none yet: `withWordings` asks the AI for it. */ reword?: Finding; /** The question is out of scope: the step removes it. */ remove?: boolean }[] {
   const findings = allFindings(activity)

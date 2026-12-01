@@ -55,8 +55,8 @@ describe('an out-of-scope question in the review', () => {
   it('is a removal, not a choice between linking and removing (Tamy, 2026-12-01)', async () => {
     const { outOfScopeNote } = await import('../ai/useGeminiChat')
     expect(outOfScopeNote('None of the learning objectives is about football, so it is outside a study on why subscribers stay. Link it to the objective it serves, or remove it.')).toBe(
-      'None of the learning objectives is about football, so it is outside a study on why subscribers stay. Remove this question.',
+      'Remove this question. None of the learning objectives is about football, so it is outside a study on why subscribers stay.',
     )
-    expect(outOfScopeNote('It is off topic and could be removed. You can also link it to the objective it serves.')).toBe('It is off topic and could be removed. Remove this question.')
+    expect(outOfScopeNote('It is off topic and could be removed. You can also link it to the objective it serves.')).toBe('Remove this question. It is off topic and could be removed.')
   })
 })
