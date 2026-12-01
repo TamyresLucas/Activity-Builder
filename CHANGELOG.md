@@ -3,7 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
-- On the Overview's studies table, the header row no longer turns accent-soft on hover; a column title turns accent-foreground instead (the actions column has no title and doesn't change).
+- On the Overview's studies table, the header row no longer turns accent-soft on hover. Only a column title that sorts the column turns accent-foreground on hover; no column sorts yet, so none changes.
 
 ## 2026-11-30
 - **Deployed** deploy-2026-11-30-7: 8db0a35 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
