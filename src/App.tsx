@@ -1238,6 +1238,12 @@ export default function App() {
       queueRewrite(messageId, `the ${name}`, `the ${name}`, item.note.trim())
       return
     }
+    // A note on the study as a whole: the AI makes it, with the other rewrites, in one message when the review ends.
+    if (stepId.startsWith('study:')) {
+      const item = message.blocks?.flatMap((b) => (b.type === 'study' ? b.items : [])).find((s) => `study:${s.rule}` === stepId)
+      if (item) queueRewrite(messageId, 'the study', 'the study as a whole', item.note)
+      return
+    }
     if (stepId.startsWith('rec:')) {
       for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (`rec:${item.id}` === stepId && !item.added) createRecommendation(messageId, item)
       return

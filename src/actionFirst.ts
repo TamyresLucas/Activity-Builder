@@ -1,5 +1,5 @@
 /** Verbs a note's action starts with ("Reword it so…", "Rephrase the ranges…", "Remove this question."). */
-const ACTION = /^(Add|Allow|Ask|Avoid|Change|Clarify|Combine|Convert|Cut|Delete|Describe|Drop|Ensure|Explain|Focus|Give|Group|Include|Keep|Link|Make|Merge|Move|Name|Rephrase|Replace|Remove|Reword|Rewrite|Say|Set|Shorten|Specify|Split|State|Tell|Turn|Use|Write)\b/
+const ACTION = /^(Add|Allow|Ask|Avoid|Change|Clarify|Combine|Convert|Cut|Delete|Describe|Drop|Ensure|Explain|Focus|Give|Group|Include|Keep|Link|Make|Merge|Move|Name|Reduce|Rephrase|Replace|Remove|Reword|Rewrite|Say|Set|Shorten|Specify|Split|State|Tell|Turn|Use|Write)\b/
 
 /**
  * A review note with its recommended action first, then why (Tamy, 2026-12-01: "the recommended action should be displayed first, then the relevance", for every note): the sentences that

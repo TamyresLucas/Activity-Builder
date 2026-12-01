@@ -6,7 +6,7 @@ import { QUESTION_KIND_LABELS } from '../types'
 import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
 import { aiError, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
-import { allFindings } from '../quality/evaluate'
+import { activityFindings, allFindings } from '../quality/evaluate'
 import type { Finding } from '../quality/types'
 import { fixWithAI } from './fix'
 import { finding } from '../quality/rules/helpers'
@@ -27,6 +27,8 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
+  /** The checks' notes on the study as a whole (too many open-ended questions, the question limit, …), steps of the review after the brief (Tamy, 2026-12-01: they were under the Summary's numbers). */
+  | { type: 'study'; items: { rule: string; note: string }[] }
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
   | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
@@ -503,15 +505,17 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const parts: string[] = []
         // The notes on the research goal and the audience profile are steps of the review too, the first ones (Tamy, 2026-12-01: they only pointed to the Summary tab).
         const briefItems = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, ...(brief[field]!.suggestion ? { suggestion: brief[field]!.suggestion, current: field === 'goal' ? created.goal : created.audienceDescription } : {}) }] : []))
+        const studyItems = FEATURES.qualityCheck ? [] : activityFindings(allFindings(created)).map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
         if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length === 2 ? 'notes' : 'a note'} on your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')} (on the Summary tab).`)
         if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
-        if (!FEATURES.qualityCheck && (briefItems.length || review.issues.length || review.recommendations.length))
+        if (!FEATURES.qualityCheck && (briefItems.length || studyItems.length || review.issues.length || review.recommendations.length))
           parts.push(
-            `${[briefItems.length && `something to improve in your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')}`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
+            `${[briefItems.length && `something to improve in your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')}`, studyItems.length && `${studyItems.length === 1 ? 'a note' : `${studyItems.length} notes`} on the study as a whole`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
           )
         const blocks: ChatBlock[] = []
         if (!FEATURES.qualityCheck && briefItems.length) blocks.push({ type: 'brief', items: briefItems })
+        if (studyItems.length) blocks.push({ type: 'study', items: studyItems })
         if (review.issues.length)
           blocks.push({
             type: 'issues',

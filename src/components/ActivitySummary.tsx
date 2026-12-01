@@ -275,7 +275,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
           <StatCard variant="default" label="Closed-ends" value={asked(activity.questions).filter((q) => q.kind !== 'open-end').length} />
         </div>
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
-        {listedActivity.length > 0 && (
+        {/* With Optimize off they are steps of the chat review instead (Tamy, 2026-12-01: "this should be a note in the review"). */}
+        {FEATURES.qualityCheck && listedActivity.length > 0 && (
           <div className="-mx-2">
             <FeedbackList findings={listedActivity} />
           </div>

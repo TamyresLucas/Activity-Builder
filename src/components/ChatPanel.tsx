@@ -174,7 +174,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
 }
 
 /** A review is waiting for the researcher's answers: it has findings to answer and was not resolved yet. */
-export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved && !!m.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved && !!m.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.type === 'study' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
 
 /**
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
@@ -195,6 +195,20 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           title: actionFirst(/[.!?]$/.test(b.note) ? b.note : `${b.note}.`),
           // Its rewording shows on the Summary's card (Tamy, 2026-12-01).
           onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion ? { text: b.suggestion } : undefined, b.field) : undefined,
+          choices: [
+            { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
+            { value: 'dismiss', title: 'Dismiss' },
+          ],
+        })
+  // Then the notes on the study as a whole (Tamy, 2026-12-01: they were under the Summary's numbers).
+  for (const block of message.blocks ?? [])
+    if (block.type === 'study')
+      for (const s of block.items)
+        items.push({
+          id: `study:${s.rule}`,
+          label: 'Study',
+          title: actionFirst(s.note),
+          onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
             { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },
@@ -296,7 +310,7 @@ function Blocks({
   onApply?: Props['onApplySuggestion']
 }) {
   // A review's findings (quality notes and questions to add) are answered one at a time in the stepper (2026-11-13); errors (a type the method doesn't offer) stay listed.
-  const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+  const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.type === 'study' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
   if (reviewed) {
     const errors = message.blocks!.flatMap((b) => (b.type === 'issues' ? [{ ...b, items: b.items.filter((i) => i.tone === 'error') }] : [])).filter((b) => b.items.length)
     return (
@@ -308,7 +322,7 @@ function Blocks({
     )
   }
   const render = (block: ChatBlock, index: number) =>
-    block.type === 'brief' ? null : block.type === 'issues' ? (
+    block.type === 'brief' || block.type === 'study' ? null : block.type === 'issues' ? (
       <div key={index} className="flex flex-col gap-2">
         {block.items.map((i) => (
           <Row
