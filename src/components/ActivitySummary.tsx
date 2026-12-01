@@ -1,6 +1,6 @@
 import { FEATURES } from '../features'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
@@ -54,15 +54,28 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi }: { label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string } }) {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused }: {
+  /** A review step's proposed text for this card, when the card is not found by `target` (a question's guidance in its settings). */ proposed?: string;
+  /** The card a review step is about: highlighted and scrolled into view (Tamy, 2026-12-01). */ focused?: boolean; label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string } }) {
   const quality = useQuality()
   const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
   const textProps = markProps(proofread, proofreadKey, value, onChange)
-  const proposed = useProposal(target ?? '', value)
+  const fromReview = useProposal(target ?? '', value)
+  const proposed = given !== undefined && given.trim() !== value.trim() ? given : fromReview
+  const cardRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // Scrolled into view in its own panel (never scrollIntoView, which scrolls the page too).
+    const card = cardRef.current
+    if (!focused || !card) return
+    let box = card.parentElement
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    if (box) box.scrollTo({ top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: 'smooth' })
+  }, [focused])
   return (
     <QuestionCard
-      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+      ref={cardRef}
+      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : focused ? 'border-input-accent shadow-lg' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.

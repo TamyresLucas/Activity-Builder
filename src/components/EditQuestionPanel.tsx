@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { contextAskAiId } from './CardAskAi'
 import {
   Button,
@@ -21,6 +22,7 @@ import { TextCard } from './ActivitySummary'
 import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
 import { StimulusSection } from './StimulusSection'
 import { METHODS, hasFollowUps } from '../methods'
+import { ReviewProposalContext } from '../reviewProposal'
 import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
@@ -57,6 +59,9 @@ const SCALE_SIZES = [3, 5]
 export function EditQuestionPanel({ question, method, number, onChange, objectives = [], onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
+  // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
+  const proposal = useContext(ReviewProposalContext)
+  const proposedContext = proposal?.id === question.id ? proposal.context : undefined
   // A description collects no data: only its label and a stimulus to show with it (Tamy, 2026-11-16). The kinds below each check their own type, and follow-ups are for kinds that are answered.
   const description = isDescription(question)
   const tag = (field: QuestionField) => !FEATURES.builderInferredTags ? null : <InferredTag onConfirm={onConfirmInferred && (() => onConfirmInferred(field))} onReject={onRejectInferred && ((wanted) => onRejectInferred(field, wanted))} />
@@ -197,6 +202,8 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
             onChange={(aiContext) => onChange({ aiContext })}
             proofreadKey={`c:${question.id}`}
             withNotes={false}
+            proposed={proposedContext}
+            focused={!!proposedContext && proposedContext.trim() !== question.aiContext.trim()}
           />
         </section>
         )}

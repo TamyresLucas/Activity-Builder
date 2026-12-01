@@ -506,6 +506,12 @@ export default function App() {
   }
   /** The new wording the open review step proposes, shown on the card that holds the text (reviewProposal.ts; Tamy, 2026-12-01). */
   const [reviewProposal, setReviewProposal] = useState<ReviewProposal>(null)
+  /** A review step opened a question's settings: the next step or the end of the review closes them. */
+  const reviewOpenedSettings = useRef(false)
+  const closeReviewSettings = () => {
+    if (reviewOpenedSettings.current) setSelectedId(null)
+    reviewOpenedSettings.current = false
+  }
   /** Review study was clicked while suggested improvements wait for an answer: they show in the chat box, one at a time (Tamy, 2026-12-01). */
   const [reviewingSuggestions, setReviewingSuggestions] = useState(false)
   const endSuggestionReview = () => {
@@ -1254,6 +1260,7 @@ export default function App() {
     chat.markResolved(messageId, answers)
     setReviewFocus(null)
     setReviewProposal(null)
+    closeReviewSettings()
     // The rewrites applied that the AI makes, as one message of the researcher's, sent once the review ends (Tamy, 2026-12-01: not one message per Apply).
     const rewrites = pendingRewrites.current[messageId] ?? []
     delete pendingRewrites.current[messageId]
@@ -1398,7 +1405,15 @@ export default function App() {
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
-            setReviewProposal(proposed?.text || proposed?.options ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
+            setReviewProposal(proposed?.text || proposed?.options || proposed?.context ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
+            // A step about a question setting (its guidance) opens the question's settings, with that card highlighted; another step closes what a step opened (Tamy, 2026-12-01).
+            if (question && proposed?.context) {
+              reviewOpenedSettings.current = true
+              setSelectedId(question.id)
+            } else if (reviewOpenedSettings.current) {
+              reviewOpenedSettings.current = false
+              setSelectedId(null)
+            }
             if (question) scrollTo(question.id, false, true)
           }}
           onApplySuggestion={applySuggestion}
@@ -1411,6 +1426,7 @@ export default function App() {
             chat.markResolved(messageId, {})
             setReviewFocus(null)
             setReviewProposal(null)
+            closeReviewSettings()
           }}
           starters={starters}
           // With suggested improvements waiting, Review study goes through them first, in review mode (Tamy, 2026-12-01); the full review runs when none wait.

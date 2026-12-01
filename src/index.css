@@ -136,3 +136,8 @@
 [data-option-added] input {
   color: var(--color-success-foreground);
 }
+
+/* The question a review step is about keeps its text editor in its default state (Tamy, 2026-12-01): no selected underline, though the card is highlighted. */
+[data-review-focused] button[aria-label^="Question title"] {
+  border-color: transparent;
+}
