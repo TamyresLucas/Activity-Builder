@@ -466,11 +466,11 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
           }}
         />
         <div className="flex flex-col gap-1">
-        {/* Review study above the chat box, always there (Tamy, 2026-12-01; it was in the header from 2026-11-25): disabled while a review or the suggested improvements wait for
-            answers in the box, or the AI is answering. The default size, as the Outline's Add Question button. */}
-        {onReviewStudy && (
+        {/* Review study above the chat box (Tamy, 2026-12-01; it was in the header from 2026-11-25), hidden in review mode, while a review or the suggested improvements wait for
+            answers in the box (Tamy, 2026-12-01), and disabled while the AI is answering. The default size, as the Outline's Add Question button. */}
+        {onReviewStudy && !openReview && !(reviewingSuggestions && suggestions?.length) && (
           <div className="mb-2 flex">
-            <Button variant="outline" disabled={status !== 'idle' || !!openReview || !!(reviewingSuggestions && suggestions?.length)} onClick={onReviewStudy}>
+            <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
               {/* The line check-circle (Tamy, 2026-12-01; a sparkle before). */}
               <CheckCircle size={16} aria-hidden /> Review study
             </Button>

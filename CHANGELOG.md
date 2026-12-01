@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- Review study is hidden in review mode (while a review or the suggested improvements wait for answers in the chat box), and shows again once it ends.
 - Review study's icon is the line check-circle (it was a sparkle).
 - Review study sits above the builder chat's message box again and is always shown (it was in the chat's header): it is disabled while a review or the suggested improvements wait for answers, or the AI is answering.
 - The chat review's Skip review is an X icon button in the review's header, named and tooltipped Skip review.
