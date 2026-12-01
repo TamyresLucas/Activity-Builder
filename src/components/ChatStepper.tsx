@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, ChatChoices } from '@discuss-ds/ui'
-import { CaretDown, CaretLeft, CaretRight, CaretUp, Check } from '@phosphor-icons/react'
+import { Button, ChatChoices, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { CaretDown, CaretLeft, CaretRight, CaretUp, Check, X } from '@phosphor-icons/react'
 
 export interface StepChoice {
   value: string
@@ -103,10 +103,15 @@ export function ChatStepper({
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">{title}</span>
           {onSkip ? (
-            // The chat review: Skip closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16).
-            <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onSkip}>
-              {skipLabel}
-            </Button>
+            // The chat review: Skip closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16). An X icon button, named by its label and tooltip (Tamy, 2026-12-01).
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={skipLabel} disabled={disabled} onClick={onSkip}>
+                  <X size={16} aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{skipLabel}</TooltipContent>
+            </Tooltip>
           ) : (
             // The same caret as the setup's choice lists: the steps can be hidden to read the conversation above.
             <Button type="button" variant="ghost" size="icon-sm" aria-expanded={open} aria-label={open ? 'Hide the steps' : 'Show the steps'} onClick={() => setOpen((v) => !v)}>

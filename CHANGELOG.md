@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- The chat review's Skip review is an X icon button in the review's header, named and tooltipped Skip review.
 - Suggested improvements show only in review mode: Review study opens them first when any wait, in the chat box's card (white, bordered) one at a time, and each step selects and centers on the canvas what it changes. The buttons read Apply and Dismiss, and the suggestion shows without "Suggested:" before it. While they are open the canvas can't open a question's settings over the chat; Done applies the accepted ones and leaves review mode.
 - **Deployed** deploy-2026-12-01-6: 61e8429 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - A study imported from a file shows the Inferred tag on its background context (the AI wrote it, since a discussion guide has none), with both thumbs, and the import recap says the AI wrote it; the Subscriber Study sample shows this. A study built from the New study chat takes its background context from what the researcher said in the Study plan's details, untagged; with none, the AI infers it from the brief and tags it.
