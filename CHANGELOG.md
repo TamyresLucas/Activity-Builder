@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- Review study hides as soon as it is clicked, while the AI prepares the review, and review mode ends by itself once every finding or suggestion has been accepted or dismissed (the X still closes it early).
 - The chat review and the suggested improvements have only Dismiss and Accept, and each acts at once: Accept changes the study now (a review finding without its exact wording is rewritten by the AI right away), and the step then shows a disabled Applied button with a check instead of Dismiss and Accept. There is no Done (it applied everything only when clicked, so nothing changed when it was missed); the X (Close review) ends review mode, and the chat says what was applied.
 - In the suggested improvements, Apply applies the change at once and Dismiss keeps what the researcher wrote at once (before, both only marked the answer until Done on the last step): the next suggestion takes its place with its question selected, there is no Done, and after the last one the card closes and the chat says what was applied. Applying one keeps the others waiting; one whose text changed since is dropped and the summary says so.
 - Review study is hidden in review mode (while a review or the suggested improvements wait for answers in the chat box), and shows again once it ends.

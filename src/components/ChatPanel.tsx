@@ -149,8 +149,11 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
         onAnswer
           ? (id, value) => {
               if (answered[id] === 'accept') return
-              setAnswered((a) => ({ ...a, [id]: value }))
+              const next = { ...answered, [id]: value }
+              setAnswered(next)
               onAnswer(id, value === 'accept')
+              // Every suggestion answered: review mode ends by itself (Tamy, 2026-12-01).
+              if (changes.every((c) => c.id in next)) onClose?.()
             }
           : undefined
       }
@@ -219,8 +222,11 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         onDone={() => undefined}
         onPick={(id, value) => {
           if (answered[id] && answered[id] !== 'dismiss') return
-          setAnswered((a) => ({ ...a, [id]: value }))
+          const next = { ...answered, [id]: value }
+          setAnswered(next)
           onAnswer(message.id, id, value)
+          // Every finding answered: review mode ends by itself (Tamy, 2026-12-01).
+          if (items.every((i) => i.id in next)) onResolve?.(message.id, next)
         }}
         onSkip={() => (Object.keys(answered).length ? onResolve?.(message.id, answered) : onSkip?.(message.id))}
         skipLabel="Close review"
@@ -318,6 +324,13 @@ export function ChatPanel({ onAnswerReview, onCloseSuggestions, suggestions, onA
   const busy = status !== 'idle'
   /** The latest review still waiting for answers: shown in the chat box. */
   const openReview = [...messages].reverse().find(isOpenReview)
+  // Review study hides as soon as it is clicked, while the AI prepares the review (Tamy, 2026-12-01), until the review shows (it then stays hidden in review mode) or the AI is done.
+  const [reviewAsked, setReviewAsked] = useState(false)
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    if (openReview || reviewingSuggestions || (wasBusy.current && status === 'idle')) setReviewAsked(false)
+    wasBusy.current = status !== 'idle'
+  }, [status, openReview, reviewingSuggestions])
   // Where the floating chat was dragged to, from its corner (bottom right), kept for this viewer; it never leaves the page (2026-11-13: Lev asked to move it).
   const panel = useRef<HTMLElement>(null)
   const [offset, setOffset] = useState<{ x: number; y: number }>(() => {
@@ -512,9 +525,16 @@ export function ChatPanel({ onAnswerReview, onCloseSuggestions, suggestions, onA
         <div className="flex flex-col gap-1">
         {/* Review study above the chat box (Tamy, 2026-12-01; it was in the header from 2026-11-25), hidden in review mode, while a review or the suggested improvements wait for
             answers in the box (Tamy, 2026-12-01), and disabled while the AI is answering. The default size, as the Outline's Add Question button. */}
-        {onReviewStudy && !openReview && !reviewingSuggestions && (
+        {onReviewStudy && !openReview && !reviewingSuggestions && !reviewAsked && (
           <div className="mb-2 flex">
-            <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
+            <Button
+              variant="outline"
+              disabled={status !== 'idle'}
+              onClick={() => {
+                setReviewAsked(true)
+                onReviewStudy()
+              }}
+            >
               {/* The line check-circle (Tamy, 2026-12-01; a sparkle before). */}
               <CheckCircle size={16} aria-hidden /> Review study
             </Button>
