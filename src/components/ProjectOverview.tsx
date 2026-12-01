@@ -421,9 +421,17 @@ function OverviewTopBar({ project, projects, onSwitchProject, sidebarOpen, onTog
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
       {/* Projects / the project, with a menu to switch project (Tamy, 2026-12-01), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
-          the page, in bold. There is no projects list page yet, so "Projects" is not a link. */}
+          the page, in bold. "Projects" hovers like the builder's project crumb, with "Back to projects" at once (Tamy, 2026-12-01); this prototype has no projects page, so a click
+          goes nowhere. */}
       <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
-        <span className="shrink-0 text-muted-foreground">Projects</span>
+        <Tooltip delayDuration={0}>
+          <TooltipTrigger asChild>
+            <button type="button" className="shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground">
+              Projects
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>Back to projects</TooltipContent>
+        </Tooltip>
         <span className="shrink-0 text-muted-foreground">/</span>
         <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-foreground" aria-current="page">
           <FolderOpen size={16} weight="fill" aria-hidden className="shrink-0" />
