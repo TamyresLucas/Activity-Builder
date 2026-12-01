@@ -1209,6 +1209,16 @@ export default function App() {
   const answerReviewStep = (messageId: string, stepId: string, value: string) => {
     const message = chat.messages.find((m) => m.id === messageId)
     if (!message || value === 'dismiss') return
+    // The research goal or the audience profile: the review's rewording when it wrote one, else the chat rewrites it from the note, now.
+    if (stepId.startsWith('brief:')) {
+      const field = stepId === 'brief:goal' ? 'goal' : 'audience'
+      const item = message.blocks?.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => b.field === field)
+      if (!item) return
+      if (item.suggestion) return dispatch({ type: 'UPDATE_META', updates: field === 'goal' ? { goal: item.suggestion } : { audienceDescription: item.suggestion } })
+      setAskAiIds([])
+      void chat.send(`Improve the ${field === 'goal' ? 'research goal' : 'audience profile'} (${item.note.trim()}), following this recommendation. Keep what it is about.`, missing, null, { statusText: `Rewriting the ${field === 'goal' ? 'research goal' : 'audience profile'}…` })
+      return
+    }
     if (stepId.startsWith('rec:')) {
       for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (`rec:${item.id}` === stepId && !item.added) createRecommendation(messageId, item)
       return

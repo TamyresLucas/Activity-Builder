@@ -167,7 +167,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
 }
 
 /** A review is waiting for the researcher's answers: it has findings to answer and was not resolved yet. */
-export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved && !!m.blocks?.some((b) => b.type === 'recommendations' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved && !!m.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
 
 /**
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
@@ -177,6 +177,21 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   /** The findings answered so far (each acted on when answered). */
   const [answered, setAnswered] = useState<Record<string, string>>({})
   const items: StepperItem[] = []
+  // The research goal and the audience profile first, as the study's foundation (Tamy, 2026-12-01): the note, and the rewording when the review wrote one.
+  for (const block of message.blocks ?? [])
+    if (block.type === 'brief')
+      for (const b of block.items)
+        items.push({
+          id: `brief:${b.field}`,
+          label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
+          title: /[.!?]$/.test(b.note) ? b.note : `${b.note}.`,
+          ...(b.suggestion ? { detail: `Suggested: ${b.suggestion}` } : {}),
+          onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
+          choices: [
+            { value: 'improve', title: 'Accept', doneTitle: 'Accepted' },
+            { value: 'dismiss', title: 'Dismiss' },
+          ],
+        })
   const notesBy = new Map<number, string[]>()
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
@@ -257,7 +272,7 @@ function Blocks({
   onApply?: Props['onApplySuggestion']
 }) {
   // A review's findings (quality notes and questions to add) are answered one at a time in the stepper (2026-11-13); errors (a type the method doesn't offer) stay listed.
-  const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
+  const reviewed = !!message.blocks?.some((b) => b.type === 'recommendations' || b.type === 'brief' || b.items.some((i) => 'tone' in i && i.tone === 'quality'))
   if (reviewed) {
     const errors = message.blocks!.flatMap((b) => (b.type === 'issues' ? [{ ...b, items: b.items.filter((i) => i.tone === 'error') }] : [])).filter((b) => b.items.length)
     return (
@@ -269,7 +284,7 @@ function Blocks({
     )
   }
   const render = (block: ChatBlock, index: number) =>
-    block.type === 'issues' ? (
+    block.type === 'brief' ? null : block.type === 'issues' ? (
       <div key={index} className="flex flex-col gap-2">
         {block.items.map((i) => (
           <Row
