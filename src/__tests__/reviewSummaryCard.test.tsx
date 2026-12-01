@@ -31,7 +31,8 @@ describe('the finished review card', () => {
 
   it('says so when nothing changed', () => {
     const html = card({ 'issue:4': 'dismiss' })
-    expect(html).toContain('No changes were made.')
+    expect(html).toContain('No changes made')
+    expect(html).not.toContain('aria-expanded')
     expect(html).not.toContain('Question 4')
   })
 })

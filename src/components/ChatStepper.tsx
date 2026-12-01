@@ -108,9 +108,10 @@ export function ChatStepper({
         <QuestionCard className="flex w-full flex-col gap-0 rounded-xl border border-border p-0">
           <div className="flex items-center justify-between gap-2 p-4">
             <p className="text-ui-label text-surface-foreground">{title}</p>
-            {caret}
+            {/* Nothing changed: no caret, just "No changes made" as support text on the right of the label (Tamy, 2026-12-01). */}
+            {changed.length ? caret : <span className="text-body-small text-secondary-muted-foreground">No changes made</span>}
           </div>
-          {open && body}
+          {changed.length > 0 && open && body}
         </QuestionCard>
       )
     return <ChatChoices title={header(caret)}>{open && body}</ChatChoices>
