@@ -778,7 +778,7 @@ export default function App() {
       ]
         .filter(Boolean)
         .join('\n\n')
-    }, latestActivity.current)
+    }, latestActivity.current, kind === 'issues' ? 'Applying the fixes one at a time…' : 'Applying the recommendations one at a time…')
   /** Fix all on a card: its notes (the AI's and the built-in checks') are worked through one at a time, except the ones that remove the card (the report is read again after each, since applying one can change or remove others), without opening any editor. */
   const applyAllOn = async (target: string) => {
     const tried = new Set<string>()
@@ -1223,7 +1223,7 @@ export default function App() {
     const only = notes.length === 1 ? notes[0] : undefined
     if (only?.suggestion && !only.applied) return applySuggestion(messageId, number, only.suggestion)
     setAskAiIds([])
-    void chat.send(`Improve question ${number} (${[...new Set(notes.map((n) => n.note.trim()))].join(' ')}), following these recommendations. Keep what it asks about.`, missing, null)
+    void chat.send(`Improve question ${number} (${[...new Set(notes.map((n) => n.note.trim()))].join(' ')}), following these recommendations. Keep what it asks about.`, missing, null, { statusText: `Rewriting question ${number}…` })
   }
   /** The review is closed with its X: the answers given are recorded (each was already acted on) and the canvas is free again. */
   const resolveReview = (messageId: string, answers: Record<string, string>) => {
@@ -1331,6 +1331,7 @@ export default function App() {
           }}
           messages={chat.messages}
           status={chat.status}
+          statusText={chat.statusText}
           activityId={activity.id}
           onRestore={restoreVersion}
           draft={draft}

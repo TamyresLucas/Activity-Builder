@@ -110,6 +110,8 @@ interface Props {
   reviewingSuggestions?: boolean
   /** The step showing is about this suggestion (its key): the canvas selects what it changes. */
   onShowSuggestion?: (key: string) => void
+  /** What the status line says while the AI works: what it is doing, or nothing (the design system's own word) while it is thinking (Tamy, 2026-12-01). */
+  statusText?: string
   /** Accept or Dismiss on one suggestion, acting at once. */
   onAnswerSuggestion?: (id: string, apply: boolean) => void
   /** The X of the suggestions in review mode: leaves review mode (any not answered keep waiting). */
@@ -307,7 +309,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -506,7 +508,7 @@ export function ChatPanel({ onAnswerReview, onCloseSuggestions, suggestions, onA
             </AIResponseContainer>
           ),
         )}
-        {status !== 'idle' && <AIMiniAvatar status={status} />}
+        {status !== 'idle' && <AIMiniAvatar status={status} label={statusText} />}
       </div>
       <div className="sticky bottom-0 bg-background p-6 pt-0">
         <input

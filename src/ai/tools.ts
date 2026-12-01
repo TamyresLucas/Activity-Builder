@@ -480,3 +480,29 @@ export function describeUndo(from: Activity, to: Activity): string {
   if (to.questions.some((q, i) => from.questions[i]?.id !== q.id)) return 'Put the questions back in their earlier order.'
   return 'Undid the last change.'
 }
+
+/**
+ * What the chat's status line says while a tool call runs (Tamy, 2026-12-01: as specific as possible, "Thinking" only while the model works out its answer). Several calls at once are
+ * counted; one is named with its question number.
+ */
+export function describeToolCalls(calls: { name?: string; args?: Record<string, unknown> }[]): string {
+  if (calls.length > 1) return calls.every((c) => c.name === calls[0].name && c.name === 'add_question') ? `Adding ${calls.length} questions…` : `Making ${calls.length} changes to your study…`
+  const [c] = calls
+  const n = typeof c?.args?.number === 'number' ? c.args.number : undefined
+  const q = n ? `question ${n}` : 'the question'
+  switch (c?.name) {
+    case 'add_question': return 'Adding a question…'
+    case 'update_question': return `Updating ${q}…`
+    case 'change_question_type': return `Changing ${q}’s type…`
+    case 'delete_question': return Array.isArray(c.args?.numbers) && c.args.numbers.length > 1 ? `Deleting ${c.args.numbers.length} questions…` : `Deleting ${q}…`
+    case 'move_question': return `Moving ${q}…`
+    case 'duplicate_question': return `Duplicating ${q}…`
+    case 'apply_improvements': return 'Applying the improvements you accepted…'
+    case 'dismiss_improvements': return 'Keeping what you wrote…'
+    case 'undo_last_change': return 'Undoing the last change…'
+    case 'update_settings': return 'Updating the study settings…'
+    case 'update_summary': return 'Updating the study summary…'
+    case 'check_platform': return 'Checking what AI Interviews can do…'
+    default: return 'Updating your study…'
+  }
+}

@@ -19,7 +19,7 @@ import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
 import { FIRST_CHECK } from '../creationSummary'
 import type { ChatSource } from '../state/useActivity'
-import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView } from './tools'
+import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, toolDeclarationsFor, type LanguageInfo, type TranslatedView, describeToolCalls } from './tools'
 
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
@@ -189,6 +189,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setConvos((all) => all.map((c) => (c.id === id ? { ...c, messages: update(c.messages) } : c)))
   }, [])
   const [status, setStatus] = useState<ChatStatus>('idle')
+  /** What the status line says beside the status: what is being done, or nothing while the model is thinking (Tamy, 2026-12-01). */
+  const [statusText, setStatusText] = useState<string | undefined>(undefined)
+  // A line from an earlier step never carries over to the next one.
+  useEffect(() => {
+    if (status === 'idle') setStatusText(undefined)
+  }, [status])
   const activityRef = useRef(activity)
   activityRef.current = activity
   const messagesRef = useRef(messages)
@@ -202,7 +208,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date(), ...(logId ? { logId } : {}) }])
 
   const send = useCallback(
-    async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null) => {
+    async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null, opts: { statusText?: string } = {}) => {
       const prompt = text.trim()
       if ((!prompt && !file) || status !== 'idle') return
       const sentId = `${Date.now()}-sent`
@@ -210,6 +216,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       setMessages((m) => [...m, { id: sentId, role: 'user', text: prompt, at: new Date(), file: file ? { name: file.name, type: file.type } : undefined, turn }])
 
       setStatus('thinking')
+      setStatusText(opts.statusText)
       // A file attached here is kept with the study next to the ones it was made from; every call carries all of them from that saved copy (once per call, never repeated in the history).
       const files = withFile(activityRef.current.attachedFiles, file)
       if (file?.text?.trim()) dispatch({ type: 'UPDATE_META', updates: { attachedFiles: files } })
@@ -237,6 +244,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
             break
           }
           setStatus('executing')
+          setStatusText(describeToolCalls(calls as { name?: string; args?: Record<string, unknown> }[]))
           // A platform question is asked of platform-facts (it changes nothing); every other tool changes the study at once.
           const parts = []
           for (const c of calls) {
@@ -246,6 +254,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           }
           history.current.push({ role: 'user', parts })
           setStatus('thinking')
+          // The model works out its reply to what the tools did: Thinking.
+          setStatusText(undefined)
           if (round === MAX_TOOL_ROUNDS - 1) push('ai', 'I made the changes above.', reply.logId)
         }
       } catch (err) {
@@ -305,10 +315,11 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
    * and what it returns is the AI's reply.
    */
   const act = useCallback(
-    async (label: string, run: () => Promise<string>, snapshot?: Activity) => {
+    async (label: string, run: () => Promise<string>, snapshot?: Activity, doing?: string) => {
       if (status !== 'idle') return
       setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'user', text: label, at: new Date(), snapshot }])
       setStatus('thinking')
+      setStatusText(doing)
       let reply: string
       try {
         reply = await run()
@@ -389,6 +400,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       setStatus('thinking')
+      setStatusText('Reviewing your questions against how an AI interview works…')
       try {
         // The research goal and the audience profile are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
         const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))
@@ -496,5 +508,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))
   const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && titles.get(c.activityId)) || conversationTitle(c.messages) }))
-  return { messages, status, send, editLast, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, statusText, send, editLast, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }
