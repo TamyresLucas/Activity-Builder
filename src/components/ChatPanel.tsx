@@ -88,7 +88,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: string) => void
+  onShowQuestion?: (number: number | null, proposed?: string, field?: 'goal' | 'audience') => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -110,7 +110,8 @@ interface Props {
   /** Review study was clicked while suggestions wait: they show, one at a time, in the chat box (Tamy, 2026-12-01: only in review mode, in the card the review uses). */
   reviewingSuggestions?: boolean
   /** The step showing is about this suggestion (its key): the canvas selects what it changes. */
-  onShowSuggestion?: (key: string) => void
+  /** With the suggestion's new text, shown on the card that holds it when it is one text (a question's, the welcome, goodbye or goal). */
+  onShowSuggestion?: (key: string, improved?: string) => void
   /** What the status line says while the AI works: what it is doing, or nothing (the design system's own word) while it is thinking (Tamy, 2026-12-01). */
   statusText?: string
   /** Apply or Dismiss on one suggestion, acting at once. */
@@ -123,18 +124,22 @@ interface Props {
  * The suggested improvements waiting for an answer, one at a time (the chat stepper, Tamy and Zolin 2026-11-13): what each changes, how it reads now, the suggestion and why. Nothing is
  * changed until the researcher clicks Done; then the accepted ones are applied and the others dismissed.
  */
-function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, onClose }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string) => void; onClose?: () => void }) {
+/** A suggestion that rewords one text shown on a card: a question's text, the welcome, goodbye or research goal. */
+const onCard = (key: string) => /^q:[^:]+:text$/.test(key) || key === 'welcome' || key === 'goodbye' || key === 'goal'
+
+function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, onClose }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string, improved?: string) => void; onClose?: () => void }) {
   // The suggestions as they were when the review opened: an applied one stays, showing "Applied" (Tamy, 2026-12-01), though it is no longer waiting.
   const [changes] = useState(waiting)
   const [answered, setAnswered] = useState<Record<string, string>>({})
   const items: StepperItem[] = changes.map((c) => ({
     id: c.id,
     // The canvas selects what this step changes, as a review step does (Tamy, 2026-12-01).
-    onShow: onShow ? () => onShow(c.key) : undefined,
+    onShow: onShow ? () => onShow(c.key, c.improved) : undefined,
     label: `${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
     // Why, as the title; then the current text crossed out and the suggestion (Tamy, 2026-12-01).
     title: c.reason || 'Suggested rewording',
-    rewording: { current: c.original, recommended: <>{c.improved}{probeNote(c)}</> },
+    // One text's rewording shows on its card (Tamy, 2026-12-01); answer options, splits and merges stay here.
+    ...(onCard(c.key) ? {} : { rewording: { current: c.original, recommended: <>{c.improved}{probeNote(c)}</> } }),
     choices: [
       // Always Dismiss and Accept, as the review (Tamy, 2026-12-01).
       { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
@@ -186,8 +191,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           id: `brief:${b.field}`,
           label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
           title: /[.!?]$/.test(b.note) ? b.note : `${b.note}.`,
-          ...(b.suggestion ? { rewording: { current: b.current ?? '', recommended: b.suggestion } } : {}),
-          onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
+          // Its rewording shows on the Summary's card (Tamy, 2026-12-01).
+          onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion, b.field) : undefined,
           choices: [
             { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },

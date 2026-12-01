@@ -1,0 +1,16 @@
+import { createContext, useContext } from 'react'
+
+/**
+ * The new wording the open review step proposes, shown on the card that holds the text (Tamy, 2026-12-01: "this should be in the question card in canvas", then the welcome, goodbye,
+ * research goal and audience profile too): the current text crossed out in the secondary foreground and the new wording under it, until Apply. `id` is a question's id, or `welcome`,
+ * `goodbye`, `goal` or `audience`.
+ */
+export type ReviewProposal = { id: string; text: string } | null
+
+export const ReviewProposalContext = createContext<ReviewProposal>(null)
+
+/** The proposed wording for this text, when it differs from the current one. */
+export function useProposal(id: string, current: string): string | undefined {
+  const proposal = useContext(ReviewProposalContext)
+  return proposal && proposal.id === id && proposal.text.trim() !== current.trim() ? proposal.text : undefined
+}

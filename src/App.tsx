@@ -60,6 +60,7 @@ import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
 import { METHODS, estimateMinutes } from './methods'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
+import { ReviewProposalContext } from './reviewProposal'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
@@ -503,11 +504,14 @@ export default function App() {
       container.scrollTo({ top: container.scrollTop + offset - Math.max(16, lead), behavior: 'smooth' })
     }
   }
+  /** The new wording the open review step proposes, shown on the card that holds the text (reviewProposal.ts; Tamy, 2026-12-01). */
+  const [reviewProposal, setReviewProposal] = useState<{ id: string; text: string } | null>(null)
   /** Review study was clicked while suggested improvements wait for an answer: they show in the chat box, one at a time (Tamy, 2026-12-01). */
   const [reviewingSuggestions, setReviewingSuggestions] = useState(false)
   const endSuggestionReview = () => {
     setReviewingSuggestions(false)
     setReviewFocus(null)
+    setReviewProposal(null)
   }
   /** How the suggestions answered one at a time went (applied, could not be applied), said in one line once the last is answered. */
   const suggestionTally = useRef({ applied: 0, dismissed: 0, stale: 0 })
@@ -530,8 +534,6 @@ export default function App() {
   }, [reviewOpen])
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
-  /** The new wording the open review step proposes for the focused question, shown on its canvas card (Tamy, 2026-12-01). Ignored once the focus moves. */
-  const [reviewProposal, setReviewProposal] = useState<{ id: string; text: string } | null>(null)
 
   // Launch opens whatever the study's findings (Tamy, 2026-11-20: "drop it for now"). Until then a Blocking finding kept the tab on Design and scrolled to the first blocker, which
   // looked like the tab did nothing (Zolin, 2026-11-18).
@@ -1246,6 +1248,7 @@ export default function App() {
   const resolveReview = (messageId: string, answers: Record<string, string>) => {
     chat.markResolved(messageId, answers)
     setReviewFocus(null)
+    setReviewProposal(null)
     // The rewrites applied that the AI makes, as one message of the researcher's, sent once the review ends (Tamy, 2026-12-01: not one message per Apply).
     const rewrites = pendingRewrites.current[messageId] ?? []
     delete pendingRewrites.current[messageId]
@@ -1335,7 +1338,10 @@ export default function App() {
               [applied ? `I applied ${applied === 1 ? 'the suggestion' : `the ${applied} suggestions`} you accepted${FEATURES.chatUndo ? '; you can undo it' : ''}.` : 'I kept what you wrote, exactly as it is.', stale ? `${stale === 1 ? 'One' : stale} couldn’t be applied, because that text changed since.` : ''].filter(Boolean).join(' '),
             )
           }}
-          onShowSuggestion={(key) => {
+          onShowSuggestion={(key, improved) => {
+            // A rewording of one text shows on its card: a question's text, the welcome or goodbye, the research goal.
+            const textId = /^q:([^:]+):text$/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' || key === 'goal' ? key : null)
+            setReviewProposal(textId && improved ? { id: textId, text: improved } : null)
             // What the step changes is selected on the canvas: a question (by its id in the key: q:<id>:…, split:<id>, combine:<kept id>:…), or the welcome or goodbye.
             const id = /^(?:q|split|combine):([^:]+)/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' ? key : null)
             setReviewFocus(id)
@@ -1382,11 +1388,12 @@ export default function App() {
             void chat.send(text, missing, file)
           }}
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
-          onShowQuestion={(number, proposed) => {
+          onShowQuestion={(number, proposed, field) => {
             // The question a review step is about is centered and highlighted on the canvas, without opening its settings (they would take the sidebar chat's place).
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
-            setReviewProposal(question && proposed ? { id: question.id, text: proposed } : null)
+            // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
+            setReviewProposal(proposed ? (field ? { id: field, text: proposed } : question ? { id: question.id, text: proposed } : null) : null)
             if (question) scrollTo(question.id, false, true)
           }}
           onApplySuggestion={applySuggestion}
@@ -1398,6 +1405,7 @@ export default function App() {
             delete pendingRewrites.current[messageId]
             chat.markResolved(messageId, {})
             setReviewFocus(null)
+            setReviewProposal(null)
           }}
           starters={starters}
           // With suggested improvements waiting, Review study goes through them first, in review mode (Tamy, 2026-12-01); the full review runs when none wait.
@@ -1414,6 +1422,7 @@ export default function App() {
         <QualityContext.Provider value={quality}>
         <ImprovementsContext.Provider value={improvementsApi}>
         <ProofreadContext.Provider value={proofread}>
+        <ReviewProposalContext.Provider value={reviewProposal}>
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
           {overview ? (
@@ -1645,6 +1654,7 @@ export default function App() {
         )}
         <ToastViewport />
         </TranslationSyncContext.Provider>
+        </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>
         </ImprovementsContext.Provider>
         </QualityContext.Provider>

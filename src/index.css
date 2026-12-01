@@ -115,7 +115,8 @@
 }
 
 /* A review step's proposed rewording on the canvas (Tamy, 2026-12-01): the question's current text crossed out in the secondary foreground, the new wording under it (QuestionItem). */
-[data-rewording] button[aria-label^="Question title"] > span {
+[data-rewording] button[aria-label^="Question title"] > span,
+[data-rewording-text] > div > button > span:first-child {
   color: var(--color-secondary-foreground);
   text-decoration: line-through;
 }

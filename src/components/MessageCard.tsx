@@ -8,6 +8,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
+import { useProposal } from '../reviewProposal'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -55,6 +56,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
   const { improvements, revert, keep, reject } = useImprovements()
   const improved = proofreadOn ? improvedFor(improvements, id, value) : undefined
   const bodyProps = markProps(proofread, id, value, onChange, proofreadOn)
+  const proposed = useProposal(id, value)
   return (
     <section
       id={id}
@@ -113,6 +115,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           {...markProps(proofread, `${id}Title`, title, onTitleChange, proofreadOn)}
         />
         </div>
+        <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
           multiline
           className="-mx-3 w-auto"
@@ -126,6 +129,9 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           textClassName="whitespace-pre-line"
           {...bodyProps}
         />
+        {/* A review step's proposed rewording, under the current text crossed out (reviewProposal.ts). */}
+        {proposed && <p className="whitespace-pre-line text-body-base text-surface-foreground">{proposed}</p>}
+        </div>
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}

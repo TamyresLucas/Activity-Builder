@@ -17,6 +17,7 @@ import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
+import { useProposal } from '../reviewProposal'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
@@ -57,6 +58,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
   const textProps = markProps(proofread, proofreadKey, value, onChange)
+  const proposed = useProposal(target ?? '', value)
   return (
     <QuestionCard
       className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
@@ -78,6 +80,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
             </span>
           )}
         </p>
+        <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
           multiline
           minLength={min}
@@ -92,6 +95,8 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           textClassName="whitespace-pre-line"
           {...textProps}
         />
+        {proposed && <p className="whitespace-pre-line text-body-base text-surface-foreground">{proposed}</p>}
+        </div>
       </div>
       {footer && (
         <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
