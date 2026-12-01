@@ -778,7 +778,7 @@ export default function App() {
       ]
         .filter(Boolean)
         .join('\n\n')
-    }, latestActivity.current, kind === 'issues' ? 'Applying the fixes one at a time…' : 'Applying the recommendations one at a time…')
+    }, latestActivity.current, kind === 'issues' ? 'Applying fixes…' : 'Adding recommendations…')
   /** Fix all on a card: its notes (the AI's and the built-in checks') are worked through one at a time, except the ones that remove the card (the report is read again after each, since applying one can change or remove others), without opening any editor. */
   const applyAllOn = async (target: string) => {
     const tried = new Set<string>()

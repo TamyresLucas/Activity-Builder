@@ -400,7 +400,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
       const add = (message: Omit<ChatMessage, 'id' | 'role' | 'at'>) =>
         setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role: 'ai', at: new Date(), ...message }])
       setStatus('thinking')
-      setStatusText('Reviewing your questions against how an AI interview works…')
+      setStatusText('Reviewing your questions…')
       try {
         // The research goal and the audience profile are checked against the built-in checklist in the same pass (one small call, none when nothing changed since the last check).
         const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))

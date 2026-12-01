@@ -419,7 +419,7 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
  * What the indicator says while the assistant works on a turn, in place of a bare "Thinking" (Tamy, 2026-11-30: status lines such as "I have what I need to build your study" belong here,
  * not in the reply). Read from the plan before the turn: what it will most likely be doing.
  */
-export const thinkingLabel = (filled: boolean, complete: boolean): string => (complete ? 'Checking I have what I need to build your study…' : filled ? 'Updating your study plan…' : 'Filling in your study plan…')
+export const thinkingLabel = (filled: boolean, complete: boolean): string => (complete ? 'Checking your study plan…' : filled ? 'Updating your study plan…' : 'Filling in your study plan…')
 
 export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).

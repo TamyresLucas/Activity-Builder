@@ -127,6 +127,6 @@ describe('the thinking line while the assistant works (Tamy, 2026-11-30)', () =>
     const { thinkingLabel } = await import('../components/IntakeChat')
     expect(thinkingLabel(false, false)).toBe('Filling in your study plan…')
     expect(thinkingLabel(true, false)).toBe('Updating your study plan…')
-    expect(thinkingLabel(true, true)).toBe('Checking I have what I need to build your study…')
+    expect(thinkingLabel(true, true)).toBe('Checking your study plan…')
   })
 })
