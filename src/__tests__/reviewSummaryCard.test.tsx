@@ -36,3 +36,22 @@ describe('the finished review card', () => {
     expect(html).not.toContain('Question 4')
   })
 })
+
+// A rewording (Tamy, 2026-12-01): the current text crossed out in the secondary foreground, the recommended one in the foreground; once applied, only the recommended one.
+describe('a rewording step', () => {
+  const step: StepperItem = { id: 'issue:4', label: 'Question 4', title: 'Remove the duplicate options.', rewording: { current: 'Old wording', recommended: 'New wording' }, choices }
+  const render = (picked: Record<string, string>) =>
+    renderToStaticMarkup(createElement(ChatStepper, { title: 'Review your questions', items: [step], onDone: () => undefined, onPick: () => undefined, picked }))
+  it('shows the current text crossed out above the recommended one until Apply', () => {
+    const html = render({})
+    expect(html).toContain('text-secondary-foreground line-through">Old wording')
+    expect(html).toContain('text-surface-foreground">New wording')
+    expect(html.indexOf('Old wording')).toBeLessThan(html.indexOf('New wording'))
+  })
+  it('shows only the recommended text once applied', () => {
+    const html = render({ 'issue:4': 'improve' })
+    expect(html).not.toContain('Old wording')
+    expect(html).toContain('New wording')
+    expect(html).toContain('Applied')
+  })
+})

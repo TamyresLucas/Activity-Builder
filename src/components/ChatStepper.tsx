@@ -20,6 +20,11 @@ export interface StepperItem {
   detail?: ReactNode
   /** The answers. The one valued `dismiss` changes nothing: it clears an earlier answer and moves on. */
   choices: StepChoice[]
+  /**
+   * A rewording (Tamy, 2026-12-01): the current text crossed out in the secondary foreground and the recommended text in the foreground, under the title. Nothing changes until Apply;
+   * once applied, only the recommended text shows, as the current one.
+   */
+  rewording?: { current: string; recommended: ReactNode }
   /** Called when the step is shown, for example to show the question it is about on the canvas. */
   onShow?: () => void
 }
@@ -163,6 +168,12 @@ export function ChatStepper({
           <div className="flex flex-col gap-1 px-6 pt-4 pb-2">
             {current.label && <p className="text-ui-caption text-secondary-muted-foreground">{current.label}</p>}
             <p className="text-body-section text-surface-foreground">{current.title}</p>
+            {current.rewording && (
+              <div className="flex flex-col gap-2 text-body-small whitespace-pre-line">
+                {!accepted && current.rewording.current && <p className="text-secondary-foreground line-through">{current.rewording.current}</p>}
+                <p className="text-surface-foreground">{current.rewording.recommended}</p>
+              </div>
+            )}
             {current.detail && <div className="text-body-small whitespace-pre-line text-surface-foreground">{current.detail}</div>}
           </div>
           {/* One row under the step (Tamy, 2026-11-16): on the left the back and next icons around the counter; on the right the answers as buttons, the one that changes something

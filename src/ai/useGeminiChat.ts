@@ -24,7 +24,7 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 /** A row under an AI reply: a problem with a question, or a suggested question the researcher can create. */
 export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
-  | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string }[] }
+  | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
   | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
@@ -426,7 +426,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         }
         const parts: string[] = []
         // The notes on the research goal and the audience profile are steps of the review too, the first ones (Tamy, 2026-12-01: they only pointed to the Summary tab).
-        const briefItems = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, ...(brief[field]!.suggestion ? { suggestion: brief[field]!.suggestion } : {}) }] : []))
+        const briefItems = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, ...(brief[field]!.suggestion ? { suggestion: brief[field]!.suggestion, current: field === 'goal' ? created.goal : created.audienceDescription } : {}) }] : []))
         if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length === 2 ? 'notes' : 'a note'} on your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')} (on the Summary tab).`)
         if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.

@@ -131,9 +131,9 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
     // The canvas selects what this step changes, as a review step does (Tamy, 2026-12-01).
     onShow: onShow ? () => onShow(c.key) : undefined,
     label: `${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
-    // The suggestion itself, with no "Suggested:" before it (Tamy, 2026-12-01).
-    title: <>{c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</>,
-    detail: `Now: ${c.original.replace(/\n/g, ' / ')}${c.reason ? `\n${c.reason}` : ''}`,
+    // Why, as the title; then the current text crossed out and the suggestion (Tamy, 2026-12-01).
+    title: c.reason || 'Suggested rewording',
+    rewording: { current: c.original, recommended: <>{c.improved}{probeNote(c)}</> },
     choices: [
       // Always Dismiss and Accept, as the review (Tamy, 2026-12-01).
       { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
@@ -185,7 +185,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           id: `brief:${b.field}`,
           label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
           title: /[.!?]$/.test(b.note) ? b.note : `${b.note}.`,
-          ...(b.suggestion ? { detail: `Suggested: ${b.suggestion}` } : {}),
+          ...(b.suggestion ? { rewording: { current: b.current ?? '', recommended: b.suggestion } } : {}),
           onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
             { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
@@ -195,17 +195,24 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   const notesBy = new Map<number, string[]>()
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
+  // The question's better wording, when the review wrote one: shown against its current text.
+  const rewordBy = new Map<number, { current: string; recommended: string }>()
+  const plainBy = new Map<number, { text: string; suggestion?: string }[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
       for (const i of block.items.filter((x) => x.tone === 'quality')) {
         notesBy.set(i.number, [...new Set([...(notesBy.get(i.number) ?? []), i.note.trim()])])
         if (i.context) contextBy.set(i.number, i.context)
+        if (!i.context) plainBy.set(i.number, [...(plainBy.get(i.number) ?? []), i])
       }
+  // Shown only where Apply writes exactly that wording: one note with a rewording (several notes are rewritten by the AI together).
+  for (const [number, list] of plainBy) if (list.length === 1 && list[0].suggestion && list[0].suggestion !== list[0].text) rewordBy.set(number, { current: list[0].text, recommended: list[0].suggestion })
   for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))
     items.push({
       id: `issue:${number}`,
       label: `Question ${number}`,
       title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
+      ...(rewordBy.has(number) ? { rewording: rewordBy.get(number) } : {}),
       ...(contextBy.has(number) ? { detail: `Recommended guidance for the AI moderator: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
