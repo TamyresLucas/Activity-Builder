@@ -144,6 +144,8 @@ export interface ActivityOptions {
   oneAtATime: boolean
   /** Respondents sign a consent form before they start (Tamy, 2026-12-01: a setting under Respondent experience; the forms themselves are added to the project). */
   requireConsent: boolean
+  /** Which of the project's consent forms they sign (`PROJECT_CONSENT_FORMS`), preselected when consent is switched on. */
+  consentFormId: string
   /** AI interview: devices respondents can use. */
   computer: boolean
   mobile: boolean

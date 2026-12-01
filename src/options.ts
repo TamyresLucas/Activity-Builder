@@ -16,6 +16,12 @@ export const otherLanguage = (language: string) => (FEATURES.otherLanguages ? (L
  */
 export const PROJECT_MARKET = 'the United States'
 
+/**
+ * The project's consent forms, the ones the Require a consent form setting chooses from (Tamy, 2026-12-01). The prototype's project has one (its Overview says "Consent Forms: 1
+ * created"), so it is preselected.
+ */
+export const PROJECT_CONSENT_FORMS: { id: string; name: string }[] = [{ id: 'research-participation', name: 'Research participation consent' }]
+
 export const DEFAULT_OPTIONS: ActivityOptions = {
   language: 'en-US',
   // With more than one language available, translating is on from the start, into the second one.
@@ -29,6 +35,7 @@ export const DEFAULT_OPTIONS: ActivityOptions = {
   randomizeOrder: false,
   oneAtATime: false,
   requireConsent: false,
+  consentFormId: 'research-participation',
   computer: true,
   mobile: true,
   label: 'none',

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- With Require a consent form on, a select shows which of the project's consent forms respondents sign, with the project's form (Research participation consent) already chosen.
 - The consent form is a setting: "Require a consent form" is a switch under Settings > Respondent experience, with "Have respondents sign a consent form before they start their survey. Consent Forms can be added here." (here opens the project's consent forms on the platform). The Add consent form block above the welcome message and its Outline row are gone; a study saved with a consent form file starts with the switch on.
 - Every Inferred tag has a thumbs up and a thumbs down. The welcome and goodbye an import wrote now have the thumbs down too: what the researcher wants instead goes to the AI chat, as for the goal and audience; the research method in Settings gets one as well. A tag shown where no handler is given still shows both, and either takes the tag away.
 - In the Subscriber Study sample the AI also wrote the welcome and goodbye on import, as a real import does: they carry the Inferred tag and the import recap says so.

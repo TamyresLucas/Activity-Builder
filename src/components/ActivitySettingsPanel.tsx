@@ -37,7 +37,7 @@ const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentfor
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { ACTIVITY_LABELS, LANGUAGES, VOICES, otherLanguage, type Voice } from '../options'
+import { ACTIVITY_LABELS, LANGUAGES, PROJECT_CONSENT_FORMS, VOICES, otherLanguage, type Voice } from '../options'
 import { readIntakeFile } from '../lib'
 import { BACKGROUND_MAX_CHARS } from '../background'
 import type { Activity, ActivityOptions } from '../types'
@@ -295,6 +295,19 @@ export function ActivitySettings(props: Props) {
                   <a href={CONSENT_FORMS_URL} target="_blank" rel="noreferrer">here.</a>
                 </Button>
               </p>
+              {/* Which form they sign, shown once it is on, with the project's form already chosen (Tamy, 2026-12-01). */}
+              {options.requireConsent && (
+                <Select value={PROJECT_CONSENT_FORMS.some((f) => f.id === options.consentFormId) ? options.consentFormId : PROJECT_CONSENT_FORMS[0].id} onValueChange={(consentFormId) => set({ consentFormId })}>
+                  <SelectTrigger aria-label="Consent form">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROJECT_CONSENT_FORMS.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
             {config.recordVideo && (
               <RadioGroup
