@@ -15,7 +15,8 @@ export function importRecap(a: Activity, written: BriefField[], notes: string[],
     n ? `I imported ${n} ${n === 1 ? 'question' : 'questions'} from ${file} as written.` : `I couldn’t find any questions in ${file}: add them in the builder, or ask me to draft some.`,
     written.length ? `The file didn’t state the ${list(written.map((f) => NAMES[f]))}, so I wrote ${written.length === 1 && written[0] !== 'objectives' ? 'it' : 'them'} from what it says. ${written.length === 1 && written[0] !== 'objectives' ? 'It’s' : 'They’re'} tagged Inferred in the Summary.` : '',
     missing.length ? `I couldn’t find the ${list(missing.map((f) => NAMES[f]))} in the file: add ${missing.length === 1 && missing[0] !== 'objectives' ? 'it' : 'them'} in the Summary.` : '',
-    `I also wrote the welcome and goodbye messages${openEnded ? ' and what the AI moderator should probe for on each open-ended question' : ''}.`,
+    // The background context the AI moderator reads is written for an imported AI interview too (`withBackground`), and tagged Inferred (Tamy, 2026-12-01).
+    `I also wrote the welcome and goodbye messages${a.method === 'ai-interview' ? ', the background context' : ''}${openEnded ? ' and what the AI moderator should probe for on each open-ended question' : ''}.`,
   ].filter(Boolean)
   const changed = notes.length ? `\n\nWhat I couldn’t build exactly as written:\n${notes.map((x) => `- ${x}`).join('\n')}` : ''
   return `${parts.join(' ')}${changed}\n\nTell me anything you’d change.`

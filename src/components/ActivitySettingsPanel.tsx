@@ -473,7 +473,8 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         withNotes={false}
         placeholder="Add background context for the study"
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
-        tag={FEATURES.builderInferredTags && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
+        // The AI wrote it for a study imported from a file (the file has no background): tagged, as the goal and audience are there (Tamy, 2026-12-01).
+        tag={(FEATURES.builderInferredTags || activity.importedFrom) && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
         action={
           <>
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />

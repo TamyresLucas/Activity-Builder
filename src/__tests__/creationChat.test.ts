@@ -91,7 +91,7 @@ describe('the conversation that led to a study', () => {
     expect(chat[0].text).toMatch(/^I imported 21 questions from Subscriber study discussion guide\.docx as written\./)
     // The file had no research goal, audience profile or learning objectives, which a study needs: the AI wrote them, said so, and they are tagged Inferred.
     expect(chat[0].text).toContain('The file didn’t state the research goal, audience profile and learning objectives, so I wrote them from what it says.')
-    expect(subscriber.inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye'])
+    expect(subscriber.inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye', 'background'])
     // The AI wrote its welcome and goodbye too, as a real import does: the recap says so and they are tagged Inferred (Tamy, 2026-12-01).
     expect(chat[0].text).toContain('I also wrote the welcome and goodbye messages')
     expect(chat[0].text).toMatch(/Tell me anything you’d change\.$/)
@@ -110,7 +110,9 @@ describe('the conversation that led to a study', () => {
     expect(redone.map((m) => m.text)).not.toContain('AI interview')
     expect(redone[3].text).toBe('Build study')
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
-    expect(restore({ ...drivers, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, drivers.id) })) }).creationChat).toEqual(drivers.creationChat)
+    // Compared without the times: two builds of a sample a few milliseconds apart carry different ones.
+    const shape = (chat: typeof old | undefined) => chat?.map((m) => [m.id, m.role, m.text])
+    expect(shape(restore({ ...drivers, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, drivers.id) })) }).creationChat)).toEqual(shape(drivers.creationChat))
     // The Subscriber Study, saved with an old reconstructed conversation, gets the recap of its import, and says it was imported.
     const issues = issuesSeedActivity()
     const fromFile = restore({ ...issues, importedFrom: undefined, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, issues.id) })) })
@@ -155,7 +157,7 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
     // An imported study tags what the file lacked and the AI wrote, the audience profile included (it is written on import, not chosen; Tamy, 2026-12-01).
-    expect(issuesSeedActivity().inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye'])
+    expect(issuesSeedActivity().inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye', 'background'])
   })
 
   it('loses a goal or objectives tag once the researcher rewrites that text, and only that one', async () => {
