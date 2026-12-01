@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- **Deployed** deploy-2026-12-01-7: 014743a to https://activity-builder-blush.vercel.app, 10 commits since the last deploy tag
 - The builder chat's status line says what the AI is doing: "Reviewing your questions against how an AI interview works…", "Rewriting question 3…" after Accept, "Updating question 4…", "Adding a question…", "Checking what AI Interviews can do…" and so on for each change, "Applying the fixes one at a time…"; "Thinking…" only while the model works out its answer.
 - Review study hides as soon as it is clicked, while the AI prepares the review, and review mode ends by itself once every finding or suggestion has been accepted or dismissed (the X still closes it early).
 - The chat review and the suggested improvements have only Dismiss and Accept, and each acts at once: Accept changes the study now (a review finding without its exact wording is rewritten by the AI right away), and the step then shows a disabled Applied button with a check instead of Dismiss and Accept. There is no Done (it applied everything only when clicked, so nothing changed when it was missed); the X (Close review) ends review mode, and the chat says what was applied.
