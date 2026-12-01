@@ -62,6 +62,8 @@ function actionsFor(activity: Activity, result: FixResult): ActivityAction[] {
       return [{ type: 'UPDATE_QUESTION', id: result.questionId, updates: { aiContext: result.value } }]
     case 'remove-question':
       return [{ type: 'DELETE_QUESTION', id: result.questionId }]
+    case 'convert-question':
+      return [{ type: 'CHANGE_KIND', id: result.questionId, kind: result.to }, { type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.text, options: result.options } }]
     case 'merge-questions':
       return [{ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } }, { type: 'DELETE_QUESTION', id: result.removeId }]
     case 'add-question':

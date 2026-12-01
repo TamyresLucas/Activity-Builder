@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivity } from '../data/seed'
 import { builtInIssues, withWordings } from '../ai/useGeminiChat'
 import type { Activity } from '../types'
+import type { Finding } from '../quality/types'
 
 const study = (texts: string[]): Activity => ({ ...seedActivity(), questions: texts.map((text) => ({ ...blankQuestion('open-end'), text })) })
 
@@ -77,5 +78,24 @@ describe('an AI note that removes the question', () => {
     expect(removesQuestion('Remove or replace “reasons you first subscribed” because question 11 already asks why the respondent subscribed.')).toBe(true)
     expect(removesQuestion('Remove the duplicate “Price” and “price” options and the blank option.')).toBe(false)
     expect(removesQuestion('Replace “Ours” with the actual service name.')).toBe(false)
+  })
+})
+
+describe('an open-ended question past the limit (QLT-11)', () => {
+  const many = () => study(Array.from({ length: 16 }, (_, i) => `Tell me about the part of the service you noticed in week ${i + 1}.`))
+  it('becomes one concrete change: made closed, said first', async () => {
+    const a = many()
+    const issue = builtInIssues(a, []).find((i) => i.reword?.rule === 'QLT-11') as { number: number; note: string; reword?: Finding; convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] } }
+    expect(issue).toBeTruthy()
+    const [out] = await withWordings(a, [issue], async (_a, [f]) => ({ kind: 'convert-question', questionId: f.target, to: 'select-one', text: 'Which part of the service did you notice most?', options: ['Recipes', 'Delivery'], why: 'Its answers fit a short list.' }))
+    expect(out.convert?.to).toBe('select-one')
+    expect(out.note).toBe('Change it to a single-choice question. Its answers fit a short list.')
+  })
+  it('or removed, said first', async () => {
+    const a = many()
+    const issue = builtInIssues(a, []).find((i) => i.reword?.rule === 'QLT-11')!
+    const [out] = await withWordings(a, [issue], async (_a, [f]) => ({ kind: 'remove-question', questionId: f.target, why: 'Question 3 already asks this.' }))
+    expect(out.remove).toBe(true)
+    expect(out.note).toBe('Remove this question. Question 3 already asks this.')
   })
 })

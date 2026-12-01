@@ -25,8 +25,10 @@ export type FixResult =
   | { kind: 'question-options'; questionId: string; value: string[] }
   /** An interview over 30 minutes shortened by lowering the probe depth of lower-priority questions (no question is removed). */
   | { kind: 'shorten-interview'; changes: { questionId: string; followUps: number }[] }
-  /** An out-of-scope question the researcher chose to remove. */
-  | { kind: 'remove-question'; questionId: string }
+  /** An out-of-scope question the researcher chose to remove (`why`: the reason, when the AI chose it for an open-ended question over the limit). */
+  | { kind: 'remove-question'; questionId: string; why?: string }
+  /** An open-ended question over the limit made closed: its new type, wording and options, and why (Tamy, 2026-12-01). */
+  | { kind: 'convert-question'; questionId: string; to: 'select-one' | 'select-multiple'; text: string; options: string[]; why?: string }
   | { kind: 'question-follow-ups'; questionId: string; value: number }
   /** A question that asks two things: the first keeps the question, the second becomes the next question. */
   | { kind: 'split-question'; questionId: string; first: string; second: string }
@@ -337,6 +339,21 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     return { kind: 'merge-questions', keepId: other.id, removeId: question.id, text, options: choice ? merged : undefined }
   }
 
+  // An open-ended question past the limit (QLT-11): the AI picks one concrete change, to make it closed (single or multiple choice, with its options) or to remove it when another
+  // question already covers it, and says why (Tamy, 2026-12-01: "notes like this should clearly state if the action is to remove … or Convert to closed-end").
+  if (f0.rule === 'QLT-11') {
+    const raw = await ask(
+      about,
+      `Choose ONE change so the study has one open-ended question fewer: "convert" this question to a closed question (single or multiple choice) when its answers fit a short list, or "remove" it when another question already covers it. Shape: {"action": "convert" or "remove", "to": "select-one" or "select-multiple" (convert only), "text": the closed question's text (convert only, ${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters, phrased for its type, with no answering instruction such as \"Select one\" or \"Choose all that apply\": the type shows that), "options": its answer options (convert only, 2 to ${MAX_CHOICES}, distinct, mutually exclusive, each up to ${MAX_OPTION_LENGTH} characters, no \"Other, please specify\"), "why": one short sentence on why this change fits this question}`,
+    )
+    const why = asText(raw.why)
+    if (raw.action === 'remove') return { kind: 'remove-question', questionId: question.id, why }
+    const text = asText(raw.text)
+    const to = raw.to === 'select-multiple' ? 'select-multiple' : raw.to === 'select-one' ? 'select-one' : null
+    const list = Array.isArray(raw.options) ? raw.options.filter((o): o is string => typeof o === 'string').map((o) => tidy(o)).filter(Boolean) : []
+    const ok = to && text && text.length >= MIN_QUESTION_LENGTH && text.length <= MAX_QUESTION_LENGTH && list.length >= 2 && list.length <= MAX_CHOICES && list.every((o) => o.length <= MAX_OPTION_LENGTH) && new Set(list.map((o) => o.toLowerCase())).size === list.length
+    return ok ? { kind: 'convert-question', questionId: question.id, to, text, options: list, why } : null
+  }
   if (f0.fix === 'text') {
     const raw = await ask(about, `Shape: {"text": the new question text, ${MIN_QUESTION_LENGTH} to ${MAX_QUESTION_LENGTH} characters (about 200 or fewer is best), phrased for its type}`)
     const text = asText(raw.text)

@@ -731,6 +731,10 @@ export default function App() {
         else if (result.kind === 'question-text') dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.value } })
         else if (result.kind === 'shorten-interview') result.changes.forEach((c) => dispatch({ type: 'UPDATE_QUESTION', id: c.questionId, updates: { followUps: c.followUps } }))
         else if (result.kind === 'remove-question') dispatch({ type: 'DELETE_QUESTION', id: result.questionId })
+        else if (result.kind === 'convert-question') {
+          dispatch({ type: 'CHANGE_KIND', id: result.questionId, kind: result.to })
+          dispatch({ type: 'UPDATE_QUESTION', id: result.questionId, updates: { text: result.text, options: result.options } })
+        }
         else if (result.kind === 'merge-questions') {
           dispatch({ type: 'UPDATE_QUESTION', id: result.keepId, updates: result.options ? { text: result.text, options: result.options } : { text: result.text } })
           dispatch({ type: 'DELETE_QUESTION', id: result.removeId })
@@ -1256,6 +1260,12 @@ export default function App() {
     const notes = issues.filter((i) => !i.context)
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
+    // An open-ended question made closed: its type, wording and options now (no numbers change).
+    if (only?.convert && question && !only.applied) {
+      dispatch({ type: 'CHANGE_KIND', id: question.id, kind: only.convert.to })
+      dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: only.convert.text, options: only.convert.options } })
+      return chat.markApplied(messageId, number)
+    }
     // Two questions in one: the first part now, the second added after it when the review ends (the other steps' numbers stay right until then; a ghost card shows it meanwhile).
     if (only?.split && question && !only.applied) {
       dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: only.split.first } })
@@ -1437,10 +1447,12 @@ export default function App() {
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
-              proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
+              proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove || proposed?.convert ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
             )
             // The ghost card of a question to add is centered once it is drawn.
             if (proposed?.add && !question) window.setTimeout(() => scrollTo('ghost', false, true), 60)
+            // A question made closed is shown by its preview card, in its place.
+            if (proposed?.convert && question) window.setTimeout(() => scrollTo(`${question.id}-preview`, false, true), 60)
             // A step about a question setting (its guidance) opens the question's settings, with that card highlighted; another step closes what a step opened (Tamy, 2026-12-01).
             if (question && proposed?.context) {
               reviewOpenedSettings.current = true

@@ -89,7 +89,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean; add?: { kind: QuestionKind; text: string; options?: string[] } }, field?: 'goal' | 'audience') => void
+  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean; add?: { kind: QuestionKind; text: string; options?: string[] }; convert?: { to: QuestionKind; text: string; options: string[] } }, field?: 'goal' | 'audience') => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -218,8 +218,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
   // The question's better wording, when the review wrote one: shown against its current text.
-  const rewordBy = new Map<number, { text?: string; options?: string[]; remove?: boolean; add?: { kind: QuestionKind; text: string } }>()
-  const plainBy = new Map<number, { text: string; kind: QuestionKind; suggestion?: string; options?: string[]; remove?: boolean; split?: { first: string; second: string } }[]>()
+  const rewordBy = new Map<number, { text?: string; options?: string[]; remove?: boolean; add?: { kind: QuestionKind; text: string }; convert?: { to: QuestionKind; text: string; options: string[] } }>()
+  const plainBy = new Map<number, { text: string; kind: QuestionKind; suggestion?: string; options?: string[]; remove?: boolean; split?: { first: string; second: string }; convert?: { to: QuestionKind; text: string; options: string[] } }[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
       for (const i of block.items.filter((x) => x.tone === 'quality')) {
@@ -233,6 +233,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
     if (list.length !== 1) continue
     const text = only.suggestion && only.suggestion !== only.text ? only.suggestion : undefined
     if (only.remove) rewordBy.set(number, { remove: true })
+    // Made closed: the question as it would be, in its place on the canvas.
+    else if (only.convert) rewordBy.set(number, { convert: only.convert })
     // Two questions in one: the first part as a rewording of this one, the second as a ghost card below it.
     else if (only.split) rewordBy.set(number, { text: only.split.first, add: { kind: only.kind, text: only.split.second } })
     else if (text || only.options) rewordBy.set(number, { ...(text ? { text } : {}), ...(only.options ? { options: only.options } : {}) })

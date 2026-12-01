@@ -88,6 +88,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const ids = activity.questions.map((q) => q.id)
+  // The question a review step makes closed, until Apply has made it so.
+  const converting = (q: Question) => !!proposal?.convert && proposal.id === q.id && proposal.id === focusedId && !(q.kind === proposal.convert.to && q.text.trim() === proposal.convert.text.trim())
   const dragged = activity.questions.find((q) => q.id === draggingId)
   const draggedIndex = dragged ? activity.questions.indexOf(dragged) : -1
 
@@ -170,6 +172,11 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
           <div className="flex flex-col gap-6">
             {activity.questions.map((question, index) => (
               <Fragment key={question.id}>
+              {/* A question the review makes closed shows as it would be, in its place (Tamy, 2026-12-01); the card itself stays mounted, hidden, for the drag list. */}
+              {converting(question) && proposal?.convert && (
+                <GhostQuestionCard id={`question-${question.id}-preview`} tag={`Question ${index + 1}`} kind={proposal.convert.to} text={proposal.convert.text} options={proposal.convert.options} before={question.text} method={activity.method} />
+              )}
+              <div className={converting(question) ? 'hidden' : 'contents'}>
               <SortableQuestion
                 question={question}
                 method={activity.method}
@@ -187,6 +194,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 count={activity.questions.length}
                 locked={locked}
               />
+              </div>
               {/* The second half of a question the review splits, as a ghost card right below it until the review ends (Tamy, 2026-12-01). */}
               {proposal?.add && proposal.id === question.id && proposal.id === focusedId && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
               </Fragment>

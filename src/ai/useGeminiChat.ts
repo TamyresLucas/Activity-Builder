@@ -30,7 +30,7 @@ export type ChatBlock =
   /** The checks' notes on the study as a whole (too many open-ended questions, the question limit, …), steps of the review after the brief (Tamy, 2026-12-01: they were under the Summary's numbers). */
   | { type: 'study'; items: { rule: string; note: string }[] }
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** An open-ended question made closed: Apply changes its type, wording and options. */ convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
@@ -65,7 +65,7 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
           : undefined
     // A question outside what the study sets out to learn is removed (Tamy, 2026-12-01: "cases like this should always be about removing out of scope questions"): the note says so.
     if (f.rule === 'QLT-5') return void out.push({ number: i + 1, note: outOfScopeNote(f.headline), remove: true })
-    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' || f.fix === 'options' ? { reword: f } : {}) })
+    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' || f.fix === 'options' || f.rule === 'QLT-11' ? { reword: f } : {}) })
   })
   return out
 }
@@ -101,7 +101,7 @@ export function optionNotesFor(questionId: string, note: string, found: Finding[
 /** An AI review note whose main action is removing the question: it leads with Remove, Delete or Drop and is not about answer options. */
 export const removesQuestion = (note: string) => /^(Remove|Delete|Drop)\b/i.test(note.trim()) && !/\b(option|options|choice|choices)\b/i.test(note)
 
-export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; remove?: boolean; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; remove?: boolean; convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
   const findings = allFindings(activity)
   return Promise.all(
     issues.map(async (i) => {
@@ -126,6 +126,18 @@ export async function withWordings<T extends { number: number; note?: string; su
       if (i.quote && i.replacement !== undefined && text.includes(i.quote)) {
         const reworded = text.replace(i.quote, i.replacement)
         return reworded !== text ? { ...i, suggestion: reworded } : i
+      }
+      // An open-ended question past the limit: one concrete change, said first, then why.
+      if (i.reword?.rule === 'QLT-11') {
+        try {
+          const fixed = await fix(activity, [i.reword])
+          if (fixed?.kind === 'remove-question') return { ...i, remove: true, note: `Remove this question. ${fixed.why ?? 'The study has more than 15 open-ended questions, and another question already covers this one.'}` }
+          if (fixed?.kind === 'convert-question')
+            return { ...i, convert: { to: fixed.to, text: fixed.text, options: fixed.options }, note: `Change it to a ${fixed.to === 'select-one' ? 'single' : 'multiple'}-choice question. ${fixed.why ?? 'The study has more than 15 open-ended questions.'}` }
+        } catch (err) {
+          console.error(err)
+        }
+        return i
       }
       if (!i.reword || i.reword.fix !== 'text') return i
       try {
@@ -525,7 +537,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -549,7 +561,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)
