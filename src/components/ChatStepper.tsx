@@ -37,6 +37,7 @@ export function ChatStepper({
   disabled,
   doneLabel = 'Done',
   onDone,
+  onPick,
   onSkip,
   skipLabel = 'Skip',
 }: {
@@ -47,6 +48,8 @@ export function ChatStepper({
   disabled?: boolean
   doneLabel?: string
   onDone: (answers: Record<string, string>) => void
+  /** Each answer acts at once (the suggested improvements, Tamy 2026-12-01: Apply applies): the step leaves the list, the next takes its place, and there is no Done. */
+  onPick?: (id: string, value: string) => void
   /** Closes the steps without changing anything: a Skip button takes the caret's place in the header (the chat review, Tamy 2026-11-16). */
   onSkip?: () => void
   /** The Skip button's label. */
@@ -60,6 +63,11 @@ export function ChatStepper({
     if (!resolved) items[0]?.onShow?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // A step answered at once leaves the list: the one now in its place is shown (its question highlighted).
+  useEffect(() => {
+    if (onPick && !resolved) items[Math.min(index, items.length - 1)]?.onShow?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length])
   if (!items.length) return null
 
   if (resolved) {
@@ -88,6 +96,7 @@ export function ChatStepper({
     items[clamped].onShow?.()
   }
   const pick = (value: string) => {
+    if (onPick) return onPick(current.id, value)
     setAnswers((a) => {
       const next = { ...a }
       if (value === 'dismiss') delete next[current.id]
@@ -163,7 +172,7 @@ export function ChatStepper({
                   </Button>
                 )
               })}
-              {index === last && (
+              {index === last && !onPick && (
                 <Button type="button" size="sm" disabled={disabled} onClick={() => onDone(answers)}>
                   {doneLabel}
                 </Button>

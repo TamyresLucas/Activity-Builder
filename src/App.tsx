@@ -21,7 +21,7 @@ import { statedMinutes } from './intake/length'
 import { improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
-import { applyAndRecord, applySuggestions } from './suggestions'
+import { applyAndRecord, applyChange, applySuggestions } from './suggestions'
 import { blankActivity } from './blankActivity'
 import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
@@ -509,6 +509,8 @@ export default function App() {
     setReviewingSuggestions(false)
     setReviewFocus(null)
   }
+  /** How the suggestions answered one at a time went (applied, could not be applied), said in one line once the last is answered. */
+  const suggestionTally = useRef({ applied: 0, dismissed: 0, stale: 0 })
   /** A review is waiting for answers in the chat (the AI review, or the suggested improvements in review mode): the canvas can't select questions until it is done or skipped. */
   const reviewOpen = chat.messages.some(isOpenReview) || (reviewingSuggestions && !!activity.suggestedChanges?.length)
   // While a review is open the left panel shows the sidebar chat, where it is answered (the Outline's rows can't be selected then; Tamy, 2026-11-16). It goes back to what it showed when
@@ -1293,6 +1295,24 @@ export default function App() {
         <ChatPanel
           suggestions={activity.suggestedChanges}
           reviewingSuggestions={reviewingSuggestions}
+          onAnswerSuggestion={(id, apply) => {
+            const all = activity.suggestedChanges ?? []
+            const change = all.find((c) => c.id === id)
+            if (!change) return
+            // Apply changes the study now; Dismiss keeps what the researcher wrote (Tamy, 2026-12-01). A change whose text was edited since can't be applied: it goes, and the summary says so.
+            const tally = suggestionTally.current
+            if (apply && applyChange(activity, change).applied) tally.applied++
+            else if (apply) tally.stale++
+            else tally.dismissed++
+            dispatch(apply ? { type: 'APPLY_SUGGESTIONS', ids: [id], keepRest: true } : { type: 'DISMISS_SUGGESTIONS', ids: [id] })
+            if (all.length > 1) return
+            endSuggestionReview()
+            const { applied, stale } = tally
+            suggestionTally.current = { applied: 0, dismissed: 0, stale: 0 }
+            chat.say(
+              [applied ? `I applied ${applied === 1 ? 'the suggestion' : `the ${applied} suggestions`} you accepted${FEATURES.chatUndo ? '; you can undo it' : ''}.` : 'I kept what you wrote, exactly as it is.', stale ? `${stale === 1 ? 'One' : stale} couldn’t be applied, because that text changed since.` : ''].filter(Boolean).join(' '),
+            )
+          }}
           onShowSuggestion={(key) => {
             // What the step changes is selected on the canvas: a question (by its id in the key: q:<id>:…, split:<id>, combine:<kept id>:…), or the welcome or goodbye.
             const id = /^(?:q|split|combine):([^:]+)/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' ? key : null)

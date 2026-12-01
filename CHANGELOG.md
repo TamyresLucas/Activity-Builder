@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- In the suggested improvements, Apply applies the change at once and Dismiss keeps what the researcher wrote at once (before, both only marked the answer until Done on the last step): the next suggestion takes its place with its question selected, there is no Done, and after the last one the card closes and the chat says what was applied. Applying one keeps the others waiting; one whose text changed since is dropped and the summary says so.
 - Review study is hidden in review mode (while a review or the suggested improvements wait for answers in the chat box), and shows again once it ends.
 - Review study's icon is the line check-circle (it was a sparkle).
 - Review study sits above the builder chat's message box again and is always shown (it was in the chat's header): it is disabled while a review or the suggested improvements wait for answers, or the AI is answering.

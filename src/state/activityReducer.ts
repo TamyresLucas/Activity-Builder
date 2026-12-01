@@ -30,7 +30,7 @@ export type ActivityAction =
   | { type: 'SET_TRANSLATION'; language: string; translation: Translation }
   | { type: 'UNDO' }
   /** The researcher answered the suggested improvements: the ones named (`ids`; all when not given) are applied, the rest are dropped. */
-  | { type: 'APPLY_SUGGESTIONS'; ids?: string[] }
+  | { type: 'APPLY_SUGGESTIONS'; ids?: string[]; keepRest?: boolean }
   /** The researcher keeps what they wrote: the suggested improvements are dropped. */
   /** Drops the suggested improvements named (all of them when `ids` is not given), leaving the study as it is. */
   | { type: 'DISMISS_SUGGESTIONS'; ids?: string[] }
@@ -210,9 +210,10 @@ export function activityReducer(state: ActivityState, action: ActivityAction): A
     return previous ? { activity: previous, past: state.past.slice(0, -1) } : state
   }
   if (action.type === 'APPLY_SUGGESTIONS') {
-    const { activity, applied } = applySuggestions(state.activity, action.ids)
+    const { activity, applied } = applySuggestions(state.activity, action.ids, action.keepRest)
     // Combining removes a question: that can be undone.
-    return applied.length ? { activity: touch(activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : { ...state, activity: { ...state.activity, suggestedChanges: undefined } }
+    // Nothing could be applied (the text changed since): the ones asked for go, the others keep waiting.
+    return applied.length ? { activity: touch(activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : { ...state, activity: { ...state.activity, suggestedChanges: activity.suggestedChanges } }
   }
   if (action.type === 'DISMISS_SUGGESTIONS') {
     const all = state.activity.suggestedChanges

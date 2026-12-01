@@ -88,7 +88,7 @@ export function applyChange(activity: Activity, change: SuggestedChange): { acti
 }
 
 /** Applies the suggested improvements the researcher accepted (all of them when `ids` is not given) and clears the list: what they left out is dropped. */
-export function applySuggestions(activity: Activity, ids?: string[]): { activity: Activity; applied: SuggestedChange[] } {
+export function applySuggestions(activity: Activity, ids?: string[], keepRest = false): { activity: Activity; applied: SuggestedChange[] } {
   const suggested = activity.suggestedChanges ?? []
   let next = activity
   const applied: SuggestedChange[] = []
@@ -101,7 +101,9 @@ export function applySuggestions(activity: Activity, ids?: string[]): { activity
     next = out.activity
     if (out.applied) applied.push(change)
   }
-  return { activity: { ...next, suggestedChanges: undefined }, applied }
+  // The others are dropped (the researcher answered them all), or keep waiting when one is applied at a time from the chat (`keepRest`, Tamy 2026-12-01).
+  const left = ids && keepRest ? suggested.filter((c) => !ids.includes(c.id)) : []
+  return { activity: { ...next, suggestedChanges: left.length ? left : undefined }, applied }
 }
 
 /**

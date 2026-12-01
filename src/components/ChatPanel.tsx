@@ -108,13 +108,15 @@ interface Props {
   reviewingSuggestions?: boolean
   /** The step showing is about this suggestion (its key): the canvas selects what it changes. */
   onShowSuggestion?: (key: string) => void
+  /** Apply or Dismiss on one suggestion, acting at once. */
+  onAnswerSuggestion?: (id: string, apply: boolean) => void
 }
 
 /**
  * The suggested improvements waiting for an answer, one at a time (the chat stepper, Tamy and Zolin 2026-11-13): what each changes, how it reads now, the suggestion and why. Nothing is
  * changed until the researcher clicks Done; then the accepted ones are applied and the others dismissed.
  */
-function SuggestionsCard({ changes, busy, onApply, onShow }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onShow?: (key: string) => void }) {
+function SuggestionsCard({ changes, busy, onApply, onAnswer, onShow }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string) => void }) {
   const items: StepperItem[] = changes.map((c) => ({
     id: c.id,
     // The canvas selects what this step changes, as a review step does (Tamy, 2026-12-01).
@@ -135,6 +137,8 @@ function SuggestionsCard({ changes, busy, onApply, onShow }: { changes: Suggeste
       items={items}
       disabled={busy}
       onDone={(answers) => onApply?.(changes.filter((c) => answers[c.id] === 'accept').map((c) => c.id))}
+      // Apply applies and Dismiss drops each one at once (Tamy, 2026-12-01: "when I click apply, AI is not applying": it only marked it until Done).
+      onPick={onAnswer ? (id, value) => onAnswer(id, value === 'accept') : undefined}
     />
   )
 }
@@ -257,7 +261,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -491,7 +495,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
             openReview ? (
               <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onSkip={onSkipReview} />
             ) : reviewingSuggestions && suggestions?.length ? (
-              <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onShow={onShowSuggestion} />
+              <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} />
             ) : undefined
           }
           placeholder="Add context or ask for changes…"
