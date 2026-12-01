@@ -201,8 +201,9 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
                 <Table className="min-w-183 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
-                        turns accent-foreground on hover (Tamy, 2026-12-01); none sorts yet. */}
-                    <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground">
+                        turns accent-foreground on hover (Tamy, 2026-12-01). Its caret shows only once it is clicked, so only the column the studies are sorted by
+                        shows one (Tamy, 2026-12-01). */}
+                    <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden">
                       <TableHead>Study Name</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Recent</TableHead>

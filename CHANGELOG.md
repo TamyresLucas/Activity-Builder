@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- On the Overview's studies table, a sort caret shows only on the column the studies are sorted by, once its title is clicked; clicking the other column moves the caret there.
 - On the Overview's studies table, Incomplete and Complete sort the studies when clicked: most first, then fewest on the next click; their titles turn accent-foreground on hover. The counts are 0 until studies have respondents, so the order shows only then.
 - On the Overview's studies table, the header row no longer turns accent-soft on hover. Only a column title that sorts the column turns accent-foreground on hover; no column sorts yet, so none changes.
 
