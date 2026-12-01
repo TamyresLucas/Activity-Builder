@@ -7,6 +7,8 @@ import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
 import { aiError, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
+import type { Finding } from '../quality/types'
+import { fixWithAI } from './fix'
 import { FEATURES } from '../features'
 import { chatReviewKey, reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
@@ -41,9 +43,9 @@ export function missingContextIssues(activity: Activity): { number: number; note
   return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing guidance for the AI moderator.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
 }
 
-export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string }[] {
+export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string; /** A note that asks for new wording and has none yet: `withWordings` asks the AI for it. */ reword?: Finding }[] {
   const findings = allFindings(activity)
-  const out: { number: number; note: string; suggestion?: string }[] = []
+  const out: { number: number; note: string; suggestion?: string; reword?: Finding }[] = []
   activity.questions.forEach((q, i) => {
     if (out.length >= 10 || skip.includes(i + 1) || !q.text.trim()) return
     const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K' && x.rule !== 'ERR-7')
@@ -54,9 +56,35 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
         : f.inline?.replacement !== undefined && !f.inline.fixOnApply && f.option === undefined && q.text.includes(f.inline.text)
           ? q.text.replace(f.inline.text, f.inline.replacement)
           : undefined
-    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : {}) })
+    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' ? { reword: f } : {}) })
   })
   return out
+}
+
+/**
+ * The review's notes that ask for new wording, with that wording, so the step can show it against the current text (Tamy, 2026-12-01: "this is a reword, but I don't see the reword
+ * recommendation"). The AI's own notes that name the words to change take the replacement in place (no AI); the built-in checks' notes are reworded by `fixWithAI` (rules first, then the
+ * AI), together. A note whose wording can't be written keeps none: Apply then has the chat rewrite it.
+ */
+export async function withWordings<T extends { number: number; suggestion?: string; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+  return Promise.all(
+    issues.map(async (i) => {
+      const text = activity.questions[i.number - 1]?.text
+      if (i.suggestion || !text) return i
+      if (i.quote && i.replacement !== undefined && text.includes(i.quote)) {
+        const reworded = text.replace(i.quote, i.replacement)
+        return reworded !== text ? { ...i, suggestion: reworded } : i
+      }
+      if (!i.reword) return i
+      try {
+        const fixed = await fix(activity, [i.reword])
+        return fixed?.kind === 'question-text' && fixed.value !== text ? { ...i, suggestion: fixed.value } : i
+      } catch (err) {
+        console.error(err)
+        return i
+      }
+    }),
+  )
 }
 
 export interface ChatMessage {
@@ -417,7 +445,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const allAi = !!created.aiWritten?.includes('objectives') && created.questions.every((q) => q.inferred?.includes('text'))
         const aiIssues = read.issues.filter((i) => !aiQuestion(i.number))
         // With Optimize off (2026-11-13), the built-in checks' notes on the questions (double-barrelled, leading, vague time words …) are only seen here: one per question the AI said nothing about.
-        const review = { issues: FEATURES.qualityCheck ? aiIssues : [...aiIssues, ...builtInIssues(created, aiIssues.map((i) => i.number)), ...missingContextIssues(created)].sort((a, b) => a.number - b.number), recommendations: allAi ? [] : read.recommendations }
+        const listed = FEATURES.qualityCheck ? aiIssues : [...aiIssues, ...builtInIssues(created, aiIssues.map((i) => i.number)), ...missingContextIssues(created)].sort((a, b) => a.number - b.number)
+        if (!FEATURES.qualityCheck && listed.some((i) => 'reword' in i && i.reword)) setStatusText('Writing the new wording…')
+        const review = { issues: FEATURES.qualityCheck ? listed : await withWordings(created, listed), recommendations: allAi ? [] : read.recommendations }
         const written = new Set(created.aiWritten ?? [])
         const brief = briefRead ? { ...briefRead, goal: written.has('goal') ? undefined : briefRead.goal, audience: written.has('audience') ? undefined : briefRead.audience } : briefRead
         for (const issue of aiIssues) {
