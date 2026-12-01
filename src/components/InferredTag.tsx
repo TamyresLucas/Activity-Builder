@@ -41,8 +41,12 @@ function useAnchored(anchor: React.RefObject<HTMLElement | null>, active: boolea
   return active ? at : undefined
 }
 
-/** Marks a setting the AI chose from its own understanding rather than because the researcher asked for it, with a thumbs up and down. */
+/**
+ * Marks a setting the AI chose from its own understanding rather than because the researcher asked for it, with a thumbs up and down, always both (Tamy, 2026-12-01). A screen that
+ * gives no handler for one still shows it: that thumb takes the tag away there, as a thumb up or a thumbs down that needs no words would.
+ */
 export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onRevert }: Props) {
+  const [dismissed, setDismissed] = useState(false)
   const [open, setOpen] = useState(false)
   const [card, setCard] = useState(false)
   const cardBox = useRef<HTMLSpanElement>(null)
@@ -118,6 +122,9 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
       />
     </div>
   )
+  if (dismissed) return null
+  const confirm = onConfirm ?? (() => setDismissed(true))
+  const rejectNow = onRejectNow ?? (onReject ? undefined : () => setDismissed(true))
   return (
     <span ref={cardBox} className="relative inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
       {improved?.length ? (
@@ -131,17 +138,15 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
       ) : (
         <Badge type="secondary">Inferred</Badge>
       )}
-      {onConfirm && (
-        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Good choice: keep it and stop marking it Inferred" onClick={onConfirm}>
-          <ThumbsUp size={14} aria-hidden />
-        </Button>
-      )}
-      {onRejectNow && (
-        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: choose another" onClick={onRejectNow}>
+      <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Good choice: keep it and stop marking it Inferred" onClick={confirm}>
+        <ThumbsUp size={14} aria-hidden />
+      </Button>
+      {rejectNow && (
+        <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: choose another" onClick={rejectNow}>
           <ThumbsDown size={14} aria-hidden />
         </Button>
       )}
-      {onReject && !onRejectNow && (
+      {onReject && !rejectNow && (
         <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Wrong choice: say what you want instead" aria-expanded={open} onClick={() => {
             setCard(false)
             setOpen((v) => !v)

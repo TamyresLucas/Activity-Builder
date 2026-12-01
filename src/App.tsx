@@ -626,6 +626,27 @@ export default function App() {
     setAskAiIds([])
     void chat.send(`I don't want the ${BRIEF_NAMES[field]} you wrote (“${briefText(field)}”). I want this instead: ${wanted}`, missing, null)
   }
+  /** The welcome or goodbye the AI wrote on import: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's request (Tamy, 2026-12-01). Either way it is no longer Inferred. */
+  const MESSAGE_NAMES = { welcome: 'welcome message', goodbye: 'goodbye message' } as const
+  const resolveMessage = (field: 'welcome' | 'goodbye') => {
+    const left = activity.inferred?.filter((f) => f !== field)
+    dispatch({ type: 'UPDATE_META', updates: { inferred: left?.length ? left : undefined } })
+  }
+  const confirmMessage = (field: 'welcome' | 'goodbye') => {
+    recordFeedback({ subject: MESSAGE_NAMES[field], value: activity[field], rating: 'up' })
+    resolveMessage(field)
+  }
+  const rejectMessage = (field: 'welcome' | 'goodbye', wanted: string) => {
+    recordFeedback({ subject: MESSAGE_NAMES[field], value: activity[field], rating: 'down', wanted })
+    resolveMessage(field)
+    setAskAiIds([])
+    void chat.send(`I don't want the ${MESSAGE_NAMES[field]} you wrote (“${activity[field]}”). I want this instead: ${wanted}`, missing, null)
+  }
+  /** A thumbs down on the research method the AI chose: it is no longer Inferred, and the researcher picks another from the list beside it. */
+  const rejectResearchType = () => {
+    recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down' })
+    dispatch({ type: 'UPDATE_META', updates: { inferredResearchType: undefined } })
+  }
   const resolveBackground = () => {
     const left = activity.inferred?.filter((f) => f !== 'background')
     dispatch({ type: 'UPDATE_META', updates: { inferred: left?.length ? left : undefined } })
@@ -1446,6 +1467,8 @@ export default function App() {
                   onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
                   onToggleAskAiMessage={toggleAskAi}
                   onPreview={showPreview}
+                  onConfirmMessage={confirmMessage}
+                  onRejectMessage={rejectMessage}
                 />
               </div>
             </div>
@@ -1484,6 +1507,7 @@ export default function App() {
                 onRejectBrief={rejectBrief}
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
+                onRejectResearchType={rejectResearchType}
                 onBackgroundChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
                 onConfirmBackground={() => {
                   recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'up' })

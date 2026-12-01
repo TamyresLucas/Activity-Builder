@@ -39,6 +39,9 @@ interface Props {
   onAddQuestion: (index?: number, kind?: QuestionKind) => void
   /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
   locked?: boolean
+  /** The thumbs on the Inferred tag of a welcome or goodbye the AI wrote on import: up keeps it, down sends what the researcher wants instead to the AI chat (Tamy, 2026-12-01). */
+  onConfirmMessage?: (field: 'welcome' | 'goodbye') => void
+  onRejectMessage?: (field: 'welcome' | 'goodbye', wanted: string) => void
 }
 
 interface SortableProps {
@@ -70,7 +73,7 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked }: Props) {
+export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -142,7 +145,8 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
-        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('welcome') ? () => dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'welcome') } }) : undefined}
+        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('welcome') ? () => (onConfirmMessage ? onConfirmMessage('welcome') : dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'welcome') } })) : undefined}
+        onRejectInferred={onRejectMessage && ((wanted) => onRejectMessage('welcome', wanted))}
         proofread={!locked}
       />
 
@@ -239,7 +243,8 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
         onSelect={() => onSelect('goodbye')}
         onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}
         onChange={(goodbye) => dispatch({ type: 'UPDATE_META', updates: { goodbye } })}
-        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('goodbye') ? () => dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'goodbye') } }) : undefined}
+        onConfirmInferred={activity.importedFrom && activity.inferred?.includes('goodbye') ? () => (onConfirmMessage ? onConfirmMessage('goodbye') : dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'goodbye') } })) : undefined}
+        onRejectInferred={onRejectMessage && ((wanted) => onRejectMessage('goodbye', wanted))}
         proofread={!locked}
       />
     </main>

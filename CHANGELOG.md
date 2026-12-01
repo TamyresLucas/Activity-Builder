@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- Every Inferred tag has a thumbs up and a thumbs down. The welcome and goodbye an import wrote now have the thumbs down too: what the researcher wants instead goes to the AI chat, as for the goal and audience; the research method in Settings gets one as well. A tag shown where no handler is given still shows both, and either takes the tag away.
 - In the Subscriber Study sample the AI also wrote the welcome and goodbye on import, as a real import does: they carry the Inferred tag and the import recap says so.
 - **Deployed** deploy-2026-12-01-5: f27e9e3 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Subscriber Study sample shows what a file import tags: its discussion guide had no research goal, audience profile or learning objectives, which a study needs, so the AI wrote them; they carry the Inferred tag in the Summary and the import recap says so. A saved copy gets the tags once, with the new recap, so a tag the researcher confirmed doesn't come back.

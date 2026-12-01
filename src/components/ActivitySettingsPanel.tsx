@@ -49,6 +49,7 @@ interface Props {
   /** AI interviews: the researcher picked another research type; a thumbs up keeps the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
   onConfirmResearchType?: () => void
+  onRejectResearchType?: () => void
   /** The researcher answered the background context the AI inferred: a thumbs up, or a thumbs down with the text they want instead. */
   onConfirmBackground?: () => void
   onRejectBackground?: (wanted: string) => void
@@ -109,7 +110,7 @@ export function ActivitySettings(props: Props) {
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). Off for now (`FEATURES.researchMethod`). */}
           {FEATURES.researchMethod && (<>
           <Field
-            label={<span className="flex items-center gap-2">Research method{FEATURES.builderInferredTags && activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} />}</span>}
+            label={<span className="flex items-center gap-2">Research method{FEATURES.builderInferredTags && activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} onRejectNow={props.onRejectResearchType} />}</span>}
           >
             {(control) => (
               <Select value={activity.researchType} onValueChange={(v) => (v === NEW_TYPE ? setDefining(true) : props.onResearchTypeChange?.(v as ResearchTypeId))} disabled={!props.onResearchTypeChange}>

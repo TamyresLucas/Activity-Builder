@@ -41,10 +41,12 @@ interface Props {
   proofread?: boolean
   /** Imported from a file: the message was written from the template, not taken from the file (the Inferred tag; confirming it keeps the message as it is). */
   onConfirmInferred?: () => void
+  /** A thumbs down on the Inferred tag: what the researcher wants instead goes to the AI chat (Tamy, 2026-12-01). */
+  onRejectInferred?: (wanted: string) => void
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true, onConfirmInferred }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true, onConfirmInferred, onRejectInferred }: Props) {
   const { hovered, hoverProps } = useHover(id)
   const proofread = useProofread()
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
@@ -79,7 +81,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             </Badge>
             {minutes !== undefined && onMinutesChange && <MinutesEdit value={minutes} onChange={onMinutesChange} label={label} />}
             {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
-            {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} />}
+            {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. */}
           <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
