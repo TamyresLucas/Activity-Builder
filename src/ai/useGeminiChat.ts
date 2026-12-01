@@ -103,6 +103,8 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
           : undefined
     // A question outside what the study sets out to learn is removed (Tamy, 2026-12-01: "cases like this should always be about removing out of scope questions"): the note says so.
     if (f.rule === 'QLT-5') return void out.push({ number: i + 1, note: outOfScopeNote(f.headline), remove: true })
+    // Past the question limit: this question is removed (the study note "Delete or merge questions" was vague).
+    if (f.rule === 'ERR-12') return void out.push({ number: i + 1, note: `Remove this question. ${f.headline}`, remove: true })
     out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' || f.fix === 'options' || f.rule === 'QLT-11' ? { reword: f } : {}) })
   })
   return out
@@ -175,7 +177,8 @@ export async function withWordings<T extends { number: number; note?: string; su
         } catch (err) {
           console.error(err)
         }
-        return i
+        // No change could be written: a removal, still a concrete step.
+        return { ...i, remove: true, note: 'Remove this question. The study has more than 15 open-ended questions, and this is one past the limit.' }
       }
       if (!i.reword || i.reword.fix !== 'text') return i
       try {
@@ -568,7 +571,9 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
           const shorten = await shortenSteps(created, review.issues.map((i) => i.number)).catch((err) => (console.error(err), []))
           review.issues = [...review.issues, ...shorten].sort((a, b) => a.number - b.number)
         }
-        const studyItems = studyFindings.filter((f) => f.rule !== 'QLT-4').map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
+        // Only a note that no question step makes specific stays a study step (Tamy, 2026-12-01: "I don't want a vague recommendation … converge question 2 and 3, remove question 4"):
+        // too long is shortened question by question, too many open-ended questions are converted or removed one by one, past the question limit each question past it is removed.
+        const studyItems = studyFindings.filter((f) => f.rule !== 'QLT-4' && f.rule !== 'QLT-11' && f.rule !== 'ERR-12').map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
         if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length === 2 ? 'notes' : 'a note'} on your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')} (on the Summary tab).`)
         if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
