@@ -120,3 +120,10 @@ describe('shortening never takes a question below one follow-up', () => {
     expect(steps[0].note).toMatch(/^Lower its follow-ups from 3 to 1\./)
   })
 })
+
+describe('a blank question in the review', () => {
+  it('is a removal', () => {
+    const a = study(['', 'Tell me about how you choose your meal kit each week.'])
+    expect(builtInIssues(a, [])[0]).toMatchObject({ number: 1, remove: true, note: expect.stringMatching(/^Remove this question\. It is blank/) })
+  })
+})

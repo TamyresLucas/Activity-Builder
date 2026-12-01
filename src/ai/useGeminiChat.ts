@@ -92,7 +92,9 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
   const findings = allFindings(activity)
   const out: { number: number; note: string; suggestion?: string; reword?: Finding; remove?: boolean }[] = []
   activity.questions.forEach((q, i) => {
-    if (out.length >= 10 || skip.includes(i + 1) || !q.text.trim()) return
+    if (out.length >= 10 || skip.includes(i + 1)) return
+    // A blank question is removed (Tamy, 2026-12-01: "cases like this is to remove the question"; it got a follow-ups step instead).
+    if (!q.text.trim()) return void out.push({ number: i + 1, note: 'Remove this question. It is blank: it has no text for the moderator to ask.', remove: true })
     const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K' && x.rule !== 'ERR-7')
     if (!f) return
     const reworded =
