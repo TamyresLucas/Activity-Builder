@@ -29,7 +29,7 @@ import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
-import { type SuggestedChange } from '../types'
+import { type QuestionKind, type SuggestedChange } from '../types'
 import { KindIcon } from './QuestionTypeMenu'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
@@ -89,7 +89,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean }, field?: 'goal' | 'audience') => void
+  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean; add?: { kind: QuestionKind; text: string; options?: string[] } }, field?: 'goal' | 'audience') => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -239,9 +239,10 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         items.push({
           id: `rec:${r.id}`,
           label: 'Question to add',
-          title: r.text,
-          detail: r.note,
-          onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
+          // The action, then why; the question itself is on its ghost card (Tamy, 2026-12-01: "it shouldn't contain the question content").
+          title: `Add this question. ${r.note?.trim() || 'It covers a learning objective no question covers yet.'}`,
+          // Shown on the canvas as a ghost card where Apply adds it (Tamy, 2026-12-01).
+          onShow: onShowQuestion ? () => onShowQuestion(null, { add: { kind: r.kind, text: r.text, options: r.options } }) : undefined,
           choices: [
             { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },

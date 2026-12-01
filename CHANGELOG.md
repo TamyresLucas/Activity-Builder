@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- A question the review recommends adding now shows on the canvas as a ghost question card, where Apply would add it. The card has the page background, the accent border, "New question" in place of the number, and no hover. The chat step says the action and why ("Add this question. The objective … is not addressed yet…") without repeating the question.
 - Every chat review step now leads with the recommended action and then gives the reason: "Reword it so it doesn't rely on a prior answer. 'You mentioned' assumes…". The missing-guidance note now reads "Add guidance for the AI moderator, so it knows what to listen for."
 - An out-of-scope review step now leads with the action and then gives the reason: "Remove this question. None of the learning objectives is about football, so…".
 - In the chat review, an out-of-scope question is always a removal: the note ends "Remove this question." (no longer "Link it to the objective it serves, or remove it."), and its card shows the question text and options crossed out in red. Apply removes the question when the review ends, so the other steps' question numbers stay right until then. The finished card says "Removed".

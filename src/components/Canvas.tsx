@@ -18,6 +18,7 @@ import { Plus, TextAlignLeft } from '@phosphor-icons/react'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
+import { GhostQuestionCard } from './GhostQuestionCard'
 import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_OPTION_LENGTH, MIN_QUESTION_LENGTH, NAME_LENGTH, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 import type { ReviewProposal } from '../reviewProposal'
 import type { ActivityAction } from '../state/activityReducer'
@@ -209,6 +210,10 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
           ) : null}
         </DragOverlay>
       </DndContext>
+
+      {/* A question the review recommends adding, as a ghost card where Apply adds it (Tamy, 2026-12-01). */}
+      {/* Gone once Apply has added it (the review may still be open). */}
+      {proposal?.add && !activity.questions.some((q) => q.text.trim() === proposal.add!.text.trim()) && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
       {!locked && (
         <div onClick={(e) => e.stopPropagation()}>

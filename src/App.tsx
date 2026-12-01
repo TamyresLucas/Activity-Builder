@@ -1414,7 +1414,11 @@ export default function App() {
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
-            setReviewProposal(proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
+            setReviewProposal(
+              proposed?.add ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
+            )
+            // The ghost card of a question to add is centered once it is drawn.
+            if (proposed?.add) window.setTimeout(() => scrollTo('ghost', false, true), 60)
             // A step about a question setting (its guidance) opens the question's settings, with that card highlighted; another step closes what a step opened (Tamy, 2026-12-01).
             if (question && proposed?.context) {
               reviewOpenedSettings.current = true
