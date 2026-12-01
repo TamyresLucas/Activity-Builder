@@ -25,6 +25,8 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
+  /** The project in the breadcrumb: the study's, or while creating, the one the new study goes into (Tamy, 2026-12-01). */
+  projectName: string
   /** The outline (left) and the right column: whether each is showing, and how to hide or show it. */
   sideOpen: boolean
   onToggleSide: () => void
@@ -44,7 +46,7 @@ export type Stage = 'design' | 'launch'
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -76,7 +78,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
               <button type="button" className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
                 <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
                 <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
-                <span className="truncate">{activity.projectName}</span>
+                <span className="truncate">{projectName}</span>
               </button>
             </TooltipTrigger>
             <TooltipContent>Back to project</TooltipContent>

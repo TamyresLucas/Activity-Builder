@@ -28,6 +28,11 @@ import {
   ToastInline,
   Dialog,
   DialogBody,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -81,12 +86,22 @@ import { fitName, NAME_LENGTH } from '../types'
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
 
-/** The project every sample AI interview belongs to; the overview is this project's page. */
+/** The project every sample AI interview belongs to, and the one the Overview opens on. */
 export const OVERVIEW_PROJECT = 'Meal kit retention'
+
+/**
+ * The projects the breadcrumb can switch to (Tamy, 2026-12-01): the prototype has one real project, so two sample ones (with no studies) stand in for the others, with any other
+ * project a study names.
+ */
+export const SAMPLE_PROJECTS = [OVERVIEW_PROJECT, 'Checkout redesign', 'Brand perception']
+export const projectsOf = (activities: Pick<ActivityListItem, 'projectName'>[]): string[] => [...new Set([...SAMPLE_PROJECTS, ...activities.map((a) => a.projectName)])]
 
 interface Props {
   /** The AI interviews listed under Asynchronous Studies (the project's, newest first, are picked here). */
   activities: ActivityListItem[]
+  /** The project showing, and switching to another from the breadcrumb (Tamy, 2026-12-01). */
+  project: string
+  onSwitchProject: (project: string) => void
   /** New AI Interview: the only working button, opens "What do you want to create?". */
   onNewInterview: () => void
   /** A click on a row opens that interview in the builder (Tamy, 2026-11-28). */
@@ -104,7 +119,7 @@ type CountColumn = 'incomplete' | 'complete'
 /** How many respondents started and finished a study. The prototype has no respondents yet, so both are 0; the table sorts by them already. */
 const responseCounts = (_a: ActivityListItem): Record<CountColumn, number> => ({ incomplete: 0, complete: 0 })
 
-export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }: Props) {
+export function ProjectOverview({ activities, project, onSwitchProject, onNewInterview, onEdit, onRename }: Props) {
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -114,7 +129,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
   const sortFor = (column: CountColumn) => (sortBy?.column === column ? sortBy.dir : 'none')
   const interviews = activities
     // Asynchronous: every AI interview (and self-paced study) of the project; a live interview is listed under Upcoming Live Interviews, not here.
-    .filter((a) => a.projectName === OVERVIEW_PROJECT && a.method !== 'live-interview')
+    .filter((a) => a.projectName === project && a.method !== 'live-interview')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     // Sorted by a count: the first click puts the most first, the next the fewest; equal counts keep the last edited first (the sort is stable).
     .sort((a, b) => (sortBy ? (responseCounts(a)[sortBy.column] - responseCounts(b)[sortBy.column]) * (sortBy.dir === 'asc' ? 1 : -1) : 0))
@@ -143,14 +158,14 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
       </NavRail>
       {/* Right of the organization rail (its "D" sits level with the bar, Tamy 2026-12-01): the top bar, then the project navigation and the page under it. */}
       <div className="flex min-w-0 flex-1 flex-col">
-      <OverviewTopBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <OverviewTopBar project={project} projects={projectsOf(activities)} onSwitchProject={onSwitchProject} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
       <div className="flex min-h-0 flex-1">
       {/* Slides in and out like the builder's panels (`SlidePanel`, Tamy 2026-11-26); hidden below md, where the page has no room for it. */}
       <div className="hidden md:flex">
       <SlidePanel open={sidebarOpen} side="left" width="240px">
       {/* The sidebar's own header row (the project name and a collapse button) is hidden: the top bar above holds both (Tamy, 2026-12-01). ProjectSidebar has no option to leave it
           out, so it is hidden here; a design-system change could make the header optional. */}
-      <ProjectSidebar aria-label="Project" project={OVERVIEW_PROJECT} label="Project" className="[&>div:first-child]:hidden">
+      <ProjectSidebar aria-label="Project" project={project} label="Project" className="[&>div:first-child]:hidden">
         <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
         <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
         <SidebarNavItem icon={<Users />} label="Respondents" expandable />
@@ -392,7 +407,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
  * The Overview's top bar, the builder's (`TopBar`) for the project page (Tamy, 2026-12-01): right of the organization rail, level with its 64px header, with a border below
  * and 12px sides, over the project navigation and the page. At the left, the button that hides and shows the project navigation (the builder's panel toggle and icon), then the project, the page the researcher is on.
  */
-function OverviewTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onToggleSidebar: () => void }) {
+function OverviewTopBar({ project, projects, onSwitchProject, sidebarOpen, onToggleSidebar }: { project: string; projects: string[]; onSwitchProject: (project: string) => void; sidebarOpen: boolean; onToggleSidebar: () => void }) {
   const label = sidebarOpen ? 'Hide navigation' : 'Show navigation'
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
@@ -405,10 +420,32 @@ function OverviewTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
-        <FolderOpen size={16} weight="fill" aria-hidden className="shrink-0" />
-        <span className="truncate">{OVERVIEW_PROJECT}</span>
-      </p>
+      {/* Projects / the project, with a menu to switch project (Tamy, 2026-12-01), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
+          the page, in bold. There is no projects list page yet, so "Projects" is not a link. */}
+      <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
+        <span className="shrink-0 text-muted-foreground">Projects</span>
+        <span className="shrink-0 text-muted-foreground">/</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-foreground" aria-current="page">
+          <FolderOpen size={16} weight="fill" aria-hidden className="shrink-0" />
+          <span className="truncate">{project}</span>
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch project">
+              <CaretDown size={16} aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup value={project} onValueChange={onSwitchProject}>
+              {projects.map((p) => (
+                <DropdownMenuRadioItem key={p} value={p}>
+                  {p}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </nav>
     </header>
   )
 }

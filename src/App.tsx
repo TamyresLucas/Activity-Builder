@@ -29,7 +29,7 @@ import { ruleNamed } from './intake/system'
 import { useIntake } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
-import { ProjectOverview } from './components/ProjectOverview'
+import { OVERVIEW_PROJECT, ProjectOverview } from './components/ProjectOverview'
 import { NEW_ACTIVITY, TopBar, type Stage } from './components/TopBar'
 import { OutlinePanel } from './components/OutlinePanel'
 import { HoverProvider } from './hover'
@@ -147,13 +147,18 @@ export default function App() {
     },
     [dispatchEdit],
   )
+  /** The project the researcher is in: the Overview shows it, its breadcrumb switches it, and a new study is created in it (Tamy, 2026-12-01). Kept in a ref too for the
+   * callbacks made once (the New study chat's). */
+  const [project, setProject] = useState(OVERVIEW_PROJECT)
+  const projectRef = useRef(project)
+  projectRef.current = project
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
   // Before "Improve it, or build it as written?": what improve-content would change in the researcher's own questions, as suggestions only (nothing is applied; Tamy, 2026-11-13).
   // The New study chat is not told the project's name or its other studies (Tamy, 2026-11-17): the prototype has one project holding unrelated studies, so neither may shape how a
   // study's questions are suggested or reviewed.
   const intake = useIntake(undefined, async (proposal, method, said) => {
-    const created = buildActivity(proposal, method, activity.projectName, undefined, 'review')
+    const created = buildActivity(proposal, method, projectRef.current, undefined, 'review')
     const theirs = created.questions.filter((q) => q.text.trim() && !q.inferred?.includes('text')).map((q) => `q:${q.id}` as const)
     if (!theirs.length || aiFailingNow()) return null
     // How the questions fit what the researcher told the chat is checked too (Tamy, 2026-11-17): the coverage check names topics no question covers (with a question to add) and questions
@@ -325,6 +330,9 @@ export default function App() {
     setAskAiIds([])
     setCreating(id === NEW_ACTIVITY)
     setStage('design')
+    // An existing study opens in its own project.
+    const opened = activities.find((a) => a.id === id)
+    if (opened) setProject(opened.projectName)
     // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
     intake.reset()
     if (id !== NEW_ACTIVITY) switchTo(id)
@@ -988,7 +996,7 @@ export default function App() {
     const method = intake.method
     if (!intake.proposal || !method) return null
     // The Study Plan shows no questions (Jilleun, Zolin and Amy, 2026-11-17): they are drafted here, once, when the researcher says they are ready.
-    let created = buildActivity(intake.proposal, method, activity.projectName, confirmed, intake.mode)
+    let created = buildActivity(intake.proposal, method, project, confirmed, intake.mode)
     // Questions the AI drafts are built like a study filled from its method (messages written from them, tidied, not improved again).
     const fromTemplate = canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
@@ -1138,7 +1146,7 @@ export default function App() {
 
   /** Create from scratch (the New study screen's first card, 2026-11-05; in steps since 2026-11-09): the study with what the researcher filled in opens in the builder. */
   const createBlank = ({ name, researchType, ...brief }: ScratchPlan) => {
-    const created = blankActivity(name, researchType ?? 'unknown', activity.projectName, brief)
+    const created = blankActivity(name, researchType ?? 'unknown', project, brief)
     // A study imported from a file opens with the chat saying what it did (design review, 2026-11-20): what came from the file, what the AI wrote, what it couldn't build as written.
     const recap: ChatMessage | null = brief.file ? { id: `${Date.now()}-imported`, role: 'ai', text: importRecap(created, brief.inferred ?? [], brief.importNotes ?? [], brief.file.name), at: new Date() } : null
     addActivity(recap ? { ...created, creationChat: toStored([recap]) } : created)
@@ -1325,12 +1333,13 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
+            <ProjectOverview activities={activities} project={project} onSwitchProject={setProject} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
           ) : (<>
           <TopBar
             activity={activity}
             activities={activities}
             creating={creating}
+            projectName={creating ? project : activity.projectName}
             onSwitchActivity={openActivity}
             onBack={() => {
               openActivity(NEW_ACTIVITY)
