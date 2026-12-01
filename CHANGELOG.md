@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- **Deployed** deploy-2026-12-01-8: 87893f4 to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
 - Every chat review step (suggestions, question findings, a question to add, the research goal and audience notes) now answers Apply or Dismiss instead of Accept, and an applied step shows "Applied" with a check.
 - The chat review's notes on the research goal and the audience profile are its first steps, with Dismiss and Accept (they were only on the Summary tab, and the reply pointed there): Accept takes the review's rewording when it wrote one, or has the AI rewrite the field from the note right away. The reply counts them: "I found something to improve in your research goal, 9 things that may not work well in an AI interview and a question to add…".
 - The disclaimer under the chat boxes reads "AI can make mistakes. Review before you accept."
