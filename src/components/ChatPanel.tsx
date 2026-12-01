@@ -23,7 +23,7 @@ import {
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
-import { Copy, Lightbulb, Minus, Sparkle, Target, Warning } from '@phosphor-icons/react'
+import { CheckCircle, Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
@@ -471,7 +471,8 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
         {onReviewStudy && (
           <div className="mb-2 flex">
             <Button variant="outline" disabled={status !== 'idle' || !!openReview || !!(reviewingSuggestions && suggestions?.length)} onClick={onReviewStudy}>
-              <Sparkle size={16} aria-hidden /> Review study
+              {/* The line check-circle (Tamy, 2026-12-01; a sparkle before). */}
+              <CheckCircle size={16} aria-hidden /> Review study
             </Button>
           </div>
         )}
