@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -169,8 +169,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-6">
             {activity.questions.map((question, index) => (
+              <Fragment key={question.id}>
               <SortableQuestion
-                key={question.id}
                 question={question}
                 method={activity.method}
                 index={index}
@@ -187,6 +187,9 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 count={activity.questions.length}
                 locked={locked}
               />
+              {/* The second half of a question the review splits, as a ghost card right below it until the review ends (Tamy, 2026-12-01). */}
+              {proposal?.add && proposal.id === question.id && proposal.id === focusedId && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
+              </Fragment>
             ))}
           </div>
         </SortableContext>
@@ -213,7 +216,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
 
       {/* A question the review recommends adding, as a ghost card where Apply adds it (Tamy, 2026-12-01). */}
       {/* Gone once Apply has added it (the review may still be open). */}
-      {proposal?.add && !activity.questions.some((q) => q.text.trim() === proposal.add!.text.trim()) && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
+      {proposal?.add && proposal.id === 'new' && !activity.questions.some((q) => q.text.trim() === proposal.add!.text.trim()) && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
       {!locked && (
         <div onClick={(e) => e.stopPropagation()}>

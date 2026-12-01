@@ -28,7 +28,7 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
@@ -96,7 +96,7 @@ export function optionNotesFor(questionId: string, note: string, found: Finding[
  * recommendation"). The AI's own notes that name the words to change take the replacement in place (no AI); the built-in checks' notes are reworded by `fixWithAI` (rules first, then the
  * AI), together. A note whose wording can't be written keeps none: Apply then has the chat rewrite it.
  */
-export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
   const findings = allFindings(activity)
   return Promise.all(
     issues.map(async (i) => {
@@ -122,6 +122,8 @@ export async function withWordings<T extends { number: number; note?: string; su
       if (!i.reword || i.reword.fix !== 'text') return i
       try {
         const fixed = await fix(activity, [i.reword])
+        // A question that asks two things is split by rules (Tamy, 2026-12-01): its first part stays, shown as a rewording; the second becomes a new question, shown as a ghost card below it.
+        if (fixed?.kind === 'split-question') return { ...i, split: { first: fixed.first, second: fixed.second } }
         return fixed?.kind === 'question-text' && fixed.value !== text ? { ...i, suggestion: fixed.value } : i
       } catch (err) {
         console.error(err)
@@ -513,7 +515,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -537,7 +539,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)

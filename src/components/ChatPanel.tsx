@@ -204,8 +204,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
   // The question's better wording, when the review wrote one: shown against its current text.
-  const rewordBy = new Map<number, { text?: string; options?: string[]; remove?: boolean }>()
-  const plainBy = new Map<number, { text: string; suggestion?: string; options?: string[]; remove?: boolean }[]>()
+  const rewordBy = new Map<number, { text?: string; options?: string[]; remove?: boolean; add?: { kind: QuestionKind; text: string } }>()
+  const plainBy = new Map<number, { text: string; kind: QuestionKind; suggestion?: string; options?: string[]; remove?: boolean; split?: { first: string; second: string } }[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
       for (const i of block.items.filter((x) => x.tone === 'quality')) {
@@ -219,6 +219,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
     if (list.length !== 1) continue
     const text = only.suggestion && only.suggestion !== only.text ? only.suggestion : undefined
     if (only.remove) rewordBy.set(number, { remove: true })
+    // Two questions in one: the first part as a rewording of this one, the second as a ghost card below it.
+    else if (only.split) rewordBy.set(number, { text: only.split.first, add: { kind: only.kind, text: only.split.second } })
     else if (text || only.options) rewordBy.set(number, { ...(text ? { text } : {}), ...(only.options ? { options: only.options } : {}) })
   }
   for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))

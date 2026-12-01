@@ -1220,6 +1220,8 @@ export default function App() {
   const pendingRewrites = useRef<Record<string, { label: string; subject: string; note: string }[]>>({})
   /** Out-of-scope questions the review's Apply removes, when the review ends. By review message. */
   const pendingRemovals = useRef<Record<string, string[]>>({})
+  /** The second halves of split questions, added after their question when the review ends. By review message. */
+  const pendingSplits = useRef<Record<string, { afterId: string; text: string }[]>>({})
   const queueRewrite = (messageId: string, label: string, subject: string, note: string) => {
     pendingRewrites.current[messageId] = [...(pendingRewrites.current[messageId] ?? []).filter((r) => r.label !== label), { label, subject, note }]
   }
@@ -1248,6 +1250,12 @@ export default function App() {
     const notes = issues.filter((i) => !i.context)
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
+    // Two questions in one: the first part now, the second added after it when the review ends (the other steps' numbers stay right until then; a ghost card shows it meanwhile).
+    if (only?.split && question && !only.applied) {
+      dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { text: only.split.first } })
+      pendingSplits.current[messageId] = [...(pendingSplits.current[messageId] ?? []).filter((s) => s.afterId !== question.id), { afterId: question.id, text: only.split.second }]
+      return chat.markApplied(messageId, number)
+    }
     // An out-of-scope question: removed when the review ends, so the other steps' question numbers stay right until then (its card shows it crossed out meanwhile).
     if (only?.remove && question && !only.applied) {
       pendingRemovals.current[messageId] = [...new Set([...(pendingRemovals.current[messageId] ?? []), question.id])]
@@ -1269,6 +1277,13 @@ export default function App() {
     setReviewProposal(null)
     closeReviewSettings()
     // The rewrites applied that the AI makes, as one message of the researcher's, sent once the review ends (Tamy, 2026-12-01: not one message per Apply).
+    for (const s of pendingSplits.current[messageId] ?? []) {
+      const all = latestActivity.current.questions
+      const at = all.findIndex((q) => q.id === s.afterId)
+      const original = all[at]
+      if (original) dispatch({ type: 'ADD_QUESTION', question: { ...original, id: newId(), text: s.text }, index: at + 1 })
+    }
+    delete pendingSplits.current[messageId]
     for (const id of pendingRemovals.current[messageId] ?? []) dispatch({ type: 'DELETE_QUESTION', id })
     delete pendingRemovals.current[messageId]
     const rewrites = pendingRewrites.current[messageId] ?? []
@@ -1415,10 +1430,10 @@ export default function App() {
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
-              proposed?.add ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
+              proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
             )
             // The ghost card of a question to add is centered once it is drawn.
-            if (proposed?.add) window.setTimeout(() => scrollTo('ghost', false, true), 60)
+            if (proposed?.add && !question) window.setTimeout(() => scrollTo('ghost', false, true), 60)
             // A step about a question setting (its guidance) opens the question's settings, with that card highlighted; another step closes what a step opened (Tamy, 2026-12-01).
             if (question && proposed?.context) {
               reviewOpenedSettings.current = true
@@ -1437,6 +1452,7 @@ export default function App() {
             // Skipped: the review closes with nothing changed, and the canvas is free again.
             delete pendingRewrites.current[messageId]
             delete pendingRemovals.current[messageId]
+            delete pendingSplits.current[messageId]
             chat.markResolved(messageId, {})
             setReviewFocus(null)
             setReviewProposal(null)
