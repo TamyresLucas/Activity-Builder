@@ -262,16 +262,16 @@ export const SUBSCRIBER_INFERRED: BriefField[] = ['goal', 'audience', 'objective
 
 /**
  * The Subscriber Study made with "Upload your discussion guide" (Tamy, 2026-12-01): its chat opens with the recap a real import writes, and nothing before it, as an import has no
- * conversation. The file had the questions and the welcome and goodbye (its deliberate errors) but no research goal, audience profile or learning objectives, which a study needs: the
- * AI wrote those, so they carry the Inferred tag, as a real import's do.
+ * conversation. The file had only the questions: the AI wrote the research goal, audience profile and learning objectives a study needs, and the welcome and goodbye, as a real import
+ * does, so they carry the Inferred tag (Tamy, 2026-12-01). The welcome and goodbye keep the sample's deliberate errors, for the checks to show.
  */
 export const issuesSeedActivity = (): Activity => {
   const a = issuesSeedBase()
   return {
     ...a,
     importedFrom: SUBSCRIBER_GUIDE,
-    inferred: SUBSCRIBER_INFERRED,
-    creationChat: [{ id: `creation-${a.id}-0`, role: 'ai', text: importRecap(a, SUBSCRIBER_INFERRED, [], SUBSCRIBER_GUIDE, { messagesFromFile: true }), at: new Date(Date.parse(a.updatedAt) - 60_000).toISOString() }],
+    inferred: [...SUBSCRIBER_INFERRED, 'welcome', 'goodbye'],
+    creationChat: [{ id: `creation-${a.id}-0`, role: 'ai', text: importRecap(a, SUBSCRIBER_INFERRED, [], SUBSCRIBER_GUIDE), at: new Date(Date.parse(a.updatedAt) - 60_000).toISOString() }],
   }
 }
 

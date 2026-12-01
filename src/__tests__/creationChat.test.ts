@@ -91,9 +91,9 @@ describe('the conversation that led to a study', () => {
     expect(chat[0].text).toMatch(/^I imported 21 questions from Subscriber study discussion guide\.docx as written\./)
     // The file had no research goal, audience profile or learning objectives, which a study needs: the AI wrote them, said so, and they are tagged Inferred.
     expect(chat[0].text).toContain('The file didn’t state the research goal, audience profile and learning objectives, so I wrote them from what it says.')
-    expect(subscriber.inferred).toEqual(['goal', 'audience', 'objectives'])
-    // Its welcome and goodbye came from the file, so the recap doesn't say the AI wrote them.
-    expect(chat[0].text).not.toMatch(/welcome and goodbye/)
+    expect(subscriber.inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye'])
+    // The AI wrote its welcome and goodbye too, as a real import does: the recap says so and they are tagged Inferred (Tamy, 2026-12-01).
+    expect(chat[0].text).toContain('I also wrote the welcome and goodbye messages')
     expect(chat[0].text).toMatch(/Tell me anything you’d change\.$/)
     expect(withCreationChat(subscriber).creationChat).toEqual(chat)
   })
@@ -155,7 +155,7 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
     // An imported study tags what the file lacked and the AI wrote, the audience profile included (it is written on import, not chosen; Tamy, 2026-12-01).
-    expect(issuesSeedActivity().inferred).toEqual(['goal', 'audience', 'objectives'])
+    expect(issuesSeedActivity().inferred).toEqual(['goal', 'audience', 'objectives', 'welcome', 'goodbye'])
   })
 
   it('loses a goal or objectives tag once the researcher rewrites that text, and only that one', async () => {
