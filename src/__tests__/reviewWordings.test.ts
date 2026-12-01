@@ -70,3 +70,12 @@ describe('a question that asks two things', () => {
     expect(out.split?.second).toMatch(/decide to do\?$/i)
   })
 })
+
+describe('an AI note that removes the question', () => {
+  it('is a removal, unless it is about the answer options', async () => {
+    const { removesQuestion } = await import('../ai/useGeminiChat')
+    expect(removesQuestion('Remove or replace “reasons you first subscribed” because question 11 already asks why the respondent subscribed.')).toBe(true)
+    expect(removesQuestion('Remove the duplicate “Price” and “price” options and the blank option.')).toBe(false)
+    expect(removesQuestion('Replace “Ours” with the actual service name.')).toBe(false)
+  })
+})

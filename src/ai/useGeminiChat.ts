@@ -98,13 +98,19 @@ export function optionNotesFor(questionId: string, note: string, found: Finding[
  * recommendation"). The AI's own notes that name the words to change take the replacement in place (no AI); the built-in checks' notes are reworded by `fixWithAI` (rules first, then the
  * AI), together. A note whose wording can't be written keeps none: Apply then has the chat rewrite it.
  */
-export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+/** An AI review note whose main action is removing the question: it leads with Remove, Delete or Drop and is not about answer options. */
+export const removesQuestion = (note: string) => /^(Remove|Delete|Drop)\b/i.test(note.trim()) && !/\b(option|options|choice|choices)\b/i.test(note)
+
+export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; remove?: boolean; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
   const findings = allFindings(activity)
   return Promise.all(
     issues.map(async (i) => {
       const question = activity.questions[i.number - 1]
       const text = question?.text
       if (i.suggestion || i.options || !text) return i
+      // The AI's note that leads with removing the question (a repeat of another, say) is a removal (Tamy, 2026-12-01: "the remove is the main action"): its card is crossed out and
+      // Apply removes it when the review ends. One about answer options is not.
+      if (!i.reword && removesQuestion(i.note ?? '')) return { ...i, remove: true }
       // A note on the answer options (Tamy, 2026-12-01: "when the recommendation is to remove, display the text of the option as well as crossed"): the new list, from the built-in
       // checks' option notes on that question (duplicate and blank options are dropped by rules, with no AI). The AI's own note counts when it talks about the options.
       const optionNotes = i.reword ? (i.reword.fix === 'options' ? [i.reword] : []) : /\b(option|options|choice|choices)\b/i.test(i.note ?? '') ? optionNotesFor(question.id, i.note ?? '', findings.filter((x) => x.target === question.id && x.fix === 'options' && x.severity !== 'advisory')) : []

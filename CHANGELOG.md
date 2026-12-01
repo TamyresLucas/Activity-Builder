@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- An AI review note whose main action is removing the question (it leads with Remove, Delete or Drop, and is not about answer options, e.g. a repeat of another question) is now a removal. Its card is crossed out and Apply removes the question when the review ends, as for out-of-scope questions.
 - The checks' notes on the study as a whole (shorten the interview, too many open-ended questions, the question limit, a method the mode can't run) are now "Study" steps of the chat review, after the brief and action first. They no longer appear under the Summary's numbers. Apply joins the review's end-of-review message for the AI.
 - The single message the review sends at the end now says the researcher approved the changes in the review, so the chat assistant makes them right away instead of asking "Do you approve these changes?" (its rule for big changes). Also fixed a type error in the split test.
 - A review step that splits a question in two shows the current card with the removed words crossed out, plus a ghost card right below it holding the new second question. Apply rewrites the question at once and adds the second one after it when the review ends.
