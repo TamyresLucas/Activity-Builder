@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, Sidebar } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, SidebarSimple } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -62,7 +62,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
           <Tooltip>
             <TooltipTrigger asChild>
               <Button className="shrink-0" variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
-                <Sidebar size={20} aria-hidden />
+                <SidebarSimple size={20} aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
@@ -130,7 +130,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, sideO
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
-                <Sidebar size={20} mirrored aria-hidden />
+                <SidebarSimple size={20} mirrored aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{rightOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
