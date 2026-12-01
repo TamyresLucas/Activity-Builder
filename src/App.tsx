@@ -1292,8 +1292,9 @@ export default function App() {
     setAskAiIds([])
     const text =
       rewrites.length === 1
-        ? `Improve ${rewrites[0].subject}, following this recommendation: ${rewrites[0].note} Keep what it is about.`
-        : `Improve these, following the review's recommendations, and keep what each is about:\n${rewrites.map((r) => `- ${r.subject}: ${r.note}`).join('\n')}`
+        ? `Improve ${rewrites[0].subject}, following this recommendation: ${rewrites[0].note} Keep what it is about. I approved this in the review, so make the change now.`
+        : // Applied in the review is the researcher's yes (Tamy, 2026-12-01: "I just clicked applied so AI should consider that already user input"): the chat assistant asks before a big change unless told it is approved.
+          `I approved these changes in the review. Make them now, without asking again, and keep what each is about:\n${rewrites.map((r) => `- ${r.subject}: ${r.note}`).join('\n')}`
     void chat.send(text, missing, null, { statusText: rewrites.length === 1 ? `Rewriting ${rewrites[0].label}…` : `Rewriting ${rewrites.length} items…` })
   }
 

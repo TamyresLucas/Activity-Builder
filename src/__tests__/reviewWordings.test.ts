@@ -64,7 +64,7 @@ describe('an out-of-scope question in the review', () => {
 describe('a question that asks two things', () => {
   it('is split by rules: the first part stays, the second becomes a new question (Tamy, 2026-12-01)', async () => {
     const a = study(['What, if anything, has made you think about canceling your meal kit subscription, and what did you decide to do?'])
-    const issues = builtInIssues(a, [])
+    const issues = builtInIssues(a, []) as { number: number; note: string; split?: { first: string; second: string } }[]
     const [out] = await withWordings(a, issues)
     expect(out.split?.first).toMatch(/subscription\?$/)
     expect(out.split?.second).toMatch(/decide to do\?$/i)
