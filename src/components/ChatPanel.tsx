@@ -112,7 +112,7 @@ interface Props {
   onShowSuggestion?: (key: string) => void
   /** What the status line says while the AI works: what it is doing, or nothing (the design system's own word) while it is thinking (Tamy, 2026-12-01). */
   statusText?: string
-  /** Accept or Dismiss on one suggestion, acting at once. */
+  /** Apply or Dismiss on one suggestion, acting at once. */
   onAnswerSuggestion?: (id: string, apply: boolean) => void
   /** The X of the suggestions in review mode: leaves review mode (any not answered keep waiting). */
   onCloseSuggestions?: () => void
@@ -136,7 +136,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
     detail: `Now: ${c.original.replace(/\n/g, ' / ')}${c.reason ? `\n${c.reason}` : ''}`,
     choices: [
       // Always Dismiss and Accept, as the review (Tamy, 2026-12-01).
-      { value: 'accept', title: 'Accept', doneTitle: 'Applied' },
+      { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
       { value: 'dismiss', title: 'Dismiss', doneTitle: 'Dismissed' },
     ],
   }))
@@ -171,7 +171,7 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
 
 /**
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
- * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Accept (Zolin, 2026-11-17: it applies the AI's improvement, so it is not "Improve it"; Add it for a question to add) or Dismiss.
+ * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Apply (Tamy, 2026-12-01; it was Accept, Zolin 2026-11-17) or Dismiss, and an applied step shows "Applied".
  */
 function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
   /** The findings answered so far (each acted on when answered). */
@@ -188,7 +188,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           ...(b.suggestion ? { detail: `Suggested: ${b.suggestion}` } : {}),
           onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
-            { value: 'improve', title: 'Accept', doneTitle: 'Accepted' },
+            { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },
           ],
         })
@@ -209,7 +209,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       ...(contextBy.has(number) ? { detail: `Recommended guidance for the AI moderator: “${contextBy.get(number)}”` } : {}),
       onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
       choices: [
-        { value: 'improve', title: 'Accept', doneTitle: 'Accepted' },
+        { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
         { value: 'dismiss', title: 'Dismiss' },
       ],
     })
@@ -223,11 +223,11 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           detail: r.note,
           onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
-            { value: 'accept', title: 'Accept', doneTitle: 'Added' },
+            { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },
           ],
         })
-  // Each finding acts as soon as it is answered (Tamy, 2026-12-01: "Ensure buttons are always dismiss and accept"; there was a Done): Accept changes the study and the step then shows
+  // Each finding acts as soon as it is answered (Tamy, 2026-12-01: "Ensure buttons are always dismiss and accept"; there was a Done): Apply changes the study (Tamy, 2026-12-01: "the button should be apply and not accept") and the step then shows
   // "Applied" with a check, without Dismiss. The X closes the review, recording the answers given.
   if (onAnswer && !message.resolved) {
     return (
