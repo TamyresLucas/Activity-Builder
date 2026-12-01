@@ -104,21 +104,29 @@ interface Props {
   /** Applies the suggestions with these ids (all of them without ids), and dismisses the others. */
   onApplySuggestions?: (ids?: string[]) => void
   onDismissSuggestions?: () => void
+  /** Review study was clicked while suggestions wait: they show, one at a time, in the chat box (Tamy, 2026-12-01: only in review mode, in the card the review uses). */
+  reviewingSuggestions?: boolean
+  /** The step showing is about this suggestion (its key): the canvas selects what it changes. */
+  onShowSuggestion?: (key: string) => void
 }
 
 /**
  * The suggested improvements waiting for an answer, one at a time (the chat stepper, Tamy and Zolin 2026-11-13): what each changes, how it reads now, the suggestion and why. Nothing is
  * changed until the researcher clicks Done; then the accepted ones are applied and the others dismissed.
  */
-function SuggestionsCard({ changes, busy, onApply }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void }) {
+function SuggestionsCard({ changes, busy, onApply, onShow }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onShow?: (key: string) => void }) {
   const items: StepperItem[] = changes.map((c) => ({
     id: c.id,
+    // The canvas selects what this step changes, as a review step does (Tamy, 2026-12-01).
+    onShow: onShow ? () => onShow(c.key) : undefined,
     label: `${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
-    title: <>Suggested: {c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</>,
+    // The suggestion itself, with no "Suggested:" before it (Tamy, 2026-12-01).
+    title: <>{c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</>,
     detail: `Now: ${c.original.replace(/\n/g, ' / ')}${c.reason ? `\n${c.reason}` : ''}`,
     choices: [
-      { value: 'accept', title: 'Apply this change' },
-      { value: 'dismiss', title: 'Keep what I wrote' },
+      // The review stepper's words (Tamy, 2026-12-01).
+      { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
+      { value: 'dismiss', title: 'Dismiss', doneTitle: 'Dismissed' },
     ],
   }))
   return (
@@ -249,7 +257,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -331,7 +339,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
         <div className="flex shrink-0 items-center">
           {/* Review study sits in the header, at the right (Tamy, 2026-11-25), so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
           {/* Review study is the default size, as the Outline's Add Question button (Tamy, 2026-11-25). */}
-          {onReviewStudy && !openReview && (
+          {onReviewStudy && !openReview && !(reviewingSuggestions && suggestions?.length) && (
             <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
               <Sparkle size={16} aria-hidden /> Review study
             </Button>
@@ -448,7 +456,6 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
             </AIResponseContainer>
           ),
         )}
-        {suggestions?.length ? <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} /> : null}
         {status !== 'idle' && <AIMiniAvatar status={status} />}
       </div>
       <div className="sticky bottom-0 bg-background p-6 pt-0">
@@ -477,7 +484,13 @@ export function ChatPanel({ suggestions, onApplySuggestions, messages, status, d
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
-          choices={openReview && <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onSkip={onSkipReview} />}
+          choices={
+            openReview ? (
+              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onSkip={onSkipReview} />
+            ) : reviewingSuggestions && suggestions?.length ? (
+              <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onShow={onShowSuggestion} />
+            ) : undefined
+          }
           placeholder="Add context or ask for changes…"
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}

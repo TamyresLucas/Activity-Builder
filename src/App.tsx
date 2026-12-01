@@ -330,6 +330,7 @@ export default function App() {
     setAskAiIds([])
     setCreating(id === NEW_ACTIVITY)
     setStage('design')
+    setReviewingSuggestions(false)
     // An existing study opens in its own project.
     const opened = activities.find((a) => a.id === id)
     if (opened) setProject(opened.projectName)
@@ -502,8 +503,14 @@ export default function App() {
       container.scrollTo({ top: container.scrollTop + offset - Math.max(16, lead), behavior: 'smooth' })
     }
   }
-  /** A review is waiting for answers in the chat: the canvas can't select questions until it is done or skipped. */
-  const reviewOpen = chat.messages.some(isOpenReview)
+  /** Review study was clicked while suggested improvements wait for an answer: they show in the chat box, one at a time (Tamy, 2026-12-01). */
+  const [reviewingSuggestions, setReviewingSuggestions] = useState(false)
+  const endSuggestionReview = () => {
+    setReviewingSuggestions(false)
+    setReviewFocus(null)
+  }
+  /** A review is waiting for answers in the chat (the AI review, or the suggested improvements in review mode): the canvas can't select questions until it is done or skipped. */
+  const reviewOpen = chat.messages.some(isOpenReview) || (reviewingSuggestions && !!activity.suggestedChanges?.length)
   // While a review is open the left panel shows the sidebar chat, where it is answered (the Outline's rows can't be selected then; Tamy, 2026-11-16). It goes back to what it showed when
   // the review ends.
   const leftBeforeReview = useRef<'outline' | 'chat' | null>(null)
@@ -1285,7 +1292,15 @@ export default function App() {
   const renderChat = () => (
         <ChatPanel
           suggestions={activity.suggestedChanges}
+          reviewingSuggestions={reviewingSuggestions}
+          onShowSuggestion={(key) => {
+            // What the step changes is selected on the canvas: a question (by its id in the key: q:<id>:…, split:<id>, combine:<kept id>:…), or the welcome or goodbye.
+            const id = /^(?:q|split|combine):([^:]+)/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' ? key : null)
+            setReviewFocus(id)
+            if (id) scrollTo(id, false, true)
+          }}
           onApplySuggestions={(ids) => {
+            endSuggestionReview()
             const all = activity.suggestedChanges ?? []
             const chosen = ids ?? all.map((c) => c.id)
             const rest = all.filter((c) => !chosen.includes(c.id)).map((c) => c.id)
@@ -1295,6 +1310,7 @@ export default function App() {
             chat.say(n ? `I applied ${n === 1 ? 'the suggestion' : `the ${n} suggestions`} you accepted${rest.length ? ' and kept the rest as you wrote it' : ''}.${FEATURES.chatUndo ? ' You can undo it.' : ''}` : 'I kept what you wrote, exactly as it is.')
           }}
           onDismissSuggestions={() => {
+            endSuggestionReview()
             dispatch({ type: 'DISMISS_SUGGESTIONS' })
             chat.say('I kept what you wrote, exactly as it is.')
           }}
@@ -1338,7 +1354,8 @@ export default function App() {
             setReviewFocus(null)
           }}
           starters={starters}
-          onReviewStudy={activity.questions.length ? () => void chat.runReview(latestActivity.current, 'Review my study') : undefined}
+          // With suggested improvements waiting, Review study goes through them first, in review mode (Tamy, 2026-12-01); the full review runs when none wait.
+          onReviewStudy={activity.questions.length || activity.suggestedChanges?.length ? () => (activity.suggestedChanges?.length ? setReviewingSuggestions(true) : void chat.runReview(latestActivity.current, 'Review my study')) : undefined}
           onEditLast={(text) => void chat.editLast(text, missing)}
         />
   )
