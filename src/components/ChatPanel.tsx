@@ -337,13 +337,6 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
           AI assistant
         </p>
         <div className="flex shrink-0 items-center">
-          {/* Review study sits in the header, at the right (Tamy, 2026-11-25), so it never covers a reply's buttons; hidden while a review waits for answers in the box. */}
-          {/* Review study is the default size, as the Outline's Add Question button (Tamy, 2026-11-25). */}
-          {onReviewStudy && !openReview && !(reviewingSuggestions && suggestions?.length) && (
-            <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
-              <Sparkle size={16} aria-hidden /> Review study
-            </Button>
-          )}
           {/* The design system's view-switcher tab as a menu: the glyph shows the current layout. */}
           {/* The layout switcher is gone from the sidebar chat (Tamy, 2026-11-25): the chat lives in the left panel and the rail switches it. */}
           {layout !== 'sidebar' && (
@@ -473,6 +466,15 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
           }}
         />
         <div className="flex flex-col gap-1">
+        {/* Review study above the chat box, always there (Tamy, 2026-12-01; it was in the header from 2026-11-25): disabled while a review or the suggested improvements wait for
+            answers in the box, or the AI is answering. The default size, as the Outline's Add Question button. */}
+        {onReviewStudy && (
+          <div className="mb-2 flex">
+            <Button variant="outline" disabled={status !== 'idle' || !!openReview || !!(reviewingSuggestions && suggestions?.length)} onClick={onReviewStudy}>
+              <Sparkle size={16} aria-hidden /> Review study
+            </Button>
+          </div>
+        )}
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}
