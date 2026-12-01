@@ -38,6 +38,7 @@ export function ChatStepper({
   doneLabel = 'Done',
   onDone,
   onPick,
+  picked,
   onSkip,
   skipLabel = 'Skip',
 }: {
@@ -48,8 +49,10 @@ export function ChatStepper({
   disabled?: boolean
   doneLabel?: string
   onDone: (answers: Record<string, string>) => void
-  /** Each answer acts at once (the suggested improvements, Tamy 2026-12-01: Apply applies): the step leaves the list, the next takes its place, and there is no Done. */
+  /** Each answer acts at once (Tamy, 2026-12-01): there is no Done; the stepper moves to the next step, and an accepted step shows it applied (see picked). */
   onPick?: (id: string, value: string) => void
+  /** The answers given so far, with onPick: an accepted step shows one "Applied" button with a check instead of its choices. */
+  picked?: Record<string, string>
   /** Closes the steps without changing anything: a Skip button takes the caret's place in the header (the chat review, Tamy 2026-11-16). */
   onSkip?: () => void
   /** The Skip button's label. */
@@ -63,11 +66,6 @@ export function ChatStepper({
     if (!resolved) items[0]?.onShow?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // A step answered at once leaves the list: the one now in its place is shown (its question highlighted).
-  useEffect(() => {
-    if (onPick && !resolved) items[Math.min(index, items.length - 1)]?.onShow?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length])
   if (!items.length) return null
 
   if (resolved) {
@@ -95,8 +93,13 @@ export function ChatStepper({
     setIndex(clamped)
     items[clamped].onShow?.()
   }
+  const accepted = current.choices.find((c) => c.value !== 'dismiss' && picked?.[current.id] === c.value)
   const pick = (value: string) => {
-    if (onPick) return onPick(current.id, value)
+    if (onPick) {
+      onPick(current.id, value)
+      if (index < last) go(index + 1)
+      return
+    }
     setAnswers((a) => {
       const next = { ...a }
       if (value === 'dismiss') delete next[current.id]
@@ -152,7 +155,13 @@ export function ChatStepper({
               </Button>
             </span>
             <span className="flex flex-wrap items-center justify-end gap-2">
-              {[...current.choices].sort((a, b) => Number(b.value === 'dismiss') - Number(a.value === 'dismiss')).map((c) => {
+              {/* An accepted step shows it is done: one disabled button with a check and the done word (Applied), and no Dismiss (Tamy, 2026-12-01). */}
+              {onPick && accepted ? (
+                <Button type="button" size="sm" variant="outline" disabled>
+                  <Check size={16} className="text-success-foreground" aria-hidden />
+                  {accepted.doneTitle ?? 'Applied'}
+                </Button>
+              ) : [...current.choices].sort((a, b) => Number(b.value === 'dismiss') - Number(a.value === 'dismiss')).map((c) => {
                 const dismiss = c.value === 'dismiss'
                 const selected = !dismiss && answers[current.id] === c.value
                 return (

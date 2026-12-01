@@ -99,6 +99,8 @@ interface Props {
   onCreateRecommendation?: (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number]) => void
   /** Done on a review's stepper: the answer to each finding (`accept` or `dismiss`, by step id: `issue:<number>` or `rec:<id>`). */
   onResolveReview?: (messageId: string, answers: Record<string, string>) => void
+  /** One finding answered on the review's stepper, acting at once (Tamy, 2026-12-01): `improve` or `accept` changes the study now, `dismiss` leaves it. */
+  onAnswerReview?: (messageId: string, stepId: string, value: string) => void
   /** The improvements the AI suggested for what the researcher wrote, waiting for their answer: listed at the end of the conversation, with the two answers as buttons (they can also say it in the chat). */
   suggestions?: SuggestedChange[]
   /** Applies the suggestions with these ids (all of them without ids), and dismisses the others. */
@@ -108,15 +110,20 @@ interface Props {
   reviewingSuggestions?: boolean
   /** The step showing is about this suggestion (its key): the canvas selects what it changes. */
   onShowSuggestion?: (key: string) => void
-  /** Apply or Dismiss on one suggestion, acting at once. */
+  /** Accept or Dismiss on one suggestion, acting at once. */
   onAnswerSuggestion?: (id: string, apply: boolean) => void
+  /** The X of the suggestions in review mode: leaves review mode (any not answered keep waiting). */
+  onCloseSuggestions?: () => void
 }
 
 /**
  * The suggested improvements waiting for an answer, one at a time (the chat stepper, Tamy and Zolin 2026-11-13): what each changes, how it reads now, the suggestion and why. Nothing is
  * changed until the researcher clicks Done; then the accepted ones are applied and the others dismissed.
  */
-function SuggestionsCard({ changes, busy, onApply, onAnswer, onShow }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string) => void }) {
+function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, onClose }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string) => void; onClose?: () => void }) {
+  // The suggestions as they were when the review opened: an applied one stays, showing "Applied" (Tamy, 2026-12-01), though it is no longer waiting.
+  const [changes] = useState(waiting)
+  const [answered, setAnswered] = useState<Record<string, string>>({})
   const items: StepperItem[] = changes.map((c) => ({
     id: c.id,
     // The canvas selects what this step changes, as a review step does (Tamy, 2026-12-01).
@@ -126,8 +133,8 @@ function SuggestionsCard({ changes, busy, onApply, onAnswer, onShow }: { changes
     title: <>{c.improved.replace(/\n/g, ' / ')}{probeNote(c)}</>,
     detail: `Now: ${c.original.replace(/\n/g, ' / ')}${c.reason ? `\n${c.reason}` : ''}`,
     choices: [
-      // The review stepper's words (Tamy, 2026-12-01).
-      { value: 'accept', title: 'Apply', doneTitle: 'Applied' },
+      // Always Dismiss and Accept, as the review (Tamy, 2026-12-01).
+      { value: 'accept', title: 'Accept', doneTitle: 'Applied' },
       { value: 'dismiss', title: 'Dismiss', doneTitle: 'Dismissed' },
     ],
   }))
@@ -138,7 +145,18 @@ function SuggestionsCard({ changes, busy, onApply, onAnswer, onShow }: { changes
       disabled={busy}
       onDone={(answers) => onApply?.(changes.filter((c) => answers[c.id] === 'accept').map((c) => c.id))}
       // Apply applies and Dismiss drops each one at once (Tamy, 2026-12-01: "when I click apply, AI is not applying": it only marked it until Done).
-      onPick={onAnswer ? (id, value) => onAnswer(id, value === 'accept') : undefined}
+      onPick={
+        onAnswer
+          ? (id, value) => {
+              if (answered[id] === 'accept') return
+              setAnswered((a) => ({ ...a, [id]: value }))
+              onAnswer(id, value === 'accept')
+            }
+          : undefined
+      }
+      picked={answered}
+      onSkip={onClose}
+      skipLabel="Close review"
     />
   )
 }
@@ -150,7 +168,9 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
  * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Accept (Zolin, 2026-11-17: it applies the AI's improvement, so it is not "Improve it"; Add it for a question to add) or Dismiss.
  */
-function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
+function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
+  /** The findings answered so far (each acted on when answered). */
+  const [answered, setAnswered] = useState<Record<string, string>>({})
   const items: StepperItem[] = []
   const notesBy = new Map<number, string[]>()
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
@@ -183,10 +203,30 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onSkip }: { m
           detail: r.note,
           onShow: onShowQuestion ? () => onShowQuestion(null) : undefined,
           choices: [
-            { value: 'accept', title: 'Add it', doneTitle: 'Added' },
+            { value: 'accept', title: 'Accept', doneTitle: 'Added' },
             { value: 'dismiss', title: 'Dismiss' },
           ],
         })
+  // Each finding acts as soon as it is answered (Tamy, 2026-12-01: "Ensure buttons are always dismiss and accept"; there was a Done): Accept changes the study and the step then shows
+  // "Applied" with a check, without Dismiss. The X closes the review, recording the answers given.
+  if (onAnswer && !message.resolved) {
+    return (
+      <ChatStepper
+        title="Review your questions"
+        items={items}
+        picked={answered}
+        disabled={busy}
+        onDone={() => undefined}
+        onPick={(id, value) => {
+          if (answered[id] && answered[id] !== 'dismiss') return
+          setAnswered((a) => ({ ...a, [id]: value }))
+          onAnswer(message.id, id, value)
+        }}
+        onSkip={() => (Object.keys(answered).length ? onResolve?.(message.id, answered) : onSkip?.(message.id))}
+        skipLabel="Close review"
+      />
+    )
+  }
   return <ChatStepper title="Review your questions" items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} onSkip={onSkip && (() => onSkip(message.id))} skipLabel="Skip review" />
 }
 
@@ -261,7 +301,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -472,7 +512,7 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
         <div className="flex flex-col gap-1">
         {/* Review study above the chat box (Tamy, 2026-12-01; it was in the header from 2026-11-25), hidden in review mode, while a review or the suggested improvements wait for
             answers in the box (Tamy, 2026-12-01), and disabled while the AI is answering. The default size, as the Outline's Add Question button. */}
-        {onReviewStudy && !openReview && !(reviewingSuggestions && suggestions?.length) && (
+        {onReviewStudy && !openReview && !reviewingSuggestions && (
           <div className="mb-2 flex">
             <Button variant="outline" disabled={status !== 'idle'} onClick={onReviewStudy}>
               {/* The line check-circle (Tamy, 2026-12-01; a sparkle before). */}
@@ -493,9 +533,9 @@ export function ChatPanel({ suggestions, onApplySuggestions, reviewingSuggestion
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
           choices={
             openReview ? (
-              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onSkip={onSkipReview} />
-            ) : reviewingSuggestions && suggestions?.length ? (
-              <SuggestionsCard changes={suggestions} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} />
+              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} />
+            ) : reviewingSuggestions ? (
+              <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
             ) : undefined
           }
           placeholder="Add context or ask for changes…"

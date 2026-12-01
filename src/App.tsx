@@ -512,7 +512,7 @@ export default function App() {
   /** How the suggestions answered one at a time went (applied, could not be applied), said in one line once the last is answered. */
   const suggestionTally = useRef({ applied: 0, dismissed: 0, stale: 0 })
   /** A review is waiting for answers in the chat (the AI review, or the suggested improvements in review mode): the canvas can't select questions until it is done or skipped. */
-  const reviewOpen = chat.messages.some(isOpenReview) || (reviewingSuggestions && !!activity.suggestedChanges?.length)
+  const reviewOpen = chat.messages.some(isOpenReview) || reviewingSuggestions
   // While a review is open the left panel shows the sidebar chat, where it is answered (the Outline's rows can't be selected then; Tamy, 2026-11-16). It goes back to what it showed when
   // the review ends.
   const leftBeforeReview = useRef<'outline' | 'chat' | null>(null)
@@ -1201,42 +1201,34 @@ export default function App() {
   }
 
   /** Done on a review's stepper (2026-11-13): the accepted rewordings are applied and the accepted questions added, together; then one short message says what changed. */
-  const resolveReview = (messageId: string, answers: Record<string, string>) => {
+  /**
+   * One finding of the chat review answered on its stepper, acted on at once (Tamy, 2026-12-01: there was a Done that applied them all, which was missed, so nothing changed). Accept on a
+   * question: a recommended Context for AI is filled in; a single note with its exact wording takes that wording; any other is rewritten by the chat from its notes, now. Accept on a
+   * question to add adds it. Dismiss leaves the study as it is.
+   */
+  const answerReviewStep = (messageId: string, stepId: string, value: string) => {
     const message = chat.messages.find((m) => m.id === messageId)
-    if (!message) return
-    setReviewFocus(null)
-    let reworded = 0
-    let added = 0
-    // Improve it, per question (Tamy, 2026-11-16): a question whose only note comes with its exact wording gets that wording; any other is rewritten by the chat from all its notes, in one
-    // request after this. Dismissed or skipped questions are left as they are.
-    const issues = message.blocks?.flatMap((b) => (b.type === 'issues' ? b.items.filter((i) => i.tone === 'quality') : [])) ?? []
-    const toRewrite: { number: number; notes: string[] }[] = []
-    let contexts = 0
-    for (const number of [...new Set(issues.map((i) => i.number))].sort((a, b) => a - b)) {
-      if (answers[`issue:${number}`] !== 'improve') continue
-      // A missing Context for AI is filled in with the one the review recommended; the question's other notes are handled below.
-      const context = issues.find((i) => i.number === number && i.context)?.context
-      const question = latestActivity.current.questions[number - 1]
-      if (context && question) {
-        dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { aiContext: context } })
-        contexts++
-      }
-      const notes = issues.filter((i) => i.number === number && !i.context)
-      if (!notes.length) continue
-      const only = notes.length === 1 ? notes[0] : undefined
-      if (only?.suggestion && !only.applied) {
-        applySuggestion(messageId, number, only.suggestion)
-        reworded++
-      } else toRewrite.push({ number, notes: [...new Set(notes.map((n) => n.note.trim()))] })
+    if (!message || value === 'dismiss') return
+    if (stepId.startsWith('rec:')) {
+      for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (`rec:${item.id}` === stepId && !item.added) createRecommendation(messageId, item)
+      return
     }
-    for (const block of message.blocks ?? []) if (block.type === 'recommendations') for (const item of block.items) if (answers[`rec:${item.id}`] === 'accept' && !item.added && (createRecommendation(messageId, item), true)) added++
+    const number = Number(stepId.replace('issue:', ''))
+    const issues = message.blocks?.flatMap((b) => (b.type === 'issues' ? b.items.filter((i) => i.tone === 'quality' && i.number === number) : [])) ?? []
+    const question = latestActivity.current.questions[number - 1]
+    const context = issues.find((i) => i.context)?.context
+    if (context && question) dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { aiContext: context } })
+    const notes = issues.filter((i) => !i.context)
+    if (!notes.length) return
+    const only = notes.length === 1 ? notes[0] : undefined
+    if (only?.suggestion && !only.applied) return applySuggestion(messageId, number, only.suggestion)
+    setAskAiIds([])
+    void chat.send(`Improve question ${number} (${[...new Set(notes.map((n) => n.note.trim()))].join(' ')}), following these recommendations. Keep what it asks about.`, missing, null)
+  }
+  /** The review is closed with its X: the answers given are recorded (each was already acted on) and the canvas is free again. */
+  const resolveReview = (messageId: string, answers: Record<string, string>) => {
     chat.markResolved(messageId, answers)
-    const done = [contexts && `added guidance for the AI moderator to ${contexts === 1 ? 'a question' : `${contexts} questions`}`, reworded && `reworded ${reworded === 1 ? 'a question' : `${reworded} questions`}`, added && `added ${added === 1 ? 'a question' : `${added} questions`}`].filter(Boolean)
-    if (toRewrite.length) {
-      if (done.length) chat.say(`I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}`)
-      const asks = toRewrite.map((r) => `question ${r.number} (${r.notes.join(' ')})`)
-      void chat.send(`Improve ${asks.length === 1 ? asks[0] : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`}, following these recommendations. Keep what each question asks about.`, missing, null)
-    } else chat.say(done.length ? `I ${done.join(' and ')}${FEATURES.chatUndo ? `. You can undo ${contexts + reworded + added === 1 ? 'it' : 'them'}.` : '.'}` : 'Nothing needed changing.')
+    setReviewFocus(null)
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1305,10 +1297,13 @@ export default function App() {
             else if (apply) tally.stale++
             else tally.dismissed++
             dispatch(apply ? { type: 'APPLY_SUGGESTIONS', ids: [id], keepRest: true } : { type: 'DISMISS_SUGGESTIONS', ids: [id] })
-            if (all.length > 1) return
+          }}
+          onCloseSuggestions={() => {
+            // Closed with the X: the chat says what was applied; any not answered keep waiting for the next Review study.
             endSuggestionReview()
-            const { applied, stale } = tally
+            const { applied, stale } = suggestionTally.current
             suggestionTally.current = { applied: 0, dismissed: 0, stale: 0 }
+            if (!applied && !stale) return
             chat.say(
               [applied ? `I applied ${applied === 1 ? 'the suggestion' : `the ${applied} suggestions`} you accepted${FEATURES.chatUndo ? '; you can undo it' : ''}.` : 'I kept what you wrote, exactly as it is.', stale ? `${stale === 1 ? 'One' : stale} couldn’t be applied, because that text changed since.` : ''].filter(Boolean).join(' '),
             )
@@ -1368,6 +1363,7 @@ export default function App() {
           onApplySuggestion={applySuggestion}
           onCreateRecommendation={createRecommendation}
           onResolveReview={resolveReview}
+          onAnswerReview={answerReviewStep}
           onSkipReview={(messageId) => {
             // Skipped: the review closes with nothing changed, and the canvas is free again.
             chat.markResolved(messageId, {})
