@@ -141,20 +141,16 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
         <NavRailItem icon={<ChartDonut />} label="Segments" />
         <NavRailItem icon={<GearSix />} label="Admin" />
       </NavRail>
+      {/* Right of the organization rail (its "D" sits level with the bar, Tamy 2026-12-01): the top bar, then the project navigation and the page under it. */}
+      <div className="flex min-w-0 flex-1 flex-col">
+      <OverviewTopBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <div className="flex min-h-0 flex-1">
       {/* Slides in and out like the builder's panels (`SlidePanel`, Tamy 2026-11-26); hidden below md, where the page has no room for it. */}
       <div className="hidden md:flex">
       <SlidePanel open={sidebarOpen} side="left" width="240px">
-      <ProjectSidebar
-        aria-label="Project"
-        project={OVERVIEW_PROJECT}
-        label="Project"
-        action={
-          <Button variant="ghost" size="icon" aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}>
-            {/* The same size as the builder's panel toggles (Tamy, 2026-12-01). */}
-            <SidebarSimple size={20} aria-hidden />
-          </Button>
-        }
-      >
+      {/* The sidebar's own header row (the project name and a collapse button) is hidden: the top bar above holds both (Tamy, 2026-12-01). ProjectSidebar has no option to leave it
+          out, so it is hidden here; a design-system change could make the header optional. */}
+      <ProjectSidebar aria-label="Project" project={OVERVIEW_PROJECT} label="Project" className="[&>div:first-child]:hidden">
         <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
         <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
         <SidebarNavItem icon={<Users />} label="Respondents" expandable />
@@ -167,16 +163,7 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
 
       <main className="no-scrollbar relative min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
         <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3">
-          {/* A collapsed sidebar leaves no strip: its expand button sits before the title, in the title's row, so it never covers the title (Tamy, 2026-12-01: at 40px, the size of
-              the builder's panel toggles, it covered the start of "Overview" on narrower screens when it floated at the page's corner). */}
-          <div className="flex items-center gap-2 lg:col-span-3">
-            {!sidebarOpen && (
-              <Button variant="ghost" size="icon" aria-label="Expand sidebar" onClick={() => setSidebarOpen(true)} className="-ml-2 hidden md:inline-flex">
-                <SidebarSimple size={20} aria-hidden />
-              </Button>
-            )}
-            <h1 className="text-heading-h1 text-surface-foreground">Overview</h1>
-          </div>
+          <h1 className="text-heading-h1 text-surface-foreground lg:col-span-3">Overview</h1>
           <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
@@ -386,6 +373,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
           </div>
         </div>
       </main>
+      </div>
+      </div>
       {/* Outside the table, so clicks in the dialog never reach a row (which opens its study). */}
       <RenameDialog
         study={renaming}
@@ -396,6 +385,31 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
         }}
       />
     </div>
+  )
+}
+
+/**
+ * The Overview's top bar, the builder's (`TopBar`) for the project page (Tamy, 2026-12-01): right of the organization rail, level with its 64px header, with a border below
+ * and 12px sides, over the project navigation and the page. At the left, the button that hides and shows the project navigation (the builder's panel toggle and icon), then the project, the page the researcher is on.
+ */
+function OverviewTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onToggleSidebar: () => void }) {
+  const label = sidebarOpen ? 'Hide navigation' : 'Show navigation'
+  return (
+    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* Hidden below md, where the navigation is not shown. */}
+          <Button className="hidden shrink-0 md:inline-flex" variant="ghost" size="icon" aria-label={label} aria-pressed={sidebarOpen} onClick={onToggleSidebar}>
+            <SidebarSimple size={20} aria-hidden />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
+        <FolderOpen size={16} weight="fill" aria-hidden className="shrink-0" />
+        <span className="truncate">{OVERVIEW_PROJECT}</span>
+      </p>
+    </header>
   )
 }
 
