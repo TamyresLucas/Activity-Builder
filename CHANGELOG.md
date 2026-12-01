@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- The sample studies' chat history follows today's New study flow: the chat's opening, what the researcher wrote, the AI's reply with the last question, Build study, then what it created. The method is no longer asked in the chat (it was picked with New AI Interview), there is no settings step and no "Thanks.". A saved copy whose history is still the one the app wrote gets the new one; one the researcher added to keeps theirs. "I've created your Subscriber Study" no longer says "study" twice.
 - Opening a study from the Overview eases the builder in: it fades in and settles from slightly below and smaller over about a third of a second (a short fade only with reduced motion).
 - **Deployed** deploy-2026-12-01-2: 530d861 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - In the Overview's breadcrumb, "Projects" darkens on hover and shows "Back to projects" at once, like the builder's project crumb; this prototype has no projects page, so a click does nothing.

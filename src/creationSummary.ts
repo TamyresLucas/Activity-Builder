@@ -33,7 +33,8 @@ export function suggestionsSentence(count: number): string | null {
 
 export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' | 'questions' | 'researchType' | 'inferredResearchType'>, source: string, auto: { wroteBrief: boolean; fromProject: ('language' | 'recordVideo')[] } | null, assumed?: InferredField[]): string {
   const count = a.questions.length
-  const made = `I’ve created your ${a.name} study from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
+  // A name that already ends in "study" ("Subscriber Study") is not followed by it again (Tamy, 2026-12-01).
+  const made = `I’ve created your ${a.name}${/\bstudy$/i.test(a.name.trim()) ? '' : ' study'} from ${source}${count ? `, with ${count} ${count === 1 ? 'question' : 'questions'}.` : '. It has no questions yet.'}`
   // The kind of study the AI read this as (AI interviews), said in both modes: the researcher can correct it in the Summary.
   // Only when the AI chose it: a type the researcher picked from the list needs no comment.
   const type = a.researchType && a.inferredResearchType

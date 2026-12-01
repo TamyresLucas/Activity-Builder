@@ -38,9 +38,10 @@ function withSampleImprovement(a: Activity): Activity {
 /** Fills in fields that activities saved by older versions don't have, from the sample for the activity's method. */
 export function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
-  // A sample that has its own conversation (the Auto mode one) replaces the one reconstructed for it before it had.
+  // A sample's conversation that is still only the one the app wrote for it (every message's id starts with "creation-"; nothing the researcher said in the builder chat since) is
+  // written again, so it follows the current New study flow (Tamy, 2026-12-01): from the sample's own one (the Auto mode one) or reconstructed (`withCreationChat`).
   const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
-  const reconstructed = saved.creationChat?.[0]?.id.startsWith('creation-')
+  const reconstructed = !!saved.creationChat?.length && saved.creationChat.every((m) => m.id.startsWith('creation-'))
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const sampled = withSampleImprovement(saved)
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
@@ -54,7 +55,7 @@ export function restore(saved: Activity): Activity {
     // The sample's example documents come back to a saved copy of it.
     ...(seeded?.backgroundFiles && !saved.backgroundFiles ? { backgroundFiles: seeded.backgroundFiles, backgroundContext: saved.backgroundContext ?? seeded.backgroundContext } : {}),
     inferred: brief?.length ? brief : undefined,
-    ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : {}),
+    ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : reconstructed ? { creationChat: undefined } : {}),
     questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,

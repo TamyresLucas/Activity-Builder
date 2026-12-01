@@ -5,8 +5,10 @@ const SAMPLE_US = addInferredProfile('Adults in the United States who have subsc
 const SAMPLE_CA = addInferredProfile('Adults in Canada who have subscribed to a meal kit service for at least three months.')
 const SAMPLE_BOTH = selectionOf([SAMPLE_US.id, SAMPLE_CA.id])
 import { creationSummary, FIRST_CHECK } from '../creationSummary'
+import { openingText } from '../intake/opening'
+import { planReadyText } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS } from '../options'
-import { DEFAULT_FOLLOW_UPS, isUploadKind, RESEARCH_METHOD_LABELS, type Activity, type CreationMessage, type Question } from '../types'
+import { DEFAULT_FOLLOW_UPS, isUploadKind, objectivesOf, type Activity, type CreationMessage, type Question } from '../types'
 
 let counter = 0
 export const newId = () => `q-${Date.now().toString(36)}-${counter++}`
@@ -120,20 +122,22 @@ const aiInterviewBase = (): Activity => ({
 
 
 /**
- * The New activity chat as it goes in Auto mode, for the sample that shows it: the researcher gives the question list and nothing else, the AI writes the research goal and
- * the audience profile (not shown or confirmed: they are in the Summary), the method is the one thing it asks for, and the language and the recording come from the project's settings, so no
- * settings are asked. Written from the activity, so the goal and audience in the chat are the ones it has.
+ * The New study chat as it goes today (Tamy, 2026-12-01: the sample's history matches the current flow and scope), for the sample that shows it: the researcher clicked New AI
+ * Interview, so the method is never asked in the chat; the chat opens with what the AI needs; the researcher says why and brings the question list; the AI says how it read
+ * them to fill the plan and asks the last question; the researcher clicks Build study; the AI says what it created. Written from the activity, so the counts are the ones it has.
  */
 const autoModeCreationChat = (a: Activity): CreationMessage[] => {
-  const asked = a.questions.map((x, i) => [`${i + 1}. ${x.text}`, ...(x.kind === 'select-one' || x.kind === 'select-multiple' ? x.options.map((o) => `   - ${o}`) : [])].join('\n'))
-  const method = RESEARCH_METHOD_LABELS[a.method]
+  const asked = a.questions.map((x, i) => [`${i + 1}. ${IMPROVED_Q8.improved === x.text ? IMPROVED_Q8.original : x.text}`, ...(x.kind === 'select-one' || x.kind === 'select-multiple' ? x.options.map((o) => `   - ${o}`) : [])].join('\n'))
   const start = Date.parse(a.updatedAt) - 4 * 60_000
   const at = (i: number) => new Date(start + i * 50_000).toISOString()
   const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
-    { role: 'user', text: `Here are the questions for our meal kit subscribers in the US and Canada:\n\n${asked.join('\n')}` },
-    { role: 'ai', text: 'Thanks. I wrote the research goal and the audience profile from your questions: you can review them in the study’s Summary once it’s built.' },
-    { role: 'user', text: method },
-    { role: 'ai', text: `Thanks. I’m building your ${method} study, with everything you didn’t specify taken from your project’s settings.` },
+    { role: 'ai', text: openingText() },
+    { role: 'user', text: `We want to learn why our meal kit subscribers in the US and Canada stay with us instead of switching to a competitor, and which factors weigh most. Here are my questions:\n\n${asked.join('\n')}` },
+    {
+      role: 'ai',
+      text: `I’ve read your ${a.questions.length} questions. I’ll write for adults in the US and Canada who’ve been subscribed for at least three months, so they can speak to why they stayed. The moderator will dig into what keeps them and what has tempted them to leave, so you can see which factors weigh most.\n\n${planReadyText(objectivesOf(a).length)}`,
+    },
+    { role: 'user', text: 'Build study' },
     { role: 'ai', text: `${creationSummary(a, 'your message', { wroteBrief: true, fromProject: ['language', 'recordVideo'] })}\n\n${FIRST_CHECK}` },
   ]
   return messages.map((m, i) => ({ ...m, id: `creation-${a.id}-${i}`, at: at(i) }))

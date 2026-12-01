@@ -1,6 +1,6 @@
-import { confirmedSettingsText } from '../ai/intake'
 import { creationSummary } from '../creationSummary'
-import { METHODS } from '../methods'
+import { planReadyText } from '../intake/modeAsk'
+import { openingText } from '../intake/opening'
 import { topicOf } from '../messages'
 import { RESEARCH_METHOD_LABELS, objectivesOf, type Activity, type CreationMessage } from '../types'
 import type { ChatMessage } from '../ai/useGeminiChat'
@@ -16,23 +16,25 @@ export const toStored = (messages: ChatMessage[]): CreationMessage[] =>
 
 export const fromStored = (messages: CreationMessage[]): ChatMessage[] => messages.map((m) => ({ id: m.id, role: m.role, text: m.text, at: new Date(m.at), file: m.file, proposal: m.proposal, after: m.after }))
 
-const OUTRO = 'Tell me what I got wrong, or what you’d change.'
-
-/** The conversation an activity would have had if it had been made in the New activity chat. */
+/**
+ * The conversation an activity would have had if it had been made in the New study chat as it goes today (Tamy, 2026-12-01): the study type was picked with its button (New AI
+ * Interview), so the chat never asks for it, and there is no settings step. The chat opens with what the AI needs, the researcher describes the study, the AI says it filled the plan
+ * and asks the last question, the researcher clicks Build study, and the AI says what it created.
+ */
 export function reconstructCreationChat(a: Activity): CreationMessage[] {
   const method = RESEARCH_METHOD_LABELS[a.method]
   const finished = Date.parse(a.updatedAt ?? '')
   // Spread over the few minutes before the activity was last saved, so the messages carry sensible times in order.
   const start = (Number.isFinite(finished) ? finished : Date.now()) - 5 * 60_000
   const at = (i: number) => new Date(start + i * 45_000).toISOString()
-  const config = METHODS[a.method].options
-  const about = [a.goal.trim(), a.audienceDescription?.trim() ? `Audience: ${a.audienceDescription.trim()}` : ''].filter(Boolean).join('\n\n')
+  // The researcher's message reads as typed: a goal that starts with what to do ("Understand why…") becomes "I want to understand why…".
+  const goal = a.goal.trim().replace(/^(Understand|Learn|Identify|Explore|Find out|Discover|See|Know)\b/, (w) => `I want to ${w.toLowerCase()}`)
+  const about = [goal, a.audienceDescription?.trim() ? `Audience: ${a.audienceDescription.trim()}` : ''].filter(Boolean).join('\n\n')
   const messages: Omit<CreationMessage, 'id' | 'at'>[] = [
+    { role: 'ai', text: openingText() },
     { role: 'user', text: about || `A ${method} study called ${a.name}.` },
-    { role: 'ai', text: 'Here’s the bigger picture I think you’re after:', proposal: { goal: a.goal, audience: a.audienceDescription ?? '', ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(objectivesOf(a).length ? { objectives: objectivesOf(a).map((o) => o.text) } : {}) }, after: OUTRO },
-    { role: 'user', text: method },
-    { role: 'ai', text: `Before I build your ${method} study, confirm the settings that matter most for how it runs.` },
-    { role: 'user', text: confirmedSettingsText({ language: a.options.language, ...(config.recordVideo ? { recordVideo: a.options.recordVideo } : {}) }) },
+    { role: 'ai', text: `I’ve filled in your study plan from what you told me: the research goal, who you want to interview and the topics to cover.\n\n${planReadyText(objectivesOf(a).length)}` },
+    { role: 'user', text: 'Build study' },
     // The conversation always ends with the assistant, saying what it built.
     { role: 'ai', text: creationSummary(a, 'what you described', null) },
   ]

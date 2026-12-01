@@ -6,25 +6,23 @@ import type { Activity } from '../types'
 const all = [...seedActivities(), issuesSeedActivity()]
 
 describe('the conversation that led to a study', () => {
-  it('is written for every study that was not made in the New study chat, from what it says', () => {
+  it('is written for every study that was not made in the New study chat, in today’s flow (Tamy, 2026-12-01)', () => {
     for (const a of all) {
       const chat = reconstructCreationChat(a)
-      expect(chat.map((m) => m.role), a.name).toEqual(['user', 'ai', 'user', 'ai', 'user', 'ai'])
-      // What the researcher described, the goal and audience the AI understood, the method they picked, the settings they confirmed.
-      expect(chat[0].text).toContain(a.goal.trim())
-      expect(chat[1].proposal).toEqual({ goal: a.goal, audience: a.audienceDescription, ...(a.audienceSelection ? { audienceSelection: a.audienceSelection } : {}), ...(a.learningObjectives?.length ? { objectives: a.learningObjectives.map((o) => o.text) } : {}) })
-      expect(chat[2].text).toBe({ 'ai-interview': 'AI interview', 'live-interview': 'Live interview', 'self-paced': 'Self-paced study' }[a.method])
-      expect(chat[3].text).toContain('confirm the settings that matter most')
-      expect(chat[4].text).toContain('Translate from')
+      expect(chat.map((m) => m.role), a.name).toEqual(['ai', 'user', 'ai', 'user', 'ai'])
+      // The chat's opening, what the researcher described, the AI's reply with the last question, Build study, what it built.
+      expect(chat[0].text).toContain('Before I build it, I need to understand four things')
+      // The goal reads as typed: "Understand why…" is "I want to understand why…".
+      expect(chat[1].text).toContain(a.goal.trim().split(' ').slice(1).join(' '))
+      expect(chat[2].text).toContain('Is there anything else I should know')
+      expect(chat[3].text).toBe('Build study')
+      expect(chat[4].text).toContain('I’ve created your')
+      // The study type was picked with its button, so the chat never asks for it, and there is no settings step.
+      const all_ = chat.map((m) => m.text).join('\n')
+      expect(all_).not.toMatch(/confirm the settings|Translate from|^Thanks|Here’s the bigger picture/m)
+      for (const label of ['AI interview', 'Live interview', 'Self-paced study']) expect(chat.map((m) => m.text)).not.toContain(label)
       expect(new Set(chat.map((m) => m.id)).size, 'unique ids').toBe(chat.length)
     }
-  })
-
-  it('asks about recording only for the method that records on video', () => {
-    const ai = reconstructCreationChat(all.find((a) => a.method === 'ai-interview')!)
-    const self = reconstructCreationChat(all.find((a) => a.method === 'self-paced')!)
-    expect(ai[4].text).toMatch(/Record audio/)
-    expect(self[4].text).not.toMatch(/Record audio/)
   })
 
   it('has times in order, ending before the study was last saved', () => {
@@ -52,39 +50,54 @@ describe('the conversation that led to a study', () => {
     expect(fixed[2].text).toContain('I’ve created your')
   })
 
-  it('survives being saved: dates come back as dates, and the cards of the goal and audience with them', () => {
+  it('survives being saved: dates come back as dates', () => {
     const chat = reconstructCreationChat(all[0])
     const back = fromStored(chat)
     expect(back[0].at).toBeInstanceOf(Date)
-    expect(back[1].proposal).toEqual(chat[1].proposal)
-    expect(back[1].after).toBe(chat[1].after)
     expect(toStored(back)).toEqual(chat.map((m) => ({ file: undefined, ...m })))
     expect(JSON.parse(JSON.stringify(toStored(back)))).toEqual(JSON.parse(JSON.stringify(chat)))
   })
 
-  it('shows Auto mode in the Decision Drivers sample: the questions, the goal and audience the AI inferred, the method, and no settings asked', () => {
+  it('shows the Decision Drivers sample made in today’s New study chat: opened with New AI Interview, questions brought, Build study clicked (Tamy, 2026-12-01)', () => {
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
     const chat = drivers.creationChat!
-    expect(chat.map((m) => m.role)).toEqual(['user', 'ai', 'user', 'ai', 'ai'])
-    // The researcher's message has their own wording, also for the question Auto improved.
-    for (const q of drivers.questions) expect(chat[0].text).toContain(drivers.improvements?.[`q:${q.id}:text`]?.original ?? q.text)
-    expect(chat[0].text).not.toMatch(/goal|audience/i)
-    // Auto mode doesn't show or ask to confirm the goal and audience it inferred: the chat goes straight to the method.
-    expect(chat[1].proposal).toBeUndefined()
-    expect(chat.map((m) => m.text)).not.toContain('Continue to method selection')
-    expect(chat.slice(0, 4).map((m) => m.text).join('\n')).not.toMatch(/Translate from|please confirm the settings/)
-    expect(chat[2].text).toBe('AI interview')
-    expect(chat[3].text).toContain('project’s settings')
+    expect(chat.map((m) => m.role)).toEqual(['ai', 'user', 'ai', 'user', 'ai'])
+    expect(chat[0].text).toContain('Before I build it, I need to understand four things')
+    // The researcher's message has their own wording, also for the question Auto improved, and says why.
+    for (const q of drivers.questions) expect(chat[1].text).toContain(drivers.improvements?.[`q:${q.id}:text`]?.original ?? q.text)
+    expect(chat[1].text).toMatch(/instead of switching to a competitor/)
+    // The reply says how the AI read them, in the chat voice, then the last question; no method or settings asked, no "Thanks".
+    expect(chat[2].text).toMatch(/^I’ve read your 8 questions\./)
+    expect(chat[2].text).toContain('Is there anything else I should know, like the brand or the context?')
+    expect(chat.map((m) => m.text)).not.toContain('AI interview')
+    expect(chat.map((m) => m.text).join('\n')).not.toMatch(/confirm the settings|^Thanks/m)
+    expect(chat[3].text).toBe('Build study')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
     expect(chat[4].text).toContain('I’ve created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
-    // Studies are English only (2026-11-17): the summary says nothing about the language.
     expect(chat[4].text).not.toContain('Translate from')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
-    // The other samples (and the one with issues) keep the conversation reconstructed for them.
+    // The other samples (and the one with issues) get the conversation reconstructed for them.
     expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)
     expect(issuesSeedActivity().creationChat).toBeUndefined()
+  })
+
+  it('is written again for a saved copy whose conversation is still the one the app wrote, and kept once the researcher added to it', async () => {
+    const { restore } = await import('../state/useActivity')
+    const subscriber = issuesSeedActivity()
+    const old = [
+      { id: `creation-${subscriber.id}-0`, role: 'user' as const, text: subscriber.goal, at: '2026-11-20T10:00:00.000Z' },
+      { id: `creation-${subscriber.id}-1`, role: 'user' as const, text: 'AI interview', at: '2026-11-20T10:01:00.000Z' },
+      { id: `creation-${subscriber.id}-2`, role: 'ai' as const, text: 'Thanks. I have everything I need.', at: '2026-11-20T10:02:00.000Z' },
+    ]
+    const redone = restore({ ...subscriber, creationChat: old }).creationChat!
+    expect(redone.map((m) => m.text)).not.toContain('AI interview')
+    expect(redone[3].text).toBe('Build study')
+    const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
+    expect(restore({ ...drivers, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, drivers.id) })) }).creationChat).toEqual(drivers.creationChat)
+    const added = [...old, { id: 'chat-1', role: 'user' as const, text: 'Add a question about price', at: '2026-11-21T10:00:00.000Z' }, { id: 'chat-2', role: 'ai' as const, text: 'I added question 9.', at: '2026-11-21T10:00:05.000Z' }]
+    expect(restore({ ...subscriber, creationChat: added }).creationChat).toEqual(added)
   })
 })
 
