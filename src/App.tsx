@@ -1218,6 +1218,8 @@ export default function App() {
    */
   /** The review's rewrites the AI makes, kept until every step is answered or the review is closed, then asked for in one message (Tamy, 2026-12-01). By review message. */
   const pendingRewrites = useRef<Record<string, { label: string; subject: string; note: string }[]>>({})
+  /** Out-of-scope questions the review's Apply removes, when the review ends. By review message. */
+  const pendingRemovals = useRef<Record<string, string[]>>({})
   const queueRewrite = (messageId: string, label: string, subject: string, note: string) => {
     pendingRewrites.current[messageId] = [...(pendingRewrites.current[messageId] ?? []).filter((r) => r.label !== label), { label, subject, note }]
   }
@@ -1246,6 +1248,11 @@ export default function App() {
     const notes = issues.filter((i) => !i.context)
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
+    // An out-of-scope question: removed when the review ends, so the other steps' question numbers stay right until then (its card shows it crossed out meanwhile).
+    if (only?.remove && question && !only.applied) {
+      pendingRemovals.current[messageId] = [...new Set([...(pendingRemovals.current[messageId] ?? []), question.id])]
+      return chat.markApplied(messageId, number)
+    }
     // New answer options the step showed on the card: written as shown (and the new wording with them, when there is one).
     if (only?.options && question && !only.applied) {
       dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: only.options } })
@@ -1262,6 +1269,8 @@ export default function App() {
     setReviewProposal(null)
     closeReviewSettings()
     // The rewrites applied that the AI makes, as one message of the researcher's, sent once the review ends (Tamy, 2026-12-01: not one message per Apply).
+    for (const id of pendingRemovals.current[messageId] ?? []) dispatch({ type: 'DELETE_QUESTION', id })
+    delete pendingRemovals.current[messageId]
     const rewrites = pendingRewrites.current[messageId] ?? []
     delete pendingRewrites.current[messageId]
     if (!rewrites.length) return
@@ -1405,7 +1414,7 @@ export default function App() {
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
-            setReviewProposal(proposed?.text || proposed?.options || proposed?.context ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
+            setReviewProposal(proposed?.text || proposed?.options || proposed?.context || proposed?.remove ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
             // A step about a question setting (its guidance) opens the question's settings, with that card highlighted; another step closes what a step opened (Tamy, 2026-12-01).
             if (question && proposed?.context) {
               reviewOpenedSettings.current = true
@@ -1423,6 +1432,7 @@ export default function App() {
           onSkipReview={(messageId) => {
             // Skipped: the review closes with nothing changed, and the canvas is free again.
             delete pendingRewrites.current[messageId]
+            delete pendingRemovals.current[messageId]
             chat.markResolved(messageId, {})
             setReviewFocus(null)
             setReviewProposal(null)

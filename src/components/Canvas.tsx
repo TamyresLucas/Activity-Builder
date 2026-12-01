@@ -61,6 +61,7 @@ interface SortableProps {
   proposedText?: string
   proposedOptions?: string[]
   reviewFocused?: boolean
+  proposedRemoval?: boolean
 }
 
 /** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
@@ -176,6 +177,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 proposedText={proposal && proposal.id === question.id && proposal.id === focusedId ? proposal.text : undefined}
                 proposedOptions={proposal && proposal.id === question.id && proposal.id === focusedId ? proposal.options : undefined}
                 reviewFocused={question.id === focusedId}
+                proposedRemoval={!!proposal && proposal.id === question.id && proposal.id === focusedId && !!proposal.remove}
                 askAiPressed={askAiIds.includes(question.id)}
                 dispatch={dispatch}
                 onSelect={onSelect}

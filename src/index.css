@@ -141,3 +141,12 @@
 [data-review-focused] button[aria-label^="Question title"] {
   border-color: transparent;
 }
+
+/* A question a review step removes (out of scope): its text and its options crossed out in the destructive color (QuestionItem; Tamy, 2026-12-01). */
+[data-review-remove] button[aria-label^="Question title"] > span,
+[data-review-remove] input,
+[data-review-remove] input + div[aria-hidden],
+[data-review-remove] input::placeholder {
+  color: var(--color-destructive-foreground);
+  text-decoration: line-through;
+}

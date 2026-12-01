@@ -88,7 +88,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string }, field?: 'goal' | 'audience') => void
+  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean }, field?: 'goal' | 'audience') => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -202,8 +202,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
   // The question's better wording, when the review wrote one: shown against its current text.
-  const rewordBy = new Map<number, { text?: string; options?: string[] }>()
-  const plainBy = new Map<number, { text: string; suggestion?: string; options?: string[] }[]>()
+  const rewordBy = new Map<number, { text?: string; options?: string[]; remove?: boolean }>()
+  const plainBy = new Map<number, { text: string; suggestion?: string; options?: string[]; remove?: boolean }[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
       for (const i of block.items.filter((x) => x.tone === 'quality')) {
@@ -216,7 +216,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
     const [only] = list
     if (list.length !== 1) continue
     const text = only.suggestion && only.suggestion !== only.text ? only.suggestion : undefined
-    if (text || only.options) rewordBy.set(number, { ...(text ? { text } : {}), ...(only.options ? { options: only.options } : {}) })
+    if (only.remove) rewordBy.set(number, { remove: true })
+    else if (text || only.options) rewordBy.set(number, { ...(text ? { text } : {}), ...(only.options ? { options: only.options } : {}) })
   }
   for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))
     items.push({
@@ -226,7 +227,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       // A rewording shows on the question's canvas card, not here (Tamy, 2026-12-01: "this should be in the question card in canvas").
       onShow: onShowQuestion ? () => onShowQuestion(number, { ...rewordBy.get(number), ...(contextBy.has(number) ? { context: contextBy.get(number) } : {}) }) : undefined,
       choices: [
-        { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
+        { value: 'improve', title: 'Apply', doneTitle: rewordBy.get(number)?.remove ? 'Removed' : 'Applied' },
         { value: 'dismiss', title: 'Dismiss' },
       ],
     })

@@ -28,7 +28,7 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
@@ -44,9 +44,13 @@ export function missingContextIssues(activity: Activity): { number: number; note
   return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing guidance for the AI moderator.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
 }
 
-export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string; /** A note that asks for new wording and has none yet: `withWordings` asks the AI for it. */ reword?: Finding }[] {
+/** An out-of-scope note as a removal: the reason, then "Remove this question." (in place of linking it to an objective). */
+export const outOfScopeNote = (headline: string) =>
+  `${headline.replace(/\s*(You can also link it to the objective it serves\.|Link it to the objective it serves, or remove it\.)\s*$/, '').replace(/[.\s]*$/, '.')} Remove this question.`
+
+export function builtInIssues(activity: Activity, skip: number[]): { number: number; note: string; suggestion?: string; /** A note that asks for new wording and has none yet: `withWordings` asks the AI for it. */ reword?: Finding; /** The question is out of scope: the step removes it. */ remove?: boolean }[] {
   const findings = allFindings(activity)
-  const out: { number: number; note: string; suggestion?: string; reword?: Finding }[] = []
+  const out: { number: number; note: string; suggestion?: string; reword?: Finding; remove?: boolean }[] = []
   activity.questions.forEach((q, i) => {
     if (out.length >= 10 || skip.includes(i + 1) || !q.text.trim()) return
     const f = findings.find((x) => x.target === q.id && x.severity !== 'advisory' && x.rule !== 'ERR-K' && x.rule !== 'ERR-7')
@@ -57,6 +61,8 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
         : f.inline?.replacement !== undefined && !f.inline.fixOnApply && f.option === undefined && q.text.includes(f.inline.text)
           ? q.text.replace(f.inline.text, f.inline.replacement)
           : undefined
+    // A question outside what the study sets out to learn is removed (Tamy, 2026-12-01: "cases like this should always be about removing out of scope questions"): the note says so.
+    if (f.rule === 'QLT-5') return void out.push({ number: i + 1, note: outOfScopeNote(f.headline), remove: true })
     out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' || f.fix === 'options' ? { reword: f } : {}) })
   })
   return out
@@ -507,7 +513,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -531,7 +537,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)

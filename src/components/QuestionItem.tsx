@@ -48,10 +48,12 @@ interface Props {
   proposedOptions?: string[]
   /** The question a review step is about: highlighted, with its text editor left in its default state (Tamy, 2026-12-01). */
   reviewFocused?: boolean
+  /** A review step removes the question (out of scope): all of it shows crossed out in the destructive color until the review ends (Tamy, 2026-12-01). */
+  proposedRemoval?: boolean
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions, reviewFocused }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions, reviewFocused, proposedRemoval }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -95,6 +97,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       data-hovered={hovered && !overlay ? '' : undefined}
       data-rewording={proposing ? '' : undefined}
       data-review-focused={reviewFocused ? '' : undefined}
+      data-review-remove={proposedRemoval ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
       className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
