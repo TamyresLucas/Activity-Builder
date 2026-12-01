@@ -52,6 +52,23 @@
     step-fade-in 700ms ease-in-out 150ms both,
     step-slide-back 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
+/* The review: an answered step's Applied or Dismissed button settles in, and the next step fades in (Tamy, 2026-12-01). */
+@keyframes answer-done {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.answer-done {
+  animation: answer-done 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.review-step {
+  animation: step-fade-in 300ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-done,
+  .review-step {
+    animation: step-fade-in 150ms ease-out both;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .step-enter,
   .step-enter[data-step-dir="back"] {

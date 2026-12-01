@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button, ChatChoices, QuestionCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, CaretLeft, CaretRight, CaretUp, Check, X } from '@phosphor-icons/react'
 
+/** How long an answered step stays shown as Applied or Dismissed before the next one (Tamy, 2026-12-01: so the change can be seen). */
+export const ANSWER_PAUSE_MS = 700
+
 export interface StepChoice {
   value: string
   title: string
@@ -135,7 +138,7 @@ export function ChatStepper({
   const pick = (value: string) => {
     if (onPick) {
       onPick(current.id, value)
-      if (index < last) go(index + 1)
+      if (index < last) window.setTimeout(() => go(index + 1), ANSWER_PAUSE_MS)
       return
     }
     setAnswers((a) => {
@@ -167,7 +170,7 @@ export function ChatStepper({
     >
       {open && (
         <>
-          <div className="flex flex-col gap-1 px-6 pt-4 pb-2">
+          <div key={current.id} className="review-step flex flex-col gap-1 px-6 pt-4 pb-2">
             {current.label && <p className="text-ui-caption text-secondary-muted-foreground">{current.label}</p>}
             <p className="text-body-section text-surface-foreground">{current.title}</p>
             {current.rewording && (
@@ -195,13 +198,13 @@ export function ChatStepper({
             <span className="flex flex-wrap items-center justify-end gap-2">
               {/* An accepted step shows it is done: one button with a check and the done word (Applied), and no Dismiss (Tamy, 2026-12-01). Apply is the primary button. */}
               {onPick && dismissed ? (
-                <Button type="button" size="sm" variant="outline" aria-disabled="true" className="pointer-events-none">
-                  <X size={16} className="text-secondary-foreground" aria-hidden />
+                <Button type="button" size="sm" variant="outline" aria-disabled="true" className="answer-done pointer-events-none">
+                  <X size={16} className="text-destructive-foreground" aria-hidden />
                   {current.choices.find((c) => c.value === 'dismiss')?.doneTitle ?? 'Dismissed'}
                 </Button>
               ) : onPick && accepted ? (
                 // A line button that cannot be clicked but keeps the default look, not the greyed disabled one (Tamy, 2026-12-01).
-                <Button type="button" size="sm" variant="outline" aria-disabled="true" className="pointer-events-none">
+                <Button type="button" size="sm" variant="outline" aria-disabled="true" className="answer-done pointer-events-none">
                   <Check size={16} className="text-success-foreground" aria-hidden />
                   {accepted.doneTitle ?? 'Applied'}
                 </Button>

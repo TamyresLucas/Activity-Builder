@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- In the chat review, the X on a Dismissed step is red. After Apply or Dismiss, the step stays briefly (0.7 s) as Applied or Dismissed, with the button settling in, before the next step fades in or the review ends.
 - In the chat review, the rewrites that need the AI are no longer sent as one message per Apply. They are asked for together, in one message, when every step has been answered or the review is closed. Dismiss now shows a "Dismissed" line button with an X, like Applied.
 - A rewording in the chat review (a suggested improvement, a question's new wording, the research goal or audience rewording) shows the current text crossed out in the secondary foreground above the recommended text. The study changes only on Apply, and the step then shows only the new text. A question's new wording is shown only when Apply will write exactly that wording.
 - In the chat review, Apply is the primary button, and an applied step shows "Applied" as a line button that keeps its normal look (no longer greyed out) but can't be clicked.

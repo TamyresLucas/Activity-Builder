@@ -34,7 +34,7 @@ import { KindIcon } from './QuestionTypeMenu'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
-import { ChatStepper, type StepperItem } from './ChatStepper'
+import { ANSWER_PAUSE_MS, ChatStepper, type StepperItem } from './ChatStepper'
 import { AiDisclaimer } from './AiDisclaimer'
 import { useEditLast } from './EditLastMessage'
 import { FEATURES } from '../features'
@@ -155,7 +155,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
               setAnswered(next)
               onAnswer(id, value === 'accept')
               // Every suggestion answered: review mode ends by itself (Tamy, 2026-12-01).
-              if (changes.every((c) => c.id in next)) onClose?.()
+              if (changes.every((c) => c.id in next)) window.setTimeout(() => onClose?.(), ANSWER_PAUSE_MS)
             }
           : undefined
       }
@@ -250,7 +250,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           setAnswered(next)
           onAnswer(message.id, id, value)
           // Every finding answered: review mode ends by itself (Tamy, 2026-12-01).
-          if (items.every((i) => i.id in next)) onResolve?.(message.id, next)
+          if (items.every((i) => i.id in next)) window.setTimeout(() => onResolve?.(message.id, next), ANSWER_PAUSE_MS)
         }}
         onSkip={() => (Object.keys(answered).length ? onResolve?.(message.id, answered) : onSkip?.(message.id))}
         skipLabel="Close review"
