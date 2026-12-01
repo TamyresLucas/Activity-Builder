@@ -31,3 +31,22 @@ describe('the review writes the new wording of a rewording note', () => {
     expect(out.suggestion).toBeUndefined()
   })
 })
+
+describe('the review writes the new answer options of an options note', () => {
+  it('drops duplicate and blank options by rules, for the AI note that talks about the options', async () => {
+    const a: Activity = { ...seedActivity(), questions: [{ ...blankQuestion('select-multiple'), text: 'Which of these matter most to you?', options: ['Price', 'price ', '', 'Option 3', 'Other, please specify'] }] }
+    const [out] = await withWordings(a, [{ number: 1, note: 'Remove the duplicate “Price” and “price” options and the blank option.' } as { number: number; note: string; options?: string[] }])
+    // The note names duplicates and the blank, so "Other, please specify" stays (its own note is another step).
+    expect(out.options).toEqual(['Price', 'Option 3', 'Other, please specify'])
+  })
+})
+
+describe('what an options note is fixed from', () => {
+  it('sends a note the rules cannot fully fix (overlaps and a missing range) to the fix prompt in its own words', async () => {
+    const { optionNotesFor } = await import('../ai/useGeminiChat')
+    const [f] = optionNotesFor('q1', 'Use nonoverlapping age ranges and include ages 45 and older.', [])
+    expect(f.rule).toBe('AI-REVIEW')
+    expect(f.headline).toContain('45 and older')
+    expect(f.fix).toBe('options')
+  })
+})

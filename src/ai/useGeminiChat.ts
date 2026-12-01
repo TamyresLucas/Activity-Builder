@@ -9,6 +9,7 @@ import { interpretRequest, OFFLINE_HELP } from './offline'
 import { allFindings } from '../quality/evaluate'
 import type { Finding } from '../quality/types'
 import { fixWithAI } from './fix'
+import { finding } from '../quality/rules/helpers'
 import { FEATURES } from '../features'
 import { chatReviewKey, reviewActivity, typeProblems } from './review'
 import { reviewBrief } from './brief'
@@ -27,7 +28,7 @@ import { chatVars, createToolRunner, serializeForChat, systemInstructionFor, too
 export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
@@ -56,9 +57,32 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
         : f.inline?.replacement !== undefined && !f.inline.fixOnApply && f.option === undefined && q.text.includes(f.inline.text)
           ? q.text.replace(f.inline.text, f.inline.replacement)
           : undefined
-    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' ? { reword: f } : {}) })
+    out.push({ number: i + 1, note: [f.headline, f.detail].filter(Boolean).join(' '), ...(reworded && reworded !== q.text ? { suggestion: reworded } : f.fix === 'text' || f.fix === 'options' ? { reword: f } : {}) })
   })
   return out
+}
+
+/**
+ * The built-in option notes an AI note is about, by what it names: duplicate or blank options (ERR-5), "Other, please specify" (ERR-9), overlapping ranges (ERR-13); all of them when
+ * it names none of these. So the options shown and applied are only the ones the note asks for.
+ */
+export function optionFindingsFor(note: string, found: Finding[]): Finding[] {
+  const rules = [
+    /\b(duplicate|duplicated|repeat|repeated|same|blank|empty)\b/i.test(note) && 'ERR-5',
+    /\bother\b|\bspecify\b/i.test(note) && 'ERR-9',
+    /\b(overlap|overlapping|range|ranges)\b/i.test(note) && 'ERR-13',
+  ].filter(Boolean)
+  return rules.length ? found.filter((x) => rules.includes(x.rule)) : found
+}
+
+/**
+ * What an AI note on the answer options is fixed from: the built-in notes it names when rules fix them exactly (duplicate or blank options, "Other, please specify"), else the AI note
+ * itself, so the fix prompt writes the options it asks for (overlapping ranges and a missing range, say).
+ */
+export function optionNotesFor(questionId: string, note: string, found: Finding[]): Finding[] {
+  const named = optionFindingsFor(note, found)
+  if (named.length && named.length < found.length + 1 && named.every((x) => x.rule === 'ERR-5' || x.rule === 'ERR-9') && !/\b(overlap|overlapping|range|ranges|add|include|missing)\b/i.test(note)) return named
+  return [finding({ rule: 'AI-REVIEW', category: 'quality', target: questionId, headline: note, fix: 'options', about: note })]
 }
 
 /**
@@ -66,16 +90,30 @@ export function builtInIssues(activity: Activity, skip: number[]): { number: num
  * recommendation"). The AI's own notes that name the words to change take the replacement in place (no AI); the built-in checks' notes are reworded by `fixWithAI` (rules first, then the
  * AI), together. A note whose wording can't be written keeps none: Apply then has the chat rewrite it.
  */
-export async function withWordings<T extends { number: number; suggestion?: string; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
+  const findings = allFindings(activity)
   return Promise.all(
     issues.map(async (i) => {
-      const text = activity.questions[i.number - 1]?.text
-      if (i.suggestion || !text) return i
+      const question = activity.questions[i.number - 1]
+      const text = question?.text
+      if (i.suggestion || i.options || !text) return i
+      // A note on the answer options (Tamy, 2026-12-01: "when the recommendation is to remove, display the text of the option as well as crossed"): the new list, from the built-in
+      // checks' option notes on that question (duplicate and blank options are dropped by rules, with no AI). The AI's own note counts when it talks about the options.
+      const optionNotes = i.reword ? (i.reword.fix === 'options' ? [i.reword] : []) : /\b(option|options|choice|choices)\b/i.test(i.note ?? '') ? optionNotesFor(question.id, i.note ?? '', findings.filter((x) => x.target === question.id && x.fix === 'options' && x.severity !== 'advisory')) : []
+      if (optionNotes.length) {
+        try {
+          const fixed = await fix(activity, optionNotes)
+          return fixed?.kind === 'question-options' && fixed.value.join('\n') !== question.options.join('\n') ? { ...i, options: fixed.value } : i
+        } catch (err) {
+          console.error(err)
+          return i
+        }
+      }
       if (i.quote && i.replacement !== undefined && text.includes(i.quote)) {
         const reworded = text.replace(i.quote, i.replacement)
         return reworded !== text ? { ...i, suggestion: reworded } : i
       }
-      if (!i.reword) return i
+      if (!i.reword || i.reword.fix !== 'text') return i
       try {
         const fixed = await fix(activity, [i.reword])
         return fixed?.kind === 'question-text' && fixed.value !== text ? { ...i, suggestion: fixed.value } : i
@@ -469,7 +507,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, context: 'context' in i ? i.context : undefined })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -493,7 +531,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, context: 'context' in i ? i.context : undefined })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)

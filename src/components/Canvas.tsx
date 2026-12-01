@@ -19,6 +19,7 @@ import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
 import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, MAX_OPTION_LENGTH, MIN_QUESTION_LENGTH, NAME_LENGTH, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
+import type { ReviewProposal } from '../reviewProposal'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
@@ -27,7 +28,7 @@ interface Props {
   /** A question shown as selected without its settings open: the one a review step in the chat is about. */
   focusedId?: string | null
   /** The new wording a review step proposes for the focused question: its card shows its text crossed out with this under it, until Apply (Tamy, 2026-12-01). */
-  proposal?: { id: string; text: string } | null
+  proposal?: ReviewProposal
   onSelect: (id: string | null) => void
   /** Questions whose Ask AI toggle is on. */
   askAiIds: string[]
@@ -58,6 +59,7 @@ interface SortableProps {
   count: number
   locked?: boolean
   proposedText?: string
+  proposedOptions?: string[]
 }
 
 /** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
@@ -171,6 +173,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 index={index}
                 active={question.id === selectedId || question.id === focusedId}
                 proposedText={proposal && proposal.id === question.id && proposal.id === focusedId ? proposal.text : undefined}
+                proposedOptions={proposal && proposal.id === question.id && proposal.id === focusedId ? proposal.options : undefined}
                 askAiPressed={askAiIds.includes(question.id)}
                 dispatch={dispatch}
                 onSelect={onSelect}

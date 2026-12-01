@@ -88,7 +88,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: string, field?: 'goal' | 'audience') => void
+  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[] }, field?: 'goal' | 'audience') => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -192,7 +192,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
           title: /[.!?]$/.test(b.note) ? b.note : `${b.note}.`,
           // Its rewording shows on the Summary's card (Tamy, 2026-12-01).
-          onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion, b.field) : undefined,
+          onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion ? { text: b.suggestion } : undefined, b.field) : undefined,
           choices: [
             { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
             { value: 'dismiss', title: 'Dismiss' },
@@ -202,8 +202,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   // The Context for AI recommended for a question whose probes have none (shown under its recommendation, filled in by Accept).
   const contextBy = new Map<number, string>()
   // The question's better wording, when the review wrote one: shown against its current text.
-  const rewordBy = new Map<number, { current: string; recommended: string }>()
-  const plainBy = new Map<number, { text: string; suggestion?: string }[]>()
+  const rewordBy = new Map<number, { text?: string; options?: string[] }>()
+  const plainBy = new Map<number, { text: string; suggestion?: string; options?: string[] }[]>()
   for (const block of message.blocks ?? [])
     if (block.type === 'issues')
       for (const i of block.items.filter((x) => x.tone === 'quality')) {
@@ -212,7 +212,12 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         if (!i.context) plainBy.set(i.number, [...(plainBy.get(i.number) ?? []), i])
       }
   // Shown only where Apply writes exactly that wording: one note with a rewording (several notes are rewritten by the AI together).
-  for (const [number, list] of plainBy) if (list.length === 1 && list[0].suggestion && list[0].suggestion !== list[0].text) rewordBy.set(number, { current: list[0].text, recommended: list[0].suggestion })
+  for (const [number, list] of plainBy) {
+    const [only] = list
+    if (list.length !== 1) continue
+    const text = only.suggestion && only.suggestion !== only.text ? only.suggestion : undefined
+    if (text || only.options) rewordBy.set(number, { ...(text ? { text } : {}), ...(only.options ? { options: only.options } : {}) })
+  }
   for (const [number, notes] of [...notesBy].sort((a, b) => a[0] - b[0]))
     items.push({
       id: `issue:${number}`,
@@ -220,7 +225,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
       ...(contextBy.has(number) ? { detail: `Recommended guidance for the AI moderator: “${contextBy.get(number)}”` } : {}),
       // A rewording shows on the question's canvas card, not here (Tamy, 2026-12-01: "this should be in the question card in canvas").
-      onShow: onShowQuestion ? () => onShowQuestion(number, rewordBy.get(number)?.recommended) : undefined,
+      onShow: onShowQuestion ? () => onShowQuestion(number, rewordBy.get(number)) : undefined,
       choices: [
         { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
         { value: 'dismiss', title: 'Dismiss' },

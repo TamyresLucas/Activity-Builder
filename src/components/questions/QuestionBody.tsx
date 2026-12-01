@@ -7,6 +7,7 @@ import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, Ques
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
+import { listDiff } from '../../wordDiff'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
@@ -18,10 +19,12 @@ interface Props {
   preview?: boolean
   /** The structure can't change (a translation is being edited): option text is editable, but options can't be added, removed or reordered. */
   locked?: boolean
+  /** New answer options a review step proposes (Tamy, 2026-12-01): the options it drops are shown crossed out, the ones it adds in green, until Apply. */
+  proposedOptions?: string[]
 }
 
 /** Renders the respondent-facing answer area for each question kind. */
-export function QuestionBody({ question, method, onChange, preview, locked }: Props) {
+export function QuestionBody({ question, method, onChange, preview, locked, proposedOptions }: Props) {
   const [ranking, setRanking] = useState<string[] | null>(null)
   const proofread = useProofread()
   const { kind, options } = question
@@ -101,7 +104,7 @@ export function QuestionBody({ question, method, onChange, preview, locked }: Pr
         </div>
       )
     }
-    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} />
+    return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} proposed={proposedOptions ? listDiff(options, proposedOptions) : undefined} />
   }
 
   if (kind === 'ranking') {
@@ -192,7 +195,7 @@ const newOptionId = () => `option-${nextOptionId++}`
  * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
-function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps> }) {
+function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps>; proposed?: { removed: number[]; added: string[] } }) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [stored, setStored] = useState<string[]>(() => options.map(newOptionId))
   // Options changed from outside (another panel, the AI): give any rows that no longer line up fresh ids.
@@ -242,8 +245,8 @@ function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typ
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="flex flex-col gap-2">
           {options.map((text, i) => (
+            <div key={ids[i]} data-option-removed={proposed?.removed.includes(i) ? '' : undefined}>
             <SortableOption
-              key={ids[i]}
               id={ids[i]}
               kind={kind}
               label={text}
@@ -256,6 +259,13 @@ function EditableOptions({ kind, options, onChange, markFor }: { kind: keyof typ
               addDisabled={options.length >= MAX_CHOICES}
               {...markFor(i)}
             />
+            </div>
+          ))}
+          {/* The options the review step adds, shown in green after the list until Apply. */}
+          {proposed?.added.map((text, k) => (
+            <div key={`added-${k}`} data-option-added="">
+              <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={options.length + k + 1} label={text} locked placeholder="" placeholderTone="regular" onLabelChange={() => undefined} />
+            </div>
           ))}
         </div>
       </SortableContext>

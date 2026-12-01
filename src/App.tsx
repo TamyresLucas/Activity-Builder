@@ -60,7 +60,7 @@ import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
 import { METHODS, estimateMinutes } from './methods'
 import { fixWithAI, lowerProbesWithAI } from './ai/fix'
-import { ReviewProposalContext } from './reviewProposal'
+import { ReviewProposalContext, type ReviewProposal } from './reviewProposal'
 import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
@@ -505,7 +505,7 @@ export default function App() {
     }
   }
   /** The new wording the open review step proposes, shown on the card that holds the text (reviewProposal.ts; Tamy, 2026-12-01). */
-  const [reviewProposal, setReviewProposal] = useState<{ id: string; text: string } | null>(null)
+  const [reviewProposal, setReviewProposal] = useState<ReviewProposal>(null)
   /** Review study was clicked while suggested improvements wait for an answer: they show in the chat box, one at a time (Tamy, 2026-12-01). */
   const [reviewingSuggestions, setReviewingSuggestions] = useState(false)
   const endSuggestionReview = () => {
@@ -1240,6 +1240,11 @@ export default function App() {
     const notes = issues.filter((i) => !i.context)
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
+    // New answer options the step showed on the card: written as shown (and the new wording with them, when there is one).
+    if (only?.options && question && !only.applied) {
+      dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { options: only.options } })
+      if (!only.suggestion) return chat.markApplied(messageId, number)
+    }
     if (only?.suggestion && !only.applied) return applySuggestion(messageId, number, only.suggestion)
     // Named by its text too: a question added by the review before the message is sent could change the numbers.
     queueRewrite(messageId, `question ${number}`, `question ${number}${question ? ` (“${question.text.trim()}”)` : ''}`, [...new Set(notes.map((n) => n.note.trim()))].join(' '))
@@ -1393,7 +1398,7 @@ export default function App() {
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
-            setReviewProposal(proposed ? (field ? { id: field, text: proposed } : question ? { id: question.id, text: proposed } : null) : null)
+            setReviewProposal(proposed?.text || proposed?.options ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null)
             if (question) scrollTo(question.id, false, true)
           }}
           onApplySuggestion={applySuggestion}

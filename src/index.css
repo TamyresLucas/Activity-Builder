@@ -120,3 +120,15 @@
 [data-rewording-text] > div:first-child {
   display: none;
 }
+
+/* Answer options a review step drops: crossed out in the destructive color (a blank one by its placeholder); the ones it adds in the success color (QuestionBody; Tamy, 2026-12-01). */
+[data-option-removed] input:not(.text-transparent),
+[data-option-removed] input + div[aria-hidden],
+[data-option-removed] input::placeholder {
+  color: var(--color-destructive-foreground);
+  text-decoration: line-through;
+}
+[data-option-added] input + div[aria-hidden],
+[data-option-added] input {
+  color: var(--color-success-foreground);
+}

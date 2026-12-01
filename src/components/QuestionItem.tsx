@@ -44,10 +44,12 @@ interface Props {
   locked?: boolean
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
   proposedText?: string
+  /** New answer options a review step proposes: the ones dropped are crossed out, the ones added shown in green, until Apply. */
+  proposedOptions?: string[]
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -231,6 +233,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         )}
         <QuestionBody
           question={question}
+          proposedOptions={proposedOptions}
           method={method}
           onChange={(updates) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates })}
           locked={locked}

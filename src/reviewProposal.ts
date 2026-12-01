@@ -5,12 +5,12 @@ import { createContext, useContext } from 'react'
  * research goal and audience profile too): the current text crossed out in the secondary foreground and the new wording under it, until Apply. `id` is a question's id, or `welcome`,
  * `goodbye`, `goal` or `audience`.
  */
-export type ReviewProposal = { id: string; text: string } | null
+export type ReviewProposal = { id: string; text?: string; /** A question's new answer options. */ options?: string[] } | null
 
 export const ReviewProposalContext = createContext<ReviewProposal>(null)
 
 /** The proposed wording for this text, when it differs from the current one. */
 export function useProposal(id: string, current: string): string | undefined {
   const proposal = useContext(ReviewProposalContext)
-  return proposal && proposal.id === id && proposal.text.trim() !== current.trim() ? proposal.text : undefined
+  return proposal && proposal.id === id && proposal.text !== undefined && proposal.text.trim() !== current.trim() ? proposal.text : undefined
 }

@@ -42,3 +42,26 @@ export function wordDiff(before: string, after: string): DiffPart[] {
 
 /** Words joined by spaces, with no space around a line break. */
 const join = (words: string[]) => words.reduce((s, w, k) => (k === 0 ? w : w.startsWith('\n') || s.endsWith('\n') ? s + w : `${s} ${w}`), '')
+
+/**
+ * Which items of `before` a new list drops and which items it adds (by exact text, in order): the answer options a review step proposes, shown on the question's card (Tamy, 2026-12-01:
+ * "when the recommendation is to remove, display the text of the option as well as crossed").
+ */
+export function listDiff(before: string[], after: string[]): { removed: number[]; added: string[] } {
+  const n = before.length
+  const m = after.length
+  const lcs = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i][j] = before[i] === after[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
+  const removed: number[] = []
+  const added: string[] = []
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (before[i] === after[j]) i++, j++
+    else if (lcs[i + 1][j] >= lcs[i][j + 1]) removed.push(i++)
+    else added.push(after[j++])
+  }
+  while (i < n) removed.push(i++)
+  while (j < m) added.push(after[j++])
+  return { removed, added }
+}
