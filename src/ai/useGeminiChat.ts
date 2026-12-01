@@ -74,12 +74,13 @@ export async function shortenSteps(activity: Activity, skip: number[], lower = l
   return (await lower(activity)).flatMap((c) => {
     const number = numberOf(c.questionId)
     const q = activity.questions[number - 1]
-    if (!q || skip.includes(number) || c.followUps >= q.followUps) return []
+    // Never below one follow-up (Tamy, 2026-12-01: "reduce follow ups to 1 instead of 0"): a question keeps one probe.
+    const followUps = Math.max(1, c.followUps)
+    if (!q || skip.includes(number) || followUps >= q.followUps) return []
     const objective = objectives.find((o) => o.id === q.objectiveId)
     const others = objective ? activity.questions.filter((x) => x.id !== q.id && x.objectiveId === objective.id).length : 0
     const why = objective && others ? `${others === 1 ? 'another question already covers' : `${others} other questions already cover`} “${objective.text}”` : 'this question matters less to your learning objectives than others'
-    const action = c.followUps === 0 ? 'Turn off its follow-ups.' : `Lower its follow-ups from ${q.followUps} to ${c.followUps}.`
-    return [{ number, note: `${action} ${long}, and ${why}.`, followUps: c.followUps }]
+    return [{ number, note: `Lower its follow-ups from ${q.followUps} to ${followUps}. ${long}, and ${why}.`, followUps }]
   })
 }
 

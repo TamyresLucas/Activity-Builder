@@ -109,3 +109,14 @@ describe('shortening the interview as steps on the questions', () => {
     expect(steps).toEqual([{ number: 12, note: expect.stringMatching(/^Lower its follow-ups from 3 to 1\. The interview is estimated at \d+ minutes, over the 30 recommended/), followUps: 1 }])
   })
 })
+
+describe('shortening never takes a question below one follow-up', () => {
+  it('turns 0 into 1, and leaves a question already at 1', async () => {
+    const { shortenSteps } = await import('../ai/useGeminiChat')
+    const a = study(Array.from({ length: 12 }, (_, i) => `Tell me about the part of the service you noticed in week ${i + 1}.`))
+    a.questions = a.questions.map((q, i) => ({ ...q, followUps: i === 0 ? 1 : 3 }))
+    const steps = await shortenSteps(a, [], async (x) => [{ questionId: x.questions[0].id, followUps: 0 }, { questionId: x.questions[5].id, followUps: 0 }])
+    expect(steps.map((s) => [s.number, s.followUps])).toEqual([[6, 1]])
+    expect(steps[0].note).toMatch(/^Lower its follow-ups from 3 to 1\./)
+  })
+})
