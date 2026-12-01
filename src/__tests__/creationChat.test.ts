@@ -89,7 +89,9 @@ describe('the conversation that led to a study', () => {
     const chat = subscriber.creationChat!
     expect(chat.map((m) => m.role)).toEqual(['ai'])
     expect(chat[0].text).toMatch(/^I imported 21 questions from Subscriber study discussion guide\.docx as written\./)
-    expect(chat[0].text).not.toMatch(/didn’t state|couldn’t find/)
+    // The file had no research goal, audience profile or learning objectives, which a study needs: the AI wrote them, said so, and they are tagged Inferred.
+    expect(chat[0].text).toContain('The file didn’t state the research goal, audience profile and learning objectives, so I wrote them from what it says.')
+    expect(subscriber.inferred).toEqual(['goal', 'audience', 'objectives'])
     // Its welcome and goodbye came from the file, so the recap doesn't say the AI wrote them.
     expect(chat[0].text).not.toMatch(/welcome and goodbye/)
     expect(chat[0].text).toMatch(/Tell me anything you’d change\.$/)
@@ -114,6 +116,9 @@ describe('the conversation that led to a study', () => {
     const fromFile = restore({ ...issues, importedFrom: undefined, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, issues.id) })) })
     expect(fromFile.creationChat?.map((m) => [m.id, m.role, m.text])).toEqual(issues.creationChat?.map((m) => [m.id, m.role, m.text]))
     expect(fromFile.importedFrom).toBe(issues.importedFrom)
+    expect(fromFile.inferred).toEqual(issues.inferred)
+    // Once it has the new conversation, a tag the researcher confirmed (taken off the list) stays off on the next load.
+    expect(restore({ ...fromFile, inferred: ['goal'] }).inferred).toEqual(['goal'])
     const added = [...old, { id: 'chat-1', role: 'user' as const, text: 'Add a question about price', at: '2026-11-21T10:00:00.000Z' }, { id: 'chat-2', role: 'ai' as const, text: 'I added question 9.', at: '2026-11-21T10:00:05.000Z' }]
     expect(restore({ ...subscriber, creationChat: added }).creationChat).toEqual(added)
   })
@@ -149,7 +154,8 @@ describe('what Auto mode inferred in the Decision Drivers sample', () => {
     expect(drivers.inferred).toEqual(['goal', 'objectives', 'background'])
     for (const q of drivers.questions) expect(q.inferred, q.label).toEqual(expect.arrayContaining(['label', 'kind', 'followUps']))
     expect(drivers.questions.filter((q) => q.aiContext).every((q) => q.inferred?.includes('aiContext'))).toBe(true)
-    expect(issuesSeedActivity().inferred).toBeUndefined()
+    // An imported study tags what the file lacked and the AI wrote, the audience profile included (it is written on import, not chosen; Tamy, 2026-12-01).
+    expect(issuesSeedActivity().inferred).toEqual(['goal', 'audience', 'objectives'])
   })
 
   it('loses a goal or objectives tag once the researcher rewrites that text, and only that one', async () => {

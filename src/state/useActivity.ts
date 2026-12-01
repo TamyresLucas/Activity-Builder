@@ -42,6 +42,9 @@ export function restore(saved: Activity): Activity {
   // written again, so it follows the current New study flow (Tamy, 2026-12-01): from the sample's own one (the Auto mode one) or reconstructed (`withCreationChat`).
   const own = [...seedActivities(), issuesSeedActivity()].find((a) => a.id === saved.id)?.creationChat
   const reconstructed = !!saved.creationChat?.length && saved.creationChat.every((m) => m.id.startsWith('creation-'))
+  // The sample's conversation is being replaced by a different one now (not on every load): a sample imported from a file then gets its import's Inferred tags with it, once, so a tag
+  // the researcher confirmed since never comes back.
+  const refreshed = !!own && (!saved.creationChat?.length || reconstructed) && own.map((m) => m.text).join('\n') !== (saved.creationChat ?? []).map((m) => m.text).join('\n')
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const sampled = withSampleImprovement(saved)
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
@@ -55,8 +58,8 @@ export function restore(saved: Activity): Activity {
     // The sample's example documents come back to a saved copy of it.
     ...(seeded?.backgroundFiles && !saved.backgroundFiles ? { backgroundFiles: seeded.backgroundFiles, backgroundContext: saved.backgroundContext ?? seeded.backgroundContext } : {}),
     inferred: brief?.length ? brief : undefined,
-    // A sample imported from a file (Subscriber Study) says so on a saved copy too.
-    ...(seeded?.importedFrom && !saved.importedFrom ? { importedFrom: seeded.importedFrom } : {}),
+    // A sample imported from a file (Subscriber Study) says so on a saved copy too, with what the AI wrote because the file did not have it.
+    ...(seeded?.importedFrom && (!saved.importedFrom || refreshed) ? { importedFrom: seeded.importedFrom, ...(refreshed ? { inferred: seeded.inferred } : {}) } : {}),
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : reconstructed ? { creationChat: undefined } : {}),
     questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
