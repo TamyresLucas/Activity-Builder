@@ -37,6 +37,7 @@ import { RecommendationRow as Row } from './RecommendationRow'
 import { ANSWER_PAUSE_MS, ChatStepper, type StepperItem } from './ChatStepper'
 import { AiDisclaimer } from './AiDisclaimer'
 import { useEditLast } from './EditLastMessage'
+import { actionFirst } from '../actionFirst'
 import { FEATURES } from '../features'
 
 
@@ -190,7 +191,8 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         items.push({
           id: `brief:${b.field}`,
           label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
-          title: /[.!?]$/.test(b.note) ? b.note : `${b.note}.`,
+          // The action first, then why (Tamy, 2026-12-01), as every step.
+          title: actionFirst(/[.!?]$/.test(b.note) ? b.note : `${b.note}.`),
           // Its rewording shows on the Summary's card (Tamy, 2026-12-01).
           onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion ? { text: b.suggestion } : undefined, b.field) : undefined,
           choices: [
@@ -223,7 +225,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
     items.push({
       id: `issue:${number}`,
       label: `Question ${number}`,
-      title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
+      title: notes.map((n) => actionFirst(/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
       // A rewording shows on the question's canvas card, not here (Tamy, 2026-12-01: "this should be in the question card in canvas").
       onShow: onShowQuestion ? () => onShowQuestion(number, { ...rewordBy.get(number), ...(contextBy.has(number) ? { context: contextBy.get(number) } : {}) }) : undefined,
       choices: [

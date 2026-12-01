@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- Every chat review step now leads with the recommended action and then gives the reason: "Reword it so it doesn't rely on a prior answer. 'You mentioned' assumes…". The missing-guidance note now reads "Add guidance for the AI moderator, so it knows what to listen for."
 - An out-of-scope review step now leads with the action and then gives the reason: "Remove this question. None of the learning objectives is about football, so…".
 - In the chat review, an out-of-scope question is always a removal: the note ends "Remove this question." (no longer "Link it to the objective it serves, or remove it."), and its card shows the question text and options crossed out in red. Apply removes the question when the review ends, so the other steps' question numbers stay right until then. The finished card says "Removed".
 - In review mode, the question a step is about keeps its text editor in the default state (no selected underline). A step about the guidance for the AI moderator opens the question's settings with the guidance card highlighted and scrolled into view, and shows the proposed guidance there in green until Apply. The settings close again at the next step or when the review ends.

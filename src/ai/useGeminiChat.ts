@@ -41,7 +41,7 @@ export type ChatBlock =
  */
 export function missingContextIssues(activity: Activity): { number: number; note: string; context: string }[] {
   const missing = new Set(allFindings(activity).filter((f) => f.rule === 'ERR-7').map((f) => f.target))
-  return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Missing guidance for the AI moderator.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
+  return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Add guidance for the AI moderator, so it knows what to listen for.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
 }
 
 /** An out-of-scope note as a removal: "Remove this question." first, then why (Tamy, 2026-12-01: "the recommended action should be displayed first, then the relevance"), in place of linking it to an objective. */
