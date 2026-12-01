@@ -99,14 +99,25 @@ interface Props {
  * The project's Overview page, the prototype's first screen (Tamy, 2026-11-26): today's platform Overview rebuilt from the design system, with the
  * global rail and the project sidebar (Figma 848:223 and 848:263) holding the platform's menu names in its order. Only New AI Interview and Edit work.
  */
+type CountColumn = 'incomplete' | 'complete'
+
+/** How many respondents started and finished a study. The prototype has no respondents yet, so both are 0; the table sorts by them already. */
+const responseCounts = (_a: ActivityListItem): Record<CountColumn, number> => ({ incomplete: 0, complete: 0 })
+
 export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }: Props) {
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  /** The column the studies are sorted by, Incomplete or Complete (Tamy, 2026-12-01); none sorts by the last edit. */
+  const [sortBy, setSortBy] = useState<{ column: CountColumn; dir: 'asc' | 'desc' } | null>(null)
+  const sortOn = (column: CountColumn) => setSortBy((s) => (s?.column === column ? { column, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { column, dir: 'desc' }))
+  const sortFor = (column: CountColumn) => (sortBy?.column === column ? sortBy.dir : 'none')
   const interviews = activities
     // Asynchronous: every AI interview (and self-paced study) of the project; a live interview is listed under Upcoming Live Interviews, not here.
     .filter((a) => a.projectName === OVERVIEW_PROJECT && a.method !== 'live-interview')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    // Sorted by a count: the first click puts the most first, the next the fewest; equal counts keep the last edited first (the sort is stable).
+    .sort((a, b) => (sortBy ? (responseCounts(a)[sortBy.column] - responseCounts(b)[sortBy.column]) * (sortBy.dir === 'asc' ? 1 : -1) : 0))
   return (
     <div className="flex min-h-0 flex-1">
       <NavRail
@@ -196,8 +207,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Recent</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
-                      <TableHead className="w-24">Incomplete</TableHead>
-                      <TableHead className="w-22">Complete</TableHead>
+                      <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>
+                      <TableHead className="w-22" sortable sort={sortFor('complete')} onSort={() => sortOn('complete')}>Complete</TableHead>
                       <TableHead className="w-30"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -222,8 +233,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
                         <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
                         <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
-                        <TableCell>0</TableCell>
-                        <TableCell>0</TableCell>
+                        <TableCell>{responseCounts(a).incomplete}</TableCell>
+                        <TableCell>{responseCounts(a).complete}</TableCell>
                         <TableCell>
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
