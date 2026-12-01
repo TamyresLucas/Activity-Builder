@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- **Deployed** deploy-2026-12-01-9: 3c2a8ae to https://activity-builder-blush.vercel.app, 29 commits since the last deploy tag
 - A blank question is now a removal step in the chat review ("Remove this question. It is blank…"), crossed out on its card. Before, it could get a fewer-follow-ups step instead.
 - Prompt chat-quality-review edited in Braintrust: each note recommends one specific change, with no alternatives. Several changes are allowed only when they are on the same question. Removals and merges are named by question number ("Remove question 13: question 4 already asks…"). Model gpt-6.1-terra, effort low. Claude doc updated.
 - The chat review no longer has vague study-wide steps for "Reduce open-ended questions" or "Over the question limit". Each question past a limit gets its own concrete step instead: past 15 open-ended questions it is converted or removed, past 40 questions it is removed. If the AI can't write a conversion, the open-ended step falls back to a removal.
