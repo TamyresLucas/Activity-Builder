@@ -6,6 +6,7 @@ const SAMPLE_CA = addInferredProfile('Adults in Canada who have subscribed to a 
 const SAMPLE_BOTH = selectionOf([SAMPLE_US.id, SAMPLE_CA.id])
 import { creationSummary, FIRST_CHECK } from '../creationSummary'
 import { openingText } from '../intake/opening'
+import { importRecap } from '../importRecap'
 import { planReadyText } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS } from '../options'
 import { DEFAULT_FOLLOW_UPS, isUploadKind, objectivesOf, type Activity, type CreationMessage, type Question } from '../types'
@@ -253,7 +254,19 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
  * (and how they look on the cards and in the Summary) can be seen. Only problems a researcher can still cause in the editor: a choice question
  * can't go below 2 or above 20 options, a rating has a 3 or 5 point scale and only open questions have probes. Not one of the per-method samples.
  */
-export const issuesSeedActivity = (): Activity => ({
+/** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload your discussion guide"). */
+export const SUBSCRIBER_GUIDE = 'Subscriber study discussion guide.docx'
+
+/**
+ * The Subscriber Study made with "Upload your discussion guide" (Tamy, 2026-12-01): its chat opens with the recap a real import writes, and nothing before it, as an import has no
+ * conversation. The file stated the goal, the audience, the topics and the welcome and goodbye, so nothing is tagged Inferred.
+ */
+export const issuesSeedActivity = (): Activity => {
+  const a = issuesSeedBase()
+  return { ...a, importedFrom: SUBSCRIBER_GUIDE, creationChat: [{ id: `creation-${a.id}-0`, role: 'ai', text: importRecap(a, [], [], SUBSCRIBER_GUIDE, { messagesFromFile: true }), at: new Date(Date.parse(a.updatedAt) - 60_000).toISOString() }] }
+}
+
+const issuesSeedBase = (): Activity => ({
   ...aiInterviewActivity(),
   creationChat: undefined,
   inferred: undefined,

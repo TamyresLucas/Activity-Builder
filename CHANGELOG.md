@@ -4,6 +4,7 @@ What changed in Activity Builder, newest first, one section per day. Each entry 
 
 ## 2026-12-01
 - **Deployed** deploy-2026-12-01-3: 33e4d1e to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
+- The Subscriber Study sample reads as made with Upload your discussion guide: its chat has only the recap an import writes ("I imported 21 questions from Subscriber study discussion guide.docx as written…"), and it is marked as imported from that file, also on a saved copy. The import recap no longer says the AI wrote the welcome and goodbye when they came from the file.
 - The sample studies' chat history follows today's New study flow: the chat's opening, what the researcher wrote, the AI's reply with the last question, Build study, then what it created. The method is no longer asked in the chat (it was picked with New AI Interview), there is no settings step and no "Thanks.". A saved copy whose history is still the one the app wrote gets the new one; one the researcher added to keeps theirs. "I've created your Subscriber Study" no longer says "study" twice.
 - Opening a study from the Overview eases the builder in: it fades in and settles from slightly below and smaller over about a third of a second (a short fade only with reduced motion).
 - **Deployed** deploy-2026-12-01-2: 530d861 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag

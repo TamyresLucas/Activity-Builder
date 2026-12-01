@@ -34,7 +34,8 @@ describe('the conversation that led to a study', () => {
   })
 
   it('is given to every study, and the real one of a study made in the chat is kept', () => {
-    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBeGreaterThanOrEqual(5)
+    // An imported study (Subscriber Study) has only the recap of its import.
+    for (const a of all) expect(withCreationChat(a).creationChat?.length, a.name).toBeGreaterThanOrEqual(a.importedFrom ? 1 : 5)
     const real = [{ id: 'm1', role: 'user' as const, text: 'I want to understand churn', at: '2026-10-16T10:00:00.000Z' }, { id: 'm2', role: 'ai' as const, text: 'I’ve created your study.', at: '2026-10-16T10:01:00.000Z' }]
     const made: Activity = { ...all[0], creationChat: real }
     expect(withCreationChat(made).creationChat).toBe(real)
@@ -78,14 +79,26 @@ describe('the conversation that led to a study', () => {
     expect(chat[4].text).not.toContain('Translate from')
     expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
-    // The other samples (and the one with issues) get the conversation reconstructed for them.
+    // The other samples get the conversation reconstructed for them.
     expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)
-    expect(issuesSeedActivity().creationChat).toBeUndefined()
+  })
+
+  it('shows the Subscriber Study as imported with Upload your discussion guide: only the recap an import writes (Tamy, 2026-12-01)', () => {
+    const subscriber = issuesSeedActivity()
+    expect(subscriber.importedFrom).toBe('Subscriber study discussion guide.docx')
+    const chat = subscriber.creationChat!
+    expect(chat.map((m) => m.role)).toEqual(['ai'])
+    expect(chat[0].text).toMatch(/^I imported 21 questions from Subscriber study discussion guide\.docx as written\./)
+    expect(chat[0].text).not.toMatch(/didn’t state|couldn’t find/)
+    // Its welcome and goodbye came from the file, so the recap doesn't say the AI wrote them.
+    expect(chat[0].text).not.toMatch(/welcome and goodbye/)
+    expect(chat[0].text).toMatch(/Tell me anything you’d change\.$/)
+    expect(withCreationChat(subscriber).creationChat).toEqual(chat)
   })
 
   it('is written again for a saved copy whose conversation is still the one the app wrote, and kept once the researcher added to it', async () => {
     const { restore } = await import('../state/useActivity')
-    const subscriber = issuesSeedActivity()
+    const subscriber = seedActivities().find((a) => a.method === 'self-paced')!
     const old = [
       { id: `creation-${subscriber.id}-0`, role: 'user' as const, text: subscriber.goal, at: '2026-11-20T10:00:00.000Z' },
       { id: `creation-${subscriber.id}-1`, role: 'user' as const, text: 'AI interview', at: '2026-11-20T10:01:00.000Z' },
@@ -96,6 +109,11 @@ describe('the conversation that led to a study', () => {
     expect(redone[3].text).toBe('Build study')
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
     expect(restore({ ...drivers, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, drivers.id) })) }).creationChat).toEqual(drivers.creationChat)
+    // The Subscriber Study, saved with an old reconstructed conversation, gets the recap of its import, and says it was imported.
+    const issues = issuesSeedActivity()
+    const fromFile = restore({ ...issues, importedFrom: undefined, creationChat: old.map((m) => ({ ...m, id: m.id.replace(subscriber.id, issues.id) })) })
+    expect(fromFile.creationChat?.map((m) => [m.id, m.role, m.text])).toEqual(issues.creationChat?.map((m) => [m.id, m.role, m.text]))
+    expect(fromFile.importedFrom).toBe(issues.importedFrom)
     const added = [...old, { id: 'chat-1', role: 'user' as const, text: 'Add a question about price', at: '2026-11-21T10:00:00.000Z' }, { id: 'chat-2', role: 'ai' as const, text: 'I added question 9.', at: '2026-11-21T10:00:05.000Z' }]
     expect(restore({ ...subscriber, creationChat: added }).creationChat).toEqual(added)
   })

@@ -40,14 +40,14 @@ export function restore(saved: Activity): Activity {
   const seed = seedActivityFor(saved.method ?? 'ai-interview')
   // A sample's conversation that is still only the one the app wrote for it (every message's id starts with "creation-"; nothing the researcher said in the builder chat since) is
   // written again, so it follows the current New study flow (Tamy, 2026-12-01): from the sample's own one (the Auto mode one) or reconstructed (`withCreationChat`).
-  const own = seedActivities().find((a) => a.id === saved.id)?.creationChat
+  const own = [...seedActivities(), issuesSeedActivity()].find((a) => a.id === saved.id)?.creationChat
   const reconstructed = !!saved.creationChat?.length && saved.creationChat.every((m) => m.id.startsWith('creation-'))
   // The sample with deliberate issues was once named "Needs Review: …"; the label is gone from the name of a saved copy too.
   const sampled = withSampleImprovement(saved)
   const named = saved.id === 'ai-interview-issues' ? { ...saved, name: saved.name.replace(/^Needs Review:\s*/, ''), ...(saved.creationChat ? { creationChat: saved.creationChat.map((m) => ({ ...m, text: m.text.replace('Needs Review: ', '') })) } : {}) } : sampled
   // Older saves hold the list as `inferredBrief`.
   const { inferredBrief: older, ...current } = named as Activity & { inferredBrief?: Activity['inferred'] }
-  const seeded = seedActivities().find((a) => a.id === saved.id)
+  const seeded = [...seedActivities(), issuesSeedActivity()].find((a) => a.id === saved.id)
   const sampleBackground = !!seeded?.backgroundFiles && !saved.backgroundFiles && saved.backgroundContext === undefined
   const brief = sampleBackground ? [...new Set([...(current.inferred ?? older ?? []), 'background' as const])] : (current.inferred ?? older)
   return withCreationChat(withBackground({
@@ -55,6 +55,8 @@ export function restore(saved: Activity): Activity {
     // The sample's example documents come back to a saved copy of it.
     ...(seeded?.backgroundFiles && !saved.backgroundFiles ? { backgroundFiles: seeded.backgroundFiles, backgroundContext: saved.backgroundContext ?? seeded.backgroundContext } : {}),
     inferred: brief?.length ? brief : undefined,
+    // A sample imported from a file (Subscriber Study) says so on a saved copy too.
+    ...(seeded?.importedFrom && !saved.importedFrom ? { importedFrom: seeded.importedFrom } : {}),
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : reconstructed ? { creationChat: undefined } : {}),
     questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
