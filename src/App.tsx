@@ -1203,9 +1203,14 @@ export default function App() {
   /** Done on a review's stepper (2026-11-13): the accepted rewordings are applied and the accepted questions added, together; then one short message says what changed. */
   /**
    * One finding of the chat review answered on its stepper, acted on at once (Tamy, 2026-12-01: there was a Done that applied them all, which was missed, so nothing changed). Accept on a
-   * question: a recommended Context for AI is filled in; a single note with its exact wording takes that wording; any other is rewritten by the chat from its notes, now. Accept on a
-   * question to add adds it. Dismiss leaves the study as it is.
+   * question: a recommended Context for AI is filled in; a single note with its exact wording takes that wording; any other is rewritten by the chat from its notes, together with the
+   * others, in one message when the review ends (Tamy, 2026-12-01: not one message per Apply). Accept on a question to add adds it. Dismiss leaves the study as it is.
    */
+  /** The review's rewrites the AI makes, kept until every step is answered or the review is closed, then asked for in one message (Tamy, 2026-12-01). By review message. */
+  const pendingRewrites = useRef<Record<string, { label: string; subject: string; note: string }[]>>({})
+  const queueRewrite = (messageId: string, label: string, subject: string, note: string) => {
+    pendingRewrites.current[messageId] = [...(pendingRewrites.current[messageId] ?? []).filter((r) => r.label !== label), { label, subject, note }]
+  }
   const answerReviewStep = (messageId: string, stepId: string, value: string) => {
     const message = chat.messages.find((m) => m.id === messageId)
     if (!message || value === 'dismiss') return
@@ -1215,8 +1220,8 @@ export default function App() {
       const item = message.blocks?.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => b.field === field)
       if (!item) return
       if (item.suggestion) return dispatch({ type: 'UPDATE_META', updates: field === 'goal' ? { goal: item.suggestion } : { audienceDescription: item.suggestion } })
-      setAskAiIds([])
-      void chat.send(`Improve the ${field === 'goal' ? 'research goal' : 'audience profile'} (${item.note.trim()}), following this recommendation. Keep what it is about.`, missing, null, { statusText: `Rewriting the ${field === 'goal' ? 'research goal' : 'audience profile'}…` })
+      const name = field === 'goal' ? 'research goal' : 'audience profile'
+      queueRewrite(messageId, `the ${name}`, `the ${name}`, item.note.trim())
       return
     }
     if (stepId.startsWith('rec:')) {
@@ -1232,13 +1237,23 @@ export default function App() {
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
     if (only?.suggestion && !only.applied) return applySuggestion(messageId, number, only.suggestion)
-    setAskAiIds([])
-    void chat.send(`Improve question ${number} (${[...new Set(notes.map((n) => n.note.trim()))].join(' ')}), following these recommendations. Keep what it asks about.`, missing, null, { statusText: `Rewriting question ${number}…` })
+    // Named by its text too: a question added by the review before the message is sent could change the numbers.
+    queueRewrite(messageId, `question ${number}`, `question ${number}${question ? ` (“${question.text.trim()}”)` : ''}`, [...new Set(notes.map((n) => n.note.trim()))].join(' '))
   }
   /** The review is closed with its X: the answers given are recorded (each was already acted on) and the canvas is free again. */
   const resolveReview = (messageId: string, answers: Record<string, string>) => {
     chat.markResolved(messageId, answers)
     setReviewFocus(null)
+    // The rewrites applied that the AI makes, as one message of the researcher's, sent once the review ends (Tamy, 2026-12-01: not one message per Apply).
+    const rewrites = pendingRewrites.current[messageId] ?? []
+    delete pendingRewrites.current[messageId]
+    if (!rewrites.length) return
+    setAskAiIds([])
+    const text =
+      rewrites.length === 1
+        ? `Improve ${rewrites[0].subject}, following this recommendation: ${rewrites[0].note} Keep what it is about.`
+        : `Improve these, following the review's recommendations, and keep what each is about:\n${rewrites.map((r) => `- ${r.subject}: ${r.note}`).join('\n')}`
+    void chat.send(text, missing, null, { statusText: rewrites.length === 1 ? `Rewriting ${rewrites[0].label}…` : `Rewriting ${rewrites.length} items…` })
   }
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
@@ -1377,6 +1392,7 @@ export default function App() {
           onAnswerReview={answerReviewStep}
           onSkipReview={(messageId) => {
             // Skipped: the review closes with nothing changed, and the canvas is free again.
+            delete pendingRewrites.current[messageId]
             chat.markResolved(messageId, {})
             setReviewFocus(null)
           }}

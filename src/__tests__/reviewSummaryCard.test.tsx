@@ -55,3 +55,15 @@ describe('a rewording step', () => {
     expect(html).toContain('Applied')
   })
 })
+
+// Dismissed shows like Applied (Tamy, 2026-12-01): one line button with an X and "Dismissed", no Apply or Dismiss left to click.
+describe('a dismissed step', () => {
+  it('shows Dismissed in place of the answers', () => {
+    const step: StepperItem = { id: 'issue:4', label: 'Question 4', title: 'Remove the duplicate options.', choices }
+    const html = renderToStaticMarkup(createElement(ChatStepper, { title: 'Review your questions', items: [step], onDone: () => undefined, onPick: () => undefined, picked: { 'issue:4': 'dismiss' } }))
+    expect(html).toContain('Dismissed')
+    expect(html).toContain('aria-disabled="true"')
+    expect(html).not.toMatch(/>Apply</)
+    expect(html).not.toMatch(/>Dismiss</)
+  })
+})

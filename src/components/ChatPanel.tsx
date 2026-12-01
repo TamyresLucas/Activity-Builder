@@ -150,7 +150,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
       onPick={
         onAnswer
           ? (id, value) => {
-              if (answered[id] === 'accept') return
+              if (answered[id]) return
               const next = { ...answered, [id]: value }
               setAnswered(next)
               onAnswer(id, value === 'accept')
@@ -245,7 +245,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         disabled={busy}
         onDone={() => undefined}
         onPick={(id, value) => {
-          if (answered[id] && answered[id] !== 'dismiss') return
+          if (answered[id]) return
           const next = { ...answered, [id]: value }
           setAnswered(next)
           onAnswer(message.id, id, value)
