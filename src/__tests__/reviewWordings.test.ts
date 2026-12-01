@@ -99,3 +99,13 @@ describe('an open-ended question past the limit (QLT-11)', () => {
     expect(out.note).toBe('Remove this question. Question 3 already asks this.')
   })
 })
+
+describe('shortening the interview as steps on the questions', () => {
+  it('lowers follow-ups question by question, saying from and to', async () => {
+    const { shortenSteps } = await import('../ai/useGeminiChat')
+    const a = study(Array.from({ length: 12 }, (_, i) => `Tell me about the part of the service you noticed in week ${i + 1}.`))
+    a.questions = a.questions.map((q) => ({ ...q, followUps: 3 }))
+    const steps = await shortenSteps(a, [2], async (x) => [{ questionId: x.questions[1].id, followUps: 1 }, { questionId: x.questions[11].id, followUps: 1 }])
+    expect(steps).toEqual([{ number: 12, note: expect.stringMatching(/^Lower its follow-ups from 3 to 1\. The interview is estimated at \d+ minutes, over the 30 recommended/), followUps: 1 }])
+  })
+})

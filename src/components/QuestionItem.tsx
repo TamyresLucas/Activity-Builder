@@ -50,10 +50,12 @@ interface Props {
   reviewFocused?: boolean
   /** A review step removes the question (out of scope): all of it shows crossed out in the destructive color until the review ends (Tamy, 2026-12-01). */
   proposedRemoval?: boolean
+  /** Fewer follow-ups a review step proposes: the tag shows the current number crossed out and the new one in green (Tamy, 2026-12-01). */
+  proposedFollowUps?: number
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions, reviewFocused, proposedRemoval }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -251,7 +253,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             {/* Called follow-ups, with a speech bubble on the left (Tamy, 2026-11-25). */}
             <Tag variant="default">
               <ChatCircle size={14} aria-hidden />
-              {question.followUps === 0 ? 'No follow-ups' : `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`}
+              {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
+                <span>
+                  <del className="text-destructive-foreground">{question.followUps}</del> <ins className="text-success-foreground no-underline">{proposedFollowUps}</ins> {proposedFollowUps === 1 ? 'follow-up' : 'follow-ups'}
+                </span>
+              ) : question.followUps === 0 ? (
+                'No follow-ups'
+              ) : (
+                `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`
+              )}
             </Tag>
             {/* The one error a question can have: follow-ups on with no guidance for the AI moderator. The researcher adds it in the question's settings, or accepts the one the chat review recommends. */}
             {errors.some((f) => f.rule === 'ERR-7') && (

@@ -2,13 +2,14 @@ import { contextFor } from '../intake/templates'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
-import { QUESTION_KIND_LABELS } from '../types'
-import { METHODS, RECOMMENDED_MAX_OPEN_ENDED } from '../methods'
+import { QUESTION_KIND_LABELS, objectivesOf } from '../types'
+import { METHODS, RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, estimateMinutes } from '../methods'
+import { questionsOverTheLimit } from '../shorten'
 import { aiError, noteAiResult } from './availability'
 import { interpretRequest, OFFLINE_HELP } from './offline'
 import { activityFindings, allFindings } from '../quality/evaluate'
 import type { Finding } from '../quality/types'
-import { fixWithAI } from './fix'
+import { fixWithAI, lowerProbesWithAI } from './fix'
 import { finding } from '../quality/rules/helpers'
 import { FEATURES } from '../features'
 import { chatReviewKey, reviewActivity, typeProblems } from './review'
@@ -30,7 +31,7 @@ export type ChatBlock =
   /** The checks' notes on the study as a whole (too many open-ended questions, the question limit, …), steps of the review after the brief (Tamy, 2026-12-01: they were under the Summary's numbers). */
   | { type: 'study'; items: { rule: string; note: string }[] }
   | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
-  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** An open-ended question made closed: Apply changes its type, wording and options. */ convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
+  | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** Fewer follow-ups, to shorten the interview: Apply sets them. */ followUps?: number; /** An open-ended question made closed: Apply changes its type, wording and options. */ convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
 /**
@@ -44,6 +45,42 @@ export type ChatBlock =
 export function missingContextIssues(activity: Activity): { number: number; note: string; context: string }[] {
   const missing = new Set(allFindings(activity).filter((f) => f.rule === 'ERR-7').map((f) => f.target))
   return activity.questions.flatMap((q, i) => (missing.has(q.id) ? [{ number: i + 1, note: 'Add guidance for the AI moderator, so it knows what to listen for.', context: contextFor(q.text, q.kind, activity.goal) }] : []))
+}
+
+/**
+ * "Shorten the interview" as steps on the questions (Tamy, 2026-12-01: "I want to see this split into the question review notes … remove it because your interview is too long and you
+ * already have x questions covering this topic"): when the questions alone are too many, the ones Shorten would cut (from the end, keeping the only question for an objective), each a removal
+ * that says how many others cover its objective; otherwise the questions whose follow-ups the AI lowers (lower priority for the objectives), each with its new number. Questions in `skip`
+ * already have a step.
+ */
+export async function shortenSteps(activity: Activity, skip: number[], lower = lowerProbesWithAI): Promise<{ number: number; note: string; remove?: boolean; followUps?: number }[]> {
+  const minutes = estimateMinutes(activity)
+  const long = `The interview is estimated at ${minutes} minutes, over the ${RECOMMENDED_MAX_MINUTES} recommended`
+  const objectives = objectivesOf(activity)
+  const numberOf = (id: string) => activity.questions.findIndex((q) => q.id === id) + 1
+  // Questions that already have a step (removed, made closed …) count as handled, so the cuts fall on the others; when none is left to cut, the follow-ups are lowered.
+  const handled = new Set(skip.map((n) => activity.questions[n - 1]?.id).filter((id): id is string => !!id))
+  const over = questionsOverTheLimit(activity, handled).filter((id) => !handled.has(id))
+  if (over.length)
+    return over.flatMap((id) => {
+      const number = numberOf(id)
+      const q = activity.questions[number - 1]
+      if (!q || skip.includes(number)) return []
+      const objective = objectives.find((o) => o.id === q.objectiveId)
+      const others = objective ? activity.questions.filter((x) => x.id !== q.id && x.objectiveId === objective.id).length : 0
+      const cover = objective && others ? `, and ${others === 1 ? 'another question already covers' : `${others} other questions already cover`} “${objective.text}”` : ''
+      return [{ number, note: `Remove this question. ${long}${cover}.`, remove: true }]
+    })
+  return (await lower(activity)).flatMap((c) => {
+    const number = numberOf(c.questionId)
+    const q = activity.questions[number - 1]
+    if (!q || skip.includes(number) || c.followUps >= q.followUps) return []
+    const objective = objectives.find((o) => o.id === q.objectiveId)
+    const others = objective ? activity.questions.filter((x) => x.id !== q.id && x.objectiveId === objective.id).length : 0
+    const why = objective && others ? `${others === 1 ? 'another question already covers' : `${others} other questions already cover`} “${objective.text}”` : 'this question matters less to your learning objectives than others'
+    const action = c.followUps === 0 ? 'Turn off its follow-ups.' : `Lower its follow-ups from ${q.followUps} to ${c.followUps}.`
+    return [{ number, note: `${action} ${long}, and ${why}.`, followUps: c.followUps }]
+  })
 }
 
 /** An out-of-scope note as a removal: "Remove this question." first, then why (Tamy, 2026-12-01: "the recommended action should be displayed first, then the relevance"), in place of linking it to an objective. */
@@ -523,7 +560,14 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const parts: string[] = []
         // The notes on the research goal and the audience profile are steps of the review too, the first ones (Tamy, 2026-12-01: they only pointed to the Summary tab).
         const briefItems = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, ...(brief[field]!.suggestion ? { suggestion: brief[field]!.suggestion, current: field === 'goal' ? created.goal : created.audienceDescription } : {}) }] : []))
-        const studyItems = FEATURES.qualityCheck ? [] : activityFindings(allFindings(created)).map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
+        const studyFindings = FEATURES.qualityCheck ? [] : activityFindings(allFindings(created))
+        // Too long: the steps are on the questions Shorten would change, not one note on the study.
+        if (studyFindings.some((f) => f.rule === 'QLT-4')) {
+          setStatusText('Working out what to shorten…')
+          const shorten = await shortenSteps(created, review.issues.map((i) => i.number)).catch((err) => (console.error(err), []))
+          review.issues = [...review.issues, ...shorten].sort((a, b) => a.number - b.number)
+        }
+        const studyItems = studyFindings.filter((f) => f.rule !== 'QLT-4').map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
         if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length === 2 ? 'notes' : 'a note'} on your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')} (on the Summary tab).`)
         if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
@@ -537,7 +581,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (review.issues.length)
           blocks.push({
             type: 'issues',
-            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
+            items: review.issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, followUps: 'followUps' in i ? (i.followUps as number | undefined) : undefined, context: 'context' in i ? i.context : undefined })),
           })
         if (review.recommendations.length) {
           blocks.push({
@@ -561,7 +605,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         if (issues.length) {
           add({
             text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
-            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
+            blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, followUps: 'followUps' in i ? (i.followUps as number | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {
           const own = allFindings(created)

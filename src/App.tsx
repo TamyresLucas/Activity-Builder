@@ -1260,6 +1260,11 @@ export default function App() {
     const notes = issues.filter((i) => !i.context)
     if (!notes.length) return
     const only = notes.length === 1 ? notes[0] : undefined
+    // Fewer follow-ups, to shorten the interview: set now (no numbers change).
+    if (only?.followUps !== undefined && question && !only.applied) {
+      dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { followUps: only.followUps } })
+      return chat.markApplied(messageId, number)
+    }
     // An open-ended question made closed: its type, wording and options now (no numbers change).
     if (only?.convert && question && !only.applied) {
       dispatch({ type: 'CHANGE_KIND', id: question.id, kind: only.convert.to })
@@ -1447,7 +1452,7 @@ export default function App() {
             setReviewFocus(question?.id ?? null)
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
-              proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove || proposed?.convert ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
+              proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove || proposed?.convert || proposed?.followUps !== undefined ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
             )
             // The ghost card of a question to add is centered once it is drawn.
             if (proposed?.add && !question) window.setTimeout(() => scrollTo('ghost', false, true), 60)
