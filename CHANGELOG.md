@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- In the chat review, Apply is the primary button, and an applied step shows "Applied" as a line button that keeps its normal look (no longer greyed out) but can't be clicked.
 - A finished review with no changes shows its Study review card without the collapse caret, with "No changes made" as support text on the right of the label.
 - A finished chat review now collapses into a "Study review" card styled like the Summary cards (white, bordered, the label like Research Goal). It lists only the changes applied, or says "No changes were made."; before, it listed every step with "No change". The open review keeps its header. A test that imports the New study chat no longer times out under the full suite.
 - **Deployed** deploy-2026-12-01-8: 87893f4 to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag

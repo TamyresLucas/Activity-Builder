@@ -180,9 +180,10 @@ export function ChatStepper({
               </Button>
             </span>
             <span className="flex flex-wrap items-center justify-end gap-2">
-              {/* An accepted step shows it is done: one disabled button with a check and the done word (Applied), and no Dismiss (Tamy, 2026-12-01). */}
+              {/* An accepted step shows it is done: one button with a check and the done word (Applied), and no Dismiss (Tamy, 2026-12-01). Apply is the primary button. */}
               {onPick && accepted ? (
-                <Button type="button" size="sm" variant="outline" disabled>
+                // A line button that cannot be clicked but keeps the default look, not the greyed disabled one (Tamy, 2026-12-01).
+                <Button type="button" size="sm" variant="outline" aria-disabled="true" className="pointer-events-none">
                   <Check size={16} className="text-success-foreground" aria-hidden />
                   {accepted.doneTitle ?? 'Applied'}
                 </Button>
@@ -194,7 +195,7 @@ export function ChatStepper({
                     key={c.value}
                     type="button"
                     size="sm"
-                    variant={dismiss ? 'ghost' : 'outline'}
+                    variant={dismiss ? 'ghost' : onPick ? 'default' : 'outline'}
                     className={selected ? 'bg-accent-soft' : undefined}
                     title={c.description}
                     disabled={disabled}
