@@ -149,8 +149,9 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
         project={OVERVIEW_PROJECT}
         label="Project"
         action={
-          <Button variant="ghost" size="icon-sm" aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}>
-            <SidebarSimple aria-hidden />
+          <Button variant="ghost" size="icon" aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}>
+            {/* The same size as the builder's panel toggles (Tamy, 2026-12-01). */}
+            <SidebarSimple size={20} aria-hidden />
           </Button>
         }
       >
@@ -165,14 +166,17 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
       </div>
 
       <main className="no-scrollbar relative min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
-        {/* A collapsed sidebar leaves no strip: its expand button floats at the page's top corner (as the builder's panels do). */}
-        {!sidebarOpen && (
-          <Button variant="ghost" size="icon-sm" aria-label="Expand sidebar" onClick={() => setSidebarOpen(true)} className="absolute top-4 left-2 hidden md:inline-flex">
-            <SidebarSimple aria-hidden />
-          </Button>
-        )}
         <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3">
-          <h1 className="text-heading-h1 text-surface-foreground lg:col-span-3">Overview</h1>
+          {/* A collapsed sidebar leaves no strip: its expand button sits before the title, in the title's row, so it never covers the title (Tamy, 2026-12-01: at 40px, the size of
+              the builder's panel toggles, it covered the start of "Overview" on narrower screens when it floated at the page's corner). */}
+          <div className="flex items-center gap-2 lg:col-span-3">
+            {!sidebarOpen && (
+              <Button variant="ghost" size="icon" aria-label="Expand sidebar" onClick={() => setSidebarOpen(true)} className="-ml-2 hidden md:inline-flex">
+                <SidebarSimple size={20} aria-hidden />
+              </Button>
+            )}
+            <h1 className="text-heading-h1 text-surface-foreground">Overview</h1>
+          </div>
           <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>

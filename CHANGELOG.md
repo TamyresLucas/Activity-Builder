@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- On the Overview, the sidebar's collapse and expand buttons are the builder's size (40px, 20px icon), and the expand button sits before the Overview title instead of floating at the page's corner, where it covered the title on narrower screens.
 - In the builder, the Hide outline and Hide side panel buttons use the same sidebar icon as the Overview's collapse button (Phosphor SidebarSimple, mirrored on the right).
 - **Deployed** deploy-2026-12-01: 8cc506f to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
 - On the Overview's studies table, a sort caret shows only on the column the studies are sorted by, once its title is clicked; clicking the other column moves the caret there.
