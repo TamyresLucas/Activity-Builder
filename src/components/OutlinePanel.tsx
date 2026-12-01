@@ -243,7 +243,6 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       ) : (
         <>
       <ul className="no-scrollbar flex flex-col gap-2 overflow-y-auto">
-        {activity.consentForm && messageRow('consent', 'Consent form')}
         {messageRow('welcome', 'Welcome screen')}
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={visible.map((x) => x.id)} strategy={verticalListSortingStrategy}>

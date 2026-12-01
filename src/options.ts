@@ -28,6 +28,7 @@ export const DEFAULT_OPTIONS: ActivityOptions = {
   recordVideo: false,
   randomizeOrder: false,
   oneAtATime: false,
+  requireConsent: false,
   computer: true,
   mobile: true,
   label: 'none',

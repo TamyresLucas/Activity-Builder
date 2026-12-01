@@ -64,7 +64,8 @@ export function restore(saved: Activity): Activity {
     questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
-    options: { ...DEFAULT_OPTIONS, ...saved.options },
+    // A study saved with a consent form file asks for consent once that is a setting (Tamy, 2026-12-01).
+    options: { ...DEFAULT_OPTIONS, ...saved.options, ...(saved.consentForm && saved.options?.requireConsent === undefined ? { requireConsent: true } : {}) },
     // Every activity has a research type: one saved before the type existed is Not sure.
     researchType: saved.researchType && isResearchTypeId(saved.researchType) ? saved.researchType : 'unknown',
     welcomeMinutes: saved.welcomeMinutes ?? seed.welcomeMinutes,

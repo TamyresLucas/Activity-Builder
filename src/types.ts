@@ -142,6 +142,8 @@ export interface ActivityOptions {
   randomizeOrder: boolean
   /** Self-paced: respondents see one question at a time. */
   oneAtATime: boolean
+  /** Respondents sign a consent form before they start (Tamy, 2026-12-01: a setting under Respondent experience; the forms themselves are added to the project). */
+  requireConsent: boolean
   /** AI interview: devices respondents can use. */
   computer: boolean
   mobile: boolean

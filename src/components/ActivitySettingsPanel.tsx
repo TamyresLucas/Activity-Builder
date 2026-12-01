@@ -31,6 +31,9 @@ import {
 } from '@discuss-ds/ui'
 import { Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
+
+/** The project's consent forms on the platform, where they are added (Tamy, 2026-12-01). */
+const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentforms'
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
@@ -276,9 +279,23 @@ export function ActivitySettings(props: Props) {
           </div>
         </section>
 
-        {(config.recordVideo || config.oneAtATime || config.randomizeOrder || config.devices) && (
+        {/* Every method asks for consent, so the section always shows. */}
+        {(
           <section className="flex flex-col gap-4">
             {heading('Respondent experience')}
+            {/* The consent form, a setting here instead of a block above the welcome message (Tamy, 2026-12-01), in the pattern of the switches below; the forms are added to the project. */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <span id="consent-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Require a consent form{tag('requireConsent')}</span>
+                <Switch aria-labelledby="consent-title" checked={options.requireConsent} onCheckedChange={(requireConsent) => set({ requireConsent })} />
+              </div>
+              <p className="text-ui-caption text-secondary-muted-foreground">
+                Have respondents sign a consent form before they start their survey. Consent Forms can be added{' '}
+                <Button asChild variant="link" size="sm" className="h-auto p-0 text-ui-caption">
+                  <a href={CONSENT_FORMS_URL} target="_blank" rel="noreferrer">here.</a>
+                </Button>
+              </p>
+            </div>
             {config.recordVideo && (
               <RadioGroup
                 aria-label="Record video"
