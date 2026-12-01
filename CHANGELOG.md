@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- A chat review step's new wording for a question now shows on the question's card in the canvas: its current text crossed out in the secondary foreground and the new wording under it, until Apply. The chat card keeps only the note.
 - The chat review now writes the new wording for a note that asks to reword a question, so the step shows it against the current text. The AI review's notes that name the words to replace take the replacement, with no AI call. The built-in checks' notes (such as "You mentioned…") get it from the fix prompt while the review loads ("Writing the new wording…"). Apply then writes that exact wording. Claude doc updated (Fix tab: trigger and Opens when).
 - In the chat review, the X on a Dismissed step is red. After Apply or Dismiss, the step stays briefly (0.7 s) as Applied or Dismissed, with the button settling in, before the next step fades in or the review ends.
 - In the chat review, the rewrites that need the AI are no longer sent as one message per Apply. They are asked for together, in one message, when every step has been answered or the review is closed. Dismiss now shows a "Dismissed" line button with an X, like Applied.

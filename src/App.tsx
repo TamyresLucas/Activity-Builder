@@ -530,6 +530,8 @@ export default function App() {
   }, [reviewOpen])
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
+  /** The new wording the open review step proposes for the focused question, shown on its canvas card (Tamy, 2026-12-01). Ignored once the focus moves. */
+  const [reviewProposal, setReviewProposal] = useState<{ id: string; text: string } | null>(null)
 
   // Launch opens whatever the study's findings (Tamy, 2026-11-20: "drop it for now"). Until then a Blocking finding kept the tab on Design and scrolled to the first blocker, which
   // looked like the tab did nothing (Zolin, 2026-11-18).
@@ -1380,10 +1382,11 @@ export default function App() {
             void chat.send(text, missing, file)
           }}
           onSelectQuestion={(number) => activity.questions[number - 1] && scrollTo(activity.questions[number - 1].id)}
-          onShowQuestion={(number) => {
+          onShowQuestion={(number, proposed) => {
             // The question a review step is about is centered and highlighted on the canvas, without opening its settings (they would take the sidebar chat's place).
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
+            setReviewProposal(question && proposed ? { id: question.id, text: proposed } : null)
             if (question) scrollTo(question.id, false, true)
           }}
           onApplySuggestion={applySuggestion}
@@ -1520,6 +1523,7 @@ export default function App() {
                   locked={locked}
                   selectedId={selectedId}
                   focusedId={reviewFocus}
+                  proposal={reviewProposal}
                   onSelect={(id) => !reviewOpen && select(id)}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}

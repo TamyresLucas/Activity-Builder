@@ -26,6 +26,8 @@ interface Props {
   selectedId: string | null
   /** A question shown as selected without its settings open: the one a review step in the chat is about. */
   focusedId?: string | null
+  /** The new wording a review step proposes for the focused question: its card shows its text crossed out with this under it, until Apply (Tamy, 2026-12-01). */
+  proposal?: { id: string; text: string } | null
   onSelect: (id: string | null) => void
   /** Questions whose Ask AI toggle is on. */
   askAiIds: string[]
@@ -55,6 +57,7 @@ interface SortableProps {
   onAddBelow: (index: number) => void
   count: number
   locked?: boolean
+  proposedText?: string
 }
 
 /** A question card that can be reordered by its "Question N" tag, with the mouse or the keyboard. */
@@ -72,7 +75,7 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -167,6 +170,7 @@ export function Canvas({ activity, selectedId, focusedId, onSelect, askAiIds, on
                 method={activity.method}
                 index={index}
                 active={question.id === selectedId || question.id === focusedId}
+                proposedText={proposal && proposal.id === question.id && proposal.id === focusedId ? proposal.text : undefined}
                 askAiPressed={askAiIds.includes(question.id)}
                 dispatch={dispatch}
                 onSelect={onSelect}

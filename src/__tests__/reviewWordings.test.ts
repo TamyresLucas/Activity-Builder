@@ -10,7 +10,7 @@ describe('the review writes the new wording of a rewording note', () => {
   it('takes the AI note’s replacement in place, with no AI', async () => {
     const a = study(['If you answered yes to the last question, tell us why.'])
     let asked = 0
-    const [out] = await withWordings(a, [{ number: 1, quote: 'If you answered yes to the last question', replacement: 'Thinking about your answer to the last question' }], async () => (asked++, null))
+    const [out] = await withWordings(a, [{ number: 1, quote: 'If you answered yes to the last question', replacement: 'Thinking about your answer to the last question' } as { number: number; quote: string; replacement: string; suggestion?: string }], async () => (asked++, null))
     expect(out.suggestion).toBe('Thinking about your answer to the last question, tell us why.')
     expect(asked).toBe(0)
   })

@@ -87,7 +87,8 @@ interface Props {
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
-  onShowQuestion?: (number: number | null) => void
+  /** With the new wording a step proposes for that question, shown on its canvas card. */
+  onShowQuestion?: (number: number | null, proposed?: string) => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -212,9 +213,9 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       id: `issue:${number}`,
       label: `Question ${number}`,
       title: notes.map((n) => (/[.!?]$/.test(n) ? n : `${n}.`)).join(' '),
-      ...(rewordBy.has(number) ? { rewording: rewordBy.get(number) } : {}),
       ...(contextBy.has(number) ? { detail: `Recommended guidance for the AI moderator: “${contextBy.get(number)}”` } : {}),
-      onShow: onShowQuestion ? () => onShowQuestion(number) : undefined,
+      // A rewording shows on the question's canvas card, not here (Tamy, 2026-12-01: "this should be in the question card in canvas").
+      onShow: onShowQuestion ? () => onShowQuestion(number, rewordBy.get(number)?.recommended) : undefined,
       choices: [
         { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
         { value: 'dismiss', title: 'Dismiss' },

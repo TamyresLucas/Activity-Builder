@@ -41,10 +41,13 @@ interface Props {
   count: number
   /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
   locked?: boolean
+  /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
+  proposedText?: string
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText }: Props) {
+  const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
   const removeStimulus = () =>
@@ -85,6 +88,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       id={overlay ? undefined : `question-${question.id}`}
       // At least as tall as the controls beside it (Ask AI, move up and down, add below: 152px), so they never spill out of a short card.
       data-hovered={hovered && !overlay ? '' : undefined}
+      data-rewording={proposing ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
       className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
@@ -101,6 +105,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         number={index + 1}
         // No type icon in the "Question N" tag: the grip is shown there all the time instead of only on hover (Tamy, 2026-11-05); the type and its icon are the tag beside it.
         title={question.text}
+        // A proposed rewording shows under the title, which is crossed out (index.css, [data-rewording]): the design system's slot under a long title, opened with a limit of 0.
+        {...(proposing ? { titleRecommendedNote: <span className="block pt-1 text-heading-h4 text-surface-foreground">{proposedText}</span> } : {})}
         titleMarks={titleProps.marks}
         onTitleMarkApply={titleProps.onMarkApply}
         onTitleMarkDismiss={titleProps.onMarkDismiss}
@@ -190,7 +196,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Guardrail: while the text is being edited a line shows the range and the count; a title that is too short is not saved.
         titleMinLength={MIN_QUESTION_LENGTH}
         // Past the recommended length the text drops to the 16px regular style; the recommendation itself is a message under the card.
-        titleRecommendedMax={RECOMMENDED_QUESTION_LENGTH}
+        titleRecommendedMax={proposing ? 0 : RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
         dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
