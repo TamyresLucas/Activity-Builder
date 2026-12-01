@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-01
+- On the Overview's studies table, the header row no longer turns accent-soft on hover; a column title turns accent-foreground instead (the actions column has no title and doesn't change).
+
 ## 2026-11-30
 - **Deployed** deploy-2026-11-30-7: 8db0a35 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The New study chat's first reply to a file follows a set shape, with only the parts that apply: "I've read your 7 questions. They pull in three different directions, and one interview works best with a single focus, so let's choose where to start. You also mention two quite different groups, staff and general users; I'll ask about that next." A focused file just confirms the read. `scripts/eval-purpose.test.ts` takes EVAL_FILE to run a first turn with a file. Claude doc updated.

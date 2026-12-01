@@ -189,7 +189,8 @@ export function ProjectOverview({ activities, onNewInterview, onEdit, onRename }
               <div className="overflow-x-auto">
                 <Table className="min-w-183 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
-                    <TableRow>
+                    {/* The header row keeps its background on hover (the design system's rows turn accent-soft); a column title turns accent-foreground instead (Tamy, 2026-12-01). */}
+                    <TableRow className="hover:bg-transparent [&_th:not(:last-child)]:transition-colors [&_th:not(:last-child)]:hover:text-accent-foreground">
                       <TableHead>Study Name</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Recent</TableHead>
