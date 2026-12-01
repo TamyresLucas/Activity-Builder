@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-01
+- The disclaimer under the chat boxes reads "AI can make mistakes. Review before you accept."
 - Shorter status lines in both chats ("Reviewing your questions…", "Checking your study plan…", "Applying fixes…", "Checking the platform…", "Making 3 changes…") and a shorter disclaimer under the chat boxes: "AI can make mistakes."
 - **Deployed** deploy-2026-12-01-7: 014743a to https://activity-builder-blush.vercel.app, 10 commits since the last deploy tag
 - The builder chat's status line says what the AI is doing: "Reviewing your questions against how an AI interview works…", "Rewriting question 3…" after Accept, "Updating question 4…", "Adding a question…", "Checking what AI Interviews can do…" and so on for each change, "Applying the fixes one at a time…"; "Thinking…" only while the model works out its answer.
