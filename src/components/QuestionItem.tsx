@@ -19,6 +19,7 @@ import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, isDescription, type Question, type QuestionKind } from '../types'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
+import { WordDiff } from './WordDiff'
 import type { ResearchMethod } from '../types'
 
 interface Props {
@@ -105,8 +106,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         number={index + 1}
         // No type icon in the "Question N" tag: the grip is shown there all the time instead of only on hover (Tamy, 2026-11-05); the type and its icon are the tag beside it.
         title={question.text}
-        // A proposed rewording shows under the title, which is crossed out (index.css, [data-rewording]): the design system's slot under a long title, opened with a limit of 0.
-        {...(proposing ? { titleRecommendedNote: <span className="block pt-1 text-heading-h4 text-surface-foreground">{proposedText}</span> } : {})}
+        // A proposed rewording reads inline in the title's place (removed words crossed out, added ones in green; Tamy, 2026-12-01): the design system's slot under a long title, opened
+        // with a limit of 0, while the editable title is hidden (index.css, [data-rewording]).
+        {...(proposing ? { titleRecommendedNote: <WordDiff before={question.text} after={proposedText!} className="text-heading-h4 text-surface-foreground" /> } : {})}
         titleMarks={titleProps.marks}
         onTitleMarkApply={titleProps.onMarkApply}
         onTitleMarkDismiss={titleProps.onMarkDismiss}

@@ -18,6 +18,7 @@ import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
 import { useProposal } from '../reviewProposal'
+import { WordDiff } from './WordDiff'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
@@ -95,7 +96,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           textClassName="whitespace-pre-line"
           {...textProps}
         />
-        {proposed && <p className="whitespace-pre-line text-body-base text-surface-foreground">{proposed}</p>}
+        {proposed && <WordDiff before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
       </div>
       {footer && (

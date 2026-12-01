@@ -9,6 +9,7 @@ import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { useProposal } from '../reviewProposal'
+import { WordDiff } from './WordDiff'
 import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
 
 interface Props {
@@ -129,8 +130,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           textClassName="whitespace-pre-line"
           {...bodyProps}
         />
-        {/* A review step's proposed rewording, under the current text crossed out (reviewProposal.ts). */}
-        {proposed && <p className="whitespace-pre-line text-body-base text-surface-foreground">{proposed}</p>}
+        {/* A review step's proposed rewording, read inline in the text's place (reviewProposal.ts). */}
+        {proposed && <WordDiff before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
