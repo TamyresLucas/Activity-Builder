@@ -17,17 +17,15 @@ export function studyDetailItems(d?: StudyDetails): { text: string; use: string 
   ]
 }
 
-/** The study details as a list, each with how it is used under it. */
+/** The study details as a list. */
 export function StudyDetailsList({ details }: { details?: StudyDetails }) {
   return (
     <ul className="flex flex-col gap-2">
       {studyDetailItems(details).map((item, i) => (
         <li key={`${i}-${item.text}`} className="flex gap-2 break-words">
           <span aria-hidden>•</span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span>{item.text}</span>
-            <span className="text-body-small text-secondary-muted-foreground">{item.use}</span>
-          </span>
+          {/* The detail alone: the line on how it is used is gone (Tamy, 2026-12-02). */}
+          <span className="min-w-0 flex-1">{item.text}</span>
         </li>
       ))}
     </ul>
