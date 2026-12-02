@@ -3,7 +3,7 @@ import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, NavRail, NavRailItem, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { CommentBox } from './components/CommentBox'
@@ -1776,41 +1776,37 @@ export default function App() {
         {commentFor && (
           <CommentBox anchor={commentFor.rect} about={quoteLabel(activity, commentFor.id)} onClose={() => setCommentFor(null)} onSubmit={(comment) => attachQuote(commentFor.id, comment)} />
         )}
-        {/* A build the researcher left goes on in the background (Tamy, 2026-12-02): this says so while it runs, then that the study is ready, with Open. At the top, under the top bar, so it never covers a chat box. */}
+        {/* A build the researcher left goes on in the background (Tamy, 2026-12-02): this says so while it runs, then that the study is ready, with Open. A toast in the bottom-right
+            corner (Tamy, 2026-12-02: it was an inline notice at the top). It stays while the study builds; ready or failed, it closes with its X, or Open. */}
         {backgroundBuild && (
-          <div role="status" aria-live="polite" className="fixed left-1/2 top-16 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
-            <ToastInline
-              variant={backgroundBuild.status === 'failed' ? 'destructive' : backgroundBuild.status === 'ready' ? 'success' : 'info'}
-              actions={
-                backgroundBuild.status === 'building' ? undefined : (
-                  <>
-                    <Button size="sm" variant="ghost" onClick={() => setBackgroundBuild(null)}>
-                      Dismiss
-                    </Button>
-                    {backgroundBuild.status === 'ready' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const id = backgroundBuild.id
-                          setBackgroundBuild(null)
-                          openActivity(id)
-                        }}
-                      >
-                        Open
-                      </Button>
-                    )}
-                  </>
-                )
-              }
-            >
-              {backgroundBuild.status === 'building'
-                ? 'Your study is still building. We’ll let you know when it’s ready.'
-                : backgroundBuild.status === 'ready'
-                  ? `${backgroundBuild.name} is ready.`
-                  : 'We couldn’t build your study. Start it again from New AI Interview.'}
-            </ToastInline>
-          </div>
+          <Toast
+            key={backgroundBuild.status}
+            open
+            duration={Number.POSITIVE_INFINITY}
+            onOpenChange={(open) => !open && setBackgroundBuild(null)}
+            variant={backgroundBuild.status === 'failed' ? 'destructive' : backgroundBuild.status === 'ready' ? 'success' : 'info'}
+            title={backgroundBuild.status === 'building' ? 'Your study is still building' : backgroundBuild.status === 'ready' ? `${backgroundBuild.name} is ready` : 'We couldn’t build your study'}
+            description={backgroundBuild.status === 'building' ? 'We’ll let you know when it’s ready.' : backgroundBuild.status === 'failed' ? 'Start it again from New AI Interview.' : undefined}
+            action={
+              backgroundBuild.status === 'ready' ? (
+                <ToastAction asChild altText={`Open ${backgroundBuild.name}`}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    // On the right, under the message (Tamy, 2026-12-02).
+                    className="mt-1 self-end"
+                    onClick={() => {
+                      const id = backgroundBuild.id
+                      setBackgroundBuild(null)
+                      openActivity(id)
+                    }}
+                  >
+                    Open
+                  </Button>
+                </ToastAction>
+              ) : undefined
+            }
+          />
         )}
         <ToastViewport />
         </TranslationSyncContext.Provider>
