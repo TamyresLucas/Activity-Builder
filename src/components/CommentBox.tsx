@@ -41,9 +41,9 @@ export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRe
         onSubmit(comment.trim())
       }}
     >
-      <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1" />
-      {/* As tall as the 40px input beside it, and square (Tamy, 2026-12-02). */}
-      <Button type="submit" size="icon-sm" className="size-10" aria-label="Attach to the chat">
+      <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1 rounded-full" />
+      {/* As tall as the 40px input beside it, round, and the field a pill (Tamy, 2026-12-02). */}
+      <Button type="submit" size="icon-sm" className="size-10 rounded-full" aria-label="Attach to the chat">
         <ArrowUp size={16} aria-hidden />
       </Button>
     </form>,
