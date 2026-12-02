@@ -549,7 +549,6 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <p className="text-body-small text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
     </section>
   )
 }
