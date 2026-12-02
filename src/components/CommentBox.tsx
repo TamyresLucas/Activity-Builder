@@ -34,7 +34,7 @@ export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRe
       ref={box}
       role="dialog"
       aria-label={`Comment on ${about}`}
-      className="fixed z-50 flex items-center gap-2 rounded-xl border border-border bg-surface p-2 shadow-lg"
+      className="fixed z-50 flex items-center gap-2 rounded-full border border-border bg-surface p-2 shadow-lg"
       style={style}
       onSubmit={(e) => {
         e.preventDefault()
