@@ -42,7 +42,8 @@ export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRe
         if (comment.trim()) onSubmit(comment.trim())
       }}
     >
-      <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1 rounded-full" />
+      {/* Clicked into, the field shows the selected look (the accent border, as the chat box when it has focus), not the focus ring (Tamy, 2026-12-02). */}
+      <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1 rounded-full outline-none focus-visible:outline-none focus:border-input-accent" />
       {/* The chat box's Send, as the design system's ChatInput draws it: round, as tall as the field, outlined and disabled until something is typed (Tamy, 2026-12-02). */}
       <Button type="submit" variant={filled ? 'default' : 'outline'} size="icon" className={`size-10 rounded-full ${filled ? '' : 'disabled:opacity-100 disabled:border-border disabled:text-muted-foreground'}`} aria-label="Attach to the chat" disabled={!filled}>
         <ArrowUp size={16} aria-hidden />
