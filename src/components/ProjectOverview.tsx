@@ -177,9 +177,10 @@ export function ProjectOverview({ activities, project, onSwitchProject, onNewInt
       </div>
 
       <main className="no-scrollbar relative min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
-        <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3">
-          <h1 className="text-heading-h1 text-surface-foreground lg:col-span-3">Overview</h1>
-          <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+        {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. */}
+        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_395px]">
+          <h1 className="text-heading-h1 text-surface-foreground lg:col-span-full">Overview</h1>
+          <div className="flex min-w-0 flex-col gap-6">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">

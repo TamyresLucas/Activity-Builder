@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- The project Overview's left column can be up to 200px wider (1013px, was 813px); the right column keeps its 395px.
 - Each study detail shows only its text, without the "Shapes how your questions are written" line under it.
 - Chat replies have 16px between list items, 24px between a paragraph and a list, and 16px text on a 28px line.
 - The notice for a study building in the background is a toast in the bottom-right corner (it was an inline notice at the top). The ready toast's Open button sits on the right.
