@@ -5,6 +5,7 @@ Why things are the way they are, newest first. One entry per decision: date, who
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-13 and earlier are in [decisions-archive.md](decisions-archive.md).
 
 ## 2026-12-02
+- **Structured AI replies (Tamy, 2026-12-02):** after comparing Gemini, DeepSeek and Claude replies, both chats answer first, bold the key words and put further points in bold-labelled bullets, with the length fitting the content, instead of "at most 60 words, no bold, headings or tables" (the chat renders formatting since this day). The builder chat ends with one next step; the New study chat need not. A New study brief that does not say what kind of product or service it is about gets that asked first. The study language is never mentioned.
 - **UX fixes from Kirsten's Dec 1 walkthrough (Tamy, 2026-12-02):**
   - **Question deletes:** a delete always asks to confirm, a blank question too, then a toast offers Undo. This supersedes "no undo in the first release" (Zolin, 2026-11-17) for deletes made from the card; the chat still can't undo.
   - **Video on by default:** a welcome that said "audio only" made no sense to researchers. The welcome now says "recorded on video", which is shorter, so the full welcome still fits in 500 characters.

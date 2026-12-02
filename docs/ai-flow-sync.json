@@ -1,15 +1,15 @@
 {
-  "syncedAt": "2026-12-01",
+  "syncedAt": "2026-12-02",
   "prompts": {
     "answer-options": "9641c8aa1fa5",
     "brief-review": "81d5814753ae",
-    "chat-assistant": "f66c4f1e26b1",
+    "chat-assistant": "0921591a7d96",
     "chat-quality-review": "9031ca9fe481",
     "document-read": "0de3a5d429ca",
     "fix": "d20bb1d95aa8",
     "improve-content": "748816a23c05",
     "improve-repair": "58d2d929620b",
-    "intake-agent": "7676040a15f5",
+    "intake-agent": "0be445e9f8d3",
     "intake-clarify": "ca283a488431",
     "intake-conversation": "f6068fe6aa04",
     "learning-objectives": "3d1ab5438992",
