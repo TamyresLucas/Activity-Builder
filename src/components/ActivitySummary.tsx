@@ -98,7 +98,8 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
             </span>
           )}
         </p>
-        {support && <p className="-mt-1 text-body-small text-secondary-muted-foreground">{support}</p>}
+        {/* What the card is for, on one line (Tamy, 2026-12-02: every card has it; it never wraps). */}
+        {support && <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={typeof support === 'string' ? support : undefined}>{support}</p>}
         <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
           multiline
@@ -168,6 +169,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
           </span>
         </p>
+        <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title="The topics you want to find out about">The topics you want to find out about</p>
         <LineListEdit
           items={objectives.map((o) => ({ key: o.id, text: o.text, checked: FEATURES.objectiveChecks && fulfilled(o) }))}
           onCommit={commit}
@@ -209,7 +211,7 @@ function StudyDetailsCard({ activity, onChange }: { activity: Activity; onChange
             <CardAskAi id={ASK_AI_TEXT_IDS.details} label="study details" />
           </span>
         </p>
-        <p className="-mt-1 text-body-small text-secondary-muted-foreground">{STUDY_DETAILS_SUPPORT}</p>
+        <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={STUDY_DETAILS_SUPPORT}>{STUDY_DETAILS_SUPPORT}</p>
         {hasStudyDetails(fixed) && (
           <div className="text-body-base text-surface-foreground">
             <StudyDetailsList details={fixed} />
@@ -338,8 +340,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
           </div>
         )}
       </div>
-      <TextCard label="Research goal" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <TextCard label="Audience profile" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
+      <TextCard label="Research goal" support="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <TextCard label="Audience profile" support="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
       <StudyDetailsCard activity={activity} onChange={onStudyDetailsChange} />
     </div>

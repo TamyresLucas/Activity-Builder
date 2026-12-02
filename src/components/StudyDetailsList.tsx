@@ -1,7 +1,8 @@
 import type { StudyDetails } from '../types'
 
 /** What the study details step says it holds, in the Study Plan and the builder's Summary (Kirsten's walkthrough, Tamy 2026-12-02; it was "What your questions depend on"). */
-export const STUDY_DETAILS_SUPPORT = 'Background, brand and materials the AI uses to write your questions and guide the moderator'
+/** One line under the card's label (Tamy, 2026-12-02: support text never goes over one line). */
+export const STUDY_DETAILS_SUPPORT = 'Background, brand and materials for the AI'
 
 /** Each study detail with how it is used, so the researcher sees what what they gave does (Tamy, 2026-12-02). */
 export function studyDetailItems(d?: StudyDetails): { text: string; use: string }[] {
