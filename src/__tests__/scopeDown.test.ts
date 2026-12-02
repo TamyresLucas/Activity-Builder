@@ -26,7 +26,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal:
 
 describe('the scoped-down prototype', () => {
   it('ships with the research method, the quality check and the objective dropdown off, and asks what they want to learn', () => {
-    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true, builderInferredTags: false, chatUndo: false, otherLanguages: false })
+    expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true, builderInferredTags: false, chatUndo: false, otherLanguages: false, objectiveChecks: false })
   })
 
   it('never asks for the research method, in any mode; only a language conflict is asked', () => {

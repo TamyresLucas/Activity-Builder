@@ -38,7 +38,7 @@ describe('the welcome message', () => {
   it('says it is voluntary, confidential and recorded', () => {
     expect(welcome.body).toContain('Taking part is voluntary')
     expect(welcome.body).toContain('Your answers stay confidential')
-    expect(welcome.body).toContain('recorded (audio only)')
+    expect(welcome.body).toContain('recorded on video') // video is on by default (Tamy, 2026-12-02)
   })
 
   it('meets every requirement the quality check has for a welcome message', () => {
@@ -85,7 +85,7 @@ describe('the sentences added to an existing welcome message', () => {
     const a = seedActivity()
     expect(welcomeSentence(a, 'topic')).toBe('This conversation is about why subscribers choose to remain subscribed to the meal kit service rather than switching to a competitor.')
     expect(welcomeSentence(a, 'time')).toMatch(/^It takes up to \d+ minutes\.$/)
-    expect(welcomeSentence(a, 'recording')).toContain('audio only')
+    expect(welcomeSentence(a, 'recording')).toContain('recorded on video')
     expect(welcomeSentence({ ...a, goal: '', name: '' }, 'topic')).toBeUndefined()
   })
 })

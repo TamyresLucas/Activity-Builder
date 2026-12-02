@@ -31,7 +31,8 @@ export const DEFAULT_OPTIONS: ActivityOptions = {
   limitRespondents: false,
   respondentLimit: 100,
   voice: 'astra',
-  recordVideo: false,
+  // Video is recorded by default: "audio only" in the welcome made no sense to researchers (Kirsten's walkthrough, Tamy 2026-12-02).
+  recordVideo: true,
   randomizeOrder: false,
   oneAtATime: false,
   requireConsent: false,

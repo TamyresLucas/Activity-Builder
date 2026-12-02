@@ -124,6 +124,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
     if (!over || active.id === over.id) return
     onMove(String(active.id), activity.questions.findIndex((x) => x.id === over.id))
   }
+  const number = (id: string) => activity.questions.findIndex((q) => q.id === id) + 1
   const navItem = (item: (typeof activity.questions)[number]) => (
     <QuestionNavItem
       questionType={iconType(item.kind)}
@@ -136,7 +137,10 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       showDragHandle={!locked}
       onClick={() => onSelect(item.id)}
       title={item.text}
+      aria-label={`Question ${number(item.id)}: ${item.text || 'Untitled question'}`}
     >
+      {/* The number the question's card shows, across all questions even while the list is filtered, so the outline and the canvas match (Tamy, 2026-12-02). */}
+      <span className="mr-1.5 tabular-nums text-muted-foreground">Q{number(item.id)}</span>
       {item.text || 'Untitled question'}
     </QuestionNavItem>
   )

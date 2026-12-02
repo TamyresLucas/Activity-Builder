@@ -77,7 +77,7 @@ describe('the conversation that led to a study', () => {
     expect(chat[4].text).toContain('I’ve created your Decision Drivers study from your message, with 8 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
     expect(chat[4].text).not.toContain('Translate from')
-    expect(chat[4].text).toContain('Recording: audio only, from your project’s settings.')
+    expect(chat[4].text).toContain('Recording: audio and video, from your project’s settings.')
     expect(new Set(chat.map((m) => m.id)).size).toBe(chat.length)
     // The other samples get the conversation reconstructed for them.
     expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)

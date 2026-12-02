@@ -17,13 +17,16 @@ import {
   UserMessageBubble,
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
+import { ChatMarkdown } from './ChatMarkdown'
 import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
-import { anyPlanCard, planAskPrefix, planCards } from '../intake/planCards'
+import { PLAN_ASK_ITEMS, anyPlanCard, planCards } from '../intake/planCards'
+import { QuoteChip } from './QuoteChip'
+import { CommentBox } from './CommentBox'
 import { AskAiContext } from './CardAskAi'
 import { BUILD_NOW } from '../intake/skip'
 import { TextDiff } from './TextDiff'
@@ -423,18 +426,55 @@ const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
  */
 export const thinkingLabel = (filled: boolean, complete: boolean): string => (complete ? 'Checking your study plan…' : filled ? 'Updating your study plan…' : 'Filling in your study plan…')
 
+/** A quote attached to the next message in the New study chat: a Study Plan step, or text the researcher selected. */
+interface IntakeQuote {
+  key: string
+  /** What the chip shows. */
+  label: string
+  /** How the message names it: "the research goal", or the selected text in quotes. */
+  words: string
+  comment: string
+}
+
+/** The message with its quotes in front: one without a comment reads as the old prefix ("the research goal: …"), others one per line with their comments. */
+export function quotedIntakeMessage(quotes: { words: string; comment: string }[], text: string): string {
+  const typed = text.trim()
+  if (!quotes.length) return text
+  const lines = quotes.map((q) => `${q.words}${q.comment ? `: ${q.comment}` : ''}`)
+  if (quotes.length === 1 && !quotes[0].comment) return typed ? `${lines[0]}: ${typed}` : lines[0]
+  return [...lines, ...(typed ? [typed] : [])].join('\n')
+}
+
 export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
   // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const [draft, setDraft] = useState('')
-  // The Study Plan's steps picked with Ask AI (Tamy, 2026-11-28): their names lead the message in the chat box, as the builder's cards do; sending clears them.
-  const [askIds, setAskIds] = useState<string[]>([])
+  // What the next message is about, as quotes above the chat box (Tamy, 2026-12-02): a Study Plan step picked with Ask AI, or text selected in the chat or the plan, each with the comment
+  // written in the box that opened beside it. Sending puts them in front of the message and clears them.
+  const [quotes, setQuotes] = useState<IntakeQuote[]>([])
+  const [commentFor, setCommentFor] = useState<{ quote: Omit<IntakeQuote, 'comment'>; rect: DOMRect } | null>(null)
+  const attach = (comment: string) => {
+    if (!commentFor) return
+    const quote = commentFor.quote
+    setQuotes((q) => [...q.filter((x) => x.key !== quote.key), { ...quote, comment }])
+    setCommentFor(null)
+  }
   const toggleAsk = (id: string, pressed: boolean) => {
-    const next = pressed ? [...askIds, id] : askIds.filter((x) => x !== id)
-    const old = planAskPrefix(askIds)
-    setDraft((d) => planAskPrefix(next) + (d.startsWith(old) ? d.slice(old.length) : d))
-    setAskIds(next)
+    if (!pressed) return setCommentFor(null)
+    const item = PLAN_ASK_ITEMS.find((i) => i.id === id)
+    const anchor = document.activeElement as HTMLElement | null
+    if (item) setCommentFor({ quote: { key: id, label: item.words.charAt(0).toUpperCase() + item.words.slice(1), words: item.words }, rect: anchor?.getBoundingClientRect() ?? new DOMRect() })
+  }
+  /** Text selected in the conversation or the Study Plan opens the comment box at the selection (only here, not in the builder, where the texts are editable). */
+  const onSelectText = () => {
+    const selection = window.getSelection()
+    const text = selection?.toString().trim() ?? ''
+    if (!selection || !text || selection.rangeCount === 0) return
+    const node = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement
+    if (node?.closest('textarea, input, button')) return
+    const rect = selection.getRangeAt(0).getBoundingClientRect()
+    setCommentFor({ quote: { key: `text:${text}`, label: text.length > 60 ? `${text.slice(0, 60)}…` : text, words: `“${text}”` }, rect })
   }
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
@@ -519,7 +559,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       onSend(ticked.current.join('\n'), null, pickedMode, ticked.current)
       return
     }
-    if ((!text.trim() && !file) || status !== 'idle') return
+    if ((!text.trim() && !file && !quotes.length) || status !== 'idle') return
     // A short yes to "Ready for me to build the study?" builds it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
     if (readyToBuild && !file && readsReady(text)) {
       setDraft('')
@@ -533,9 +573,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       setDraft('')
       return
     }
-    onSend(text, file, pickedMode, pending?.multiple ? ticked.current : undefined)
+    onSend(quotedIntakeMessage(quotes, text), file, pickedMode, pending?.multiple ? ticked.current : undefined)
     setDraft('')
-    setAskIds([])
+    setQuotes([])
     setFile(null)
   }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
@@ -707,7 +747,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
-      <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
+      <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite" onMouseUp={onSelectText}>
         {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
           {opening && openingArrived && (
@@ -772,7 +812,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                     <p className="text-body-base text-surface-foreground">{suggestionsOutro(m.changes.length)}</p>
                   </>
                 ) : (
-                  (m.proposal?.intro ?? m.text) && <p className="whitespace-pre-line text-body-base text-surface-foreground">{composeReply(m.proposal?.intro ?? m.text, m.improvedNote)}</p>
+                  (m.proposal?.intro ?? m.text) && <ChatMarkdown text={composeReply(m.proposal?.intro ?? m.text, m.improvedNote)} />
                 )}
                 {/* The message ends with the question it asks, unless the reply already says it. While its choices are open above the input, the card's title asks it, so the message
                     doesn't say it twice (Tamy, 2026-11-30, UX writing review; it showed in both from 2026-11-13); once answered the card goes and the message keeps the question. */}
@@ -797,7 +837,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                 {/* What Improve it would change, before "Make these improvements, or build it as written?": a heading per question that says what the changes do, and the changes as steps. */}
                 {m.preview && <ChangesPreview changes={m.preview} total={m.previewTotal} fit={m.previewFit} />}
                 {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
-                {m.followUp && <p className="whitespace-pre-line text-body-base text-surface-foreground">{m.followUp}</p>}
+                {m.followUp && <ChatMarkdown text={m.followUp} />}
                 <Timestamp time={time(m.at)} timePosition="after">
                   <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, m.proposal.audience, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`)].join('\n') : m.text)}>
                     <Copy size={14} />
@@ -874,7 +914,14 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}
           attachments={
-            file ? (
+            quotes.length ? (
+              <>
+                {quotes.map((q) => (
+                  <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} onRemove={() => setQuotes((all) => all.filter((x) => x.key !== q.key))} />
+                ))}
+                {file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+              </>
+            ) : file ? (
               <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />
             ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
               // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).
@@ -905,7 +952,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {showBrief && proposal && <AskAiContext.Provider value={{ ids: askIds, toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider>}
+      {commentFor && <CommentBox anchor={commentFor.rect} about={commentFor.quote.label} onClose={() => setCommentFor(null)} onSubmit={attach} />}
+      {showBrief && proposal && <div className="contents" onMouseUp={onSelectText}><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
     </main>
   )
 }

@@ -29,7 +29,8 @@ import {
   Switch,
   Textarea,
 } from '@discuss-ds/ui'
-import { Play, Plus, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
+import { Paperclip, Play, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
+import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
 
 /** The project's consent forms on the platform, where they are added (Tamy, 2026-12-01). */
@@ -205,7 +206,7 @@ export function ActivitySettings(props: Props) {
                 onCheckedChange={(on) => set({ translateTo: on ? otherLanguage(options.language) : 'none' })}
               />
             </div>
-            <p className="text-ui-caption text-secondary-muted-foreground">
+            <p className="text-body-small text-secondary-muted-foreground">
               Translates what respondents see, once. Check it before you launch.
             </p>
             {translating && (
@@ -243,7 +244,7 @@ export function ActivitySettings(props: Props) {
                 }}
               />
             </div>
-            <p className="text-ui-caption text-secondary-muted-foreground">Respondents will be unable to access the study once the end date is done.</p>
+            <p className="text-body-small text-secondary-muted-foreground">Respondents will be unable to access the study once the end date is done.</p>
             {endOn && (
               // Key remounts the picker so it follows the saved value (it keeps its own draft until Apply). No visible label: the switch above names it, as the respondent limit's field.
               <DatePicker
@@ -262,7 +263,7 @@ export function ActivitySettings(props: Props) {
               <span id="limit-title" className="text-sm font-medium text-surface-foreground">Set respondent limit</span>
               <Switch aria-labelledby="limit-title" checked={options.limitRespondents} onCheckedChange={(limitRespondents) => set({ limitRespondents })} />
             </div>
-            <p className="text-ui-caption text-secondary-muted-foreground">
+            <p className="text-body-small text-secondary-muted-foreground">
               Set a sample size to automatically close your study once you’ve heard from enough unique respondents.
             </p>
             {options.limitRespondents && (
@@ -289,9 +290,9 @@ export function ActivitySettings(props: Props) {
                 <span id="consent-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Require a consent form{tag('requireConsent')}</span>
                 <Switch aria-labelledby="consent-title" checked={options.requireConsent} onCheckedChange={(requireConsent) => set({ requireConsent })} />
               </div>
-              <p className="text-ui-caption text-secondary-muted-foreground">
+              <p className="text-body-small text-secondary-muted-foreground">
                 Have respondents sign a consent form before they start their survey. Consent Forms can be added{' '}
-                <Button asChild variant="link" size="sm" className="h-auto p-0 text-ui-caption">
+                <Button asChild variant="link" size="sm" className="h-auto p-0 text-body-small">
                   <a href={CONSENT_FORMS_URL} target="_blank" rel="noreferrer">here.</a>
                 </Button>
               </p>
@@ -326,7 +327,7 @@ export function ActivitySettings(props: Props) {
                   <span id="one-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Restrict to one question at a time{tag('oneAtATime')}</span>
                   <Switch aria-labelledby="one-title" checked={options.oneAtATime} onCheckedChange={(oneAtATime) => set({ oneAtATime })} />
                 </div>
-                <p className="text-ui-caption text-secondary-muted-foreground">Respondents must complete the first question before seeing the next.</p>
+                <p className="text-body-small text-secondary-muted-foreground">Respondents must complete the first question before seeing the next.</p>
               </div>
             )}
             {config.randomizeOrder && (
@@ -335,7 +336,7 @@ export function ActivitySettings(props: Props) {
                   <span id="random-title" className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Randomize questions{tag('randomizeOrder')}</span>
                   <Switch aria-labelledby="random-title" checked={options.randomizeOrder} onCheckedChange={(randomizeOrder) => set({ randomizeOrder })} />
                 </div>
-                <p className="text-ui-caption text-secondary-muted-foreground">
+                <p className="text-body-small text-secondary-muted-foreground">
                   {aiInterview
                     ? 'When off, the AI moderator asks the questions in the order they are written. When on, each respondent gets them in a random order.'
                     : 'When off, respondents see the questions in the order they are written. When on, each respondent sees them in a random order.'}
@@ -345,7 +346,7 @@ export function ActivitySettings(props: Props) {
             {config.devices && (
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-surface-foreground">Devices</span>
-                <p className="text-ui-caption text-secondary-muted-foreground">Respondents can complete this study using:</p>
+                <p className="text-body-small text-secondary-muted-foreground">Respondents can complete this study using:</p>
                 <CheckboxField label="Computer" checked={options.computer} onCheckedChange={(c) => set({ computer: c === true })} />
                 <CheckboxField label="Mobile" checked={options.mobile} onCheckedChange={(c) => set({ mobile: c === true })} />
               </div>
@@ -420,7 +421,7 @@ function FileTile({ name, type, preview, onRemove }: { name: string; type: strin
         <span className="line-clamp-2 text-ui-label break-words text-surface-foreground">{name}</span>
         {preview && <span className="line-clamp-4 text-ui-caption break-words text-secondary-muted-foreground">{preview}</span>}
       </div>
-      <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-[10px] leading-none font-semibold text-muted-foreground">{type}</span>
+      <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-ui-caption leading-none font-semibold text-muted-foreground">{type}</span>
       {onRemove && (
         // Always shown (Zolin, 2026-11-20: shown only on hover, nobody found the delete for a moderator document).
         <Button size="sm" variant="ghost" className="absolute top-1 right-1" aria-label={`Remove ${name}`} onClick={() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove })}>
@@ -475,16 +476,19 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
         // The AI wrote it for a study imported from a file (the file has no background): tagged, as the goal and audience are there (Tamy, 2026-12-01).
         tag={(FEATURES.builderInferredTags || activity.importedFrom) && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
-        action={
+        // Ask AI on the label line, where the add button was; Attach is an outline button under the text (Tamy, 2026-12-02).
+        askAi={{ id: ASK_AI_TEXT_IDS.background, label: 'background context' }}
+        below={
           <>
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" aria-label="Add background">
-                  <Plus size={16} aria-hidden />
+                <Button size="sm" variant="outline">
+                  <Paperclip size={16} aria-hidden />
+                  Attach
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={4}>
+              <DropdownMenuContent align="start" sideOffset={4}>
                 <DropdownMenuItem onSelect={() => input.current?.click()}>
                   <span className="flex items-center gap-2">
                     <UploadSimple size={16} aria-hidden /> Upload from computer
@@ -544,7 +548,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <p className="text-ui-caption text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
+      <p className="text-body-small text-secondary-muted-foreground">What the AI should know about the whole study: the product, the market, terms to use or avoid. It reads this for every question.</p>
     </section>
   )
 }

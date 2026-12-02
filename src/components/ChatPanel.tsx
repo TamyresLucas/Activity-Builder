@@ -1,3 +1,5 @@
+import { ChatMarkdown } from './ChatMarkdown'
+import { QuoteChip } from './QuoteChip'
 import { AttachButton } from './AttachButton'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
@@ -65,6 +67,9 @@ interface Props {
   draft: string
   onDraftChange: (v: string) => void
   onSend: (text: string, file?: IntakeFile | null) => void
+  /** The items attached with Ask AI, shown as quotes above the chat box (Tamy, 2026-12-02). */
+  quotes?: { key: string; label: string; comment: string }[]
+  onRemoveQuote?: (key: string) => void
   /** Things the AI can do for the researcher right away, shown one per line in a new chat (Fix all issues …). */
   starters?: { title: string; description?: string; onClick: () => void }[]
   /** Review study, always above the chat box (Jilleun, 2026-11-18 and 2026-11-20: a quick action so researchers know they can ask for a review). Unset while there is nothing to review. */
@@ -366,7 +371,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -547,7 +552,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
                 </Timestamp>
               }
             >
-              <p className="whitespace-pre-line">{m.text}</p>
+              <ChatMarkdown text={m.text} />
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <TopicCard icon={<Target size={24} aria-hidden />} title="Research goal" description={m.proposal.goal} />
@@ -608,7 +613,16 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             setFile(null)
           }}
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
-          attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+          attachments={
+            file || quotes.length ? (
+              <>
+                {quotes.map((q) => (
+                  <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} onRemove={() => onRemoveQuote?.(q.key)} />
+                ))}
+                {file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+              </>
+            ) : undefined
+          }
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
           choices={
             openReview ? (

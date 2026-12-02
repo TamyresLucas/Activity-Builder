@@ -340,6 +340,18 @@ describe('the chat sets the research method', () => {
     expect(selfPaced.call('update_summary', { research_type: 'churn-exit-interviews' }).ok).toBe(false)
     expect(selfPaced.get().researchType).toBe('unknown')
   })
+  it('ignores the research type while the Research method selector is hidden (Tamy, 2026-12-02)', () => {
+    restoreFeatures()
+    try {
+      const { call, get } = run(seedActivity())
+      const before = get().options
+      call('update_summary', { research_type: 'churn-exit-interviews' })
+      expect(get().researchType).not.toBe('churn-exit-interviews')
+      expect(get().options).toEqual(before)
+    } finally {
+      enableAllFeatures()
+    }
+  })
   it('sets one of the 27 types in an AI interview, with the devices that follow it', () => {
     const { call, get } = run(seedActivity())
     expect(call('update_summary', { research_type: 'usability-testing' }).ok).toBe(true)

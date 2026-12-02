@@ -9,10 +9,12 @@
  *   builder has none (Tamy, 2026-11-16).
  * - `otherLanguages`: studies are written in English only (Tamy, 2026-11-17): no Spanish, no "Translate from" or "Autotranslate to" settings, and every AI reply is in English (the
  *   server adds the rule to every prompt). A researcher who writes in another language is told once that studies are in English for now.
+ * - `objectiveChecks`: the Summary's learning objectives show plain bullets, no green check for an objective a question covers (Tamy, 2026-12-02, after Kirsten's walkthrough: the checks came and
+ *   went and read as a verdict). The coverage logic stays for when they come back.
  * - `chatUndo`: the builder chat can't take back a change (Zolin, 2026-11-17: undo needs saved versions of the study, which the first release won't have). Asked to undo, it says so and offers
  *   to make the change back by hand; the chat no longer says "You can undo it", its messages have no Restore this version, and the New study chat has no Ask again (Tamy, 2026-11-17).
  */
-export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean } = {
+export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean; objectiveChecks: boolean } = {
   researchMethod: false,
   qualityCheck: false,
   objectivesPicker: false,
@@ -20,9 +22,10 @@ export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objecti
   builderInferredTags: false,
   chatUndo: false,
   otherLanguages: false,
+  objectiveChecks: false,
 }
 
 /** For tests of the switched-off parts: turns every one back on (call in `beforeAll`), and `restoreFeatures` puts the prototype's values back. */
 const SHIPPED = { ...FEATURES }
-export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true })
+export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true, objectiveChecks: true })
 export const restoreFeatures = () => Object.assign(FEATURES, SHIPPED)

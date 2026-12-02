@@ -5,7 +5,9 @@ import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, NavRail, NavRailItem, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
-import { ASK_AI_TEXT_IDS, AskAiContext, contextAskAiId } from './components/CardAskAi'
+import { AskAiContext } from './components/CardAskAi'
+import { CommentBox } from './components/CommentBox'
+import { quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -90,26 +92,6 @@ function exportActivity(activity: Activity) {
   link.download = `${(activity.name || 'activity').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity'}.json`
   link.click()
   URL.revokeObjectURL(url)
-}
-
-/** "Question 2 (“…”): " for one active question; lists all when several are on. */
-function askAiPrefix(activity: Activity, ids: string[]): string {
-  const picked = activity.questions
-    .map((q, i) => ({ q, n: i + 1 }))
-    .filter(({ q }) => ids.includes(q.id))
-  const label = ({ q, n }: { q: Question; n: number }) => `${n} (“${q.text}”)`
-  // The study's texts picked on their cards (Tamy, 2026-11-25), and a question's Context for AI by its number.
-  const contexts = activity.questions.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => ids.includes(contextAskAiId(q.id)))
-  const parts = [
-    ids.includes(ASK_AI_TEXT_IDS.goal) ? 'the research goal' : '',
-    ids.includes(ASK_AI_TEXT_IDS.audience) ? 'the audience profile' : '',
-    ids.includes(ASK_AI_TEXT_IDS.objectives) ? 'the learning objectives' : '',
-    ids.includes('welcome') ? 'the welcome screen' : '',
-    picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',
-    ...contexts.map(({ n }) => `the guidance for the AI moderator of question ${n}`),
-    ids.includes('goodbye') ? 'the goodbye message' : '',
-  ].filter(Boolean)
-  return parts.length ? `${parts.join(', ')}: ` : ''
 }
 
 /** Where this viewer's right-column width is kept. */
@@ -315,7 +297,24 @@ export default function App() {
     setChatLayout(next)
   }
   const [draft, setDraft] = useState('')
-  const [askAiIds, setAskAiIds] = useState<string[]>([])
+  /**
+   * Ask AI opens a comment box beside the item (`commentFor`); sending it attaches the item to the chat box as a quote, with the comment if one was written (Tamy, 2026-12-02: no more
+   * toggles that stay on and pile up). The quotes go in front of the next message and are cleared when it is sent.
+   */
+  const [quotes, setQuotes] = useState<{ id: string; comment: string }[]>([])
+  const [commentFor, setCommentFor] = useState<{ id: string; rect: DOMRect } | null>(null)
+  const askAiIds = commentFor ? [commentFor.id] : []
+  const clearQuotes = () => {
+    setQuotes([])
+    setCommentFor(null)
+  }
+  /** The button last pressed: where the comment box opens. */
+  const lastPressed = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const note = (e: PointerEvent) => (lastPressed.current = (e.target as HTMLElement).closest('button'))
+    document.addEventListener('pointerdown', note, true)
+    return () => document.removeEventListener('pointerdown', note, true)
+  }, [])
   const scroller = useRef<HTMLDivElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   // First release: the Preview button stays but shows nothing yet. Flip to `setPreviewOpen(true)` to turn it on.
@@ -329,7 +328,7 @@ export default function App() {
     if (building) leaveBuild()
     setOverview(false)
     setSelectedId(null)
-    setAskAiIds([])
+    clearQuotes()
     setCreating(id === NEW_ACTIVITY)
     setStage('design')
     setReviewingSuggestions(false)
@@ -617,7 +616,7 @@ export default function App() {
     recordFeedback({ subject: `${FIELD_NAMES[field]} for the question “${question.text.slice(0, 60)}”`, value: inferredValue(question, field), rating: 'down', wanted })
     dispatch({ type: 'RESOLVE_INFERRED', id: question.id, field })
     // Said on the researcher's behalf: it shows in the chat, which is not opened for it, and the AI answers and updates the question.
-    setAskAiIds([])
+    clearQuotes()
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
   }
   const confirmResearchType = () => {
@@ -643,7 +642,7 @@ export default function App() {
   const rejectBrief = (field: BriefField, wanted: string) => {
     recordFeedback({ subject: BRIEF_NAMES[field], value: briefText(field), rating: 'down', wanted })
     resolveBrief(field)
-    setAskAiIds([])
+    clearQuotes()
     void chat.send(`I don't want the ${BRIEF_NAMES[field]} you wrote (“${briefText(field)}”). I want this instead: ${wanted}`, missing, null)
   }
   /** The welcome or goodbye the AI wrote on import: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's request (Tamy, 2026-12-01). Either way it is no longer Inferred. */
@@ -659,7 +658,7 @@ export default function App() {
   const rejectMessage = (field: 'welcome' | 'goodbye', wanted: string) => {
     recordFeedback({ subject: MESSAGE_NAMES[field], value: activity[field], rating: 'down', wanted })
     resolveMessage(field)
-    setAskAiIds([])
+    clearQuotes()
     void chat.send(`I don't want the ${MESSAGE_NAMES[field]} you wrote (“${activity[field]}”). I want this instead: ${wanted}`, missing, null)
   }
   /** A thumbs down on the research method the AI chose: it is no longer Inferred, and the researcher picks another from the list beside it. */
@@ -680,7 +679,7 @@ export default function App() {
     recordFeedback({ subject: `${key} setting`, value: String(activity.options[key]), rating: 'down', wanted })
     const left = activity.inferredOptions?.filter((k) => k !== key)
     dispatch({ type: 'UPDATE_META', updates: { inferredOptions: left?.length ? left : undefined } })
-    setAskAiIds([])
+    clearQuotes()
     void chat.send(`I don't want the ${key} setting you chose (${String(activity.options[key])}). I want this instead: ${wanted}`, missing, null)
   }
   /** Applies a finding's suggestion, only ever from the researcher's click. */
@@ -887,14 +886,14 @@ export default function App() {
     if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
   }
   // Duplicating a question from its card is announced, with Undo: it happens so fast that nothing else shows it worked (Zolin, 2026-11-16). The message names it: "Question 3
-  // duplicated". Deleting one is confirmed first and has no Undo (Zolin, 2026-11-17).
+  // duplicated". Deleting one is confirmed first and then announced with Undo too (Kirsten's walkthrough, Tamy 2026-12-02; it had no Undo since Zolin, 2026-11-17).
   const canvasDispatch = (action: ActivityAction) => {
-    if (action.type !== 'DUPLICATE_QUESTION') return viewDispatch(action)
+    if (action.type !== 'DUPLICATE_QUESTION' && action.type !== 'DELETE_QUESTION') return viewDispatch(action)
     const before = latestActivity.current
     const n = before.questions.findIndex((q) => q.id === action.id) + 1
     viewDispatch(action)
     const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
-    const title = n ? `${what} duplicated` : null
+    const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
     window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before })) : announceChange(before)), 50)
   }
   const undoNotice = () => {
@@ -943,7 +942,7 @@ export default function App() {
         const what = [...new Set(ks.map(aboutKey))].join(' and ')
         recordFeedback({ subject: `improved ${what}`, value: ks.map((k) => now.improvements?.[k]?.improved ?? '').join(' | '), rating: 'down', wanted })
         drop(ks)
-        setAskAiIds([])
+        clearQuotes()
         void chat.send(`I don't want the way you improved ${what} (“${now.improvements?.[ks[0]]?.improved ?? ''}”). I want this instead: ${wanted}`, missing, null)
       },
       revert: (keys) => {
@@ -979,13 +978,14 @@ export default function App() {
   }
 
   const toggleAskAi = (id: string, pressed: boolean) => {
-    const next = pressed ? [...askAiIds, id] : askAiIds.filter((x) => x !== id)
-    // Swap the context prefix, keeping anything the user has typed after it.
-    const oldPrefix = askAiPrefix(activity, askAiIds)
-    const rest = draft.startsWith(oldPrefix) ? draft.slice(oldPrefix.length) : draft
-    setDraft(askAiPrefix(activity, next) + rest)
-    setAskAiIds(next)
-    if (pressed) openChat()
+    if (!pressed) return setCommentFor(null)
+    const anchor = lastPressed.current ?? (document.activeElement as HTMLElement | null)
+    setCommentFor({ id, rect: anchor?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) })
+  }
+  const attachQuote = (id: string, comment: string) => {
+    setQuotes((q) => [...q.filter((x) => x.id !== id), { id, comment }])
+    setCommentFor(null)
+    openChat()
   }
 
   // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
@@ -1223,7 +1223,7 @@ export default function App() {
     addActivity(built)
     setCreating(false)
     setSelectedId(null)
-    setAskAiIds([])
+    clearQuotes()
     openChat()
     chat.seed(history, created.id)
     intake.reset()
@@ -1238,7 +1238,7 @@ export default function App() {
     addActivity(recap ? { ...created, creationChat: toStored([recap]) } : created)
     setCreating(false)
     setSelectedId(null)
-    setAskAiIds([])
+    clearQuotes()
     intake.reset()
     if (recap) {
       openChat()
@@ -1352,7 +1352,7 @@ export default function App() {
     const rewrites = pendingRewrites.current[messageId] ?? []
     delete pendingRewrites.current[messageId]
     if (!rewrites.length) return
-    setAskAiIds([])
+    clearQuotes()
     const text =
       rewrites.length === 1
         ? `Improve ${rewrites[0].subject}, following this recommendation: ${rewrites[0].note} Keep what it is about. I approved this in the review, so make the change now.`
@@ -1481,8 +1481,11 @@ export default function App() {
           layout={chatLayout}
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
-          onSend={(text, file) => {
-            setAskAiIds([])
+          quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
+          onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
+          onSend={(typed, file) => {
+            const text = quotedMessage(latestActivity.current, quotes, typed)
+            clearQuotes()
             // With Optimize off, a request to review the questions runs the review (answered one finding at a time), not a reply in prose (2026-11-13).
             if (!FEATURES.qualityCheck && !file && isReviewRequest(text) && chat.status === 'idle') return void chat.runReview(latestActivity.current, text.trim())
             void chat.send(text, missing, file)
@@ -1693,6 +1696,7 @@ export default function App() {
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
                 onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
+                onStudyDetailsChange={(studyDetails) => dispatch({ type: 'UPDATE_META', updates: { studyDetails } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}
                 onResearchTypeChange={changeResearchType}
@@ -1768,6 +1772,9 @@ export default function App() {
               {notice.title}
             </ToastInline>
           </div>
+        )}
+        {commentFor && (
+          <CommentBox anchor={commentFor.rect} about={quoteLabel(activity, commentFor.id)} onClose={() => setCommentFor(null)} onSubmit={(comment) => attachQuote(commentFor.id, comment)} />
         )}
         {/* A build the researcher left goes on in the background (Tamy, 2026-12-02): this says so while it runs, then that the study is ready, with Open. At the top, under the top bar, so it never covers a chat box. */}
         {backgroundBuild && (

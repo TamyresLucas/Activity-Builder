@@ -3,6 +3,17 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- The builder follows Kirsten's walkthrough and Tamy's notes.
+  - **Ask AI:** on any card it opens a small "Add a comment" box and attaches the item to the chat box as a quote chip ("With reply" when you wrote a comment). Toggles no longer stay on and pile up. Selecting text in the New study chat or its Study Plan does the same.
+  - **Chat replies:** they render real formatting (headings, bullets, numbered lists, bold) with `react-markdown`.
+  - **Question deletes:** deleting a question always asks first, a blank one too, then shows Undo.
+  - **Outline:** it numbers the questions (Q1, Q2…).
+  - **Video:** it's recorded by default, and the welcome says "recorded on video".
+  - **Research type:** the chat can no longer set it while it's hidden (Claude doc needs update: update_summary tool).
+  - **Summary:** the learning objectives have no green checks for now, and a Study details card under them lists each detail with how it is used.
+  - **Background context:** the card has Ask AI on its label line and an Attach button under the text.
+  - **Help text:** Label and Guidance for AI moderator now say what they're for, with the 20-character minimum up front.
+  - **Text size:** settings hints and review notes went from 12px to 14px.
 - Leaving the "Building your study" screen no longer loses the study or the next conversation. The build goes on in the background, a toast at the top says it's still building, then "<name> is ready" with Open (or that it couldn't be built). A conversation started meanwhile is left alone. The building screen now says "You can leave this page. We'll let you know when your study is ready."
 - The New study chat follows Kirsten's walkthrough. Short pastes stay in the box as text you can edit; only long ones (600+ characters or 10+ lines) become a "Pasted text" chip, and the example hint hides once something is attached. Answer choices now show inside the conversation, under the reply that asks, with a "Needs your input" pill above the box that scrolls back to them. The chat and the Study Plan use the same four names in the same order, in sentence case: Research goal, Audience profile, Learning objectives, Study details. The Study Plan opens only the newest step, keeps the goal checked while it asks about focus, always lists Study details (now "N of 4"), and says how each detail is used. An "Exclude …" sentence in the audience shows as a plain "Not included: …" line. The reply to a paste or file says "I've read your N questions" only when it found some. Claude doc updated (Study plan assistant tab).
 

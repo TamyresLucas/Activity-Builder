@@ -9,7 +9,7 @@ export function RecommendationRow({ icon, text, note, onClick, action, tone, act
         <span className="mt-0.5 shrink-0">{icon}</span>
         <span className="flex min-w-0 flex-col">
           <span className={onClick ? 'line-clamp-2' : ''}>{text}</span>
-          {note && <span className={`whitespace-pre-line text-ui-caption ${tone === 'error' ? 'text-destructive-foreground' : 'text-secondary-muted-foreground'}`}>{note}</span>}
+          {note && <span className={`whitespace-pre-line text-body-small ${tone === 'error' ? 'text-destructive-foreground' : 'text-secondary-muted-foreground'}`}>{note}</span>}
         </span>
       </button>
       {below && action ? <div className="flex w-full justify-end">{action}</div> : action}

@@ -153,15 +153,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     variant="destructive"
                     size="icon-sm"
                     aria-label={`Delete question ${index + 1}`}
-                    // A question with text asks first; a blank one is deleted at once, as Qualtrics and QuestionPro do (Zolin, 2026-11-17: no undo in the first release).
+                    // Every delete asks first, a blank question too, and the toast after it offers Undo (Kirsten's walkthrough, Tamy 2026-12-02; a blank one was deleted at once
+                    // with no undo since Zolin, 2026-11-17).
                     onClick={() => {
                       const remove = () => {
                         dispatch({ type: 'DELETE_QUESTION', id: question.id })
                         if (active) onSelect(null)
                       }
-                      if (isBlank(question)) return remove()
                       const what = question.kind === 'description' ? 'description' : 'question'
-                      confirmDelete({ title: `Delete ${what} ${index + 1}?`, body: <>The {what} and its settings will be deleted.</>, acknowledge: false, onConfirm: remove })
+                      confirmDelete({ title: `Delete ${what} ${index + 1}?`, body: <>The {what} and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
                     }}
                   >
                     <Trash size={16} aria-hidden />
@@ -334,9 +334,4 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       )}
     </section>
   )
-}
-
-/** Nothing written yet: no text, no answer options and no image or video. */
-function isBlank(q: Question): boolean {
-  return !q.text.trim() && !(q.options ?? []).some((o) => o.trim()) && !q.stimulus
 }

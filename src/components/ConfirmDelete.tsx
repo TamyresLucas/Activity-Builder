@@ -7,6 +7,8 @@ export interface DeleteRequest {
   /** What is deleted and what that means, in one or two sentences: the body of the dialog. "This can't be undone." follows it. */
   body: ReactNode
   confirmLabel?: string
+  /** The delete can be undone from the toast after it (a question, Tamy 2026-12-02): the dialog doesn't say it can't. */
+  undoable?: boolean
   /** False leaves out the "I understand this can't be undone" checkbox, for a delete the researcher makes often (a question). */
   acknowledge?: boolean
   onConfirm: () => void
@@ -41,7 +43,7 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
           </DialogHeader>
           <DialogBody>
             <p className="text-body-base text-surface-foreground">
-              {request?.body} This can’t be undone.
+              {request?.body}{request?.undoable ? '' : ' This can’t be undone.'}
             </p>
             {request?.acknowledge !== false && <CheckboxField label="I understand this can’t be undone" checked={understood} onCheckedChange={(v) => setUnderstood(v === true)} />}
           </DialogBody>

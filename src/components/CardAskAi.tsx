@@ -9,7 +9,7 @@ import { IconTip } from './IconTip'
 export const AskAiContext = createContext<{ ids: string[]; toggle: (id: string, pressed: boolean) => void } | null>(null)
 
 /** The ids the chat box's prefix names for the study's texts. A question's Context for AI is `context:<question id>`. */
-export const ASK_AI_TEXT_IDS = { goal: 'goal', audience: 'audience', objectives: 'objectives' } as const
+export const ASK_AI_TEXT_IDS = { goal: 'goal', audience: 'audience', objectives: 'objectives', background: 'background', details: 'details' } as const
 export const contextAskAiId = (questionId: string) => `context:${questionId}`
 
 /** The Ask AI toggle on a text card's label line: shown while the card is hovered or focused, or while it is on, as on the canvas's cards. */

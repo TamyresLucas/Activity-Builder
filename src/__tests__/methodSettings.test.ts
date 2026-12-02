@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { enableAllFeatures, restoreFeatures } from '../features'
 import { buildActivity, type Proposal } from '../ai/intake'
 import { DEFAULT_OPTIONS } from '../options'
 import { METHOD_SETTINGS, RESEARCH_TYPES, applyMethodSettings, matchesMethodSettings, researchTypeInfo, setsVideo, type BuiltInResearchTypeId } from '../researchTypes'
@@ -55,6 +56,9 @@ describe('the settings a research method starts with (Master Configuration Matri
     expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'churn-exit-interviews', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
   })
   it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
+    // The research method is off in the prototype (`FEATURES.researchMethod`): on here, as the method's settings only apply with it.
+    enableAllFeatures()
+    onTestFinished(() => { restoreFeatures() })
     const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews' }, 'as-written')
     expect(built.options).toMatchObject({ recordVideo: false, limitRespondents: false })
     const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true }, 'as-written')

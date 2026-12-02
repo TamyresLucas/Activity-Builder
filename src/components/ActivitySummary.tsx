@@ -1,4 +1,5 @@
 import { FEATURES } from '../features'
+import { STUDY_DETAILS_SUPPORT, StudyDetailsList } from './StudyDetailsList'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
@@ -19,7 +20,7 @@ import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
 import { useProposal } from '../reviewProposal'
 import { WordDiff } from './WordDiff'
-import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
+import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, hasStudyDetails, objectivesOf, type Activity, type BriefField, type LearningObjective, type StudyDetails } from '../types'
 
 interface Props {
   activity: Activity
@@ -27,6 +28,7 @@ interface Props {
   /** The audience profile is a text of the researcher's own for now (decided 2026-11-02): the project's audience profiles do not exist yet. */
   onAudienceChange: (audience: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
+  onStudyDetailsChange: (details: StudyDetails) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: BriefField) => void
   onRejectBrief?: (field: BriefField, wanted: string) => void
@@ -54,7 +56,9 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused }: {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, below }: {
+  /** A line under the label that says what the text is for (Tamy, 2026-12-02). */ support?: ReactNode;
+  /** Content under the text inside the card, outside the editor (the background context's Attach button). */ below?: ReactNode;
   /** A review step's proposed text for this card, when the card is not found by `target` (a question's guidance in its settings). */ proposed?: string;
   /** The card a review step is about: highlighted and scrolled into view (Tamy, 2026-12-01). */ focused?: boolean; label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string } }) {
   const quality = useQuality()
@@ -94,6 +98,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
             </span>
           )}
         </p>
+        {support && <p className="-mt-1 text-body-small text-secondary-muted-foreground">{support}</p>}
         <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
           multiline
@@ -111,6 +116,11 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
         />
         {proposed && <WordDiff before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
+        {below && (
+          <div className="cursor-default" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            {below}
+          </div>
+        )}
       </div>
       {footer && (
         <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -159,7 +169,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           </span>
         </p>
         <LineListEdit
-          items={objectives.map((o) => ({ key: o.id, text: o.text, checked: fulfilled(o) }))}
+          items={objectives.map((o) => ({ key: o.id, text: o.text, checked: FEATURES.objectiveChecks && fulfilled(o) }))}
           onCommit={commit}
           label="Learning objectives"
           support="Enter one line per learning objective."
@@ -168,6 +178,52 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           maxLength={AUDIENCE_MAX_CHARS}
           validate={validate}
           proofreadKey="objectives"
+          open={open}
+          onEditingChange={(now) => !now && setOpen(false)}
+        />
+      </div>
+    </QuestionCard>
+  )
+}
+
+/**
+ * The study details under the learning objectives (Kirsten's walkthrough, Tamy 2026-12-02): what the Study Plan collected, each with how it is used. Links, material, images and the device
+ * are listed as they are; the background lines are edited here, one per line, like the objectives.
+ */
+function StudyDetailsCard({ activity, onChange }: { activity: Activity; onChange: (details: StudyDetails) => void }) {
+  const details = activity.studyDetails ?? {}
+  const fixed = { ...details, context: undefined }
+  const [open, setOpen] = useState(false)
+  return (
+    <QuestionCard
+      className="group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border border-border p-0 transition-shadow hover:shadow-lg"
+      onMouseDown={keepEditing}
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
+      }}
+    >
+      <div className="flex flex-col gap-2 p-4">
+        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+          Study details
+          <span className="ml-auto">
+            <CardAskAi id={ASK_AI_TEXT_IDS.details} label="study details" />
+          </span>
+        </p>
+        <p className="-mt-1 text-body-small text-secondary-muted-foreground">{STUDY_DETAILS_SUPPORT}</p>
+        {hasStudyDetails(fixed) && (
+          <div className="text-body-base text-surface-foreground">
+            <StudyDetailsList details={fixed} />
+          </div>
+        )}
+        <LineListEdit
+          items={(details.context ?? []).map((text, i) => ({ key: `${i}-${text}`, text, checked: false }))}
+          onCommit={(lines) => onChange({ ...details, context: lines.length ? lines : undefined })}
+          label="Study details"
+          support="One line each: background, brand or anything else that shapes your questions."
+          placeholder="Add background, brand or materials that shape your questions"
+          minLength={0}
+          maxLength={AUDIENCE_MAX_CHARS}
+          proofreadKey="details"
           open={open}
           onEditingChange={(now) => !now && setOpen(false)}
         />
@@ -205,7 +261,7 @@ export function RunQualityCheck({ aiReview }: { aiReview: AiReviewControls }) {
       <Button variant="subtle" className="w-full" disabled={aiReview.busy} onClick={aiReview.onRun}>
         <Sparkle aria-hidden /> Run quality check
       </Button>
-      {aiNotice && <p role="status" className="text-ui-caption text-destructive-foreground">{aiNotice}</p>}
+      {aiNotice && <p role="status" className="text-body-small text-destructive-foreground">{aiNotice}</p>}
     </div>
   )
 }
@@ -224,7 +280,7 @@ export function HealthStats() {
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onStudyDetailsChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // Off in the builder for now, except for a study imported from a file: there the tags say what the file did not have (2026-11-20).
@@ -285,6 +341,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
       <TextCard label="Research goal" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
       <TextCard label="Audience profile" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
+      <StudyDetailsCard activity={activity} onChange={onStudyDetailsChange} />
     </div>
   )
 }

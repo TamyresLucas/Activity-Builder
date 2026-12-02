@@ -4,7 +4,7 @@ import { ActivitySummary } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
 import type { ResearchTypeId } from '../researchTypes'
-import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions, type BriefField, type LearningObjective } from '../types'
+import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions, type BriefField, type LearningObjective, type StudyDetails } from '../types'
 
 type Tab = 'summary' | 'settings' | 'moderator'
 
@@ -13,6 +13,7 @@ interface Props {
   onGoalChange: (goal: string) => void
   onAudienceChange: (audience: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
+  onStudyDetailsChange: (details: StudyDetails) => void
   onConfirmBrief?: (field: BriefField) => void
   /** The research type the researcher picked in the Summary, and a thumbs up on the one the AI chose. */
   onResearchTypeChange?: (type: ResearchTypeId) => void
@@ -37,7 +38,7 @@ interface Props {
  * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onStudyDetailsChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
@@ -69,6 +70,7 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceCh
           onGoalChange={onGoalChange}
           onAudienceChange={onAudienceChange}
           onObjectivesChange={onObjectivesChange}
+          onStudyDetailsChange={onStudyDetailsChange}
           onConfirmBrief={onConfirmBrief}
           onRejectBrief={onRejectBrief}
           viewLanguage={viewLanguage}

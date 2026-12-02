@@ -184,7 +184,7 @@ export function welcomeMessage(a: Activity): Message {
     const second = [
       use.why && why ? `You were invited because you ${why}.` : '',
       `Taking part is voluntary: you can skip any question or stop at any time.${use.wrong ? ' There are no right or wrong answers, so share what you really think.' : ''}`,
-      `Your answers stay confidential and are only used for this research${f.recorded ? `, and the ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded (${f.video ? 'audio and video' : 'audio only'})` : ''}.`,
+      `Your answers stay confidential and are only used for this research${f.recorded ? `, and the ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded ${f.video ? 'on video' : '(audio only)'}` : ''}.`,
     ]
       .filter(Boolean)
       .join(' ')
@@ -218,7 +218,7 @@ export const welcomeSentence = (a: Activity, item: string): string | undefined =
     case 'voluntary':
       return 'Taking part is voluntary: you can skip any question or stop at any time.'
     case 'recording':
-      return `This ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded (${f.video ? 'audio and video' : 'audio only'}) for this research only.`
+      return `This ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded ${f.video ? 'on video' : '(audio only)'} for this research only.`
     case 'ai':
       return 'An AI moderator will ask you the questions.'
     case 'structure':

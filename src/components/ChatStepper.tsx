@@ -171,7 +171,7 @@ export function ChatStepper({
       {open && (
         <>
           <div key={current.id} className="review-step flex flex-col gap-1 px-6 pt-4 pb-2">
-            {current.label && <p className="text-ui-caption text-secondary-muted-foreground">{current.label}</p>}
+            {current.label && <p className="text-body-small text-secondary-muted-foreground">{current.label}</p>}
             <p className="text-body-section text-surface-foreground">{current.title}</p>
             {current.rewording && (
               <div className="flex flex-col gap-2 text-body-small whitespace-pre-line">

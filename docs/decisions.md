@@ -4,6 +4,18 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-13 and earlier are in [decisions-archive.md](decisions-archive.md).
 
+## 2026-12-02
+- **UX fixes from Kirsten's Dec 1 walkthrough (Tamy, 2026-12-02):**
+  - **Question deletes:** a delete always asks to confirm, a blank question too, then a toast offers Undo. This supersedes "no undo in the first release" (Zolin, 2026-11-17) for deletes made from the card; the chat still can't undo.
+  - **Video on by default:** a welcome that said "audio only" made no sense to researchers. The welcome now says "recorded on video", which is shorter, so the full welcome still fits in 500 characters.
+  - **Research type:** the chat can't set it while the Research method selector is hidden. It had set "churn exit interviews" behind the researcher's back, and that turned video off.
+  - **Learning objectives:** no green checks on them for now (`FEATURES.objectiveChecks`).
+  - **Ask AI comment box:** Ask AI opens a comment box and attaches a quote chip, as Claude does. The toggles no longer stay on and pile up.
+  - **Selecting text:** opens the comment box only in the New study chat. In the builder the texts are editable, so selection there is left alone.
+  - **Answer choices:** they sit in the reply that asks, with a "Needs your input" pill above the chat box that scrolls back to them, instead of inside the chat box.
+  - **Leaving a build:** a build the researcher leaves goes on and says when it's ready.
+  - **Launch tab:** no changes for now.
+
 ## 2026-11-30
 - **The first reply to a file confirms the read in a few words and gives one specific reason for its question (Tamy, 2026-11-30, UX writing review):** "Your survey contains 7 questions on… You name internal personnel and general users as the target group." repeated the file back in form words and asked with no reason. Supersedes the 2026-11-27 "say what was found first, kind and number of questions" for the wording (the read is still confirmed first) and relaxes the ban on saying why a question is asked: one specific reason is allowed, vague ones are not. A question with choices shows only on its card while the card is open (supersedes 2026-11-13, when it showed in the message too).
 - **Ask only for what the goal is missing (Tamy, 2026-11-30):** "If the first input has all the info the AI needs to write the goal to research standards, it does not ask. If not, it asks specifically for the missing info, not for what the user already said." The logs showed briefs with a clear focus but no purpose (the matching-case bundle, "Why do customers stop ordering after their first year?") written straight into a plan with a guessed purpose about half the time. The assistant now says, with the goal, whether the researcher stated the purpose (`purpose_stated`); a goal with a guessed purpose is refused once with an instruction to ask only that (`PURPOSE_MISSING`), never twice, never after Build study was clicked early, and never past the question limit. Live check: 6 of 6 such briefs asked the purpose; 4 of 4 briefs with a purpose were written at once (one also asked the product's name, as the prompt says).

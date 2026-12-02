@@ -107,7 +107,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_summary',
-    description: 'Update the study summary: research goal, audience profile, learning objectives, research method (AI interviews), welcome message, goodbye message or name.',
+    description: `Update the study summary: research goal, audience profile, learning objectives, ${FEATURES.researchMethod ? 'research method (AI interviews), ' : ''}welcome message, goodbye message or name.`,
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -115,7 +115,8 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         goal: { type: Type.STRING, description: 'Research goal.' },
         learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
         audience_profile: { type: Type.STRING, description: `Who the study addresses, chosen from the project's audience profiles (they cannot be written freely): "${ALL_PROFILES_LABEL}" or the name of one of ${PROJECT_AUDIENCE_PROFILES.map((p) => `"${p.name}"`).join(', ')}.` },
-        research_type: { type: Type.STRING, description: `The kind of study, for any method (${allResearchTypes().map((t) => `${t.id} = ${t.label}${t.description ? ` (${t.description})` : ''}`).join('; ')}). It gives you context about the study and sets the devices and which question types suit it.` },
+        // Only while the Research method selector is shown: the chat set it behind the researcher's back, and churn turned video off (Kirsten's walkthrough, Tamy 2026-12-02).
+        ...(FEATURES.researchMethod ? { research_type: { type: Type.STRING, description: `The kind of study, for any method (${allResearchTypes().map((t) => `${t.id} = ${t.label}${t.description ? ` (${t.description})` : ''}`).join('; ')}). It gives you context about the study and sets the devices and which question types suit it.` } } : {}),
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
         welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
         goodbye_title: { type: Type.STRING, description: 'Header of the goodbye card.' },
@@ -322,7 +323,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye_title === 'string') into.goodbyeTitle = args.goodbye_title
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
-        if (args.research_type !== undefined) {
+        if (FEATURES.researchMethod && args.research_type !== undefined) {
           if (!isResearchTypeId(args.research_type) || !fitsMode(args.research_type, working.method)) return { ok: false, error: `Unknown research method for this data collection mode. Use one of: ${allResearchTypes(working.method).map((t) => t.id).join(', ')}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyMethodSettings(working.options, working.researchType, args.research_type, working.method, [], cohortsOf(working.audienceSelection)) } })
           done.push('default')

@@ -166,6 +166,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           <div>
             <Input
               label={<span className="flex items-center gap-2">Label (not seen by participants){inferred.has('label') && tag('label')}</span>}
+              description="A short name for this question in your outline and reports."
               value={question.label}
               maxLength={MAX_LABEL_LENGTH}
               onChange={(e) => onChange({ label: e.target.value })}
@@ -193,6 +194,8 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           {/* The same card as the research goal: a label over the inline editor, with its length range. The notes about the Context for AI are on the question's card, not repeated here. */}
           <TextCard
             label="Guidance for AI moderator"
+            // What the field is for, and its minimum up front, not only once it is broken (Kirsten's walkthrough, Tamy 2026-12-02).
+            support={`What the AI moderator should listen for and probe on. At least ${MIN_CONTEXT_LENGTH} characters.`}
             askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
             tag={inferred.has('aiContext') && tag('aiContext')}
             value={question.aiContext}
