@@ -83,7 +83,8 @@ export function LineListEdit({ items, onCommit, label, support, placeholder, min
           />
         </>
       ) : items.length === 0 ? (
-        <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent text-ui-input-value text-secondary-muted-foreground" aria-label={`${label}: none yet. Edit`} onClick={start}>
+        // Nothing yet: the placeholder, in the design system's placeholder colour (as an empty inline editor shows it; Tamy, 2026-12-02).
+        <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent text-ui-input-value text-muted-foreground" aria-label={`${label}: none yet. Edit`} onClick={start}>
           {placeholder}
         </button>
       ) : (

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- An empty Study details card shows its "Add background, brand or materials…" text in the placeholder color, as an empty text field does.
 - A background document's remove button is now a round icon button.
 - Removed the paragraph under the Background context card. The card's one-line support text says what it is for.
 - Every text card (research goal, audience profile, learning objectives, study details, guidance for the AI moderator, background context) has a one-line support text under its label that never wraps. The Study details and guidance lines were shortened to fit.
