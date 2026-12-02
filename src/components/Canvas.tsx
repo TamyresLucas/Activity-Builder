@@ -14,7 +14,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button, InlineEdit } from '@discuss-ds/ui'
-import { Plus, TextAlignLeft } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
@@ -234,12 +234,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
             <Button variant="outline" onClick={() => onAddQuestion()}>
               <Plus size={16} /> Add question
             </Button>
-            {/* Text respondents read, with nothing to answer (Tamy, 2026-11-16, to migrate existing studies). */}
-            {METHODS[activity.method].kinds.includes('description') && (
-              <Button variant="outline" onClick={() => onAddQuestion(undefined, 'description')}>
-                <TextAlignLeft size={16} /> Add description
-              </Button>
-            )}
+            {/* No Add description button (Tamy, 2026-12-02: removed; it was added 2026-11-16 to migrate existing studies). A description can still be made by changing a question's type. */}
           </div>
         </div>
       )}

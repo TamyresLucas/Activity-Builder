@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- Removed the Add description button under the questions. A description can still be made by changing a question's type.
 - The guidance card's support line no longer shows the minimum character count: it reads "What the AI moderator listens for and probes on".
 - An empty Study details card shows its "Add background, brand or materials…" text in the placeholder color, as an empty text field does.
 - A background document's remove button is now a round icon button.
