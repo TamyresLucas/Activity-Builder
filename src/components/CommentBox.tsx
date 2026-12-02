@@ -4,13 +4,14 @@ import { Button, Input } from '@discuss-ds/ui'
 import { ArrowUp } from '@phosphor-icons/react'
 
 /**
- * A one-line "Add a comment" box beside what it is about: an item's Ask AI button, or text the researcher selected, as Claude's comment box on a selection (Tamy, 2026-12-02). Sending it,
- * with or without a comment, attaches the item to the chat box as a quote (`QuoteChip`); Escape or a click outside closes it without attaching. Fixed to the viewport under its anchor.
+ * A one-line "Add a comment" box beside what it is about: an item's Ask AI button, or text the researcher selected, as Claude's comment box on a selection (Tamy, 2026-12-02). Sending it
+ * (once a comment is typed: the button is disabled until then, as the chat box's Send is; Tamy 2026-12-02) attaches the item to the chat box as a quote (`QuoteChip`); Escape or a click outside closes it without attaching. Fixed to the viewport under its anchor.
  * A local component until the design system's SelectionComment is released (`/ds-change`).
  */
 export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRect; about: string; onSubmit: (comment: string) => void; onClose: () => void }) {
   const [comment, setComment] = useState('')
   const box = useRef<HTMLFormElement>(null)
+  const filled = comment.trim() !== ''
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose()
@@ -38,12 +39,12 @@ export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRe
       style={style}
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit(comment.trim())
+        if (comment.trim()) onSubmit(comment.trim())
       }}
     >
       <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1 rounded-full" />
-      {/* As tall as the 40px input beside it, round, and the field a pill (Tamy, 2026-12-02). */}
-      <Button type="submit" size="icon-sm" className="size-10 rounded-full" aria-label="Attach to the chat">
+      {/* The chat box's Send, as the design system's ChatInput draws it: round, as tall as the field, outlined and disabled until something is typed (Tamy, 2026-12-02). */}
+      <Button type="submit" variant={filled ? 'default' : 'outline'} size="icon" className={`size-10 rounded-full ${filled ? '' : 'disabled:opacity-100 disabled:border-border disabled:text-muted-foreground'}`} aria-label="Attach to the chat" disabled={!filled}>
         <ArrowUp size={16} aria-hidden />
       </Button>
     </form>,
