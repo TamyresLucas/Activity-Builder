@@ -892,14 +892,18 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
         {choicesNode && !choices.inView && (
           <button
             type="button"
-            className="self-start rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+            // Centred over the chat box, with a down caret: it takes them to the question waiting for them (Tamy, 2026-12-02).
+            className="self-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
             onClick={() => {
               const box = log.current
               const target = choices.el
               if (box && target) box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: "smooth" })
             }}
           >
-            <StatusTag status="pending">Needs your input</StatusTag>
+            <StatusTag status="pending">
+              Needs your input
+              <CaretDown size={12} aria-hidden />
+            </StatusTag>
           </button>
         )}
         <ChatInput

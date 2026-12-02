@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- The "Needs your input" tag above the New study chat box is centered and has a down caret.
 - The Study Plan's audience card shows only who takes part, without the "Not included: …" line.
 - The New study chat keeps a reply's formatting: bold stays, a bullet written mid-line goes on its own line, and dropping the next-step sentence no longer joins a list's lines. The plan reply and the first reply to a file are one sentence followed by bold-labelled bullets. The chat no longer says which language it writes the study in. The voice checks flag a wall of text or a reply that opens with a list instead of a word cap. Claude doc updated.
 - Prompts chat-assistant and intake-agent edited in Braintrust: replies put the answer first, bold the key words and list further points as bold-labelled bullets, with no 60-word cap (the builder chat still ends with one next step). The New study chat asks what the company does and which product or service a brief is about when the brief doesn't say. Model gpt-6.1-terra, effort low. Claude doc updated.
