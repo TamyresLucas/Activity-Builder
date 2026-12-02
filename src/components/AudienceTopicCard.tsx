@@ -28,13 +28,13 @@ export function AudienceText({ text, selection }: { text: string; selection?: st
   return (
     <span className="flex flex-col gap-1">
       {lines.map((t) => {
-        const { who, excluded } = splitExclusions(t)
+        // Who takes part only; the "Not included" line under it is gone (Tamy, 2026-12-02).
+        const { who } = splitExclusions(t)
         return (
           <span key={t} className="flex gap-2">
             {lines.length > 1 && <span aria-hidden>•</span>}
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span>{who || t}</span>
-              {who && excluded.length > 0 && <span className="text-body-small text-secondary-muted-foreground">Not included: {excluded.join('; ')}</span>}
             </span>
           </span>
         )
