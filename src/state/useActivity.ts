@@ -227,6 +227,21 @@ export function useActivity() {
     dispatch({ type: 'LOAD_ACTIVITY', activity })
   }, [])
 
+  /** Adds an activity without opening it: a study whose build finished after the researcher left the building screen (Tamy, 2026-12-02). Saved at once. */
+  const storeActivity = useCallback((activity: Activity) => {
+    const all = { ...othersNow.current, [activity.id]: activity }
+    othersNow.current = all
+    setOthers(all)
+    const order = orderNow.current.includes(activity.id) ? orderNow.current : [...orderNow.current, activity.id]
+    orderNow.current = order
+    setOrder(order)
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: current.current.id, activities: order.map((x) => (x === current.current.id ? current.current : all[x])) }))
+    } catch {
+      /* ignore quota / private-mode errors */
+    }
+  }, [])
+
   /** Renames a study, open or not (the Overview's studies table, Tamy 2026-11-28): the open one through the reducer, any other where it is kept, and saved. */
   const renameActivity = useCallback((id: string, name: string) => {
     const updates = { name }
@@ -265,6 +280,7 @@ export function useActivity() {
     chatSources,
     switchTo,
     addActivity,
+    storeActivity,
     renameActivity,
     canUndo: state.past.length > 0,
     /** The study as it was before the last change that can be undone (deleting, moving or retyping a question), for the chat assistant's undo. */

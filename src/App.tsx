@@ -117,7 +117,7 @@ const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, renameActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
   const lastBeforeRef = useRef(lastBeforeChange)
   lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
@@ -326,6 +326,7 @@ export default function App() {
   const [overview, setOverview] = useState(true)
   /** Opens an activity in the builder, or the New study screen for `NEW_ACTIVITY`. */
   const openActivity = (id: string) => {
+    if (building) leaveBuild()
     setOverview(false)
     setSelectedId(null)
     setAskAiIds([])
@@ -1030,13 +1031,28 @@ export default function App() {
   const [building, setBuilding] = useState(false)
   /** The stage the build is at, for the building screen's steps (Tamy, 2026-11-17). */
   const [buildStage, setBuildStage] = useState<BuildStage | null>(null)
+  /**
+   * Each build gets a number; one the researcher left (Back to project, another study) keeps running in the background, is saved without opening, and says so with a toast (Kirsten's
+   * walkthrough, Tamy 2026-12-02: it was not clear whether leaving lost the study, and a late build wiped the conversation started meanwhile).
+   */
+  const buildToken = useRef(0)
+  const leftBuilds = useRef(new Set<number>())
+  const inFront = (token: number) => !leftBuilds.current.has(token)
+  const [backgroundBuild, setBackgroundBuild] = useState<{ status: 'building' } | { status: 'ready'; id: string; name: string } | { status: 'failed' } | null>(null)
+  const leaveBuild = () => {
+    leftBuilds.current.add(buildToken.current)
+    setBuilding(false)
+    setBuildStage(null)
+    setBackgroundBuild({ status: 'building' })
+  }
   /** The settings the researcher confirmed, kept while the study waits for their answer about the suggested improvements. */
   const confirmedRef = useRef<ConfirmedSettings | null>(null)
   /**
    * The study as it would be built, up to improve-content: a blank study is filled from its research type (a template adapted to the goal, the audience profile and the learning objectives), and the content
    * is optimized before the researcher lands in the builder (what to look at: `improveWho`).
    */
-  const prepareStudy = async (confirmed: ConfirmedSettings): Promise<{ created: Activity; fromTemplate: boolean } | null> => {
+  const prepareStudy = async (confirmed: ConfirmedSettings, token: number): Promise<{ created: Activity; fromTemplate: boolean } | null> => {
+    const stage = (next: BuildStage) => inFront(token) && setBuildStage(next)
     const method = intake.method
     if (!intake.proposal || !method) return null
     // The Study Plan shows no questions (Jilleun, Zolin and Amy, 2026-11-17): they are drafted here, once, when the researcher says they are ready.
@@ -1044,10 +1060,10 @@ export default function App() {
     // Questions the AI drafts are built like a study filled from its method (messages written from them, tidied, not improved again).
     const fromTemplate = canPopulate(created) || !!intake.proposal.draftedFromMethod
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
-    setBuildStage(fromTemplate ? 'questions' : intake.mode === 'review' ? 'questions' : 'check')
+    stage(fromTemplate ? 'questions' : intake.mode === 'review' ? 'questions' : 'check')
     if (fromTemplate) {
       const questions = await populateFromType(created, { minutes: statedMinutes(said) })
-      setBuildStage('check')
+      stage('check')
       // Written to the quality check's own criteria, then one pass of the question side of the quality check and the built-in checks' fixes, as the plan's draft had (Tamy, 2026-11-12);
       // the AI review does not judge them again while nobody edits them. With no model answering, only the built-in fixes are made.
       created = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
@@ -1071,25 +1087,29 @@ export default function App() {
     // A short, visible pause (the AI "building") before the builder opens.
     setBuildStage(null)
     setBuilding(true)
+    const token = ++buildToken.current
     // Every call of this build carries one id in the Braintrust log (Zolin's log review, 2026-11-19).
     setBuild(crypto.randomUUID())
     window.setTimeout(
       () =>
         void (async () => {
-          const prepared = await prepareStudy(confirmed)
+          const prepared = await prepareStudy(confirmed, token).catch(() => buildFailed(token))
           if (!prepared) {
             setBuild(null)
-            return setBuilding(false)
+            if (inFront(token)) setBuilding(false)
+            return
           }
           // Manual: what the researcher brought is only suggested to be improved, and the study waits for their answer in the chat (as written, with the improvements, or the ones they name).
           if (intake.mode !== 'review' && prepared.created.suggestedChanges?.length) {
             confirmedRef.current = confirmed
+            // Left meanwhile: the improvements can't be asked, so it builds as the researcher wrote it.
+            if (!inFront(token)) return void buildFromIntake(confirmed, token, { ...prepared, created: { ...prepared.created, suggestedChanges: undefined }, asWritten: true }).catch(() => buildFailed(token))
             intake.askImprovements(prepared.created)
             setBuild(null)
             return setBuilding(false)
           }
           // Improve it: what is held is applied (and recorded, so it can be reverted) before landing, so no suggestions wait in the builder (Tamy and Zolin, 2026-11-05).
-          await buildFromIntake(confirmed, intake.mode === 'review' ? { ...prepared, created: applyAndRecord(prepared.created) } : prepared)
+          await buildFromIntake(confirmed, token, intake.mode === 'review' ? { ...prepared, created: applyAndRecord(prepared.created) } : prepared).catch(() => buildFailed(token))
         })(),
       2000,
     )
@@ -1113,21 +1133,32 @@ export default function App() {
     const created = asWritten ? { ...ask.prepared, suggestedChanges: undefined } : applySuggestions(ask.prepared, ids).activity
     setBuilding(true)
     setBuild(crypto.randomUUID())
-    void buildFromIntake(confirmed, { created, fromTemplate: false, asWritten })
+    const token = ++buildToken.current
+    void buildFromIntake(confirmed, token, { created, fromTemplate: false, asWritten }).catch(() => buildFailed(token))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intake.improvement?.choice])
-  const buildFromIntake = async (confirmed: ConfirmedSettings, prepared?: { created: Activity; fromTemplate: boolean; asWritten?: boolean }) => {
+  /** A build failed: on its screen it closes (the chat stays, so Build study can be clicked again); left in the background it says so. */
+  const buildFailed = (token: number): null => {
+    setBuild(null)
+    if (inFront(token)) setBuilding(false)
+    else {
+      leftBuilds.current.delete(token)
+      setBackgroundBuild({ status: 'failed' })
+    }
+    return null
+  }
+  const buildFromIntake = async (confirmed: ConfirmedSettings, token: number, prepared?: { created: Activity; fromTemplate: boolean; asWritten?: boolean }) => {
     const method = intake.method
     const stopBuilding = () => {
       setBuild(null)
-      setBuilding(false)
+      if (inFront(token)) setBuilding(false)
     }
     if (!intake.proposal || !method) return stopBuilding()
-    const prep = prepared ?? (await prepareStudy(confirmed))
+    const prep = prepared ?? (await prepareStudy(confirmed, token))
     if (!prep) return stopBuilding()
     let created = prep.created
     const fromTemplate = prep.fromTemplate
-    setBuildStage('messages')
+    if (inFront(token)) setBuildStage('messages')
     // A study nobody named (no name from the researcher or a document) is named by the AI from its goal, objectives and questions; the rules' name from the goal stands when no model answers.
     // The name is asked for now and waited for after the welcome and goodbye review, which does not depend on it (Zolin's log review, 2026-11-19: nearly every build step waited for the one before).
     const naming = ruleNamed(created) ? nameStudy({ goal: created.goal, audience: created.audienceDescription, objectives: objectivesOf(created).map((o) => o.text), questions: created.questions.map((q) => q.text).filter(Boolean), otherStudyNames: projectStudyNames }).catch(() => '') : Promise.resolve('')
@@ -1150,9 +1181,12 @@ export default function App() {
     const named = await naming
     if (named) created = { ...created, name: named }
     setBuild(null)
+    const front = inFront(token)
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
-    setBuildStage('open')
-    setBuilding(false)
+    if (front) {
+      setBuildStage('open')
+      setBuilding(false)
+    }
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
     const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && (intake.mode !== 'review' || !p.questions.length)
@@ -1178,7 +1212,15 @@ export default function App() {
     const suggested = suggestionsSentence(created.suggestedChanges?.length ?? 0)
     const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }
     // The files attached in the New study chat stay with the study: the assistants get them on every turn, in the builder chat too (decided 2026-11-04).
-    addActivity({ ...created, ...(intake.files.length ? { attachedFiles: intake.files } : {}), creationChat: toStored([...history, landed]) })
+    const built = { ...created, ...(intake.files.length ? { attachedFiles: intake.files } : {}), creationChat: toStored([...history, landed]) }
+    // Left while it built: saved without opening, and the toast offers to open it. Nothing of the screen the researcher is on now changes.
+    if (!front) {
+      leftBuilds.current.delete(token)
+      storeActivity(built)
+      setBackgroundBuild({ status: 'ready', id: built.id, name: built.name || 'Your study' })
+      return
+    }
+    addActivity(built)
     setCreating(false)
     setSelectedId(null)
     setAskAiIds([])
@@ -1724,6 +1766,42 @@ export default function App() {
               }
             >
               {notice.title}
+            </ToastInline>
+          </div>
+        )}
+        {/* A build the researcher left goes on in the background (Tamy, 2026-12-02): this says so while it runs, then that the study is ready, with Open. At the top, under the top bar, so it never covers a chat box. */}
+        {backgroundBuild && (
+          <div role="status" aria-live="polite" className="fixed left-1/2 top-16 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
+            <ToastInline
+              variant={backgroundBuild.status === 'failed' ? 'destructive' : backgroundBuild.status === 'ready' ? 'success' : 'info'}
+              actions={
+                backgroundBuild.status === 'building' ? undefined : (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => setBackgroundBuild(null)}>
+                      Dismiss
+                    </Button>
+                    {backgroundBuild.status === 'ready' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const id = backgroundBuild.id
+                          setBackgroundBuild(null)
+                          openActivity(id)
+                        }}
+                      >
+                        Open
+                      </Button>
+                    )}
+                  </>
+                )
+              }
+            >
+              {backgroundBuild.status === 'building'
+                ? 'Your study is still building. We’ll let you know when it’s ready.'
+                : backgroundBuild.status === 'ready'
+                  ? `${backgroundBuild.name} is ready.`
+                  : 'We couldn’t build your study. Start it again from New AI Interview.'}
             </ToastInline>
           </div>
         )}
