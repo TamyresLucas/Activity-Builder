@@ -195,8 +195,8 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           <TextCard
             label="Guidance for AI moderator"
             // What the field is for, and its minimum up front, not only once it is broken (Kirsten's walkthrough, Tamy 2026-12-02).
-            // One line (Tamy, 2026-12-02): what it is for, and the minimum.
-            support={`What to listen for and probe on, ${MIN_CONTEXT_LENGTH}+ characters`}
+            // One line, what it is for (Tamy, 2026-12-02: no minimum character count here; the field's own counter shows it while editing).
+            support="What the AI moderator listens for and probes on"
             askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
             tag={inferred.has('aiContext') && tag('aiContext')}
             value={question.aiContext}
