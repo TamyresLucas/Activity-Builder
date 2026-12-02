@@ -6,7 +6,7 @@ import { SKIP_ASKED } from '../intake/skip'
 import { cutNote, lengthNote } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
 import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
-import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, writtenInAnotherLanguage, nameFromGoal, readMessage, withDefaultScales, withListedScales, nextAsk, type Ask, type Draft } from '../intake/system'
+import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, nextAsk, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
 import type { IntakeMode, Proposal } from './intake'
@@ -73,7 +73,11 @@ export const askIntakeAgent: AskAgent = async (contents, mode, writes = false) =
 
 /** The most model rounds a typed turn takes (decided 2026-11-04, from up to six): then the reply says what is done. */
 export const MAX_ROUNDS = 3
-const plain = (text: string) => text.trim().replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '')
+/**
+ * The reply as the chat shows it. The chat renders bold, bullets and numbered lists (ChatMarkdown; Tamy, 2026-12-02: structured replies), so they stay; a bullet the model wrote mid-line
+ * ("… onboarding. - **Who:** …") goes on its own line so it shows as a list item.
+ */
+export const plain = (text: string) => text.trim().replace(/([.:!?])[ \t]+-[ \t]+(?=\*\*|[A-Z][^.:\n]{0,24}:)/g, '$1\n- ')
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Told to the assistant when the objectives ticked in the chat were taken as the researcher's pick because they typed a message instead of clicking (user, 2026-11-09). */
@@ -84,7 +88,8 @@ export const PLAN_HIDDEN = 'The study plan is not shown to the researcher yet: i
  * Told while the plan still lacks its goal or topics: the turn that writes them says how the assistant read the researcher's message to fill the plan (Tamy, 2026-11-30: "I expected to see
  * AI saying how it interpreted and filled the study plan"; it had said one vague line). In the code, not the prompt, because only the code knows the plan is still being written.
  */
-export const PLAN_WALKTHROUGH = 'If this turn writes the research goal, the audience and the topics, your reply walks them through how you read their message to fill the plan beside the chat, spoken to them, in up to 90 words: who you will talk to and what in their words points to it, what the topics will find out and the decision they serve, and anything you assumed that they may want to change (for example that participants have already bought or tried it). Don’t list the plan back: it is on screen; tie it to their words.'
+// Structured (Tamy, 2026-12-02): one sentence on what was set up, then bold-labelled bullets, instead of a 90-word paragraph.
+export const PLAN_WALKTHROUGH = 'If this turn writes the research goal, the audience and the topics, your reply walks them through how you read their message to fill the plan beside the chat, spoken to them: first one sentence saying what you set the study up to find out and for which decision, then a short bulleted list, each bullet a bold label and one sentence tied to their own words: "- **Who:** …" (who you will talk to and what in their words points to it), "- **Topics:** …" (what the topics will find out), and "- **Assumed:** …" only when you assumed something they may want to change (for example that participants have already bought or tried it). Don’t copy the plan back word for word: it is on screen.'
 
 export const OBJECTIVES_TAKEN = 'The chat offered learning objectives as checkboxes and the researcher wrote the message below instead of sending the ones they ticked, so those they had ticked are now in the plan as their choice. Keep them and do what the message asks. Only if the message turns them down or asks for different objectives, write different ones with update_plan: they are offered to the researcher to pick.'
 
@@ -115,13 +120,6 @@ export interface AgentTurn {
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
 }
-
-
-/** A message that asks for the study in another language ("in Spanish", "en français"). */
-const ASKS_LANGUAGE = /\b(in|into|en)\s+(spanish|español|espanol|french|français|francais|german|deutsch|portuguese|português|italian|italiano|dutch|japanese|chinese|korean|arabic|hindi|polish|russian|turkish)\b/i
-/** Said to the assistant when the researcher writes in, or asks for, another language: studies are in English only for now (Tamy, 2026-11-17). */
-
-export const ENGLISH_ONLY_NOTE = 'The researcher wrote in, or asked for, a language other than English. Studies are written in English for now: say once, in one short, friendly sentence in English, that you’ll write their study in English (never "can only" or "only in English"), then go on in English (the goal, objectives and questions you write are in English).'
 
 /** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
 function pushUser(history: Content[], parts: Part[]) {
@@ -172,10 +170,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   const size = history.length
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
   const writes = turnWrites(turn.text, draft, turn.mode)
-  // English only (Tamy, 2026-11-17): a first message or file in another language, or a message that asks for one, gets one sentence saying studies are in English for now.
-  const otherLanguage = !FEATURES.otherLanguages && (ASKS_LANGUAGE.test(turn.text) || (!turn.previous || !!attachedText) && writtenInAnotherLanguage(await languagesIn([turn.text, attachedText].join('\n'))))
+  // The language is never mentioned (Tamy, 2026-12-02: "don't mention the language"; the detector read "I want a customer support study" as another language). Studies are written in
+  // English whatever the researcher writes in (`FEATURES.otherLanguages`, and the server's English-only rule).
   const lead = [
-    otherLanguage ? ENGLISH_ONLY_NOTE : '',
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
     turn.note ?? '',
@@ -190,7 +187,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // "I've read your N questions" only when the rules read some: with none it said "I've read your 0 questions" (Kirsten's walkthrough, Tamy 2026-12-02).
     // A file's first reply confirms it was read in a few words and names what shapes the study, with no example sentence to copy (Tamy, 2026-11-30, UX writing review of "Your survey
     // contains 7 questions on… You name internal personnel and general users as the target group.": it repeated the file back in form words and asked with no reason).
-    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}.\" (never a list of what they cover)` : 'one short sentence that says you read what they shared, without describing it; it holds no questions, so never mention questions or a number'}; (2) when the questions cover unrelated topics: \"They pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"You also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>; I'll ask about that next.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"You haven't said yet what you'll decide with the findings; I'll ask about that next.\" Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}.\" (never a list of what they cover)` : 'one short sentence that says you read what they shared, without describing it; it holds no questions, so never mention questions or a number'}; then each part below that applies as its own bullet (a line starting with \"- \"), a bold label and one sentence (Tamy, 2026-12-02: structured replies): (2) when the questions cover unrelated topics: \"- **Focus:** they pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"- **Groups:** you also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>; I'll ask about that next.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"- **Decision:** you haven't said yet what you'll decide with the findings; I'll ask about that next.\" Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
   ].filter(Boolean)
   pushUser(history, [{ text: lead.join('\n\n') }])
@@ -212,9 +209,9 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     const calls = answer.functionCalls ?? []
     // The reply comes as the answer's text, or as the `reply` argument of one of its calls (no model wrote a reply beside a plan tool call: Tamy's comparison, 2026-11-20).
     const given = answer.text?.trim() || calls.map((c) => (c.args as { reply?: unknown } | undefined)?.reply).find((x): x is string => typeof x === 'string' && !!x.trim())
-    // The chat shows plain text: bold and headings the model adds anyway are taken out. A reply from an earlier round that stands is kept, with this one after it: a file's first round
+    // The reply keeps its formatting (see `plain`). A reply from an earlier round that stands is kept, with this one after it, as its own paragraph: a file's first round
     // says what it found and the next one asks (Tamy, 2026-11-28: "Your survey has 7 questions…" was replaced by the question's lead-in); one from a round that was redone is replaced.
-    if (given) reply = reply && replyStands && !reply.includes(plain(given)) ? `${reply} ${plain(given)}` : plain(given)
+    if (given) reply = reply && replyStands && !reply.includes(plain(given)) ? `${reply}\n\n${plain(given)}` : plain(given)
     if (!calls.length) break
     const responses: Part[] = []
     for (const call of calls) {

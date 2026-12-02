@@ -18,7 +18,19 @@ const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length
 const firstSentence = (t: string) => t.trim().split(/(?<=[.!?])\s/)[0] ?? ''
 
 export const VOICE_RULES: VoiceRule[] = [
-  { id: 'too-long', rule: 'At most 60 words (90 in the reply that writes the goal, audience and topics).', applies: 'both', breaks: (t) => words(t) > 90 },
+  // Structured replies (Tamy, 2026-12-02, after comparing Gemini, DeepSeek and Claude replies): the length fits the content, so the rule is about shape, not a word cap (it was 60 words).
+  {
+    id: 'wall-of-text',
+    rule: 'A reply over about 60 words is split into a bulleted or numbered list (each bullet a bold label, then one idea), not one block of text.',
+    applies: 'both',
+    breaks: (t) => words(t) > 60 && !/^\s*([-*]|\d+\.|#{1,4})\s/m.test(t),
+  },
+  {
+    id: 'buried-answer',
+    rule: 'The answer or the outcome comes first, in a sentence: never open with a heading or a list.',
+    applies: 'both',
+    breaks: (t) => /^\s*([-*]|\d+\.|#{1,4})\s/.test(t),
+  },
   {
     id: 'empty-opener',
     rule: 'Never open with empty praise or an acknowledgement ("Got it", "Great", "Perfect", "Thanks for sharing", "Noted").',

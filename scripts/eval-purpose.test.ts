@@ -20,6 +20,8 @@ import { AGENT_TOOLS } from '../src/intake/agent'
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env } as Record<string, string | undefined>
 
 const BRIEFS: { id: string; purpose: boolean; text: string }[] = [
+  // Says neither the product nor what the company does: the subject is asked first (Tamy, 2026-12-02).
+  { id: 'support', purpose: false, text: 'I want a customer support study' },
   { id: 'cases', purpose: false, text: 'I want to discover how my customers feel about my new line of products: new unique design case set so customers can have the same case design for all of their apple products for an affordable bundled price' },
   { id: 'first-year', purpose: false, text: 'Why do customers stop ordering after their first year?' },
   { id: 'gym-no-why', purpose: false, text: 'I want to learn why gym members stop going in their first two months' },

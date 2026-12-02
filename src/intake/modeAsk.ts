@@ -90,7 +90,14 @@ export const readsReady = (text: string): boolean => {
 export const withoutCallToAction = (text: string): string =>
   text
     .split(/\n{2,}/)
-    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\bBuild study\b/i.test(sentence)).join(' ').trim())
+    // Line by line, so a list keeps its lines (Tamy, 2026-12-02).
+    .map((p) =>
+      p
+        .split('\n')
+        .map((line) => line.split(/(?<=[.!?])[ \t]+/).filter((sentence) => !/\bBuild study\b/i.test(sentence)).join(' ').trim())
+        .filter(Boolean)
+        .join('\n'),
+    )
     .filter(Boolean)
     .join('\n\n')
 
@@ -101,7 +108,14 @@ export const withoutCallToAction = (text: string): string =>
 export const withoutNextStep = (text: string): string =>
   withoutCallToAction(text)
     .split(/\n{2,}/)
-    .map((p) => p.split(/(?<=[.!?])\s+/).filter((sentence) => !/\b(comes? next|next step|draft (to review|is coming|for you to review))\b/i.test(sentence)).join(' ').trim())
+    // Line by line, so a list keeps its lines (Tamy, 2026-12-02: structured replies; joining the sentences with spaces put the bullets on one line).
+    .map((p) =>
+      p
+        .split('\n')
+        .map((line) => line.split(/(?<=[.!?])[ \t]+/).filter((sentence) => !/\b(comes? next|next step|draft (to review|is coming|for you to review))\b/i.test(sentence)).join(' ').trim())
+        .filter(Boolean)
+        .join('\n'),
+    )
     .filter(Boolean)
     .join('\n\n')
 

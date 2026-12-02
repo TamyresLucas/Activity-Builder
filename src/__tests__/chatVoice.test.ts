@@ -17,6 +17,15 @@ describe('chat voice checks', () => {
     expect(voiceBreaks('Added question 7 on a 7-point scale. I linked it to the dropoff objective.\n\nPlease review the new question in the study.', 'builder')).toContain('empty-closer')
   })
 
+  // Structured replies (Tamy, 2026-12-02): answer first, then bold-labelled bullets when there is more than one thing to say.
+  it('flag a wall of text and a buried answer, and pass a structured reply', () => {
+    const wall = 'I reviewed your study and changed several things. Question 4 repeated question 2, so I removed it, and questions 7 and 8 asked about the same delivery moment, so I merged them into one question. I also lowered the follow-ups on question 12 from three to one, because the interview was running long, and that brings it closer to thirty minutes overall.'
+    expect(voiceBreaks(wall, 'builder')).toContain('wall-of-text')
+    expect(voiceBreaks('- **Question 4:** removed.\n- **Question 7:** merged.', 'builder')).toContain('buried-answer')
+    const structured = 'I made three changes to shorten your interview.\n\n- **Question 4:** removed, because question 2 already asks why people subscribed.\n- **Questions 7 and 8:** merged into one question about delivery.\n- **Question 12:** follow-ups lowered from 3 to 1.\n\nNext, you could check whether question 9 still needs its scale labels.'
+    expect(voiceBreaks(structured, 'builder')).toEqual([])
+  })
+
   it('pass replies in the voice the prompt asks for', () => {
     for (const reply of [
       'I’ll write for agents who handled tickets last month, since they’ll remember the details.',
@@ -27,5 +36,22 @@ describe('chat voice checks', () => {
     ])
       expect(voiceBreaks(reply, 'intake'), reply).toEqual([])
     expect(voiceBreaks('I added question 4, open-ended, so people can explain which subscriptions they chose and why. Next, you could ask who paid for them.', 'builder')).toEqual([])
+  })
+})
+
+describe('the New study chat keeps its reply formatting (Tamy, 2026-12-02)', () => {
+  it('keeps bold and puts a mid-line bullet on its own line', async () => {
+    const { plain } = await import('../ai/intakeAgent')
+    expect(plain('I set this up for onboarding. - **Who:** new members. - **Topics:** why they stop.')).toBe('I set this up for onboarding.\n- **Who:** new members.\n- **Topics:** why they stop.')
+    expect(plain('I set this up for onboarding. - Who: new members.')).toBe('I set this up for onboarding.\n- Who: new members.')
+    expect(plain('Ages 18 - 25 are in.')).toBe('Ages 18 - 25 are in.')
+  })
+})
+
+describe('dropping the next-step sentences keeps a list on its lines (Tamy, 2026-12-02)', () => {
+  it('keeps each bullet on its own line', async () => {
+    const { withoutNextStep } = await import('../intake/modeAsk')
+    const reply = 'I set this up to find out why members stop.\n\n- **Who:** new members.\n- **Topics:** why they stop. Click Build study when you’re ready.'
+    expect(withoutNextStep(reply)).toBe('I set this up to find out why members stop.\n\n- **Who:** new members.\n- **Topics:** why they stop.')
   })
 })
