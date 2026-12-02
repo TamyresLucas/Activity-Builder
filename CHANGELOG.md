@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- The New study chat box keeps its example hint while a file or pasted text is attached, until something is typed.
 - Clicking into the comment box's field now shows the selected look (the thin accent border) instead of the thick focus ring.
 - The comment box's send button stays disabled, outlined like the chat box's Send, until a comment is typed.
 - The comment box is now fully rounded: the box and its field are pills, the send button a circle.
