@@ -12,10 +12,11 @@ const components: Components = {
   h2: ({ children }) => <p className="mt-2 text-body-base font-semibold first:mt-0">{children}</p>,
   h3: ({ children }) => <p className="mt-2 text-body-base font-semibold first:mt-0">{children}</p>,
   h4: ({ children }) => <p className="mt-1 text-body-base font-semibold first:mt-0">{children}</p>,
-  p: ({ children }) => <p className="whitespace-pre-line">{children}</p>,
-  ul: ({ children }) => <ul className="flex list-disc flex-col gap-1 pl-5">{children}</ul>,
-  ol: ({ children }) => <ol className="flex list-decimal flex-col gap-1 pl-5">{children}</ol>,
-  li: ({ children }) => <li className="pl-1">{children}</li>,
+  // 16px text on a 28px line throughout (Tamy, 2026-12-02); 16px between list items, and 24px between a paragraph and a list (the 16px gap plus the list's 8px margins).
+  p: ({ children }) => <p className="whitespace-pre-line text-body-base leading-[28px]">{children}</p>,
+  ul: ({ children }) => <ul className="my-2 flex list-disc flex-col gap-4 pl-5 first:mt-0 last:mb-0">{children}</ul>,
+  ol: ({ children }) => <ol className="my-2 flex list-decimal flex-col gap-4 pl-5 first:mt-0 last:mb-0">{children}</ol>,
+  li: ({ children }) => <li className="pl-1 text-body-base leading-[28px]">{children}</li>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
   code: ({ children }) => <code className="rounded-sm bg-muted px-1 text-body-small">{children}</code>,
   a: ({ href, children }) => (
@@ -27,7 +28,7 @@ const components: Components = {
 
 export function ChatMarkdown({ text, className = '' }: { text: string; className?: string }) {
   return (
-    <div className={`flex flex-col gap-3 text-body-base text-surface-foreground ${className}`}>
+    <div className={`flex flex-col gap-4 text-body-base text-surface-foreground ${className}`}>
       <Markdown allowedElements={ALLOWED} unwrapDisallowed skipHtml components={components}>
         {text}
       </Markdown>
