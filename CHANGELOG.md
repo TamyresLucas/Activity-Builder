@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-02
+- The comment box's send button is now a 40px square, as tall as the comment field beside it.
 - **Deployed** deploy-2026-12-02: abf7ebb to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The builder follows Kirsten's walkthrough and Tamy's notes.
   - **Ask AI:** on any card it opens a small "Add a comment" box and attaches the item to the chat box as a quote chip ("With reply" when you wrote a comment). Toggles no longer stay on and pile up. Selecting text in the New study chat or its Study Plan does the same.

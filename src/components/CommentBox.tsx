@@ -42,7 +42,8 @@ export function CommentBox({ anchor, about, onSubmit, onClose }: { anchor: DOMRe
       }}
     >
       <Input autoFocus aria-label={`Comment on ${about}`} placeholder="Add a comment" value={comment} onChange={(e) => setComment(e.target.value)} className="min-w-0 flex-1" />
-      <Button type="submit" size="icon-sm" aria-label="Attach to the chat">
+      {/* As tall as the 40px input beside it, and square (Tamy, 2026-12-02). */}
+      <Button type="submit" size="icon-sm" className="size-10" aria-label="Attach to the chat">
         <ArrowUp size={16} aria-hidden />
       </Button>
     </form>,
