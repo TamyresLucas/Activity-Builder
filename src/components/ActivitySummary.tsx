@@ -152,7 +152,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
     >
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
-          Learning Objectives
+          Learning objectives
           {tag}
           <span className="ml-auto">
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
@@ -282,8 +282,8 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
           </div>
         )}
       </div>
-      <TextCard label="Research Goal" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <TextCard label="Audience Profile" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
+      <TextCard label="Research goal" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
+      <TextCard label="Audience profile" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
     </div>
   )

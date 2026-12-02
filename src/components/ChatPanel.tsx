@@ -550,7 +550,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
               <p className="whitespace-pre-line">{m.text}</p>
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
-                  <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" description={m.proposal.goal} />
+                  <TopicCard icon={<Target size={24} aria-hidden />} title="Research goal" description={m.proposal.goal} />
                   <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
                   <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   {m.after && <p>{m.after}</p>}

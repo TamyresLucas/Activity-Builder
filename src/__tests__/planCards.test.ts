@@ -16,9 +16,8 @@ describe('the Study Plan cards, each shown once the chat has collected it', () =
     expect(anyPlanCard(cards)).toBe(true)
   })
 
-  it('holds the goal back while the chat asks about the study’s focus', () => {
-    expect(planCards(plan({ goal: 'A guess' }), { question: 'What should the study focus on?' }).goal).toBe(false)
-    expect(planCards(plan({ goal: 'Learn why customers cancel' }), { question: 'Who should we interview?' }).goal).toBe(true)
+  it('keeps a written goal checked, even while the chat asks about the study’s focus (Tamy, 2026-12-02)', () => {
+    expect(planCards(plan({ goal: 'A guess' })).goal).toBe(true)
   })
 
   it('shows the learning objectives once there are at least two', () => {

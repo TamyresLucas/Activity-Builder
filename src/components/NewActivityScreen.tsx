@@ -301,7 +301,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
           value={text}
           onValueChange={setText}
           onPaste={(e) => pasteAsFile(e, file, setFile)}
-          placeholder="For example: Why do customers order less after their first few deliveries?"
+          // No example once a file or a long paste is attached: the chip says what was brought (Kirsten's walkthrough, 2026-12-02).
+          placeholder={file ? '' : 'For example: Why do customers order less after their first few deliveries?'}
           aria-label="What are you trying to learn?"
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
           onSubmit={(value) => onStart(value, file, mode)}

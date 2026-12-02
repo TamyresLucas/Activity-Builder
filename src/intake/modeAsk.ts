@@ -36,13 +36,18 @@ export const hasOwnQuestions = (proposal: { questions: { byAssistant?: boolean }
 export { PASTED_NAME } from '../ai/attachedFile'
 export const PASTED_TYPE = 'TEXT'
 
+/** How long a paste must be to become a "Pasted text" chip: characters, or non-empty lines. */
+export const PASTE_CHIP_CHARS = 600
+export const PASTE_CHIP_LINES = 10
+
 /**
- * A paste into the chat box that is content to build from, not a sentence of the conversation: three or more lines, or two or more questions. It becomes a "Pasted text" attachment, as
- * Claude turns a long paste into a chip, but for shorter texts too (Tamy, 2026-11-18), so the chat knows for certain the researcher brought something.
+ * A paste into the chat box long enough to become a "Pasted text" attachment, as Claude turns a long paste into a chip: 600 or more characters, or 10 or more non-empty lines. A shorter
+ * paste stays in the box as text the researcher can read and edit (Kirsten's walkthrough, Tamy 2026-12-02; it was any 3 lines or 2 questions since 2026-11-18). The chat still reads the
+ * questions in a typed message (`readMessage`).
  */
 export const looksPasted = (text: string): boolean => {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim())
-  return lines.length >= 3 || readMessage(text).draft.questions.length >= 2
+  const t = text.trim()
+  return t.length >= PASTE_CHIP_CHARS || t.split(/\r?\n/).filter((l) => l.trim()).length >= PASTE_CHIP_LINES
 }
 
 /** How the message itself says to treat what it brings ("build it as written", "improve these"), or null when it does not say. */

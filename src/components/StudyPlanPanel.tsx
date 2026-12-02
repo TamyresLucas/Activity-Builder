@@ -5,7 +5,7 @@ import { AudienceText } from './AudienceTopicCard'
 import { GradientSpinner } from './BuildSteps'
 import { CardAskAi } from './CardAskAi'
 import type { Proposal } from '../ai/intake'
-import { studyDetailLines } from '../types'
+import { STUDY_DETAILS_SUPPORT, StudyDetailsList } from './StudyDetailsList'
 import type { PlanCards } from '../intake/planCards'
 
 interface Props {
@@ -32,6 +32,8 @@ interface Item {
   /** What the item holds, in the chat's plain words (Tamy, 2026-11-17). */
   support: string
   done: boolean
+  /** Not needed to build (the study details): Build study turns primary without it. */
+  optional?: boolean
   body: ReactNode
 }
 
@@ -59,28 +61,30 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
   const [open, setOpen] = useState<Item['key'][]>([])
   const toggle = (key: Item['key']) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]))
   const items: Item[] = [
-    { key: 'goal', label: 'Research Goal', support: 'What you want to learn, and why', done: cards.goal, body: proposal.goal },
-    { key: 'audience', label: 'Audience Profile', support: 'Who you want to interview', done: cards.audience, body: <AudienceText text={proposal.audience} selection={proposal.audienceSelection} /> },
+    { key: 'goal', label: 'Research goal', support: 'What you want to learn, and why', done: cards.goal, body: proposal.goal },
+    { key: 'audience', label: 'Audience profile', support: 'Who you want to interview', done: cards.audience, body: <AudienceText text={proposal.audience} selection={proposal.audienceSelection} /> },
     // The learning objectives sit under the audience profile (Tamy, 2026-11-27; under the goal before, user 2026-11-05).
     {
       key: 'objectives',
-      label: 'Learning Objectives',
+      label: 'Learning objectives',
       support: 'The topics you want to find out about',
       done: cards.objectives,
       body: <Bullets lines={proposal.objectives ?? []} />,
     },
-    // What the questions depend on (Zolin's item 3, 2026-11-16): optional, so listed only when there are some.
-    ...(cards.details ? [{ key: 'details' as const, label: 'Study details', support: 'What your questions depend on', done: true, body: <Bullets lines={studyDetailLines(proposal.details)} /> }] : []),
+    // Optional (Zolin's item 3, 2026-11-16), but always listed, as the opening message names four things: an empty circle until there are some, so the count is always "N of 4" and
+    // the step never appears from nowhere (Kirsten's walkthrough, Tamy 2026-12-02). Each detail says how it is used.
+    { key: 'details', label: 'Study details', support: STUDY_DETAILS_SUPPORT, done: cards.details, optional: true, body: <StudyDetailsList details={proposal.details} /> },
   ]
-  // Each item opens by itself the first time it is filled in, so the researcher sees what the chat wrote without clicking (Tamy, 2026-11-30); one they close stays closed.
+  // The item just filled in opens by itself, so the researcher sees what the chat wrote without clicking (Tamy, 2026-11-30), and the ones before it close, so the plan stays short
+  // (Kirsten's walkthrough, Tamy 2026-12-02: with every step open it was too tall to scroll back). Any of them opens again with its caret.
   const [seen, setSeen] = useState<Item['key'][]>([])
   const newlyDone = items.filter((i) => i.done && !seen.includes(i.key)).map((i) => i.key)
   if (newlyDone.length) {
     setSeen((s) => [...s, ...newlyDone.filter((k) => !s.includes(k))])
-    setOpen((o) => [...o, ...newlyDone.filter((k) => !o.includes(k))])
+    setOpen(newlyDone.slice(-1))
   }
   const current = working ? items.findIndex((i) => !i.done) : -1
-  const allDone = items.every((i) => i.done)
+  const allDone = items.every((i) => i.done || i.optional)
   return (
     // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px). The plan is as tall as what it shows, up to the chat's height, and grows and
     // shrinks as steps open and close (Tamy, 2026-11-27); past that its steps scroll.

@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-02
+- The New study chat follows Kirsten's walkthrough. Short pastes stay in the box as text you can edit; only long ones (600+ characters or 10+ lines) become a "Pasted text" chip, and the example hint hides once something is attached. Answer choices now show inside the conversation, under the reply that asks, with a "Needs your input" pill above the box that scrolls back to them. The chat and the Study Plan use the same four names in the same order, in sentence case: Research goal, Audience profile, Learning objectives, Study details. The Study Plan opens only the newest step, keeps the goal checked while it asks about focus, always lists Study details (now "N of 4"), and says how each detail is used. An "Exclude …" sentence in the audience shows as a plain "Not included: …" line. The reply to a paste or file says "I've read your N questions" only when it found some. Claude doc updated (Study plan assistant tab).
+
 ## 2026-12-01
 - **Deployed** deploy-2026-12-01-9: 3c2a8ae to https://activity-builder-blush.vercel.app, 29 commits since the last deploy tag
 - A blank question is now a removal step in the chat review ("Remove this question. It is blank…"), crossed out on its card. Before, it could get a fewer-follow-ups step instead.

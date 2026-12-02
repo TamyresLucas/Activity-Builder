@@ -20,8 +20,11 @@ describe('asking whether to improve what the researcher brought or build it as w
   it('turns a pasted block into an attachment, not a sentence', () => {
     expect(looksPasted('Which dog food brands do my customers prefer?')).toBe(false)
     expect(looksPasted('I run a pet store and want to know which brands to carry, and why customers pick them.')).toBe(false)
-    expect(looksPasted('Intro\nWhy did you cancel?\nWhat would bring you back?')).toBe(true)
-    expect(looksPasted('1. Why did you cancel?\n2. What would bring you back?')).toBe(true)
+    // Short pastes stay editable text in the box (Tamy, 2026-12-02); long ones become a chip.
+    expect(looksPasted('Intro\nWhy did you cancel?\nWhat would bring you back?')).toBe(false)
+    expect(looksPasted('1. Why did you cancel?\n2. What would bring you back?')).toBe(false)
+    expect(looksPasted(Array.from({ length: 10 }, (_, i) => `${i + 1}. Question ${i + 1}?`).join('\n'))).toBe(true)
+    expect(looksPasted('x'.repeat(600))).toBe(true)
   })
   it('does not ask when the message already says how to treat it', () => {
     expect(shouldAskMode('1. Why did you cancel?\n2. What would bring you back?\nBuild these as written.', null)).toBe(false)

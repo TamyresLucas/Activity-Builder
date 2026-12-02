@@ -1,15 +1,15 @@
 /**
  * The message the New study chat opens with when the researcher picks "Share your brief or idea" (Tamy, 2026-11-25, after Jilleun's design feedback: the chat jumped straight into
  * follow-up questions, and not knowing what the AI needs is frustrating). Fixed text written here, not a model call: it says what the AI needs before it asks anything. The labels
- * match the plan checklist (Goal, Objectives, Audience, Details). The study plan assistant's prompt in Braintrust knows this was said, so its first reply doesn't list the four again.
+ * are the Study Plan's, in its order (Research goal, Audience profile, Learning objectives, Study details; Kirsten's walkthrough, Tamy 2026-12-02). The study plan assistant's prompt in Braintrust knows this was said, so its first reply doesn't list the four again.
  */
 export const OPENING = {
   intro: 'Let’s plan your interview. Before I build it, I need to understand four things:',
   needs: [
-    { label: 'Goal', text: 'what you want to learn, and why' },
-    { label: 'Learning objectives', text: 'the topics to cover' },
-    { label: 'Audience', text: 'who you want to interview' },
-    { label: 'Details', text: 'anything else that matters, like your brand or materials you’ll show' },
+    { label: 'Research goal', text: 'what you want to learn, and why' },
+    { label: 'Audience profile', text: 'who you want to interview' },
+    { label: 'Learning objectives', text: 'the topics you want to find out about' },
+    { label: 'Study details', text: 'background, brand or materials that help me write your questions' },
   ],
   outro: 'Tell me what you have so far, or attach a brief. I’ll ask about anything that’s missing.',
   question: 'What do you want to learn?',

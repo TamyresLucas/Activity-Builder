@@ -1,5 +1,5 @@
 import { AttachButton } from './AttachButton'
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { ChatStepper } from './ChatStepper'
 import {
   AIMiniAvatar,
@@ -11,10 +11,12 @@ import {
   Textarea,
   ChatOption,
   FileAttachment,
+  StatusTag,
   Timestamp,
   TopicCard,
   UserMessageBubble,
 } from '@discuss-ds/ui'
+import { useInView } from './useInView'
 import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
@@ -436,6 +438,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   }
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
+  const choices = useInView<HTMLDivElement>(log)
   // The data collection mode is not asked: the guided setup only builds AI interviews, and the assistant says so.
   const chosenMode = useRef(false)
   useEffect(() => {
@@ -541,7 +544,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const planPath = agentPlan || mode !== 'review' || !!method
   // Each card shows as soon as the chat has collected what it holds (Tamy, 2026-11-27; `planCards`): the plan opens with the first one and stays after that, also while the chat works on a
   // change the researcher asked for. It used to wait until everything was collected (Tamy, 2026-11-06).
-  const cards = planCards(proposal, pending)
+  const cards = planCards(proposal)
   const planBase = !!proposal && planPath && anyPlanCard(cards)
   /** Everything the plan is built from is collected: the goal and the learning objectives (the audience is written with them). Build study waits for it. */
   const planComplete = !!proposal && planPath && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES
@@ -629,6 +632,64 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
   }
+  // The options to answer with sit in the chat, under the reply that asks, as Claude shows them, not in the chat box (Tamy, 2026-12-02). A "Needs your input" pill above the box
+  // scrolls back to them when they are out of view.
+  const choicesNode: ReactNode =
+            // How to treat what the researcher brought is chosen on the Study Plan (Improve my questions and Build study, Tamy 2026-11-28), not with options here; a typed answer still works.
+            working || modeAsk ? undefined : link && !link.answered ? (
+              <Choices title="Paste the link to the site or prototype, or skip it for now.">
+                <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
+              </Choices>
+            ) : improvement && !improvement.choice ? (
+              improvement.changes.length > 1 ? (
+                // Several suggestions: answered one at a time in the stepper, built on Done (2026-11-13). Typing "only 1 and 3" still works.
+                <ChatStepper
+                  title="Which improvements should I make?"
+                  doneLabel="Build study"
+                  disabled={status !== 'idle' || building}
+                  items={improvement.changes.map((c, i) => ({
+                    id: c.id,
+                    label: `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
+                    title: c.improved,
+                    detail: `Now: ${c.original}${c.reason ? `\n${c.reason}` : ''}`,
+                    choices: [
+                      { value: 'accept', title: 'Make this change' },
+                      { value: 'dismiss', title: 'Keep what I wrote' },
+                    ],
+                  }))}
+                  onDone={(answers) => {
+                    const numbers = improvement.changes.flatMap((c, i) => (answers[c.id] === 'accept' ? [i + 1] : []))
+                    if (!numbers.length) onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)
+                    else if (numbers.length === improvement.changes.length) onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)
+                    else onAnswerImprovement?.({ kind: 'some', numbers }, `Build with improvements ${numbers.join(', ')}`)
+                  }}
+                />
+              ) : (
+              <Choices title="Shall I build your study as written, or with these improvements?">
+                <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
+                <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
+              </Choices>
+              )
+            ) : pending ? (
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} title={pending.question}>
+                {/* Picking an answer sends it, exactly as if the researcher had typed it, a moment after it shows as picked (`usePick`). */}
+                {pending.choices?.map((c) => {
+                  const key = `${c.label}-${c.description ?? ''}`
+                  return (
+                    <ChatOption
+                      key={key}
+                      title={c.label}
+                      description={c.description}
+                      className={choicePick.optionClass(key)}
+                      disabled={status !== 'idle' || building || (!!choicePick.picked && choicePick.picked !== key)}
+                      onClick={() => choicePick.pick(key, () => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode))}
+                    />
+                  )
+                })}
+              </Choices>
+            ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
+              <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
+            ) : undefined
   const planShownWidth = () => document.querySelector<HTMLElement>('aside[aria-label="Study plan"]')?.offsetWidth ?? MIN_PLAN_WIDTH
   return (
     <main ref={mainRef} className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
@@ -723,7 +784,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                     {/* Auto shows what it drafted in the message; Manual shows it in the study plan beside the chat. */}
                     {mode === 'review' && (
                       <>
-                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research Goal" badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} description={m.proposal.goal} />
+                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research goal" badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} description={m.proposal.goal} />
                         <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} badge={briefTag(m.proposal, 'audience', m.proposal.audience, 'audience profile', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                         <ObjectivesTopicCard objectives={m.proposal.objectives} badge={briefTag(m.proposal, 'objectives', (m.proposal.objectives ?? []).join('\n'), 'learning objectives', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                       </>
@@ -750,6 +811,11 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                 {votes.panel(m.id, m.logId)}
               </div>
             ),
+          )}
+          {choicesNode && (
+            <div ref={choices.ref} className="chat-enter overflow-hidden rounded-2xl border border-border bg-surface">
+              {choicesNode}
+            </div>
           )}
           {status !== 'idle' && <AIMiniAvatar status="thinking" label={STATUS_LABELS[status] ?? thinkingLabel(!!proposal && anyPlanCard(cards), planComplete)} />}
           {error && status === 'idle' && (
@@ -781,6 +847,19 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
         />
         {/* The disclaimer sits 4px under the chat box (Tamy, 2026-11-17). */}
         <div className="flex flex-col gap-1">
+        {choicesNode && !choices.inView && (
+          <button
+            type="button"
+            className="self-start rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={() => {
+              const box = log.current
+              const target = choices.el
+              if (box && target) box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: "smooth" })
+            }}
+          >
+            <StatusTag status="pending">Needs your input</StatusTag>
+          </button>
+        )}
         <ChatInput
           // The empty attachment that turns on Send for the ticked objectives takes no space (the box would grow by its gap).
           className="[&_.flex-wrap:empty]:hidden"
@@ -788,7 +867,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onValueChange={setDraft}
           onSubmit={send}
           onPaste={(e) => pasteAsFile(e, file, setFile)}
-          placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything…' : proposal ? 'Add context, ask for changes, or ask me anything…' : 'Describe what you want to learn, or ask me anything…'}
+          placeholder={file ? '' : opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything…' : proposal ? 'Add context, ask for changes, or ask me anything…' : 'Describe what you want to learn, or ask me anything…'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}
@@ -798,63 +877,6 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
               // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).
               <></>
-            ) : undefined
-          }
-          choices={
-            // How to treat what the researcher brought is chosen on the Study Plan (Improve my questions and Build study, Tamy 2026-11-28), not with options here; a typed answer still works.
-            working || modeAsk ? undefined : link && !link.answered ? (
-              <Choices title="Paste the link to the site or prototype, or skip it for now.">
-                <ChatOption title="Skip" description="You can add the link later, on the screen recording questions." onClick={() => onSkipLink?.()} />
-              </Choices>
-            ) : improvement && !improvement.choice ? (
-              improvement.changes.length > 1 ? (
-                // Several suggestions: answered one at a time in the stepper, built on Done (2026-11-13). Typing "only 1 and 3" still works.
-                <ChatStepper
-                  title="Which improvements should I make?"
-                  doneLabel="Build study"
-                  disabled={status !== 'idle' || building}
-                  items={improvement.changes.map((c, i) => ({
-                    id: c.id,
-                    label: `${i + 1}. ${c.label}${c.size === 'minor' ? ' (small fix)' : ''}`,
-                    title: c.improved,
-                    detail: `Now: ${c.original}${c.reason ? `\n${c.reason}` : ''}`,
-                    choices: [
-                      { value: 'accept', title: 'Make this change' },
-                      { value: 'dismiss', title: 'Keep what I wrote' },
-                    ],
-                  }))}
-                  onDone={(answers) => {
-                    const numbers = improvement.changes.flatMap((c, i) => (answers[c.id] === 'accept' ? [i + 1] : []))
-                    if (!numbers.length) onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)
-                    else if (numbers.length === improvement.changes.length) onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)
-                    else onAnswerImprovement?.({ kind: 'some', numbers }, `Build with improvements ${numbers.join(', ')}`)
-                  }}
-                />
-              ) : (
-              <Choices title="Shall I build your study as written, or with these improvements?">
-                <ChatOption title={BUILD_AS_WRITTEN} description="Your goal, questions and messages stay exactly as you wrote them." onClick={() => onAnswerImprovement?.({ kind: 'asWritten' }, BUILD_AS_WRITTEN)} />
-                <ChatOption title={BUILD_WITH_IMPROVEMENTS} description="Applies the suggestions above. You can also say which ones, for example “only 1 and 3”." onClick={() => onAnswerImprovement?.({ kind: 'all' }, BUILD_WITH_IMPROVEMENTS)} />
-              </Choices>
-              )
-            ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} title={pending.question}>
-                {/* Picking an answer sends it, exactly as if the researcher had typed it, a moment after it shows as picked (`usePick`). */}
-                {pending.choices?.map((c) => {
-                  const key = `${c.label}-${c.description ?? ''}`
-                  return (
-                    <ChatOption
-                      key={key}
-                      title={c.label}
-                      description={c.description}
-                      className={choicePick.optionClass(key)}
-                      disabled={status !== 'idle' || building || (!!choicePick.picked && choicePick.picked !== key)}
-                      onClick={() => choicePick.pick(key, () => onSend(c.description ? `${c.label}: ${c.description}` : c.label, null, pickedMode))}
-                    />
-                  )
-                })}
-              </Choices>
-            ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
-              <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : undefined
           }
         />

@@ -571,7 +571,7 @@ export default function App() {
       setSelectedId(null)
       setActivityOpen(true)
       setRightPanel('activity')
-      later(q('button[aria-label^="Research Goal:"]'))
+      later(q('button[aria-label^="Research goal:"]'))
       return
     }
     if (f.target === 'audience') {

@@ -8,7 +8,7 @@ export function ObjectivesTopicCard({ objectives, badge, className, support }: {
   return (
     <TopicCard
       icon={<ListChecks size={24} aria-hidden />}
-      title="Learning Objectives"
+      title="Learning objectives"
       badge={badge}
       className={className}
       // The card wraps its description in a paragraph, so the list is made of spans.
