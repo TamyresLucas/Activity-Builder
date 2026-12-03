@@ -58,7 +58,7 @@ Commit message ends with the trailer from the session's attribution reminder (`C
 `.claude/scripts/ds-local-restore.sh`, restart the dev server, confirm `git status` is clean of `package.json`/lockfile changes.
 Then tell the user, concretely:
 1. Merge PR #N.
-2. Merge the **"Version Packages"** PR that the release workflow opens (this publishes to npm).
+2. Click **Approve and run** on the CI run of the **"Version Packages"** PR that the release workflow opens, then merge it (this publishes to npm).
 3. Run `/ds-adopt` (or tell you it's published).
 State that the live site is **unchanged** until then.
 
@@ -70,4 +70,4 @@ The user has authorized merging **low-risk** design-system PRs and publishing th
 - The release PR ("Version Packages") only bumps `@discuss-ds/ui` by a **patch** or an additive **minor** and its changelog lists only changesets you have already reviewed. Read its diff before merging.
 Merge with `gh pr merge <n> --merge` (the repo uses merge commits). Say what was merged and why it qualified.
 
-After the PR is opened and verified, if it qualifies as low risk you may merge it, wait for the "Version Packages" PR, check it qualifies, merge it, then continue with the `ds-adopt` steps. If it does not qualify, hand back the merge steps below.
+After the PR is opened and verified, if it qualifies as low risk you may merge it, wait for the "Version Packages" PR, check it qualifies, merge it once `check` has passed, then continue with the `ds-adopt` steps. If it does not qualify, hand back the merge steps below. Its CI run waits for the user to click **Approve and run** in GitHub Actions (a bot-opened PR; Claude can't approve it): link the user to that run (`gh run list -R TamyresLucas/Discuss-UI-Storybook --branch changeset-release/main`) and wait for their word before checking `check` and merging.

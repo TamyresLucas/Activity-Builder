@@ -4,11 +4,11 @@ Moved from CLAUDE.md (verbatim). Read before using a project skill or touching t
 
 The design system lives in a separate repo (`TamyresLucas/Discuss-UI-Storybook`) and is consumed from npm, so a visual/behaviour change goes through a release before it can reach this app. These skills automate that loop; the fiddly steps are scripts in `.claude/scripts/`.
 
-Skills run when you explicitly ask in chat ("adopt it", "deploy", "make that change in the design system") or via the slash command. A status remark alone ("the PR is merged") only triggers read-only checks and a question. Standing rule: low-risk design-system changes (patch, or additive backward-compatible minor; verified; only `packages/ui` source/tests/stories) are merged and released automatically, including the "Version Packages" PR; breaking/major or anything unusual always asks you first.
+Skills run when you explicitly ask in chat ("adopt it", "deploy", "make that change in the design system") or via the slash command. A status remark alone ("the PR is merged") only triggers read-only checks and a question. Exception (Tamy, 2026-12-03): a look or behaviour change asked for a component the design system also has (or a local stand-in for one) runs `/ds-change` automatically, in the same turn, without asking. Standing rule: low-risk design-system changes (patch, or additive backward-compatible minor; verified; only `packages/ui` source/tests/stories) are merged and released automatically, including the "Version Packages" PR; breaking/major or anything unusual always asks you first.
 
 | Skill | Use it to |
 |---|---|
-| `/ds-change <what should change>` | Check it against the design system's contribution criteria (stops if it fails), then implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
+| `/ds-change <what should change>` | Check it against the design system's contribution criteria (stops if it fails), then implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Merges and releases only under the low-risk standing rule; runs on its own for a change to a design-system-backed component. |
 | `/ds-triage [repo] [--report-only]` | Sort an app's components against the design system's contribution criteria (likely design system, unclear, app-only), review the unclear ones and record decisions. Never builds; promoted items go through `/ds-change`. |
 | `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
 | `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |

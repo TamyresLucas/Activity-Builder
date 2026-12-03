@@ -43,7 +43,7 @@ Details, the design-system checkout path and the deploy/Vercel/CI gotchas are in
 
 | Skill | Use it to |
 |---|---|
-| `/ds-change <what should change>` | Check it against the design system's contribution criteria (stops if it fails), then implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
+| `/ds-change <what should change>` | Check it against the design system's contribution criteria (stops if it fails), then implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Merges and releases only under the low-risk standing rule; runs on its own for a change to a design-system-backed component. |
 | `/ds-triage [repo] [--report-only]` | Sort an app's components against the design system's contribution criteria (likely design system, unclear, app-only), review the unclear ones and record decisions. Never builds; promoted items go through `/ds-change`. |
 | `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
 | `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |
