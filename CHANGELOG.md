@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- A look or behaviour change asked for a component the design system also has (or a local stand-in for one) now goes to the design system automatically through `/ds-change`, in the same turn and without asking (rule in CLAUDE.md and `/ds-change`). Claude doc needs update.
 - The quote above the chat box (an item picked with Ask AI, or selected text) has the page background colour instead of purple.
 - Claude now builds new UI from design-system primitives first, also when given a screenshot of another product: the procedure (map each element to a `@discuss-ds/ui` export, compose the rest, never restyle to copy the other look, send a new generic element through `/ds-change`) is in `docs/architecture/ui-layout.md` with a pointer in CLAUDE.md, and a project `PreToolUse` hook (`.claude/hooks/ds-primitives-first.mjs`, `.claude/settings.json`) reminds Claude of it with the design system's component list when it creates a new `.tsx` file under `src/` or writes a hand-styled `<button>`, `<input>`, `<select>` or `<textarea>`; it never blocks an edit. Claude doc needs update.
 - `/ds-change` no longer asks for a Figma design: a component designed in code is reviewed on its Storybook page, and a Figma link is only cited when one exists. Claude doc needs update.

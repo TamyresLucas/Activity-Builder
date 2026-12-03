@@ -25,6 +25,7 @@ Core files (the rest is in `docs/architecture/`, read the file for the area you 
 ## Design system rules
 - Use `@discuss-ds/ui` components; don't hand-roll buttons/inputs/cards. Icons: `@phosphor-icons/react`.
 - Building from a screenshot of another product or any new UI: map each element to a design-system primitive first, compose the rest, never restyle to copy the other look; a new generic element goes through `/ds-change` (procedure in [ui-layout.md](docs/architecture/ui-layout.md), "primitives first").
+- A look or behaviour change asked for a component that also exists in the design system (a DS component, or a local stand-in for one) is made in the design system too, **without asking** (standing permission, Tamy 2026-12-03): run `/ds-change` in the same turn, batched, besides the app fix. Ask only if it would make the DS component product-specific or isn't low risk.
 - The DS resets Tailwind's theme scales, so only token utilities exist (`bg-background`, `bg-card`, `text-card-foreground`, `text-muted-foreground`, `border-border`, `text-primary`, `rounded-md`, …). No raw palette colours or arbitrary colour values.
 - `text-foreground` is the brand purple; body text is `text-card-foreground`.
 - Page background is `bg-background`; `bg-surface` is white.

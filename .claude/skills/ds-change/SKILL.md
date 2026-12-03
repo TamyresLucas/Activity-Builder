@@ -1,6 +1,6 @@
 ---
 name: ds-change
-description: Make a design-system change that Activity Builder needs — implement it in the Discuss-UI-Storybook repo (component, tests, story, changeset), verify it locally in this app, open the PR, restore the app, and hand back the exact merge steps. Use when the user asks for a change to how a design-system component looks or behaves (e.g. "on hover the border should be 1px") rather than app-level code. Use only when they explicitly ask for that change.
+description: Make a design-system change that Activity Builder needs — implement it in the Discuss-UI-Storybook repo (component, tests, story, changeset), verify it locally in this app, open the PR, restore the app, and hand back the exact merge steps. Use when the user asks for a change to how a design-system component looks or behaves (e.g. "on hover the border should be 1px") rather than app-level code. Also use, without asking first, when the user asks for a look or behaviour change to an app component that is a local stand-in for (or the same as) a design-system component, so the design system gets the same change (standing permission, Tamy 2026-12-03).
 argument-hint: <what should change in the design system>
 ---
 
@@ -8,7 +8,9 @@ argument-hint: <what should change in the design system>
 
 Request: $ARGUMENTS
 
-An explicit request for a design-system change (or `/ds-change`) authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
+**Automatic follow-through (standing rule, Tamy 2026-12-03):** when the user asks for a look or behaviour change to something that also exists in the design system (a `@discuss-ds/ui` component, or an app file that is a local stand-in for one, e.g. "until the design system's X is released"), do not ask whether to change the design system too: make the app fix, then run this skill in the same turn for the design-system component (batched with any other open design-system work). Ask first only if the change would make the component product-specific, or it is not low risk under the standing rule below. Say in the reply that the design system got the change and link the PR.
+
+An explicit request for a design-system change (or `/ds-change`), or the automatic follow-through above, authorizes: pushing a branch and opening a PR in `TamyresLucas/Discuss-UI-Storybook`.
 Merging, publishing and deploying are separate: see the standing rule below. A change that is not low risk is never merged by you.
 
 ## 0. Batch, don't release per tweak
