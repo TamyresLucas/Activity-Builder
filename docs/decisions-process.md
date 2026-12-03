@@ -2,6 +2,9 @@
 
 Split from [decisions.md](decisions.md) by topic (2026-11-13, the file was over its size limit); moved verbatim. Same format: newest first, date, who asked, what, why.
 
+## 2026-12-03
+- **Figma is optional for design-system components** (Tamy): much of the design work happens directly in Claude Code, not in Figma, so requiring a Figma design before a component goes in would make Figma a bottleneck. A component built in code is reviewed on its Storybook page instead; a Figma link is cited when one exists. Neither blocks the PR, the merge or the release. Applies to the design system's contribution criteria (criterion 4) and `/ds-change`.
+
 ## 2026-10-30
 - **Two people edit the prompts in Braintrust, so saves are guarded and attributed** (user: Zolin edits first, then Tamy adjusts): `set` refuses a stale save (version check) so neither overwrites the other, records who and why, and the weekday sync warns when a saved text would break the app. Zolin works only in Braintrust, through Claude (not Claude Code), and does not commit; Tamy is the only Claude Code user and saves prompts only through the script, so a save the script did not make is reported as Zolin's (the Braintrust API gives no editor); he leaves a one-line reason in the Notes from editors table of the Claude doc.
 - **A weekday morning sync keeps the Claude doc equal to Braintrust** (user): a local scheduled task (weekdays at 10:00, user: first set for before 10:00, then corrected to 10:00) checks every saved prompt against the state the doc was last synced to and, for a Braintrust-only edit, updates the tab, the Flow table and the diagram, with the code-dependent rows marked for review instead of guessed. Local, not cloud, because it needs the Braintrust key in `.env.local`, the repo and the Claude Docs connector, which are on the user's machine. The check is free and the AI runs only when something changed.

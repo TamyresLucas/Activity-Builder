@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- `/ds-change` no longer asks for a Figma design: a component designed in code is reviewed on its Storybook page, and a Figma link is only cited when one exists. Claude doc needs update.
 - `/ds-change` now checks a new component, variant or prop against the design system's contribution criteria first, and stops with the reason if it fails (a recipe or snowflake stays in the app, a near duplicate becomes a change to the existing component). New `/ds-triage` skill and `.claude/scripts/ds-triage-scan.mjs` sort the app's components into likely design system, unclear and app-only, review the unclear ones and record decisions in `.claude/ds-triage-decisions.json`. Claude doc needs update.
 
 ## 2026-12-02

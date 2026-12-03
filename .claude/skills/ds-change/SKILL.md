@@ -27,7 +27,7 @@ If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in 
 3. **Unique:** the existing component it is closest to. If one is close, propose a variant or optional prop on that component instead of a new one.
 
 If all three pass, go on. If one fails, **stop before step 2**: tell the user which point failed, the level it points to (recipe, snowflake, or "change X instead") and what you'd do instead, and build it only if they say to go ahead anyway. A fix or visual tweak to an existing component skips points 2 and 3, but still must not make the component product-specific. Stories-only and docs-only changes skip the check.
-Also note for the PR whether a Figma design exists (criterion 4): without one the component's story is tagged `status:in-progress`, not `status:review`, and the PR says it needs a designer's review.
+Figma is optional (criterion 4): components are often designed directly in code. If a Figma design exists, cite it in the component's comment and the PR; if not, the Storybook page is the design to review, and the PR links it. Neither blocks the PR, the merge or the release.
 
 ## 2. Prepare the DS repo
 Run `.claude/scripts/ds-repo-prepare.sh`. It finds the checkout (see `ds-repo.sh`: `$DS_REPO`, then the git-ignored `.claude/ds-repo.local`, then `~/Discuss-UI-Storybook`; the path may contain spaces, always quote it), clones it if missing, and moves it to an up-to-date `main`.
