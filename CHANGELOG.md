@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- `/handoff-package` writes a parent tab per big feature (its PRD capability) with a sub-tab per sub-feature, and says when to run it: the parent once the shape is stable, each sub-tab once validated, updates only when something engineers rely on changes; the Design handoff doc now has a "Chat-based creation flow" parent over Ask AI comments. Claude doc needs update.
 - The Design handoff Claude doc is renamed "AI guided setup: Design handoff", and `/handoff-package` reads the PRD through the Atlassian connector and cites the requirement groups a feature serves; the Ask AI comments tab now cites the PRD, its accessibility requirements and three new open questions. Claude doc needs update.
 - `/handoff-package` links the governing PRD and Opp Brief and, when their broad criteria don't name a feature, marks it design-led with acceptance criteria for the PM to agree; the first handoff tab, Ask AI comments, is in the Design handoff Claude doc. Claude doc needs update.
 - A `/handoff-package <feature>` skill writes a feature's engineer handoff as a tab in the new Claude doc "Activity Builder: Design handoff" (overview, sources of truth, what to port or rebuild from the POC, a ten-section feature template based on specialists' practice) and runs design QA on it with `--qa`. Claude doc needs update.
