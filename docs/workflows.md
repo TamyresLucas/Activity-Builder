@@ -8,7 +8,8 @@ Skills run when you explicitly ask in chat ("adopt it", "deploy", "make that cha
 
 | Skill | Use it to |
 |---|---|
-| `/ds-change <what should change>` | Implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
+| `/ds-change <what should change>` | Check it against the design system's contribution criteria (stops if it fails), then implement the change in the design-system repo (component + test + story + changeset), verify it in this app with a local build, open the PR, restore the app. Never merges. |
+| `/ds-triage [repo] [--report-only]` | Sort an app's components against the design system's contribution criteria (likely design system, unclear, app-only), review the unclear ones and record decisions. Never builds; promoted items go through `/ds-change`. |
 | `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
 | `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |

@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-03
+- `/ds-change` now checks a new component, variant or prop against the design system's contribution criteria first, and stops with the reason if it fails (a recipe or snowflake stays in the app, a near duplicate becomes a change to the existing component). New `/ds-triage` skill and `.claude/scripts/ds-triage-scan.mjs` sort the app's components into likely design system, unclear and app-only, review the unclear ones and record decisions in `.claude/ds-triage-decisions.json`. Claude doc needs update.
+
 ## 2026-12-02
 - **Deployed** deploy-2026-12-02-2: dd73c83 to https://activity-builder-blush.vercel.app, 21 commits since the last deploy tag
 - The project Overview's left column can be up to 200px wider (1013px, was 813px); the right column keeps its 395px.

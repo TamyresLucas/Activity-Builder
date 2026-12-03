@@ -21,6 +21,14 @@ Every release costs several minutes of unavoidable waiting (PR merge, the releas
 ## 1. Decide where the change belongs
 If it is about how a `@discuss-ds/ui` component looks or behaves, it belongs in the design system, not as class overrides in the app. If it needs a *consumer-only* tweak (spacing around a component), do that in the app instead and say so.
 
+**Proposal check (before any code).** Read the design system's contribution criteria: `"$(.claude/scripts/ds-repo.sh)/.context/CONTRIBUTION_CRITERIA.md"` (if the checkout doesn't have it yet, `gh api repos/TamyresLucas/Discuss-UI-Storybook/contents/.context/CONTRIBUTION_CRITERIA.md --jq .content | base64 -d`). For a **new component, variant or prop**, check the three proposal points and say the result in one line each:
+1. **Free of product content:** it makes sense with other text and data; no Activity Builder types, state, copy or AI calls. Otherwise it is a *recipe* and stays in the app.
+2. **Shared need:** where it is or will be used (two or more places in this app, another product, or a gap the system already plans, such as a `status:todo` placeholder story). A single use with nothing planned is a *snowflake*.
+3. **Unique:** the existing component it is closest to. If one is close, propose a variant or optional prop on that component instead of a new one.
+
+If all three pass, go on. If one fails, **stop before step 2**: tell the user which point failed, the level it points to (recipe, snowflake, or "change X instead") and what you'd do instead, and build it only if they say to go ahead anyway. A fix or visual tweak to an existing component skips points 2 and 3, but still must not make the component product-specific. Stories-only and docs-only changes skip the check.
+Also note for the PR whether a Figma design exists (criterion 4): without one the component's story is tagged `status:in-progress`, not `status:review`, and the PR says it needs a designer's review.
+
 ## 2. Prepare the DS repo
 Run `.claude/scripts/ds-repo-prepare.sh`. It finds the checkout (see `ds-repo.sh`: `$DS_REPO`, then the git-ignored `.claude/ds-repo.local`, then `~/Discuss-UI-Storybook`; the path may contain spaces, always quote it), clones it if missing, and moves it to an up-to-date `main`.
 It **refuses without changing anything** if the checkout has uncommitted changes or the current branch has commits not on origin. If it refuses, tell the user what is in the way; never stash, reset or discard their work to get past it.
