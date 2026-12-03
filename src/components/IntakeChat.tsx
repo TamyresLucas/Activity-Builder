@@ -15,6 +15,7 @@ import {
   Timestamp,
   TopicCard,
   UserMessageBubble,
+  QuoteChip,
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -25,7 +26,6 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { PLAN_ASK_ITEMS, anyPlanCard, planCards } from '../intake/planCards'
-import { QuoteChip } from './QuoteChip'
 import { CommentBox } from './CommentBox'
 import { AskAiContext } from './CardAskAi'
 import { BUILD_NOW } from '../intake/skip'
@@ -917,15 +917,11 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
           trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
           disabled={status !== 'idle' || building}
+          quotes={quotes.map((q) => (
+            <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} removeLabel={`Remove “${q.label}”`} onRemove={() => setQuotes((all) => all.filter((x) => x.key !== q.key))} />
+          ))}
           attachments={
-            quotes.length ? (
-              <>
-                {quotes.map((q) => (
-                  <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} onRemove={() => setQuotes((all) => all.filter((x) => x.key !== q.key))} />
-                ))}
-                {file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
-              </>
-            ) : file ? (
+            file ? (
               <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />
             ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
               // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).

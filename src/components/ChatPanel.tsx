@@ -1,5 +1,4 @@
 import { ChatMarkdown } from './ChatMarkdown'
-import { QuoteChip } from './QuoteChip'
 import { AttachButton } from './AttachButton'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
@@ -24,6 +23,7 @@ import {
   TooltipTrigger,
   TopicCard,
   UserMessageBubble,
+  QuoteChip,
 } from '@discuss-ds/ui'
 import { CheckCircle, Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
@@ -613,16 +613,10 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             setFile(null)
           }}
           trailing={<AttachButton onClick={() => picker.current?.click()} />}
-          attachments={
-            file || quotes.length ? (
-              <>
-                {quotes.map((q) => (
-                  <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} onRemove={() => onRemoveQuote?.(q.key)} />
-                ))}
-                {file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
-              </>
-            ) : undefined
-          }
+          quotes={quotes.map((q) => (
+            <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} removeLabel={`Remove “${q.label}”`} onRemove={() => onRemoveQuote?.(q.key)} />
+          ))}
+          attachments={file ? <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} /> : undefined}
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
           choices={
             openReview ? (

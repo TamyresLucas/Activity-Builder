@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- Adopted @discuss-ds/ui 0.42.1 to 0.43.1: the quote above the chat box (an item picked with Ask AI, or selected text) is now the design system's QuoteChip, on the page background with a thin border, in the chat box's own quotes area; the app's local copy is gone. The Add a comment box stays the app's own until the design system's SelectionComment can keep Send disabled until something is typed.
 - The design-system skills cover local stand-ins: `/ds-change` changes the stand-in too and measures the design-system component on its Storybook preview when the app doesn't use it yet, `/ds-adopt` replaces stand-ins the release ships and deletes them, and `/ds-status` reports them and when a release PR is waiting for the designers' Approve and run. Claude doc needs update.
 - The workflow docs record that the release PR's Approve and run click stays manual on purpose, as the designers' review before a release. Claude doc needs update.
 - The design-system skills and docs now say that a release PR's CI waits for the user's Approve and run click before it can be merged, and the `/ds-change` rows no longer say it never merges (it merges low-risk changes under the standing rule). Claude doc needs update.
