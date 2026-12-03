@@ -3,12 +3,11 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, 
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale } from '@discuss-ds/ui'
+import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale, DiffText } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
 import { listRows, type ListRow } from '../../wordDiff'
-import { WordDiff } from '../WordDiff'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
@@ -208,7 +207,7 @@ function ChangedOption({ to, from, removed, children }: { to?: string; from: str
       {children}
       {to !== undefined && box && (
         <div className="pointer-events-none absolute flex items-center overflow-hidden text-body-base text-surface-foreground" style={box}>
-          <WordDiff before={from} after={to} className="truncate whitespace-nowrap" />
+          <DiffText before={from} after={to} className="truncate whitespace-nowrap" />
         </div>
       )}
     </div>

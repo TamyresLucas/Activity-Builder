@@ -1,27 +1,27 @@
 {
   "src/components/CommentBox.tsx": {
     "outcome": "rejected",
-    "reason": "Local stand-in for the design system SelectionComment; use SelectionComment requireComment (0.44.0) and delete it",
+    "reason": "Local stand-in for the design system SelectionComment; use SelectionComment requireComment (0.44.0) and delete it (done in 0.44.0 adoption; local copy deleted)",
     "date": "2026-12-03"
   },
   "src/components/TextDiff.tsx": {
     "outcome": "promoted",
-    "reason": "Generic before/after text diff, no product content, shared need with WordDiff: one design-system diff text component (pending /ds-change)",
+    "reason": "Generic before/after text diff, no product content, shared need with WordDiff: one design-system diff text component (design system 0.45.0, PR #169; local copy deleted)",
     "date": "2026-12-03"
   },
   "src/components/WordDiff.tsx": {
     "outcome": "promoted",
-    "reason": "Word-level diff, same new design-system diff text component as TextDiff (pending /ds-change)",
+    "reason": "Word-level diff, same new design-system diff text component as TextDiff (design system 0.45.0, PR #169; local copy deleted)",
     "date": "2026-12-03"
   },
   "src/components/AttachButton.tsx": {
     "outcome": "promoted",
-    "reason": "Change to ChatInput: an attach icon option instead of a restyled Button (pending /ds-change)",
+    "reason": "Change to ChatInput: an attach icon option instead of a restyled Button (design system 0.45.0, PR #169; local copy deleted)",
     "date": "2026-12-03"
   },
   "src/components/MinutesEdit.tsx": {
     "outcome": "promoted",
-    "reason": "Change to InlineEdit: a numeric variant instead of the hand-built read state (pending /ds-change, low priority)",
+    "reason": "Change to InlineEdit: a numeric variant instead of the hand-built read state (design system 0.45.0, PR #169; local copy deleted)",
     "date": "2026-12-03"
   },
   "src/components/SlidePanel.tsx": {

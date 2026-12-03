@@ -1,10 +1,9 @@
-import { QuestionCard, Tag } from '@discuss-ds/ui'
+import { QuestionCard, Tag, DiffText } from '@discuss-ds/ui'
 import { blankQuestion } from '../data/seed'
 import { METHODS } from '../methods'
 import { QUESTION_KIND_LABELS, type QuestionKind, type ResearchMethod } from '../types'
 import { QuestionBody } from './questions/QuestionBody'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
-import { WordDiff } from './WordDiff'
 
 /**
  * A question the review recommends adding, shown on the canvas where Apply adds it while its step is open (Tamy, 2026-12-01: the "ghost" variant of the question card). It is not a
@@ -20,7 +19,7 @@ export function GhostQuestionCard({ kind, text, options, method, tag = 'New ques
           <Tag variant="neutral">{tag}</Tag>
           <QuestionTypeMenu kind={kind} kinds={[kind]} label={(k) => METHODS[method].labels[k] ?? QUESTION_KIND_LABELS[k]} name="New question" />
         </div>
-        {before !== undefined && before.trim() !== text.trim() ? <WordDiff before={before} after={text} className="text-heading-h4 text-surface-foreground" /> : <p className="text-heading-h4 text-surface-foreground">{text}</p>}
+        {before !== undefined && before.trim() !== text.trim() ? <DiffText before={before} after={text} className="text-heading-h4 text-surface-foreground" /> : <p className="text-heading-h4 text-surface-foreground">{text}</p>}
         <QuestionBody question={question} method={method} onChange={() => undefined} locked />
       </QuestionCard>
     </section>

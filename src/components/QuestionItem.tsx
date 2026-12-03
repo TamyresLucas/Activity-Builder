@@ -1,9 +1,8 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, ChatCircle, Copy, Eye, Plus, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag } from '@discuss-ds/ui'
-import { MinutesEdit } from './MinutesEdit'
+import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Plus, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
+import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
@@ -19,7 +18,6 @@ import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, isDescription, type Question, type QuestionKind } from '../types'
 import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
-import { WordDiff } from './WordDiff'
 import type { ResearchMethod } from '../types'
 
 interface Props {
@@ -118,7 +116,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         title={question.text}
         // A proposed rewording reads inline in the title's place (removed words crossed out, added ones in green; Tamy, 2026-12-01): the design system's slot under a long title, opened
         // with a limit of 0, while the editable title is hidden (index.css, [data-rewording]).
-        {...(proposing ? { titleRecommendedNote: <WordDiff before={question.text} after={proposedText!} className="text-heading-h4 text-surface-foreground" /> } : {})}
+        {...(proposing ? { titleRecommendedNote: <DiffText before={question.text} after={proposedText!} className="text-heading-h4 text-surface-foreground" /> } : {})}
         titleMarks={titleProps.marks}
         onTitleMarkApply={titleProps.onMarkApply}
         onTitleMarkDismiss={titleProps.onMarkDismiss}
@@ -187,10 +185,17 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               onChange={locked ? undefined : (kind) => dispatch({ type: 'CHANGE_KIND', id: question.id, kind })}
             />
             {METHODS[method].perQuestionTime && !locked && (
-              <MinutesEdit
+              <InlineNumberEdit
+                size="sm"
+                icon={<Clock size={14} aria-hidden />}
+                aria-label={`Question ${index + 1}`}
                 value={question.minutes}
-                label={`Question ${index + 1}`}
-                onChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
+                min={1}
+                max={120}
+                unit={question.minutes === 1 ? 'minute' : 'minutes'}
+                readUnit="min"
+                onValueChange={(minutes) => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { minutes } })}
+                onClick={(e) => e.stopPropagation()}
               />
             )}
             {FEATURES.builderInferredTags && written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}

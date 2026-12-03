@@ -3,10 +3,9 @@ import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider } from '@discuss-ds/ui'
+import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
-import { CommentBox } from './components/CommentBox'
 import { quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
@@ -1774,7 +1773,17 @@ export default function App() {
           </div>
         )}
         {commentFor && (
-          <CommentBox anchor={commentFor.rect} about={quoteLabel(activity, commentFor.id)} onClose={() => setCommentFor(null)} onSubmit={(comment) => attachQuote(commentFor.id, comment)} />
+          <SelectionComment
+            open
+            requireComment
+            anchorRect={commentFor.rect}
+            align="start"
+            aria-label={`Comment on ${quoteLabel(activity, commentFor.id)}`}
+            placeholder="Add a comment"
+            sendLabel="Attach to the chat"
+            onOpenChange={(open) => !open && setCommentFor(null)}
+            onSubmit={(comment) => attachQuote(commentFor.id, comment)}
+          />
         )}
         {/* A build the researcher left goes on in the background (Tamy, 2026-12-02): this says so while it runs, then that the study is ready, with Open. A toast in the bottom-right
             corner (Tamy, 2026-12-02: it was an inline notice at the top). It stays while the study builds; ready or failed, it closes with its X, or Open. */}

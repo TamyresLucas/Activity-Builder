@@ -1,6 +1,5 @@
-import { Eye, Plus } from '@phosphor-icons/react'
+import { Clock, Eye, Plus } from '@phosphor-icons/react'
 import { IconTip } from './IconTip'
-import { MinutesEdit } from './MinutesEdit'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
@@ -9,8 +8,7 @@ import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { useProposal } from '../reviewProposal'
-import { WordDiff } from './WordDiff'
-import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard } from '@discuss-ds/ui'
+import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 
 interface Props {
   /** Anchor id, also used to scroll to the card. */
@@ -82,7 +80,20 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             <Badge type="secondary" className={selected ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
               {label}
             </Badge>
-            {minutes !== undefined && onMinutesChange && <MinutesEdit value={minutes} onChange={onMinutesChange} label={label} />}
+            {minutes !== undefined && onMinutesChange && (
+              <InlineNumberEdit
+                size="sm"
+                icon={<Clock size={14} aria-hidden />}
+                aria-label={label}
+                value={minutes}
+                min={1}
+                max={120}
+                unit={minutes === 1 ? 'minute' : 'minutes'}
+                readUnit="min"
+                onValueChange={onMinutesChange}
+                onClick={(e) => e.stopPropagation()}
+              />
+            )}
             {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
             {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
           </div>
@@ -131,7 +142,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           {...bodyProps}
         />
         {/* A review step's proposed rewording, read inline in the text's place (reviewProposal.ts). */}
-        {proposed && <WordDiff before={value} after={proposed} className="text-body-base text-surface-foreground" />}
+        {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>

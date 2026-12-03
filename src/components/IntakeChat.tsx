@@ -1,4 +1,3 @@
-import { AttachButton } from './AttachButton'
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { ChatStepper } from './ChatStepper'
 import {
@@ -16,6 +15,8 @@ import {
   TopicCard,
   UserMessageBubble,
   QuoteChip,
+  SelectionComment,
+  DiffText,
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -26,10 +27,8 @@ import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import { PLAN_ASK_ITEMS, anyPlanCard, planCards } from '../intake/planCards'
-import { CommentBox } from './CommentBox'
 import { AskAiContext } from './CardAskAi'
 import { BUILD_NOW } from '../intake/skip'
-import { TextDiff } from './TextDiff'
 import { BUILD_AS_WRITTEN, BUILD_WITH_IMPROVEMENTS, cutHeading, cutLines, fitHeading, fitLines, previewClose, previewIntro, reviewItems, type PlanFit, suggestionsIntro, suggestionsOutro, type ImprovementChoice } from '../intake/improvements'
 import { type ConfirmedSettings, type IntakeFile, type IntakeMode, type Proposal } from '../ai/intake'
 import { briefOf } from '../intake/researchType'
@@ -800,7 +799,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                             badge={c.size === 'minor' ? <Badge type="secondary">Small fix</Badge> : undefined}
                             description={
                               <span className="flex flex-col gap-1">
-                                <TextDiff before={c.original} after={c.improved} />
+                                <DiffText mode="whole" className="text-body-base" before={c.original} after={c.improved} />
                                 {c.probe ? <span className="text-body-small text-secondary-muted-foreground">The moderator also asks: {c.probe}</span> : null}
                                 <span className="text-body-small text-secondary-muted-foreground">{c.reason}</span>
                               </span>
@@ -915,7 +914,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onPaste={(e) => pasteAsFile(e, file, setFile)}
           placeholder={opening && messages.length === 0 ? OPENING_PLACEHOLDER : optionsShown ? optionsPlaceholder : awaitingAnswers ? 'Answer the question above, or ask me anything…' : proposal ? 'Add context, ask for changes, or ask me anything…' : 'Describe what you want to learn, or ask me anything…'}
           aria-label={awaitingAnswers ? 'Answer the question, or ask me anything' : 'Add context, ask for changes, or ask me anything'}
-          trailing={<AttachButton label="Attach a brief" onClick={() => picker.current?.click()} />}
+          onAttach={() => picker.current?.click()}
+          attachLabel="Attach a brief"
           disabled={status !== 'idle' || building}
           quotes={quotes.map((q) => (
             <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} removeLabel={`Remove “${q.label}”`} onRemove={() => setQuotes((all) => all.filter((x) => x.key !== q.key))} />
@@ -952,7 +952,19 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           <span className={`w-0.5 rounded-full transition-colors group-hover:bg-border group-focus-visible:bg-accent-foreground ${resizingPlan ? 'bg-accent-foreground' : ''}`} />
         </div>
       )}
-      {commentFor && <CommentBox anchor={commentFor.rect} about={commentFor.quote.label} onClose={() => setCommentFor(null)} onSubmit={attach} />}
+      {commentFor && (
+        <SelectionComment
+          open
+          requireComment
+          anchorRect={commentFor.rect}
+          align="start"
+          aria-label={`Comment on ${commentFor.quote.label}`}
+          placeholder="Add a comment"
+          sendLabel="Attach to the chat"
+          onOpenChange={(open) => !open && setCommentFor(null)}
+          onSubmit={attach}
+        />
+      )}
       {showBrief && proposal && <div className="contents" onMouseUp={onSelectText}><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
     </main>
   )

@@ -114,7 +114,7 @@
   }
 }
 
-/* A review step's proposed rewording (Tamy, 2026-12-01): the editable text is hidden and the rewording reads inline in its place (WordDiff), on a question (QuestionItem), the welcome
+/* A review step's proposed rewording (Tamy, 2026-12-01): the editable text is hidden and the rewording reads inline in its place (the design system's DiffText), on a question (QuestionItem), the welcome
    and goodbye (MessageCard) and the Summary's goal and audience (TextCard). */
 [data-rewording] button[aria-label^="Question title"],
 [data-rewording-text] > div:first-child {

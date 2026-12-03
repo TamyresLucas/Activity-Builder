@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- Adopted @discuss-ds/ui 0.43.1 to 0.45.0: the Add a comment box is the design system's SelectionComment (Send stays disabled until a comment is typed), the chat boxes' Attach button is ChatInput's own attach option, proposed rewordings and improvements show with the design system's DiffText, and a card's minutes are edited with its InlineNumberEdit; the app's local CommentBox, AttachButton, TextDiff, WordDiff and MinutesEdit are gone.
 - Recorded the first design-system triage decisions: TextDiff and WordDiff (one diff text component), AttachButton (a ChatInput attach option) and MinutesEdit (a numeric InlineEdit) are marked for the design system, CommentBox is replaced by SelectionComment at the next adoption, and 14 components stay in the app as recipes; ChatMarkdown is left undecided.
 - A weekly local scheduled task (`ds-triage-weekly`, Mondays at 10:00) runs `/ds-triage` in report-only mode, so new components that may belong in the design system are listed for a decision; documented in the workflow docs. Claude doc needs update.
 - **Deployed** deploy-2026-12-03: 9118379 to https://activity-builder-blush.vercel.app, 10 commits since the last deploy tag

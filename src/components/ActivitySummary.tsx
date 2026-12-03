@@ -2,7 +2,7 @@ import { FEATURES } from '../features'
 import { STUDY_DETAILS_SUPPORT, StudyDetailsList } from './StudyDetailsList'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
@@ -19,7 +19,6 @@ import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
 import { useProposal } from '../reviewProposal'
-import { WordDiff } from './WordDiff'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, hasStudyDetails, objectivesOf, type Activity, type BriefField, type LearningObjective, type StudyDetails } from '../types'
 
 interface Props {
@@ -115,7 +114,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           textClassName="whitespace-pre-line"
           {...textProps}
         />
-        {proposed && <WordDiff before={value} after={proposed} className="text-body-base text-surface-foreground" />}
+        {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
         {below && (
           <div className="cursor-default" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>

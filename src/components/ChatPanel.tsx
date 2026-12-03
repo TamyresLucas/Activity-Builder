@@ -1,5 +1,4 @@
 import { ChatMarkdown } from './ChatMarkdown'
-import { AttachButton } from './AttachButton'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
 import {
@@ -612,7 +611,8 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             onDraftChange('')
             setFile(null)
           }}
-          trailing={<AttachButton onClick={() => picker.current?.click()} />}
+          onAttach={() => picker.current?.click()}
+          attachAriaLabel="Attach a file"
           quotes={quotes.map((q) => (
             <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} removeLabel={`Remove “${q.label}”`} onRemove={() => onRemoveQuote?.(q.key)} />
           ))}

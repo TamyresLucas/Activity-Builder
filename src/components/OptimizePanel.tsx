@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Button } from '@discuss-ds/ui'
+import { Button, DiffText } from '@discuss-ds/ui'
 import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { canApply, noteTypeOf, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { editActions } from '../quality/noteActions'
-import { TextDiff } from './TextDiff'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
 const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
@@ -257,8 +256,8 @@ export function OptimizePanel({
             </div>
             <div className="flex flex-col gap-3 p-4">
               {!(note.kind === 'finding' && note.group) && <p className="text-ui-label text-surface-foreground">{note.kind === 'newQuestion' ? 'Add this question here' : note.title}</p>}
-              {note.kind === 'newQuestion' && <TextDiff tone="success" before="" after={note.text} />}
-              {'after' in note && note.after !== undefined && <TextDiff tone="success" before={'before' in note ? (note.before ?? '') : ''} after={note.after} />}
+              {note.kind === 'newQuestion' && <DiffText mode="whole" tone="success" className="text-body-base text-surface-foreground" before="" after={note.text} />}
+              {'after' in note && note.after !== undefined && <DiffText mode="whole" tone="success" className="text-body-base text-surface-foreground" before={'before' in note ? (note.before ?? '') : ''} after={note.after} />}
               {note.kind === 'suggestion' && note.change.probe && <p className="text-body-small text-muted-foreground">The moderator also asks: {note.change.probe}</p>}
               {note.kind === 'newQuestion' && (
                 <p className="text-body-small text-secondary-muted-foreground">

@@ -1,4 +1,3 @@
-import { AttachButton } from './AttachButton'
 import { pasteAsFile } from './pasteAsFile'
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Badge, Button, ChatInput, FileAttachment, ToastInline, TopicCard } from '@discuss-ds/ui'
@@ -304,7 +303,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
           // The example stays with a file attached, until something is typed (Tamy, 2026-12-02).
           placeholder="For example: Why do customers order less after their first few deliveries?"
           aria-label="What are you trying to learn?"
-          trailing={<AttachButton onClick={() => picker.current?.click()} />}
+          onAttach={() => picker.current?.click()}
+          attachAriaLabel="Attach a file"
           onSubmit={(value) => onStart(value, file, mode)}
           attachments={file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
         />
