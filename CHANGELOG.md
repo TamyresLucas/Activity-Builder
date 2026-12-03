@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- The workflow docs record that the release PR's Approve and run click stays manual on purpose, as the designers' review before a release. Claude doc needs update.
 - The design-system skills and docs now say that a release PR's CI waits for the user's Approve and run click before it can be merged, and the `/ds-change` rows no longer say it never merges (it merges low-risk changes under the standing rule). Claude doc needs update.
 - A look or behaviour change asked for a component the design system also has (or a local stand-in for one) now goes to the design system automatically through `/ds-change`, in the same turn and without asking (rule in CLAUDE.md and `/ds-change`). Claude doc needs update.
 - The quote above the chat box (an item picked with Ask AI, or selected text) has the page background colour instead of purple.
