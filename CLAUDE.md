@@ -50,7 +50,7 @@ Details, the design-system checkout path and the deploy/Vercel/CI gotchas are in
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
 | `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
 | `/prompts-in-braintrust` | Change a prompt's text, rule or model directly in Braintrust (show the saved text, edit, save a new version, verify). No commit or deploy. |
-| `/handoff-package <feature> [--qa]` | Write or update a feature's engineer handoff as a tab in the Claude doc [Activity Builder: Design handoff](https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1) (links the PMs' Confluence PRD, never edits it), or run design QA on it. |
+| `/handoff-package <feature> [--qa]` | Write or update a feature's engineer handoff as a tab in the Claude doc [AI guided setup: Design handoff](https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1) (links the PMs' Confluence PRD, never edits it), or run design QA on it. |
 | `/keep-docs-lean` | Add or move documentation without growing CLAUDE.md past its limit. |
 | `/sync-flow-from-braintrust` | Bring the Claude doc up to date with prompts edited only in Braintrust. Runs as a local scheduled task every weekday at 10:00 (see docs/workflows.md). |
 
