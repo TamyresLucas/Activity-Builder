@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- Recorded the first design-system triage decisions: TextDiff and WordDiff (one diff text component), AttachButton (a ChatInput attach option) and MinutesEdit (a numeric InlineEdit) are marked for the design system, CommentBox is replaced by SelectionComment at the next adoption, and 14 components stay in the app as recipes; ChatMarkdown is left undecided.
 - A weekly local scheduled task (`ds-triage-weekly`, Mondays at 10:00) runs `/ds-triage` in report-only mode, so new components that may belong in the design system are listed for a decision; documented in the workflow docs. Claude doc needs update.
 - **Deployed** deploy-2026-12-03: 9118379 to https://activity-builder-blush.vercel.app, 10 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.42.1 to 0.43.1: the quote above the chat box (an item picked with Ask AI, or selected text) is now the design system's QuoteChip, on the page background with a thin border, in the chat box's own quotes area; the app's local copy is gone. The Add a comment box stays the app's own until the design system's SelectionComment can keep Send disabled until something is typed.
