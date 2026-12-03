@@ -7,7 +7,7 @@ import { ArrowBendUpLeft, X } from '@phosphor-icons/react'
  */
 export function QuoteChip({ quote, hasComment, onRemove }: { quote: string; hasComment?: boolean; onRemove: () => void }) {
   return (
-    <span className="flex max-w-full min-w-0 items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-2.5 text-body-small text-surface-foreground">
+    <span className="flex max-w-full min-w-0 items-center gap-2 rounded-lg bg-background py-1 pr-1 pl-2.5 text-body-small text-surface-foreground">
       <ArrowBendUpLeft size={14} aria-hidden className="shrink-0 text-secondary-muted-foreground" />
       <span className="min-w-0 truncate">“{quote}”</span>
       {hasComment && <Badge type="secondary">With reply</Badge>}
