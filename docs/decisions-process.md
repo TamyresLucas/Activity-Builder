@@ -3,6 +3,7 @@
 Split from [decisions.md](decisions.md) by topic (2026-11-13, the file was over its size limit); moved verbatim. Same format: newest first, date, who asked, what, why.
 
 ## 2026-12-03
+- **Design-system primitives first, enforced by a reminder hook, not a block** (Tamy): screenshots of components from other products are often attached as references, and Claude tended to rebuild elements such as buttons instead of using the design system's. The reference now gives structure and function and the design system gives the look. A hook that blocks edits would stop legitimate app-only recipes and code that only touches existing markup, so the hook adds context (the procedure and the component list) when a new component file is created or a hand-styled control is written, and leaves the decision to the procedure and `/ds-change`'s proposal check.
 - **Figma is optional for design-system components** (Tamy): much of the design work happens directly in Claude Code, not in Figma, so requiring a Figma design before a component goes in would make Figma a bottleneck. A component built in code is reviewed on its Storybook page instead; a Figma link is cited when one exists. Neither blocks the PR, the merge or the release. Applies to the design system's contribution criteria (criterion 4) and `/ds-change`.
 
 ## 2026-10-30
