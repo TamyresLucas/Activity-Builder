@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- `/handoff-package` links the governing PRD and Opp Brief and, when their broad criteria don't name a feature, marks it design-led with acceptance criteria for the PM to agree; the first handoff tab, Ask AI comments, is in the Design handoff Claude doc. Claude doc needs update.
 - A `/handoff-package <feature>` skill writes a feature's engineer handoff as a tab in the new Claude doc "Activity Builder: Design handoff" (overview, sources of truth, what to port or rebuild from the POC, a ten-section feature template based on specialists' practice) and runs design QA on it with `--qa`. Claude doc needs update.
 - **Deployed** deploy-2026-12-03-2: 82e2071 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.43.1 to 0.45.0: the Add a comment box is the design system's SelectionComment (Send stays disabled until a comment is typed), the chat boxes' Attach button is ChatInput's own attach option, proposed rewordings and improvements show with the design system's DiffText, and a card's minutes are edited with its InlineNumberEdit; the app's local CommentBox, AttachButton, TextDiff, WordDiff and MinutesEdit are gone.
