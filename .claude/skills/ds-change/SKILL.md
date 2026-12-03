@@ -49,6 +49,7 @@ Update existing tests that pinned old behaviour. One lint error already exists i
 
 ## 4. Verify in the real app
 Follow the `ds-try-local` skill (install the working tree → restart dev server → measure each state → **restore**). Report measured values, not impressions. If you could not check something visually, say so.
+If the app doesn't render the design-system component yet (it still uses a local stand-in), make the same change in the stand-in so the app matches now, and measure the design-system component on the PR's Vercel Storybook preview (`getComputedStyle` on its story) instead; say that the app itself shows the stand-in until `/ds-adopt`.
 
 ## 5. Commit, push, PR
 Commit message ends with the trailer from the session's attribution reminder (`Co-Authored-By: …`); the PR body ends with the `🤖 Generated with [Claude Code]` line.
