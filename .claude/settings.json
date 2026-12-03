@@ -18,7 +18,8 @@
     "dev-handoff-doc@discuss-ai-designops": true,
     "keep-docs-lean@discuss-ai-designops": true,
     "vercel-ship@discuss-ai-designops": true,
-    "braintrust-prompts@discuss-ai-designops": true
+    "braintrust-prompts@discuss-ai-designops": true,
+    "designops-skills@discuss-ai-designops": true
   },
   "extraKnownMarketplaces": {
     "discuss-ai-designops": {
