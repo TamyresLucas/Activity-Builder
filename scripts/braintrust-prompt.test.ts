@@ -8,7 +8,7 @@ import { PROMPTS } from '../src/ai/promptRegistry'
 import { problemsWith, promptFingerprint } from '../src/ai/promptChecks'
 
 /**
- * Reads and changes the prompts where they are managed: in Braintrust. It does nothing unless PROMPT_ACTION is set (see .claude/skills/prompts-in-braintrust/SKILL.md):
+ * Reads and changes the prompts where they are managed: in Braintrust. It does nothing unless PROMPT_ACTION is set (see the prompts-in-braintrust skill, plugin braintrust-prompts; settings .claude/braintrust.json):
  *
  *   PROMPT_ACTION=status pnpm exec vitest run scripts/braintrust-prompt.test.ts
  *       every prompt: its saved model, and whether its text is the code's, was edited in Braintrust, or is missing

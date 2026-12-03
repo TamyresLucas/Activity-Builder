@@ -12,5 +12,20 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "discuss-ds-workflow@discuss-ai-designops": true,
+    "dev-handoff-doc@discuss-ai-designops": true,
+    "keep-docs-lean@discuss-ai-designops": true,
+    "vercel-ship@discuss-ai-designops": true,
+    "braintrust-prompts@discuss-ai-designops": true
+  },
+  "extraKnownMarketplaces": {
+    "discuss-ai-designops": {
+      "source": {
+        "source": "github",
+        "repo": "TamyresLucas/Discuss-AI-DesignOps"
+      }
+    }
   }
 }

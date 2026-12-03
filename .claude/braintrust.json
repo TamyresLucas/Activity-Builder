@@ -1,0 +1,19 @@
+{
+  "project": "AI Guided Setup - AI Interviews",
+  "registry": "src/ai/promptRegistry.ts",
+  "commands": {
+    "status": "PROMPT_ACTION=status pnpm exec vitest run scripts/braintrust-prompt.test.ts --reporter=verbose",
+    "show": "PROMPT_ACTION=show PROMPT_SLUG=<slug> PROMPT_OUT=<file> pnpm exec vitest run scripts/braintrust-prompt.test.ts",
+    "set": "PROMPT_ACTION=set PROMPT_SLUG=<slug> PROMPT_FILE=<file> PROMPT_MODEL=<model> PROMPT_EFFORT=<effort> PROMPT_BASE=<version> PROMPT_NOTE=\"<why>\" pnpm exec vitest run scripts/braintrust-prompt.test.ts",
+    "checkManaged": "CHECK_MANAGED=1 pnpm exec vitest run scripts/check-managed.test.ts --reporter=verbose",
+    "push": "PUSH_PROMPTS=1 pnpm exec vitest run scripts/push-prompts.test.ts"
+  },
+  "doc": "https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW",
+  "flows": "src/ai/promptFlows.ts",
+  "sync": {
+    "check": "FLOW_SYNC=check pnpm exec vitest run scripts/flow-sync.test.ts --reporter=verbose",
+    "record": "FLOW_SYNC=record FLOW_SLUGS=<slug,slug> pnpm exec vitest run scripts/flow-sync.test.ts",
+    "state": "docs/ai-flow-sync.json"
+  },
+  "notes": "docs/skill-notes.md#braintrust-prompts"
+}

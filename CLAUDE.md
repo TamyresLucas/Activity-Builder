@@ -38,8 +38,8 @@ Blocks, logic/branching, diagram, blueprint, print, pagination. (Preview is enab
 ## Shipping policy
 Full rules in [docs/shipping.md](docs/shipping.md); read it before committing or deploying. In short: one request = one batch; commit every verified request locally and run `.claude/scripts/deploy-backlog.sh`; deploy only on a trigger (user says ship/deploy, the work is big or old, it touches a risky path, or the user is wrapping up); never deploy when the user said to hold, when something failed or wasn't verified, or for a risky design-system change. Always say plainly what was and wasn't shipped.
 
-## Workflows (project skills in `.claude/skills/`)
-Details, the design-system checkout path and the deploy/Vercel/CI gotchas are in [docs/workflows.md](docs/workflows.md). Skills run when the user explicitly asks or via the slash command.
+## Workflows (shared plugins, not project skills)
+All skills come from the shared plugins repo [Discuss-AI-DesignOps](https://github.com/TamyresLucas/Discuss-AI-DesignOps), installed in `.claude/settings.json`; this repo's values are in `.claude/{ds-workflow,dev-handoff,deploy,braintrust}.json` and its rules for them in [docs/skill-notes.md](docs/skill-notes.md). No skills in `.claude/skills/`: a new or changed skill goes to that repo, generic (rule in [docs/workflows.md](docs/workflows.md), with the gotchas). Skills run when the user explicitly asks or via the slash command.
 
 | Skill | Use it to |
 |---|---|
@@ -50,7 +50,7 @@ Details, the design-system checkout path and the deploy/Vercel/CI gotchas are in
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
 | `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
 | `/prompts-in-braintrust` | Change a prompt's text, rule or model directly in Braintrust (show the saved text, edit, save a new version, verify). No commit or deploy. |
-| `/handoff-package <feature> [--qa]` | Write or update a feature's engineer handoff as a tab in the Claude doc [AI guided setup: Design handoff](https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1) (links the PMs' Confluence PRD, never edits it), or run design QA on it. |
+| `/dev-handoff-doc <sub-feature> [--qa]` | Write or update a feature's engineer handoff as a sub-tab in the Claude doc [AI guided setup: Design handoff](https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1) (links the PMs' Confluence PRD, never edits it), or run design QA on it. |
 | `/keep-docs-lean` | Add or move documentation without growing CLAUDE.md past its limit. |
 | `/sync-flow-from-braintrust` | Bring the Claude doc up to date with prompts edited only in Braintrust. Runs as a local scheduled task every weekday at 10:00 (see docs/workflows.md). |
 

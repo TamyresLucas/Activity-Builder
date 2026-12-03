@@ -8,7 +8,7 @@ import { PROMPTS } from '../src/ai/promptRegistry'
 import { problemsWith, promptFingerprint } from '../src/ai/promptChecks'
 
 /**
- * The check behind the weekday sync of the Claude doc with Braintrust (see .claude/skills/sync-flow-from-braintrust/SKILL.md). It does nothing unless FLOW_SYNC is set:
+ * The check behind the weekday sync of the Claude doc with Braintrust (see the sync-flow-from-braintrust skill, plugin braintrust-prompts; settings .claude/braintrust.json). It does nothing unless FLOW_SYNC is set:
  *
  *   FLOW_SYNC=check pnpm exec vitest run scripts/flow-sync.test.ts
  *       reads every saved prompt in Braintrust (text, model, reasoning effort), compares its fingerprint with the one in docs/ai-flow-sync.json (the state the Claude doc was last

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- Every skill now comes from the shared Discuss-AI-DesignOps plugins (design system, handoff, docs, deploy, Braintrust prompts), installed for the project in `.claude/settings.json`; the local `.claude/skills/` and design-system scripts are gone, this repo's values are in `.claude/{ds-workflow,dev-handoff,deploy,braintrust}.json` and its rules in `docs/skill-notes.md`. Claude doc needs update.
 - The shared plugins repo is on GitHub as TamyresLucas/Discuss-AI-DesignOps (private), installable as a Claude Code plugin marketplace. Claude doc needs update.
 - Generic copies of the design-system skills (`discuss-ds-workflow`: triage, change, try-local, status, adopt, with settings per app) and of `/keep-docs-lean` are in `~/claude-skills` and sent to the organization's plugin library for review. Claude doc needs update.
 - A generic copy of `/handoff-package`, the `dev-handoff-doc` plugin, is in the new local `~/claude-skills` marketplace repo and sent to the organization's plugin library for review; docs/workflows.md says how shared skill copies are kept. Claude doc needs update.

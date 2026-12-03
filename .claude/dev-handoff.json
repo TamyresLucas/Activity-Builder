@@ -1,0 +1,23 @@
+{
+  "doc": "https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1",
+  "prd": [
+    "https://confluence-voxco.atlassian.net/wiki/spaces/PRD/pages/1302036481/PRD+AI+Interview+Setup",
+    "https://confluence-voxco.atlassian.net/wiki/spaces/PRD/pages/1313210375/Opp+Brief+AI+Interview+AI+Guided+Setup"
+  ],
+  "confluenceSite": "confluence-voxco.atlassian.net",
+  "prototype": {
+    "live": "https://activity-builder-blush.vercel.app",
+    "repo": "https://github.com/TamyresLucas/Activity-Builder",
+    "version": "git describe --tags --match 'deploy-*' --abbrev=0"
+  },
+  "designSystem": {
+    "package": "@discuss-ds/ui",
+    "storybook": "https://discuss-design-system-tamyres-projects.vercel.app",
+    "storyUrl": "https://discuss-design-system-tamyres-projects.vercel.app/?path=/story/{id}"
+  },
+  "appOnlyComponents": ".claude/ds-triage-decisions.json",
+  "promptsIndex": "https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW",
+  "decisionsLog": "docs/decisions.md",
+  "architectureDocs": "docs/architecture",
+  "notes": "docs/skill-notes.md#design-handoff"
+}

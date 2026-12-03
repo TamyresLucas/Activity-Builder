@@ -1,0 +1,14 @@
+{
+  "package": "@discuss-ds/ui",
+  "repo": "TamyresLucas/Discuss-UI-Storybook",
+  "packageDir": "packages/ui",
+  "componentsDir": "src/components",
+  "appSrc": "src",
+  "productWords": ["Activity", "Study", "Quality", "Brief", "Intake", "Scratch", "Proposal", "Objective", "Audience", "Probe", "Translat", "Optimize", "Outline", "Launch", "Goodbye", "Recommendation", "Feedback", "Plan"],
+  "devServer": "dev",
+  "deploy": "deploy-app",
+  "changelog": "CHANGELOG.md",
+  "autoMergeLowRisk": true,
+  "autoFollowThrough": true,
+  "notes": "docs/skill-notes.md#design-system"
+}
