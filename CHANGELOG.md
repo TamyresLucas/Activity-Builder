@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-03
+- A new or changed shared skill now reaches this repo in the same request: `~/claude-skills/scripts/ship-plugin.sh <plugin>` validates, refuses an unbumped version, pushes, and updates or installs the plugin here. Claude doc needs update.
 - Shared skills reach projects through the Discuss-AI-DesignOps GitHub marketplace; submitting them to the claude.ai library is optional, so no admin approval is needed. Claude doc needs update.
 - Every skill now comes from the shared Discuss-AI-DesignOps plugins (design system, handoff, docs, deploy, Braintrust prompts), installed for the project in `.claude/settings.json`; the local `.claude/skills/` and design-system scripts are gone, this repo's values are in `.claude/{ds-workflow,dev-handoff,deploy,braintrust}.json` and its rules in `docs/skill-notes.md`. Claude doc needs update.
 - The shared plugins repo is on GitHub as TamyresLucas/Discuss-AI-DesignOps (private), installable as a Claude Code plugin marketplace. Claude doc needs update.
