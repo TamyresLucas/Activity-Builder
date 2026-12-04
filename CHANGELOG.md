@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A new AI interview is in the Overview's table as a Draft from the researcher's first message in the Share brief or idea chat; the study the chat builds replaces that row instead of adding another.
 - A study's More menu on the Overview starts with Preview study, like the row's Preview button (which doesn't open anything yet either).
 - **Deployed** deploy-2026-12-04-9: 9ffb4fd to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.47.0 to 0.47.1: a menu item with a description lines its icon up with the label, so the app's own fix on the Download responses item is gone (no visible change).

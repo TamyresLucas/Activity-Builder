@@ -382,6 +382,7 @@ export default function App() {
     if (opened) setProject(opened.projectName)
     // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
     intake.reset()
+    draftStudyId.current = null
     if (id !== NEW_ACTIVITY) switchTo(id)
   }
   // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
@@ -1106,6 +1107,19 @@ export default function App() {
    */
   const buildToken = useRef(0)
   const leftBuilds = useRef(new Set<number>())
+  /**
+   * A new study is in the Overview's table from the researcher's first message in the New study chat (Tamy, 2026-12-04), as a Draft that isn't opened. The study the chat builds takes its
+   * id, so it replaces that row instead of adding another. Leaving the chat before building keeps the Draft.
+   */
+  const draftStudyId = useRef<string | null>(null)
+  const sendIntake: typeof intake.send = (text, ...rest) => {
+    if (!draftStudyId.current && !intake.messages.some((m) => m.role === 'user')) {
+      const draft = blankActivity('', 'unknown', project)
+      draftStudyId.current = draft.id
+      storeActivity(draft)
+    }
+    return intake.send(text, ...rest)
+  }
   const inFront = (token: number) => !leftBuilds.current.has(token)
   const [backgroundBuild, setBackgroundBuild] = useState<{ status: 'building' } | { status: 'ready'; id: string; name: string } | { status: 'failed' } | null>(null)
   const leaveBuild = () => {
@@ -1225,6 +1239,8 @@ export default function App() {
       if (inFront(token)) setBuilding(false)
     }
     if (!intake.proposal || !method) return stopBuilding()
+    // Read before the first wait: leaving while it builds starts a new chat, which forgets the Draft.
+    const draftId = draftStudyId.current
     const prep = prepared ?? (await prepareStudy(confirmed, token))
     if (!prep) return stopBuilding()
     let created = prep.created
@@ -1251,6 +1267,7 @@ export default function App() {
     }
     const named = await naming
     if (named) created = { ...created, name: named }
+    if (draftId) created = { ...created, id: draftId }
     setBuild(null)
     const front = inFront(token)
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
@@ -1300,6 +1317,7 @@ export default function App() {
     openChat()
     chat.seed(history, created.id)
     intake.reset()
+    draftStudyId.current = null
     void chat.announce(created, `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}`, intake.mode)
   }
 
@@ -1653,7 +1671,7 @@ export default function App() {
           />
           {creating ? (
             intake.messages.length === 0 && !intake.opened ? (
-              <NewActivityScreen onStart={(text, file, mode) => void intake.send(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
+              <NewActivityScreen onStart={(text, file, mode) => void sendIntake(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
             ) : (
               <IntakeChat
                 opening={intake.opened}
@@ -1663,7 +1681,7 @@ export default function App() {
                 error={intake.error}
                 building={building}
                 mode={intake.mode}
-                onSend={(text, file, mode, ticked, stimuli) => void intake.send(text, file, mode, false, ticked, stimuli)}
+                onSend={(text, file, mode, ticked, stimuli) => void sendIntake(text, file, mode, false, ticked, stimuli)}
                 onRegenerate={() => void intake.regenerate()}
                 onEditLast={(text) => void intake.editLast(text)}
                 method={intake.method}
