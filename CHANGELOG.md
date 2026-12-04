@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The AI assistant panel's messages and chat box have the same 16px side margins as the Outline panel (they were 24px).
 - The AI assistant shows the conversation from the New study chat with the same formatting: the opening message has its greeting heading and a list with the labels in bold, and each reply keeps the question it asked and what the chat said next.
 - The right side panel has a fixed width and can no longer be resized; only the AI assistant panel on the left can be widened by dragging its edge (419px to 720px, remembered between visits).
 - A chat message shown with the research goal, audience and objectives cards leaves out the reply's bullets that repeat them (Who, Topics and the like); other bullets, such as the device, stay.

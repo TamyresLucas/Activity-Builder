@@ -506,7 +506,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
       </div>
       {/* Everything under the header scrolls as one, so the scrollbar runs the panel's full height below the header; the chat box stays at the bottom (sticky) over the messages (Tamy, 2026-11-25). */}
       <div ref={log} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-1 flex-col gap-6 p-6 pt-8" role="log" aria-live="polite">
+      <div className="flex flex-1 flex-col gap-6 px-4 pt-8 pb-6" role="log" aria-live="polite">
         {messages.length === 0 && (
           // A new chat: the greeting and the options sit at the bottom left, one option per line.
           <div className="mt-auto flex flex-col items-start">
@@ -573,7 +573,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
         )}
         {status !== 'idle' && <AIMiniAvatar status={status} label={statusText} />}
       </div>
-      <div className="sticky bottom-0 bg-background p-6 pt-0">
+      <div className="sticky bottom-0 bg-background px-4 pb-6">
         <input
           ref={picker}
           type="file"
