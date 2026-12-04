@@ -87,7 +87,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
       }}
     >
       <div className="flex flex-col gap-2 p-4">
-        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+        <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {label}
           {tag}
           {(askAi || action) && (
@@ -161,7 +161,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
       }}
     >
       <div className="flex flex-col gap-2 p-4">
-        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+        <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           Learning objectives
           {tag}
           <span className="ml-auto">
@@ -204,7 +204,7 @@ function StudyDetailsCard({ activity, onChange }: { activity: Activity; onChange
       }}
     >
       <div className="flex flex-col gap-2 p-4">
-        <p className="flex items-center gap-2 text-ui-label text-surface-foreground">
+        <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           Study details
           <span className="ml-auto">
             <CardAskAi id={ASK_AI_TEXT_IDS.details} label="study details" />
