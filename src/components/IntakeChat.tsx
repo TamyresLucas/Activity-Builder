@@ -459,7 +459,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const [draft, setDraft] = useState('')
-  // What the next message is about, as quotes above the chat box (Tamy, 2026-12-02): a Study Plan step picked with Ask AI, or text selected in the chat or the plan, each with the comment
+  // What the next message is about, as quotes above the chat box (Tamy, 2026-12-02): a Study Plan step picked with Ask AI, with the comment
   // written in the box that opened beside it. Sending puts them in front of the message and clears them.
   const [quotes, setQuotes] = useState<IntakeQuote[]>([])
   const [commentFor, setCommentFor] = useState<{ quote: Omit<IntakeQuote, 'comment'>; rect: DOMRect } | null>(null)
@@ -475,16 +475,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
     const anchor = document.activeElement as HTMLElement | null
     if (item) setCommentFor({ quote: { key: id, label: item.words.charAt(0).toUpperCase() + item.words.slice(1), words: item.words }, rect: anchor?.getBoundingClientRect() ?? new DOMRect() })
   }
-  /** Text selected in the conversation or the Study Plan opens the comment box at the selection (only here, not in the builder, where the texts are editable). */
-  const onSelectText = () => {
-    const selection = window.getSelection()
-    const text = selection?.toString().trim() ?? ''
-    if (!selection || !text || selection.rangeCount === 0) return
-    const node = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement
-    if (node?.closest('textarea, input, button')) return
-    const rect = selection.getRangeAt(0).getBoundingClientRect()
-    setCommentFor({ quote: { key: `text:${text}`, label: text.length > 60 ? `${text.slice(0, 60)}…` : text, words: `“${text}”` }, rect })
-  }
+  // Selecting text no longer opens the comment box (Tamy, 2026-12-04): only the Ask AI toggle on a Study Plan step does.
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
   const choices = useInView<HTMLDivElement>(log)
@@ -761,7 +752,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
-      <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite" onMouseUp={onSelectText}>
+      <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). */}
         <div className="mx-auto flex w-full max-w-188 flex-col gap-4 px-6 py-4">
           {opening && openingArrived && (
@@ -984,7 +975,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onSubmit={attach}
         />
       )}
-      {showBrief && proposal && <div className="contents" onMouseUp={onSelectText}><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
+      {showBrief && proposal && <div className="contents"><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
     </main>
   )
 }

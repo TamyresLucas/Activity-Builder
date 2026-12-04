@@ -18,7 +18,7 @@ Decisions about how the work is done and recorded (prompt edits in Braintrust, t
   - **Research type:** the chat can't set it while the Research method selector is hidden. It had set "churn exit interviews" behind the researcher's back, and that turned video off.
   - **Learning objectives:** no green checks on them for now (`FEATURES.objectiveChecks`).
   - **Ask AI comment box:** Ask AI opens a comment box and attaches a quote chip, as Claude does. The toggles no longer stay on and pile up.
-  - **Selecting text:** opens the comment box only in the New study chat. In the builder the texts are editable, so selection there is left alone.
+  - **Selecting text:** opens no comment box (Tamy, 2026-12-04: "Now we only support clicking on the AI toggle"). It used to in the New study chat; the Ask AI toggle is the only way to comment.
   - **Answer choices:** they sit in the reply that asks, with a "Needs your input" pill above the chat box that scrolls back to them, instead of inside the chat box.
   - **Leaving a build:** a build the researcher leaves goes on and says when it's ready.
   - **Launch tab:** no changes for now.
