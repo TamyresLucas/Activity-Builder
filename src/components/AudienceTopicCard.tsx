@@ -1,12 +1,14 @@
-import { TopicCard } from '@discuss-ds/ui'
-import { Users } from '@phosphor-icons/react'
 import { selectedProfiles } from '../projectAudiences'
-import { withSupport } from './CardSupport'
+import { BRIEF_SUPPORT, BriefCard } from './BriefCard'
 
 
 /** The audience profile as a card in a chat message, beside the research goal and the learning objectives: each profile the researcher chose (all of them, one, or several). */
 export function AudienceTopicCard({ text, selection, badge, className, support }: { text: string; selection?: string; badge?: React.ReactNode; className?: string; support?: string }) {
-  return <TopicCard icon={<Users size={24} aria-hidden />} title="Audience profile" badge={badge} className={className} description={withSupport(support, <AudienceText text={text} selection={selection} />)} />
+  return (
+    <BriefCard title="Audience profile" support={support ?? BRIEF_SUPPORT.audience} badge={badge} className={className}>
+      <AudienceText text={text} selection={selection} />
+    </BriefCard>
+  )
 }
 
 const EXCLUDES = /^(?:please\s+)?(?:exclude|excluding|excludes|do not include|don[’']t include)\s+/i

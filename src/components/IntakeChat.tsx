@@ -20,9 +20,10 @@ import {
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
 import { ChatMarkdown } from './ChatMarkdown'
-import { ArrowClockwise, CaretDown, CaretUp, Copy, Target } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Copy } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
+import { BRIEF_SUPPORT, BriefCard } from './BriefCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
@@ -842,7 +843,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                     {/* Auto shows what it drafted in the message; Manual shows it in the study plan beside the chat. */}
                     {mode === 'review' && (
                       <>
-                        <TopicCard icon={<Target size={24} aria-hidden />} title="Research goal" badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} description={m.proposal.goal} />
+                        <BriefCard title="Research goal" support={BRIEF_SUPPORT.goal} badge={briefTag(m.proposal, 'goal', m.proposal.goal, 'research goal', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))}>{m.proposal.goal}</BriefCard>
                         <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} badge={briefTag(m.proposal, 'audience', m.proposal.audience, 'audience profile', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                         <ObjectivesTopicCard objectives={m.proposal.objectives} badge={briefTag(m.proposal, 'objectives', (m.proposal.objectives ?? []).join('\n'), 'learning objectives', kept, (key) => setKept((k) => [...k, key]), (request) => onSend(request, null, pickedMode))} />
                       </>

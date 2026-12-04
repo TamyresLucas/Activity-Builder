@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Chat cards for the research goal, audience profile and learning objectives use the Summary card's design: no icon, the title in the card heading style, a one-line support text, then the text.
 - Builder panel headers (AI interview, AI assistant, Outline, Edit question, Goodbye message) use the card heading style (16px semibold, 28px line height), like the Summary cards' titles.
 - Building screen: "You can leave this page…" sits under the "Building your study…" heading, above the steps.
 - The New study chat takes images and videos as stimuli: attach several with a message, the assistant is told their names, and when the study is built each goes on the question that shows it (or on a Description element of its own when none does). Claude doc updated.

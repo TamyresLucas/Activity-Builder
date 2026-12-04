@@ -20,11 +20,10 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  TopicCard,
   UserMessageBubble,
   QuoteChip,
 } from '@discuss-ds/ui'
-import { CheckCircle, Copy, Lightbulb, Minus, Target, Warning } from '@phosphor-icons/react'
+import { CheckCircle, Copy, Lightbulb, Minus, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { PANEL_WIDTH } from './SlidePanel'
@@ -33,6 +32,7 @@ import { readIntakeFile } from '../lib'
 import { type QuestionKind, type SuggestedChange } from '../types'
 import { KindIcon } from './QuestionTypeMenu'
 import { AudienceTopicCard } from './AudienceTopicCard'
+import { BRIEF_SUPPORT, BriefCard } from './BriefCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 import { ANSWER_PAUSE_MS, ChatStepper, type StepperItem } from './ChatStepper'
@@ -554,7 +554,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
               <ChatMarkdown text={m.text} />
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
-                  <TopicCard icon={<Target size={24} aria-hidden />} title="Research goal" description={m.proposal.goal} />
+                  <BriefCard title="Research goal" support={BRIEF_SUPPORT.goal}>{m.proposal.goal}</BriefCard>
                   <AudienceTopicCard text={m.proposal.audience} selection={m.proposal.audienceSelection} />
                   <ObjectivesTopicCard objectives={m.proposal.objectives} />
                   {m.after && <p>{m.after}</p>}
