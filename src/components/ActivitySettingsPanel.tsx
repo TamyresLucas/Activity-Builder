@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Field,
+  FileAttachment,
   Input,
   NumberInput,
   RadioGroup,
@@ -29,7 +30,7 @@ import {
   Switch,
   Textarea,
 } from '@discuss-ds/ui'
-import { Paperclip, Play, Stop, TextAa, UploadSimple, X } from '@phosphor-icons/react'
+import { Paperclip, Play, Stop, TextAa, UploadSimple } from '@phosphor-icons/react'
 import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
 
@@ -458,23 +459,17 @@ export function AiModeratorSettings(props: Props) {
   )
 }
 
-/** An uploaded document as a square card in a grid, like Claude's project files: its name, a glimpse of its text and its type. */
-function FileTile({ name, type, preview, onRemove }: { name: string; type: string; preview?: string; onRemove?: () => void }) {
+/** An uploaded document: the same file card as the chat's attachments (Tamy, 2026-12-04). Removing it asks first. */
+function BackgroundFile({ name, type, onRemove }: { name: string; type: string; onRemove?: () => void }) {
   const confirmDelete = useConfirmDelete()
   return (
-    <li className="group/file relative flex aspect-square min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 text-card-foreground">
-      <div className="flex min-h-0 flex-col gap-1">
-        <span className="line-clamp-2 text-ui-label break-words text-surface-foreground">{name}</span>
-        {preview && <span className="line-clamp-4 text-ui-caption break-words text-secondary-muted-foreground">{preview}</span>}
-      </div>
-      <span className="w-fit rounded-sm border border-border px-1.5 py-0.5 text-ui-caption leading-none font-semibold text-muted-foreground">{type}</span>
-      {onRemove && (
-        // Always shown (Zolin, 2026-11-20: shown only on hover, nobody found the delete for a moderator document).
-        // A round icon button (Tamy, 2026-12-02).
-        <Button size="icon-sm" variant="ghost" className="absolute top-1 right-1 rounded-full" aria-label={`Remove ${name}`} onClick={() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove })}>
-          <X size={14} aria-hidden />
-        </Button>
-      )}
+    <li>
+      <FileAttachment
+        name={name}
+        type={type}
+        removeLabel={`Remove ${name}`}
+        onRemove={onRemove && (() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove }))}
+      />
     </li>
   )
 }
@@ -554,15 +549,15 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         footer={
           attached.length > 0 || files.length > 0 || (kept?.length ?? 0) > 0 ? (
             <div className="flex flex-col gap-3">
-            <ul className="grid grid-cols-2 gap-3" aria-label="Uploaded documents">
+            <ul className="flex flex-wrap gap-2" aria-label="Uploaded documents">
               {attached.map((f) => (
-                <FileTile key={`attached-${f.name}`} name={f.name} type={f.type} />
+                <BackgroundFile key={`attached-${f.name}`} name={f.name} type={f.type} />
               ))}
               {(kept ?? []).map((f) => (
-                <FileTile key={`kept-${f.name}`} name={f.name} type={f.type} preview={f.text.slice(0, 200)} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
+                <BackgroundFile key={`kept-${f.name}`} name={f.name} type={f.type} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
               ))}
               {files.map((f, i) => (
-                <FileTile key={`${f.name}-${i}`} name={f.name} type={f.type} preview={f.text?.slice(0, 200)} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+                <BackgroundFile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
               ))}
             </ul>
             </div>
