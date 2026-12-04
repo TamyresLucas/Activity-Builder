@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Settings, Respondent experience: Written in shows only when Autotranslate is on, above Translate into.
 - **Deployed** deploy-2026-12-04: 336d76a to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag
 - Settings, Respondent experience: Written in (English by default) and an Autotranslate switch that reveals a Translate into dropdown of languages are back, in the UI only: nothing is translated or saved, and language management stays off.
 - Claude doc updated, synced from Braintrust: Zolin's edits to chat-assistant, intake-agent, wording-review, repeated-questions, fix, improve-content, improve-repair, questions-from-type, populate-repair and chat-quality-review (qualitative AI-moderated interview, not a survey: questions in a skilled moderator's voice, plain text only; intake-agent asks about material in two steps and keeps it out of the questions; wording-review flags a missing Context for AI; chat-assistant Context for AI and update_summary rules). Text copies verified identical; Needs review notes on 5 tabs.

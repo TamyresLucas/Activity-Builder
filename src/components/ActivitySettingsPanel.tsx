@@ -318,27 +318,28 @@ export function ActivitySettings(props: Props) {
               )}
             </div>
             {/* Written in and Autotranslate, back in the UI only (Tamy, 2026-12-04): no language management, nothing is translated. */}
-            <Field label="Written in">
-              {(control) => (
-                <Select value={writtenIn} onValueChange={(v) => { setWrittenIn(v); if (v === translateInto) setTranslateInto(UI_LANGUAGES.find((l) => l !== v)!) }}>
-                  <SelectTrigger {...control}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {UI_LANGUAGES.map((l) => (
-                      <SelectItem key={l} value={l}>{l}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
                 <span id="autotranslate-title" className="text-sm font-medium text-surface-foreground">Autotranslate</span>
                 <Switch aria-labelledby="autotranslate-title" checked={autotranslate} onCheckedChange={setAutotranslate} />
               </div>
               <p className="text-body-small text-secondary-muted-foreground">Translates what respondents see, once. Check it before you launch.</p>
-              {autotranslate && (
+              {/* Written in shows only with Autotranslate on (Tamy, 2026-12-04). */}
+              {autotranslate && (<>
+                <Field label="Written in">
+                  {(control) => (
+                    <Select value={writtenIn} onValueChange={(v) => { setWrittenIn(v); if (v === translateInto) setTranslateInto(UI_LANGUAGES.find((l) => l !== v)!) }}>
+                      <SelectTrigger {...control}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {UI_LANGUAGES.map((l) => (
+                          <SelectItem key={l} value={l}>{l}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </Field>
                 <Field label="Translate into">
                   {(control) => (
                     <Select value={translateInto} onValueChange={setTranslateInto}>
@@ -353,7 +354,7 @@ export function ActivitySettings(props: Props) {
                     </Select>
                   )}
                 </Field>
-              )}
+              </>)}
             </div>
             {config.recordVideo && (
               <RadioGroup
