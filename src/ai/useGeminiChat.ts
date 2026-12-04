@@ -1,4 +1,5 @@
 import { contextFor } from '../intake/templates'
+import { reviewBackground } from './backgroundReview'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Content, FunctionCall } from '@google/genai'
 import type { Activity, QuestionKind } from '../types'
@@ -31,7 +32,7 @@ export type ChatBlock =
   /** The review's notes on the research goal and the audience profile, answered in its stepper first (Tamy, 2026-12-01; they were only on the Summary tab). */
   /** The checks' notes on the study as a whole (too many open-ended questions, the question limit, …), steps of the review after the brief (Tamy, 2026-12-01: they were under the Summary's numbers). */
   | { type: 'study'; items: { rule: string; note: string }[] }
-  | { type: 'brief'; items: { field: 'goal' | 'audience'; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
+  | { type: 'brief'; items: { field: BriefStepField; note: string; suggestion?: string; /** The text as it was when the review ran, shown crossed out above the suggestion. */ current?: string }[] }
   | { type: 'issues'; items: { number: number; kind: QuestionKind; text: string; tone: 'error' | 'quality'; note: string; suggestion?: string; /** The answer options the note asks for (written by `withWordings`), applied by Apply. */ options?: string[]; /** The question is out of scope: Apply removes it when the review ends. */ remove?: boolean; /** The question asks two things: Apply keeps the first and adds the second after it when the review ends. */ split?: { first: string; second: string }; /** Fewer follow-ups, to shorten the interview: Apply sets them. */ followUps?: number; /** An open-ended question made closed: Apply changes its type, wording and options. */ convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; /** A Context for AI to fill in (the question has probes and none). */ context?: string; applied?: boolean }[] }
   | { type: 'recommendations'; items: { id: string; text: string; kind: QuestionKind; options?: string[]; label?: string; context?: string; followUps?: number; objectiveId?: string; note?: string; added?: boolean }[] }
 
@@ -145,6 +146,14 @@ export function optionNotesFor(questionId: string, note: string, found: Finding[
 export const removesQuestion = (note: string) => /^(Remove|Delete|Drop)\b/i.test(note.trim()) && !/\b(option|options|choice|choices)\b/i.test(note)
 
 /** The research goal or audience profile rewritten to follow a review note that came without a rewording (the Fix prompt), or undefined when none holds up or no model answers. */
+/** What a brief step of the review is about: the research goal, the audience profile, or the background context the AI moderator reads (Tamy, 2026-12-04). */
+export type BriefStepField = 'goal' | 'audience' | 'background'
+/** The step's label, and the text's name in the chat. */
+export const BRIEF_STEP_LABELS: Record<BriefStepField, string> = { goal: 'Research goal', audience: 'Audience profile', background: 'Background context' }
+export const briefStepName = (field: BriefStepField) => BRIEF_STEP_LABELS[field].toLowerCase()
+/** "a", "a and b", "a, b and c". */
+const andList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
 export async function briefWording(activity: Activity, field: 'goal' | 'audience', note: string, fix = fixWithAI): Promise<string | undefined> {
   const current = field === 'goal' ? activity.goal : activity.audienceDescription
   if (!current.trim()) return undefined
@@ -593,7 +602,8 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const briefDone = created.briefReview?.key === briefKey(created) ? Promise.resolve(created.briefReview) : reviewBrief(created).catch((err) => (console.error(err), null))
         // The chat's review is asked again only when the study changed since its last reading (the setup saves the reading its drafted questions passed: Tamy, 2026-11-12).
         const saved = created.chatReview?.key === chatReviewKey(created) ? created.chatReview : null
-        const [read, briefRead] = await Promise.all([saved ? Promise.resolve(saved) : reviewActivity(created), briefDone])
+        // The background context the AI moderator reads is checked too, unless the AI wrote it (`reviewsBackground`; Tamy, 2026-12-04).
+        const [read, briefRead, backgroundRead] = await Promise.all([saved ? Promise.resolve(saved) : reviewActivity(created), briefDone, reviewBackground(created)])
         if (!saved) dispatch({ type: 'UPDATE_META', updates: { chatReview: { key: chatReviewKey(created), issues: read.issues, recommendations: read.recommendations } } })
         if (briefRead && briefRead !== created.briefReview) dispatch({ type: 'UPDATE_META', updates: { briefReview: briefRead } })
         // What the AI wrote and nobody edited is not judged again, in the chat either (Tamy, 2026-11-12; `onUneditedAiContent`): its issues, a missing question for objectives and questions
@@ -613,14 +623,17 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         }
         const parts: string[] = []
         // The notes on the research goal and the audience profile are steps of the review too, the first ones (Tamy, 2026-12-01: they only pointed to the Summary tab).
-        const briefNotes = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, suggestion: brief[field]!.suggestion }] : []))
+        const briefNotes: { field: BriefStepField; note: string; suggestion?: string }[] = [
+          ...(['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, suggestion: brief[field]!.suggestion }] : [])),
+          ...(backgroundRead ? [{ field: 'background' as const, note: backgroundRead.note, suggestion: backgroundRead.suggestion }] : []),
+        ]
         // A note with no rewording gets one now (Tamy, 2026-12-04: "I should see the recommended alterations in the card like we have for question cards"), so the card shows the change and
         // Apply writes exactly that; when none can be written, Apply has the chat rewrite it from the note, as before.
         if (briefNotes.some((b) => !b.suggestion)) setStatusText('Writing the new wording…')
         const briefItems = await Promise.all(
           briefNotes.map(async (b) => {
-            const suggestion = b.suggestion ?? (await briefWording(created, b.field, b.note))
-            return { field: b.field, note: b.note, ...(suggestion ? { suggestion, current: b.field === 'goal' ? created.goal : created.audienceDescription } : {}) }
+            const suggestion = b.suggestion ?? (b.field === 'background' ? undefined : await briefWording(created, b.field, b.note))
+            return { field: b.field, note: b.note, ...(suggestion ? { suggestion, current: b.field === 'goal' ? created.goal : b.field === 'audience' ? created.audienceDescription : created.backgroundContext } : {}) }
           }),
         )
         const studyFindings = FEATURES.qualityCheck ? [] : activityFindings(allFindings(created))
@@ -633,12 +646,12 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         // Only a note that no question step makes specific stays a study step (Tamy, 2026-12-01: "I don't want a vague recommendation … converge question 2 and 3, remove question 4"):
         // too long is shortened question by question, too many open-ended questions are converted or removed one by one, past the question limit each question past it is removed.
         const studyItems = studyFindings.filter((f) => f.rule !== 'QLT-4' && f.rule !== 'QLT-11' && f.rule !== 'ERR-12').map((f) => ({ rule: f.rule, note: [f.summary, f.headline, f.detail].filter(Boolean).join(' ') }))
-        if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length === 2 ? 'notes' : 'a note'} on your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')} (on the Summary tab).`)
+        if (FEATURES.qualityCheck && briefItems.length) parts.push(`I also left ${briefItems.length > 1 ? 'notes' : 'a note'} on your ${andList(briefItems.map((b) => briefStepName(b.field)))}.`)
         if (review.issues.length && FEATURES.qualityCheck) parts.push(`I highlighted ${review.issues.length === 1 ? 'a question' : `${review.issues.length} questions`} that could be stronger by research best practice:`)
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
         if (!FEATURES.qualityCheck && (briefItems.length || studyItems.length || review.issues.length || review.recommendations.length))
           parts.push(
-            `${[briefItems.length && `something to improve in your ${briefItems.map((b) => (b.field === 'goal' ? 'research goal' : 'audience profile')).join(' and ')}`, studyItems.length && `${studyItems.length === 1 ? 'a note' : `${studyItems.length} notes`} on the study as a whole`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
+            `${andList([briefItems.length && `something to improve in your ${andList(briefItems.map((b) => briefStepName(b.field)))}`, studyItems.length && `${studyItems.length === 1 ? 'a note' : `${studyItems.length} notes`} on the study as a whole`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter((x): x is string => !!x)).replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
           )
         const blocks: ChatBlock[] = []
         if (!FEATURES.qualityCheck && briefItems.length) blocks.push({ type: 'brief', items: briefItems })

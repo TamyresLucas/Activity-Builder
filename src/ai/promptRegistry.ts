@@ -15,6 +15,7 @@ import { TRANSLATE_TEMPLATE } from '../translate/engine'
 import { PLATFORM_FACTS_TEMPLATE } from './platformFacts'
 import { REVISE_STEP_TEMPLATE } from './reviseStep'
 import { BACKGROUND_WRITE_TEMPLATE } from './writeBackground'
+import { BACKGROUND_REVIEW_TEMPLATE } from './backgroundReview'
 
 /**
  * Every prompt the app sends to a model, with the slug it has in Braintrust. The templates are the ones the code uses (they are rendered by `server/template.ts`), so
@@ -66,6 +67,7 @@ export const PROMPTS: PromptEntry[] = [
   { slug: 'chat-quality-review', name: 'Chat quality review', description: 'The quality check in the chat: weak questions and one recommended question for each uncovered objective (src/ai/review.ts).', tier: 'writing', json: true, template: reviewSystemFor(tag('method'), tag('max_recommendations') as unknown as number, tag('kinds')) },
   { slug: 'review-step-revise', name: 'Review step: revise', description: 'Rewrites the review step the researcher replied to, so its recommendation follows their reply (src/ai/reviseStep.ts).', tier: 'writing', json: true, template: REVISE_STEP_TEMPLATE },
   { slug: 'background-context-write', name: 'Background context: write', description: 'Writes the background context the AI moderator reads for an AI interview whose researcher wrote none: the decision, what to probe, terms, tone, guardrails (src/ai/writeBackground.ts).', tier: 'writing', json: true, template: BACKGROUND_WRITE_TEMPLATE },
+  { slug: 'background-review', name: 'Background context: review', description: 'Review study checks the background context the researcher wrote against the moderator-brief practices and the study as it is now, with the whole text rewritten (src/ai/backgroundReview.ts).', tier: 'writing', json: true, template: BACKGROUND_REVIEW_TEMPLATE },
   { slug: 'platform-facts', name: 'Platform facts', description: 'Answers a platform question for the two chats, called as their tool check_platform (src/ai/platformFacts.ts).', tier: 'light', json: true, template: PLATFORM_FACTS_TEMPLATE },
   { slug: 'translation-fallback', name: 'Translation fallback', description: 'Translates the pieces the free translation service could not (src/translate/engine.ts).', tier: 'light', json: true, template: TRANSLATE_TEMPLATE },
 ]
@@ -109,4 +111,5 @@ export const MODEL_SETTINGS: Record<string, { model: string; effort: 'none' | 'l
   'platform-facts': { model: 'gpt-6-luna', effort: 'none' },
   'review-step-revise': { model: 'gpt-6-sol', effort: 'low' },
   'background-context-write': { model: 'gpt-6-sol', effort: 'low' },
+  'background-review': { model: 'gpt-6-sol', effort: 'low' },
 }

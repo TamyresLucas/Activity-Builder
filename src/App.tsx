@@ -15,7 +15,7 @@ import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind } from './types'
-import { useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
+import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
@@ -106,7 +106,7 @@ function reviewStepFor(message: ChatMessage | undefined, stepId: string, activit
   const blocks = message.blocks ?? []
   if (stepId.startsWith('brief:')) {
     const item = blocks.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => `brief:${b.field}` === stepId)
-    return item ? { label: item.field === 'goal' ? 'Research goal' : 'Audience profile', recommendation: item.note, current: item.field === 'goal' ? activity.goal : activity.audienceDescription, proposed: item.suggestion } : null
+    return item ? { label: BRIEF_STEP_LABELS[item.field], recommendation: item.note, current: item.field === 'goal' ? activity.goal : item.field === 'audience' ? activity.audienceDescription : activity.backgroundContext, proposed: item.suggestion } : null
   }
   if (stepId.startsWith('study:')) {
     const item = blocks.flatMap((b) => (b.type === 'study' ? b.items : [])).find((s) => `study:${s.rule}` === stepId)
@@ -1344,11 +1344,11 @@ export default function App() {
     if (!message || value === 'dismiss') return
     // The research goal or the audience profile: the review's rewording when it wrote one, else the chat rewrites it from the note, now.
     if (stepId.startsWith('brief:')) {
-      const field = stepId === 'brief:goal' ? 'goal' : 'audience'
-      const item = message.blocks?.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => b.field === field)
+      const item = message.blocks?.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => `brief:${b.field}` === stepId)
       if (!item) return
-      if (item.suggestion) return dispatch({ type: 'UPDATE_META', updates: field === 'goal' ? { goal: item.suggestion } : { audienceDescription: item.suggestion } })
-      const name = field === 'goal' ? 'research goal' : 'audience profile'
+      const field = item.field
+      if (item.suggestion) return dispatch({ type: 'UPDATE_META', updates: field === 'goal' ? { goal: item.suggestion } : field === 'audience' ? { audienceDescription: item.suggestion } : { backgroundContext: item.suggestion } })
+      const name = briefStepName(field)
       queueRewrite(messageId, `the ${name}`, `the ${name}`, item.note.trim())
       return
     }
@@ -1568,6 +1568,8 @@ export default function App() {
             // The question a review step is about is centered and highlighted on the canvas, without opening its settings (they would take the sidebar chat's place).
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
+            // The text a brief step is about is on its tab of the right panel: the Summary, or AI Moderator for the background context.
+            if (field) setTabRequest({ tab: field === 'background' ? 'moderator' : 'summary', n: Date.now() })
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
               proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove || proposed?.convert || proposed?.followUps !== undefined ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,

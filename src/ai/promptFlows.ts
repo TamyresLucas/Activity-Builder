@@ -52,6 +52,7 @@ export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'chat-quality-review', docTab: 'Chat quality review', calledFrom: 'src/ai/review.ts', patterns: ['parallelization', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '798dcedfe6' },
   { slug: 'review-step-revise', docTab: 'Review step: revise', calledFrom: 'src/ai/reviseStep.ts', patterns: ['guardrail', 'human-in-the-loop', 'fallback-chain'], template: '8327c9427a' },
   { slug: 'background-context-write', docTab: 'Background context: write', calledFrom: 'src/ai/writeBackground.ts', patterns: ['human-in-the-loop', 'fallback-chain'], template: 'fd594196cf' },
+  { slug: 'background-review', docTab: 'Background context: review', calledFrom: 'src/ai/backgroundReview.ts', patterns: ['guardrail', 'human-in-the-loop', 'fallback-chain'], template: 'dd31476c29' },
   { slug: 'platform-facts', docTab: 'Platform facts', calledFrom: 'src/ai/platformFacts.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: '1443334ba0' },
   { slug: 'translation-fallback', docTab: 'Translation fallback', calledFrom: 'src/translate/engine.ts', patterns: ['fallback-chain', 'guardrail', 'human-in-the-loop'], template: 'c8cd6113f5' },
 ]

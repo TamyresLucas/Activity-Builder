@@ -25,7 +25,7 @@ import {
   QuoteChip,
 } from '@discuss-ds/ui'
 import { CheckCircle, Copy, Lightbulb, Minus, Warning } from '@phosphor-icons/react'
-import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
+import { BRIEF_STEP_LABELS, type BriefStepField, type ChatBlock, type ChatMessage, type ChatStatus, type MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { ASK_AI_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
@@ -95,7 +95,7 @@ interface Props {
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
   /** Shows a question on the canvas while a review step is about it (null: no question, the highlight goes). */
   /** With the new wording a step proposes for that question, shown on its canvas card. */
-  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean; add?: { kind: QuestionKind; text: string; options?: string[] }; convert?: { to: QuestionKind; text: string; options: string[] }; followUps?: number }, field?: 'goal' | 'audience') => void
+  onShowQuestion?: (number: number | null, proposed?: { text?: string; options?: string[]; context?: string; remove?: boolean; add?: { kind: QuestionKind; text: string; options?: string[] }; convert?: { to: QuestionKind; text: string; options: string[] }; followUps?: number }, field?: BriefStepField) => void
   /** The researcher skipped the open review: it closes with nothing changed. */
   onSkipReview?: (messageId: string) => void
   /** Creates a suggested question in the activity. */
@@ -198,10 +198,10 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       for (const b of block.items)
         items.push({
           id: `brief:${b.field}`,
-          label: b.field === 'goal' ? 'Research goal' : 'Audience profile',
+          label: BRIEF_STEP_LABELS[b.field],
           // The action first, then why (Tamy, 2026-12-01), as every step.
           title: actionFirst(/[.!?]$/.test(b.note) ? b.note : `${b.note}.`),
-          // Its rewording shows on the Summary's card (Tamy, 2026-12-01).
+          // Its rewording shows on its card: the Summary's, or the AI Moderator tab's for the background context (Tamy, 2026-12-01, 2026-12-04).
           onShow: onShowQuestion ? () => onShowQuestion(null, b.suggestion ? { text: b.suggestion } : undefined, b.field) : undefined,
           choices: [
             { value: 'improve', title: 'Apply', doneTitle: 'Applied' },
