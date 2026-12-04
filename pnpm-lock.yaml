@@ -12,8 +12,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@discuss-ds/ui':
-        specifier: ^0.45.2
-        version: 0.45.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.46.0
+        version: 0.46.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -105,8 +105,8 @@ packages:
   '@discuss-ds/tokens@0.4.0':
     resolution: {integrity: sha512-7TxhQ824n43CucDt0+XOghDfyyArQ6rvJgz0SnW/FQHb2blm0VBY4C3DQ2Lu374gK7vK2d2MOgO8OIWgo0wlTg==}
 
-  '@discuss-ds/ui@0.45.2':
-    resolution: {integrity: sha512-pVwhZdm0xwwudWL6slN9TX9mwhr6JXV/5E1p73kwJ96IUOS4J7q2hlarsvC2wYZk2Q5t3lRjtHkQItL3pFNVBA==}
+  '@discuss-ds/ui@0.46.0':
+    resolution: {integrity: sha512-reW5zcJjBJ9T+PrCv3u2263T5UwNl8BNHTWc8wO2AXU9S5eigNYNSd2j1whXHMDtyTizEoeytKuqlHhMR39ZuA==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2544,7 +2544,7 @@ snapshots:
 
   '@discuss-ds/tokens@0.4.0': {}
 
-  '@discuss-ds/ui@0.45.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/ui@0.46.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@discuss-ds/tokens': 0.4.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)

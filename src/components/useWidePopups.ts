@@ -78,7 +78,8 @@ export function useWidePopups() {
         e.stopPropagation()
         e.preventDefault()
       }
-      card.click()
+      // A text card (research goal, background context …) has nothing to select, and a click on it starts the edit: there the mark's card opens alone (Tamy, 2026-12-04).
+      if (!card.hasAttribute('data-text-card')) card.click()
     }
     document.addEventListener('pointerdown', closeOnOutside, true)
     document.addEventListener('click', selectCard, true)

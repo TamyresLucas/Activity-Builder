@@ -12,7 +12,6 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { LineListEdit } from './LineListEdit'
-import { LabelledLinesView, labelledLines } from './LabelledLines'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
@@ -58,7 +57,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   /** A line under the label that says what the text is for (Tamy, 2026-12-02). */ support?: ReactNode;
   /** Content under the text inside the card, outside the editor (the background context's Attach button). */ below?: ReactNode;
   /** A review step's proposed text for this card, when the card is not found by `target` (a question's guidance in its settings). */ proposed?: string;
-  /** The card a review step is about: highlighted and scrolled into view (Tamy, 2026-12-01). */ focused?: boolean; label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string }; /** Reads labelled lines ("Decision: …") as bullets with bold labels (`LabelledLinesView`); a click edits the plain text as before. */ labelled?: boolean }) {
+  /** The card a review step is about: highlighted and scrolled into view (Tamy, 2026-12-01). */ focused?: boolean; label: string; value: string; max: number; /** The fewest characters the editor saves (default: the goal's 150). */ min?: number; placeholder?: string; onChange: (text: string) => void; target?: string; proofreadKey: string; tag?: ReactNode; /** False where the notes about this text are shown elsewhere (the Context for AI's are on its question card). */ withNotes?: boolean; /** Content inside the card under the text (the background context's documents); clicks on it do not start editing the text. */ footer?: ReactNode; /** A control at the right end of the card's label line (the background context's add-document button). */ action?: ReactNode; /** The Ask AI toggle on the label line (Tamy, 2026-11-25): what it picks for the chat. */ askAi?: { id: string; label: string }; /** Reads labelled lines ("Decision: …") as bullets with bold labels (the inline editor's `labelledLines`); marks keep their card, and a click edits the plain text. */ labelled?: boolean }) {
   const quality = useQuality()
   const findings = withNotes ? withoutAiNotes(quality.report.byTarget[target ?? ''] ?? []) : []
   const proofread = useProofread()
@@ -66,9 +65,6 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const fromReview = useProposal(target ?? '', value)
   const proposed = given !== undefined && given.trim() !== value.trim() ? given : fromReview
   const cardRef = useRef<HTMLDivElement>(null)
-  // The bulleted reading view, while the text is not being edited and no review step's rewording is shown over it.
-  const [editing, setEditing] = useState(false)
-  const lines = labelled && !editing && !proposed ? labelledLines(value) : null
   // When a review step's rewording shows or goes (Apply or Dismiss), an editor left open in the card is cancelled (Escape keeps the text as it is), so the card is back in its resting
   // state with no field border and no stale draft that would overwrite what Apply wrote (Tamy, 2026-12-04).
   const hasProposal = !!proposed
@@ -86,6 +82,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   return (
     <QuestionCard
       ref={cardRef}
+      data-text-card=""
       className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : focused ? 'border-input-accent shadow-lg' : 'border-border'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
@@ -110,14 +107,9 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
         {/* What the card is for, on one line (Tamy, 2026-12-02: every card has it; it never wraps). */}
         {support && <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={typeof support === 'string' ? support : undefined}>{support}</p>}
         <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
-        {lines ? (
-          <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none cursor-text hover:bg-secondary focus-visible:border-input-accent" aria-label={`${label}: ${value}. Edit`} onClick={() => setEditing(true)}>
-            <LabelledLinesView lines={lines} marks={textProps.marks} />
-          </button>
-        ) : (
         <InlineEdit
           multiline
-          {...(labelled ? { editing, onEditingChange: setEditing } : {})}
+          labelledLines={labelled}
           minLength={min}
           maxLength={max}
           showLimits
@@ -130,7 +122,6 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           textClassName="whitespace-pre-line"
           {...textProps}
         />
-        )}
         {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
         {below && (
