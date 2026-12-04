@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Review your questions: each step's recommendation is in the 16px regular body text with a 28px line height, like the Summary cards' text, instead of 16px semibold.
 - Summary cards: the card names (Research goal, Audience profile, Learning objectives, Study details) use the design system's 16px semibold section style instead of the 14px label.
 - Settings, Respondent experience: Written in shows only when Autotranslate is on, above Translate into.
 - **Deployed** deploy-2026-12-04: 336d76a to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag
