@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- background-review is saved in Braintrust and checked in the app: Review study on a study with researcher-written background context opens a Background context step with the rewrite on its card. Claude doc updated.
 - Review study checks an AI interview's background context (new prompt background-review) against the moderator-brief practices and the study as it is now, and offers a rewrite as a "Background context" step shown on its card in the AI Moderator tab; a background the AI wrote is not reviewed. Claude doc updated.
 - The AI-written background context also reads the documents added under Sources, so it can say what they already establish; background-context-write is saved in Braintrust and checked in the app. Claude doc updated.
 - An AI interview's inferred background context is written by AI (new prompt background-context-write): the decision behind the study, what to listen and probe for, what a useful answer is, terms, known facts, tone and what to avoid, instead of restating the goal, audience and objectives; the rules' text stays when no model answers, and the AI's text does not count as an edit. Claude doc updated.
