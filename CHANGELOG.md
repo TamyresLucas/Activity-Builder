@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- In a study's More menu on the Overview, the Download responses icon lines up with its label instead of the middle of the label and description.
 - Copy respondent link on the Overview (the row's link button and the More menu) copies the study's link (a placeholder until studies go live) and shows a "Link copied" toast for 5 seconds.
 - A study row on the Overview has a Copy respondent link icon button (the link icon) where the Rename button was; Rename stays in the More menu.
 - **Deployed** deploy-2026-12-04-8: 8618ca0 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
