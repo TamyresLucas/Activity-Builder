@@ -88,6 +88,36 @@ export type TypeRanking = { order: ResearchTypeId[]; assign?: ResearchTypeId; re
 
 export type IntakeStatus = 'idle' | 'thinking' | IntakePhase
 
+/** A New study chat saved to pick up later (`snapshot` / `restore`). Its messages' times are strings once saved. */
+export interface IntakeSnapshot {
+  messages: (Omit<IntakeMessage, 'at'> & { at: Date | string })[]
+  opened: boolean
+  builtWith: ImprovePlan
+  modeAsk: { method: ResearchMethod; fit?: PlanFit } | null
+  brought: boolean
+  attached: boolean
+  modeChosen: boolean
+  askAgain: ResearchMethod | null
+  started: boolean
+  improvement: ImprovementAsk | null
+  link: LinkAsk | null
+  proposal: Proposal | null
+  briefConfirmed: boolean
+  method: ResearchMethod | null
+  typeRanking: TypeRanking | null
+  mode: IntakeMode
+  source: IntakeSource
+  brief: string
+  agentHistory: Content[]
+  historyMark: number
+  files: AttachedFile[]
+  stimuli: Stimulus[]
+  last: { text: string; file: IntakeFile | null } | null
+  prior: Proposal | null
+  pending: Ask | null
+  priorPending: Ask | null
+}
+
 /**
  * The conversation on the New activity screen, up to the moment the researcher picks a research method. The system answers by rules where it can and calls the AI
  * only where understanding is needed (see `advanceIntake`); either way a reply is a `Proposal`, which the chat shows the same way.
@@ -708,6 +738,81 @@ export function useIntake(
   }, [setMethod, setTypeRanking])
 
   /**
+   * The chat as it stands, to pick up again later (Tamy, 2026-12-04: a new study is listed as a Draft from its first message, and clicking it while still in the chat shows the chat again).
+   * Plain data, so it can be saved; `restore` puts it back.
+   */
+  const snapshot = useCallback((): IntakeSnapshot => ({
+    messages: messagesRef.current,
+    opened,
+    builtWith,
+    modeAsk: modeAskRef.current,
+    brought: broughtRef.current,
+    attached: attachedRef.current,
+    modeChosen: modeChosenRef.current,
+    askAgain: askAgainRef.current,
+    started: startedRef.current,
+    improvement: improvementRef.current,
+    link: linkRef.current,
+    proposal: proposalRef.current,
+    briefConfirmed,
+    method: methodRef.current,
+    typeRanking: rankingRef.current,
+    mode: modeRef.current,
+    source: sourceRef.current,
+    brief: briefRef.current,
+    agentHistory: agentHistory.current,
+    historyMark: historyMark.current,
+    files: filesRef.current,
+    stimuli: stimuliRef.current,
+    last: last.current,
+    prior: priorRef.current,
+    pending: pendingRef.current,
+    priorPending: priorPendingRef.current,
+  }), [opened, builtWith, briefConfirmed])
+
+  /** Puts back a chat `snapshot` took. A reply it was waiting for is lost, so it offers to ask again. */
+  const restore = useCallback((saved: IntakeSnapshot) => {
+    const messages = saved.messages.map((m) => ({ ...m, at: new Date(m.at) }))
+    setMessages(messages)
+    setOpened(saved.opened)
+    setBuiltWith(saved.builtWith)
+    modeAskRef.current = saved.modeAsk
+    setModeAsk(saved.modeAsk)
+    broughtRef.current = saved.brought
+    attachedRef.current = saved.attached
+    modeChosenRef.current = saved.modeChosen
+    modeJustAnsweredRef.current = false
+    askAgainRef.current = saved.askAgain
+    startedRef.current = saved.started
+    improvementRef.current = saved.improvement
+    setImprovement(saved.improvement)
+    linkRef.current = saved.link
+    setLink(saved.link)
+    proposalRef.current = saved.proposal
+    setProposal(saved.proposal)
+    setBriefConfirmed(saved.briefConfirmed)
+    setMethod(saved.method)
+    setTypeRanking(saved.typeRanking)
+    setMode(saved.mode)
+    modeRef.current = saved.mode
+    sourceRef.current = saved.source
+    briefRef.current = saved.brief
+    agentHistory.current = saved.agentHistory
+    historyMark.current = saved.historyMark
+    filesRef.current = saved.files
+    setFiles(saved.files)
+    stimuliRef.current = saved.stimuli
+    setStimuli(saved.stimuli)
+    newStimuliRef.current = []
+    last.current = saved.last
+    priorRef.current = saved.prior
+    pendingRef.current = saved.pending
+    priorPendingRef.current = saved.priorPending
+    setStatus('idle')
+    setError(messages.at(-1)?.role === 'user' && saved.last ? 'The AI didn’t answer.' : null)
+  }, [setMethod, setTypeRanking])
+
+  /**
    * The questions the AI drafted for the Study Plan go into the plan itself (Tamy, 2026-11-12, from the QA pass: a thumbs down on a drafted question reached a chat that saw no questions), and
    * their reviewed wording replaces them after the chat changed one. Only while the plan has none or holds the drafted ones, so the researcher's own questions are never replaced. Returns the plan.
    */
@@ -739,5 +844,5 @@ export function useIntake(
     })
   }, [])
 
-  return { opened, open, builtWith, messages, files, stimuli, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { snapshot, restore, opened, open, builtWith, messages, files, stimuli, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

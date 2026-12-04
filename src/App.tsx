@@ -28,6 +28,7 @@ import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applyChange, applySuggestions } from './suggestions'
 import { blankActivity } from './blankActivity'
+import { draftChat, removeDraftChat, saveDraftChat } from './intakeDrafts'
 import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
@@ -370,11 +371,16 @@ export default function App() {
   const [overview, setOverview] = useState(true)
   /** Opens an activity in the builder, or the New study screen for `NEW_ACTIVITY`. */
   const openActivity = (id: string) => {
+    // The chat of a study still in it is kept, so its Draft row opens it again; one left while it builds is not (the build replaces the row).
+    const leaving = draftStudyId.current
+    if (leaving && building) removeDraftChat(leaving)
+    else if (leaving && intake.messages.some((m) => m.role === 'user')) saveDraftChat(leaving, intake.snapshot())
     if (building) leaveBuild()
+    const resumed = id === NEW_ACTIVITY ? undefined : draftChat(id)
     setOverview(false)
     setSelectedId(null)
     clearQuotes()
-    setCreating(id === NEW_ACTIVITY)
+    setCreating(id === NEW_ACTIVITY || !!resumed)
     setStage('design')
     setReviewingSuggestions(false)
     // An existing study opens in its own project.
@@ -383,7 +389,10 @@ export default function App() {
     // Starting a new activity starts a fresh conversation; leaving it drops the unfinished one.
     intake.reset()
     draftStudyId.current = null
-    if (id !== NEW_ACTIVITY) switchTo(id)
+    if (resumed) {
+      intake.restore(resumed)
+      draftStudyId.current = id
+    } else if (id !== NEW_ACTIVITY) switchTo(id)
   }
   // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
   const [stage, setStage] = useState<Stage>('design')
@@ -1114,12 +1123,19 @@ export default function App() {
   const draftStudyId = useRef<string | null>(null)
   const sendIntake: typeof intake.send = (text, ...rest) => {
     if (!draftStudyId.current && !intake.messages.some((m) => m.role === 'user')) {
-      const draft = blankActivity('', 'unknown', project)
+      const draft = blankActivity('Untitled study', 'unknown', project)
       draftStudyId.current = draft.id
       storeActivity(draft)
     }
     return intake.send(text, ...rest)
   }
+  // Saved as it goes, so the chat is there after a reload too.
+  useEffect(() => {
+    const id = draftStudyId.current
+    if (!id || building || !intake.messages.some((m) => m.role === 'user')) return
+    saveDraftChat(id, intake.snapshot())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intake.messages, intake.proposal, intake.method, intake.mode, intake.link, intake.improvement, intake.modeAsk, intake.briefConfirmed, intake.typeRanking, intake.files, intake.stimuli, intake.opened, building])
   const inFront = (token: number) => !leftBuilds.current.has(token)
   const [backgroundBuild, setBackgroundBuild] = useState<{ status: 'building' } | { status: 'ready'; id: string; name: string } | { status: 'failed' } | null>(null)
   const leaveBuild = () => {
@@ -1267,7 +1283,10 @@ export default function App() {
     }
     const named = await naming
     if (named) created = { ...created, name: named }
-    if (draftId) created = { ...created, id: draftId }
+    if (draftId) {
+      created = { ...created, id: draftId }
+      removeDraftChat(draftId)
+    }
     setBuild(null)
     const front = inFront(token)
     // No quality-check read runs before the researcher lands (decided 2026-11-02): the built-in checks show on the cards, and the AI reads run when the researcher clicks Run quality check.
@@ -1645,7 +1664,10 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onDuplicate={duplicateActivity} onDelete={deleteActivity} />
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onDuplicate={duplicateActivity} onDelete={(id) => {
+              removeDraftChat(id)
+              deleteActivity(id)
+            }} />
           ) : (
           // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
           // does not replay it, since this wrapper stays mounted.
