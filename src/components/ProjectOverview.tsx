@@ -27,6 +27,7 @@ import {
   TabItem,
   TabNavigation,
   Tabs,
+  Toast,
   ToastInline,
   Dialog,
   DialogBody,
@@ -134,6 +135,16 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
   const canDelete = activities.length > 1
+  /** Each copy of a respondent link shows a "Link copied" toast for 5 seconds (Tamy, 2026-12-04); the count restarts it when the link is copied again. */
+  const [copied, setCopied] = useState(0)
+  /**
+   * Copies a study's respondent link. No study is live in the prototype, so the link is a placeholder built from the study's id (`respondentLink`); the real one will come from
+   * the platform.
+   */
+  const copyLink = (id: string) => {
+    void navigator.clipboard?.writeText(respondentLink(id)).catch(() => {})
+    setCopied((n) => n + 1)
+  }
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -268,12 +279,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
                             {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
-                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). No study is live yet, so there is no link to copy: it does nothing, like the menu's. */}
-                            <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`}><LinkSimple aria-hidden /></RowButton>
+                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the placeholder link and says so in a toast (`copyLink`). */}
+                            <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`} onClick={() => copyLink(a.id)}><LinkSimple aria-hidden /></RowButton>
                             <StudyMoreMenu
                               study={a}
                               canDelete={canDelete}
                               onRename={() => setRenaming({ id: a.id, name: a.name })}
+                              onCopyLink={() => copyLink(a.id)}
                               onComplete={() => onComplete(a.id)}
                               onDuplicate={() => onDuplicate(a.id)}
                               onDelete={() => setDeleting({ id: a.id, name: a.name })}
@@ -427,6 +439,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
           setRenaming(null)
         }}
       />
+      {copied > 0 && (
+        <Toast key={copied} open duration={5000} variant="success" title="Link copied" onOpenChange={(open) => !open && setCopied(0)} />
+      )}
       <DeleteDialog
         study={deleting}
         onCancel={() => setDeleting(null)}
@@ -505,6 +520,9 @@ function Row({ label, value, trailing }: { label: string; value?: string; traili
     </div>
   )
 }
+
+/** A study's respondent link in the prototype: a placeholder on this site, from the study's id (no study is live yet). */
+const respondentLink = (id: string) => `${window.location.origin}/r/${encodeURIComponent(id)}`
 
 function shortDate(iso: string): string {
   const d = new Date(iso)
@@ -608,12 +626,13 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
- * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Copy respondent link and Download responses
- * do nothing yet (no study is live, so none has a link or responses). An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows only for a Ready study, and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Download responses does nothing yet (no
+ * study is live, so none has responses); Copy respondent link copies the placeholder link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows only for a Ready study, and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
 function StudyMoreMenu({
   study,
   canDelete,
+  onCopyLink,
   onRename,
   onComplete,
   onDuplicate,
@@ -621,6 +640,7 @@ function StudyMoreMenu({
 }: {
   study: ActivityListItem
   canDelete: boolean
+  onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
   onDuplicate: () => void
@@ -647,7 +667,7 @@ function StudyMoreMenu({
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop}>
-        <DropdownMenuItem icon={<LinkSimple aria-hidden />}>Copy respondent link</DropdownMenuItem>
+        <DropdownMenuItem icon={<LinkSimple aria-hidden />} onSelect={onCopyLink}>Copy respondent link</DropdownMenuItem>
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
         <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
         <DropdownMenuSeparator />
