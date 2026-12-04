@@ -3,6 +3,8 @@ import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { inferBackground } from './background'
+import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
@@ -1072,6 +1074,25 @@ export default function App() {
 
   // Once the researcher confirms the high-impact settings for their chosen method, the conversation becomes an activity: the chat moves to the sidebar and the AI reports on it.
   const [building, setBuilding] = useState(false)
+  // An AI interview's background context the researcher didn't write is written by AI (`writeBackground`): the rules' text (goal, audience and objectives strung together) shows
+  // until it answers, and stays when no model does. Written again when the brief changes it (the reducer puts the rules' text back), never once the researcher has edited it.
+  const backgroundTried = useRef(new Set<string>())
+  const rulesBackground = activity.method === 'ai-interview' && activity.inferred?.includes('background') && activity.backgroundContext === inferBackground(activity) ? activity.backgroundContext : ''
+  useEffect(() => {
+    const key = `${activity.id}|${rulesBackground}`
+    if (!rulesBackground || building || backgroundTried.current.has(key)) return
+    const timer = window.setTimeout(() => {
+      backgroundTried.current.add(key)
+      const asked = latestActivity.current
+      void writeBackground(asked).then((text) => {
+        const now = latestActivity.current
+        // Only onto the same study, still showing the text it was asked for (an edit or a newer brief wins).
+        if (!text || now.id !== asked.id || now.backgroundContext !== rulesBackground || !now.inferred?.includes('background')) return
+        dispatch({ type: 'UPDATE_META', updates: { backgroundContext: text, inferred: now.inferred } })
+      })
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [activity.id, rulesBackground, building, dispatch])
   /** The stage the build is at, for the building screen's steps (Tamy, 2026-11-17). */
   const [buildStage, setBuildStage] = useState<BuildStage | null>(null)
   /**

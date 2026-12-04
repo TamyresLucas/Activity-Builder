@@ -7,7 +7,8 @@ import type { Activity } from './types'
 export const contentKey = (a: Activity): string =>
   JSON.stringify({
     q: a.questions.map((q) => [q.kind, q.text, q.options, q.rating, q.followUps, q.aiContext, q.stimulus?.url ?? q.stimulus?.name ?? null, q.minutes]),
-    b: [a.name, a.goal, a.audienceDescription, a.learningObjectives?.map((o) => o.text), a.backgroundContext],
+    // A background context still tagged Inferred is the AI's (it may write it after the build, `writeBackground`): only the researcher's own counts.
+    b: [a.name, a.goal, a.audienceDescription, a.learningObjectives?.map((o) => o.text), a.inferred?.includes('background') ? null : a.backgroundContext],
     m: [a.welcomeTitle, a.welcome, a.goodbyeTitle, a.goodbye, a.redirectUrl],
     o: a.options,
   })
