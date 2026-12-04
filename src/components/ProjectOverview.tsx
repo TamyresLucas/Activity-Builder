@@ -699,12 +699,12 @@ function StudyMoreMenu({
 }
 
 /**
- * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-04): Ready in its success variant, a Draft in its oat (`secondary`) variant. Complete is the
- * same tag in its plain (`default`) variant, like Ready without the colour (Tamy, 2026-12-04). A Draft's tooltip says what keeps it from being Ready.
+ * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-04): a Draft in its oat (`secondary`) variant, Ready in its warning variant and Complete in its
+ * success variant (Tamy, 2026-12-04). A Draft's tooltip says what keeps it from being Ready.
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  if (study.status === 'complete') return <Tag variant="default">{STUDY_STATUS_LABELS.complete}</Tag>
-  if (study.status === 'ready') return <Tag variant="success">{STUDY_STATUS_LABELS.ready}</Tag>
+  if (study.status === 'complete') return <Tag variant="success">{STUDY_STATUS_LABELS.complete}</Tag>
+  if (study.status === 'ready') return <Tag variant="warning">{STUDY_STATUS_LABELS.ready}</Tag>
   const tag = <Tag variant="secondary">{STUDY_STATUS_LABELS.draft}</Tag>
   if (!study.draftReasons.length) return tag
   return (
