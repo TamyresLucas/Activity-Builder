@@ -214,7 +214,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // Guardrail: while the text is being edited a line shows the range and the count; a title that is too short is not saved.
         titleMinLength={MIN_QUESTION_LENGTH}
         // Past the recommended length the text drops to the 16px regular style; the recommendation itself is a message under the card.
-        titleRecommendedMax={proposing ? 0 : RECOMMENDED_QUESTION_LENGTH}
+        // While a rewording shows, -1 opens the slot it reads in even for a blank question (0 characters is not over 0; Tamy, 2026-12-04).
+        titleRecommendedMax={proposing ? -1 : RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
         dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
