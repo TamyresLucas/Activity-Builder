@@ -1,9 +1,10 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Plus, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
 import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
+import { AddBelowButton } from './AddBelowButton'
 import { InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
@@ -318,25 +319,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               })}
             </div>
           )}
-          {!locked && (
-          <IconTip label="Add a question below">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Add question below question ${index + 1}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              onAddBelow(index)
-            }}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
-          >
-            <Plus size={16} aria-hidden />
-          </Button>
-          </IconTip>
-          )}
         </div>
       )}
+      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} />}
     </section>
   )
 }

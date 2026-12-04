@@ -1,5 +1,6 @@
-import { Clock, Eye, Plus } from '@phosphor-icons/react'
+import { Clock, Eye } from '@phosphor-icons/react'
 import { IconTip } from './IconTip'
+import { AddBelowButton } from './AddBelowButton'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
@@ -166,24 +167,8 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
           />
         </IconTip>
-        {onAddBelow && (
-          <IconTip label="Add a question below">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Add question below ${label.toLowerCase()}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              onAddBelow()
-            }}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100"
-          >
-            <Plus size={16} aria-hidden />
-          </Button>
-          </IconTip>
-        )}
       </div>
+      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} />}
     </section>
   )
 }

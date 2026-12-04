@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Hovering a question or the welcome screen shows an outline "Add question" button in the gap below the card, which adds a question there; it replaces the "+" icon button beside the card.
 - The AI assistant panel's messages and chat box have the same 16px side margins as the Outline panel (they were 24px).
 - The AI assistant shows the conversation from the New study chat with the same formatting: the opening message has its greeting heading and a list with the labels in bold, and each reply keeps the question it asked and what the chat said next.
 - The right side panel has a fixed width and can no longer be resized; only the AI assistant panel on the left can be widened by dragging its edge (419px to 720px, remembered between visits).
