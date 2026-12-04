@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The Overview's More menu leaves out options that can't be used instead of greying them out (Set study as completed only for a Ready study, Delete study not for the last study), and no longer shows when the study was last updated.
 - The Overview's More menu says Set study as completed instead of Set as complete.
 - A Ready study's status on the Overview shows in the same badge as Draft, in the success (green) colours.
 - A Draft study's status on the Overview shows in the neutral oat badge the Inferred tag uses, instead of a tag with an amber dot.

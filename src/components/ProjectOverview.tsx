@@ -34,7 +34,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DialogContent,
@@ -616,7 +615,7 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Copy respondent link and Download responses
- * do nothing yet (no study is live, so none has a link or responses). Set study as completed is offered only for a Ready study, and Delete study asks first; the last study can't be deleted. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * do nothing yet (no study is live, so none has a link or responses). An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows only for a Ready study, and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
 function StudyMoreMenu({
   study,
@@ -633,10 +632,6 @@ function StudyMoreMenu({
   onDuplicate: () => void
   onDelete: () => void
 }) {
-  const updated = new Date(study.updatedAt)
-  const when = Number.isNaN(updated.getTime())
-    ? ''
-    : `${updated.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })} at ${updated.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}`
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
   return (
     <DropdownMenu>
@@ -667,23 +662,17 @@ function StudyMoreMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate study</DropdownMenuItem>
-        <DropdownMenuItem
-          icon={<Check aria-hidden />}
-          disabled={study.status !== 'ready'}
-          onSelect={onComplete}
-          description={study.status === 'draft' ? 'Available once the study is Ready' : study.status === 'complete' ? 'This study is complete' : undefined}
-        >
-          Set study as completed
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {when && (
-          <DropdownMenuLabel className="text-body-xs font-normal italic text-secondary-muted-foreground">
-            Updated {when}
-            <br />
-            by you
-          </DropdownMenuLabel>
+        {study.status === 'ready' && (
+          <DropdownMenuItem icon={<Check aria-hidden />} onSelect={onComplete}>
+            Set study as completed
+          </DropdownMenuItem>
         )}
-        <DropdownMenuItem variant="destructive" disabled={!canDelete} onSelect={onDelete}>Delete study</DropdownMenuItem>
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete study</DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
