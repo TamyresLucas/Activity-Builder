@@ -674,15 +674,8 @@ function StudyMoreMenu({
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
         <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
         <DropdownMenuSeparator />
-        {/* The icon lines up with the label, not the middle of label and description (Tamy, 2026-12-04): the item aligns to the top and the icon sits in a box one label line tall.
-            Proposed to the design system's DropdownMenuItem for every item with a description. */}
         <DropdownMenuItem
-          className="items-start"
-          icon={
-            <span className="flex h-lh shrink-0 items-center">
-              <DownloadSimple aria-hidden />
-            </span>
-          }
+          icon={<DownloadSimple aria-hidden />}
           description="Every response in its original file type, with comments by task, and a CSV of all responses in a table"
         >
           Download responses
