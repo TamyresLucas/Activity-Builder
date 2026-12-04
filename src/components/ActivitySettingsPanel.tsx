@@ -12,10 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Field,
   FileAttachment,
   Input,
@@ -30,7 +26,7 @@ import {
   Switch,
   Textarea,
 } from '@discuss-ds/ui'
-import { Paperclip, Play, Stop, TextAa, UploadSimple } from '@phosphor-icons/react'
+import { Play, Plus, Stop } from '@phosphor-icons/react'
 import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
 import { fileCardLabel } from '../ai/attachedFile'
@@ -557,49 +553,39 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
         // The AI wrote it for a study imported from a file (the file has no background): tagged, as the goal and audience are there (Tamy, 2026-12-01).
         tag={(FEATURES.builderInferredTags || activity.importedFrom) && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
-        // Ask AI on the label line, where the add button was; Attach is an outline button under the text (Tamy, 2026-12-02).
+        // Ask AI on the label line, where the add button was; the add buttons are on the Sources line below (Tamy, 2026-12-04).
         askAi={{ id: ASK_AI_TEXT_IDS.background, label: 'background context' }}
-        below={
-          <>
-            <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <Paperclip size={16} aria-hidden />
-                  Attach
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={4}>
-                <DropdownMenuItem onSelect={() => input.current?.click()}>
-                  <span className="flex items-center gap-2">
-                    <UploadSimple size={16} aria-hidden /> Upload from computer
-                  </span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setWriting(true)}>
-                  <span className="flex items-center gap-2">
-                    <TextAa size={16} aria-hidden /> Write text
-                  </span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        }
+        // The documents sit under a "Sources" heading with their two add buttons on the right: upload files, or write a note (Tamy, 2026-12-04).
         footer={
-          attached.length > 0 || files.length > 0 || (kept?.length ?? 0) > 0 ? (
-            <div className="flex flex-col gap-3">
-            <ul className="flex flex-wrap gap-2" aria-label="Uploaded documents">
-              {attached.map((f) => (
-                <BackgroundFile key={`attached-${f.name}`} name={f.name} type={f.type} />
-              ))}
-              {(kept ?? []).map((f) => (
-                <BackgroundFile key={`kept-${f.name}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
-              ))}
-              {files.map((f, i) => (
-                <BackgroundFile key={`${f.name}-${i}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
-              ))}
-            </ul>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <p className="text-body-section text-surface-foreground">Sources</p>
+              <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
+              <span className="ml-auto flex items-center gap-2">
+                <Button variant="outline" onClick={() => input.current?.click()}>
+                  <Plus size={16} aria-hidden />
+                  Add sources
+                </Button>
+                <Button variant="outline" onClick={() => setWriting(true)}>
+                  <Plus size={16} aria-hidden />
+                  Add note
+                </Button>
+              </span>
             </div>
-          ) : undefined
+            {(attached.length > 0 || files.length > 0 || (kept?.length ?? 0) > 0) && (
+              <ul className="flex flex-wrap gap-2" aria-label="Uploaded documents">
+                {attached.map((f) => (
+                  <BackgroundFile key={`attached-${f.name}`} name={f.name} type={f.type} />
+                ))}
+                {(kept ?? []).map((f) => (
+                  <BackgroundFile key={`kept-${f.name}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
+                ))}
+                {files.map((f, i) => (
+                  <BackgroundFile key={`${f.name}-${i}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+                ))}
+              </ul>
+            )}
+          </div>
         }
       />
       <Dialog open={writing} onOpenChange={(open) => (open ? setWriting(true) : closeWriting())}>
@@ -612,7 +598,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
           }}
         >
           <DialogHeader>
-            <DialogTitle>Add text content</DialogTitle>
+            <DialogTitle>Add note</DialogTitle>
             <DialogDescription>Paste or write what the AI should know. It is kept as a document and read as background for every question.</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
@@ -624,7 +610,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
               Cancel
             </Button>
             <Button disabled={!body.trim()} onClick={addText}>
-              Add text
+              Add note
             </Button>
           </DialogFooter>
         </DialogContent>

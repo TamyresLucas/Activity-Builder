@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Background context's documents sit under a "Sources" heading, styled like the card's label, with "Add sources" (upload files) and "Add note" (write text) buttons on its right, in place of the Attach menu under the text.
 - A Background context document opens its text when clicked (or with Enter or Space), and a pasted text's card shows how the text begins, so several pastes can be told apart.
 - The Attach button under Background context is a regular-size outline button.
 - Background context lists its documents with the same file card as the chat's attachments (name and type, remove on hover, still asking before deleting), instead of the square tiles with a text glimpse.
