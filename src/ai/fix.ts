@@ -7,6 +7,7 @@ import { rewordWritten, splitFor, splitWritten } from '../objectiveSplit'
 import { coverageKey } from './wording'
 import { FIELD_MAX, tidy } from '../suggestionText'
 import { rejectGoalRewrite } from './brief'
+import { AUDIENCE_LENGTH } from '../quality/brief'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
 import { missingWelcomeItems } from '../quality/welcome'
@@ -296,6 +297,13 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     const raw = await ask([`Questions: ${activity.questions.map((q) => q.text).filter(Boolean).join(' | ') || '(none yet)'}`, `Current goal: ${activity.goal || '(empty)'}`], 'Shape: {"text": the research goal, 150 to 500 characters (count them), one to three sentences, starting with a verb that says what to learn (understand, identify, measure, compare), saying why it matters, neutral (not set out to confirm anything), specific about the subject and angle, one aim, about what to learn and not the method}')
     const text = asText(raw.text)
     return text && !rejectGoalRewrite(text) ? { kind: 'meta', field: 'goal', value: text } : null
+  }
+
+  // The audience profile, rewritten to follow the note (a review step shows it on the Summary's card before Apply: Tamy, 2026-12-04).
+  if (f0.target === 'audience') {
+    const raw = await ask([`Current audience profile: ${activity.audienceDescription || '(empty)'}`], `Shape: {"text": the audience profile, ${AUDIENCE_LENGTH.min} to ${AUDIENCE_LENGTH.max} characters (count them), who to interview and who not, keeping every fact given and inventing no numbers, brands, places or names}`)
+    const text = asText(raw.text)
+    return text && text.length >= AUDIENCE_LENGTH.min && text.length <= AUDIENCE_LENGTH.max ? { kind: 'meta', field: 'audienceDescription', value: text } : null
   }
 
   if (f0.target === 'welcome' || f0.target === 'goodbye') {

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Improve your study: a research goal or audience profile step whose note came without new wording now gets it written before the step shows, so the Summary card shows the change like a question card does and Apply writes exactly that; if none can be written, Apply rewrites it from the note as before. Claude doc updated.
 - The chat's review card is titled "Improve your study" instead of "Review your questions" (once finished it is still "Study review").
 - Review your questions: each step's recommendation is in the 16px regular body text with a 28px line height, like the Summary cards' text, instead of 16px semibold.
 - Summary cards: the card names (Research goal, Audience profile, Learning objectives, Study details) use the design system's 16px semibold section style instead of the 14px label.

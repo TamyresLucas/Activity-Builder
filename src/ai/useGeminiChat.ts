@@ -143,6 +143,20 @@ export function optionNotesFor(questionId: string, note: string, found: Finding[
 /** An AI review note whose main action is removing the question: it leads with Remove, Delete or Drop and is not about answer options. */
 export const removesQuestion = (note: string) => /^(Remove|Delete|Drop)\b/i.test(note.trim()) && !/\b(option|options|choice|choices)\b/i.test(note)
 
+/** The research goal or audience profile rewritten to follow a review note that came without a rewording (the Fix prompt), or undefined when none holds up or no model answers. */
+export async function briefWording(activity: Activity, field: 'goal' | 'audience', note: string, fix = fixWithAI): Promise<string | undefined> {
+  const current = field === 'goal' ? activity.goal : activity.audienceDescription
+  if (!current.trim()) return undefined
+  try {
+    const fixed = await fix(activity, [finding({ rule: 'QLT-BRIEF', summary: field === 'goal' ? 'Improve the research goal.' : 'Improve the audience profile.', category: 'quality', impact: 'medium', target: field, headline: note, fix: field, about: `review:${note}` })])
+    const value = fixed?.kind === 'meta' && fixed.field === (field === 'goal' ? 'goal' : 'audienceDescription') ? fixed.value.trim() : ''
+    return value && value !== current.trim() ? value : undefined
+  } catch (err) {
+    console.error(err)
+    return undefined
+  }
+}
+
 export async function withWordings<T extends { number: number; note?: string; suggestion?: string; options?: string[]; split?: { first: string; second: string }; remove?: boolean; convert?: { to: 'select-one' | 'select-multiple'; text: string; options: string[] }; quote?: string; replacement?: string; reword?: Finding }>(activity: Activity, issues: T[], fix = fixWithAI): Promise<T[]> {
   const findings = allFindings(activity)
   return Promise.all(
@@ -565,7 +579,16 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         }
         const parts: string[] = []
         // The notes on the research goal and the audience profile are steps of the review too, the first ones (Tamy, 2026-12-01: they only pointed to the Summary tab).
-        const briefItems = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, ...(brief[field]!.suggestion ? { suggestion: brief[field]!.suggestion, current: field === 'goal' ? created.goal : created.audienceDescription } : {}) }] : []))
+        const briefNotes = (['goal', 'audience'] as const).flatMap((field) => (brief?.[field] ? [{ field, note: brief[field]!.note, suggestion: brief[field]!.suggestion }] : []))
+        // A note with no rewording gets one now (Tamy, 2026-12-04: "I should see the recommended alterations in the card like we have for question cards"), so the card shows the change and
+        // Apply writes exactly that; when none can be written, Apply has the chat rewrite it from the note, as before.
+        if (briefNotes.some((b) => !b.suggestion)) setStatusText('Writing the new wording…')
+        const briefItems = await Promise.all(
+          briefNotes.map(async (b) => {
+            const suggestion = b.suggestion ?? (await briefWording(created, b.field, b.note))
+            return { field: b.field, note: b.note, ...(suggestion ? { suggestion, current: b.field === 'goal' ? created.goal : created.audienceDescription } : {}) }
+          }),
+        )
         const studyFindings = FEATURES.qualityCheck ? [] : activityFindings(allFindings(created))
         // Too long: the steps are on the questions Shorten would change, not one note on the study.
         if (studyFindings.some((f) => f.rule === 'QLT-4')) {
