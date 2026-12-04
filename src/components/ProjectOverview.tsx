@@ -254,7 +254,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         key={a.id}
                         tabIndex={0}
                         aria-label={`Open ${a.name}`}
-                        className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-accent focus-visible:ring-inset"
+                        // Stays in its hover state while its More menu is open (Tamy, 2026-12-04): the menu is portaled, so the pointer leaves the row to reach it.
+                        className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-accent focus-visible:ring-inset has-[[aria-expanded=true]]:bg-accent-soft"
                         onClick={() => onEdit(a.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && e.target === e.currentTarget) onEdit(a.id)
@@ -276,7 +277,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell>
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
-                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
+                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
                             {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
                             {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the placeholder link and says so in a toast (`copyLink`). */}
@@ -647,8 +648,10 @@ function StudyMoreMenu({
   onDelete: () => void
 }) {
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  // Closes when the mouse leaves the open menu (Tamy, 2026-12-04); a touch has no hover, so it closes the usual way (a choice, outside or Escape).
+  const [open, setOpen] = useState(false)
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
@@ -666,7 +669,7 @@ function StudyMoreMenu({
         </TooltipTrigger>
         <TooltipContent>More</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop}>
+      <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
         <DropdownMenuItem icon={<LinkSimple aria-hidden />} onSelect={onCopyLink}>Copy respondent link</DropdownMenuItem>
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
         <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
