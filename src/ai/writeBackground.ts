@@ -23,11 +23,12 @@ Avoid: leading or suggesting answers, assuming a problem, defending or pitching 
 Be specific to this study: no line that would fit any study. Plain sentences, no markdown, no bullets, at most 900 characters in all. Write in the study's language.
 Reply with JSON only: {"text": string}.`
 
-/** What the prompt is sent: the study as the moderator will run it, and the text of the files attached when it was made. */
-export function backgroundWriteMessage(a: Pick<Activity, 'name' | 'goal' | 'audienceDescription' | 'learningObjectives' | 'questions' | 'studyDetails' | 'attachedFiles' | 'options'>): string {
-  const files = (a.attachedFiles ?? [])
-    .filter((f) => f.text.trim())
-    .map((f) => `${f.name}:\n${f.text.trim().slice(0, 3000)}`)
+/** What the prompt is sent: the study as the moderator will run it, and the text of its documents (attached when it was made, or added under Sources). */
+export function backgroundWriteMessage(a: Pick<Activity, 'name' | 'goal' | 'audienceDescription' | 'learningObjectives' | 'questions' | 'studyDetails' | 'attachedFiles' | 'backgroundFiles' | 'options'>): string {
+  // The files attached when it was made and the documents added under Sources.
+  const files = [...(a.attachedFiles ?? []), ...(a.backgroundFiles ?? [])]
+    .filter((f) => f.text?.trim())
+    .map((f) => `${f.name}:\n${f.text!.trim().slice(0, 3000)}`)
     .join('\n\n')
     .slice(0, 6000)
   return [
