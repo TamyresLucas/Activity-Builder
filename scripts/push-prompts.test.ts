@@ -10,6 +10,7 @@ import { MODEL_SETTINGS, PROMPTS, promptVars } from '../src/ai/promptRegistry'
  *
  *   PUSH_PROMPTS=1 pnpm exec vitest run scripts/push-prompts.test.ts          pushes (BRAINTRUST_API_KEY from .env.local)
  *   PUSH_PROMPTS=dry pnpm exec vitest run scripts/push-prompts.test.ts        shows what would be pushed, no network
+ *   PUSH_PROMPTS=1 PUSH_ONLY=slug-a,slug-b pnpm exec vitest run scripts/push-prompts.test.ts   pushes only those prompts, as a new version even when edited in Braintrust
  *
  * The prompts are managed in Braintrust, so this only creates the ones that are missing. One already there is left alone, whether it equals the code's text or was
  * edited in Braintrust since; PUSH_PROMPTS=force replaces them all with the code's text and model settings (a new version each, the old ones stay in Braintrust's history). Each prompt is saved with the model and reasoning effort of `MODEL_SETTINGS` (src/ai/promptRegistry.ts); one saved with a different
@@ -17,6 +18,8 @@ import { MODEL_SETTINGS, PROMPTS, promptVars } from '../src/ai/promptRegistry'
  * reject it.
  */
 const mode = process.env.PUSH_PROMPTS
+/** Only these slugs, each pushed as a new version even when it was edited in Braintrust (the code changed it on purpose): the others are not touched. */
+const only = process.env.PUSH_ONLY?.split(',').map((s) => s.trim()).filter(Boolean)
 const env = { ...loadEnv('development', process.cwd(), ''), ...process.env } as Record<string, string | undefined>
 
 describe.skipIf(!mode)('push prompts to Braintrust', () => {
@@ -41,7 +44,9 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
     const { id: projectId } = (await call('POST', '/v1/project', { name: project })) as { id: string }
     console.log(`Project "${project}"`)
     const kept = new Set<string>()
-    for (const p of PROMPTS) {
+    const pushed = only ? PROMPTS.filter((p) => only.includes(p.slug)) : PROMPTS
+    if (only && pushed.length !== only.length) throw new Error(`Unknown slug in PUSH_ONLY: ${only.filter((s) => !PROMPTS.some((p) => p.slug === s)).join(', ')}`)
+    for (const p of pushed) {
       const saved = managedFromResponse(await call('GET', `/v1/prompt?project_name=${encodeURIComponent(project)}&slug=${p.slug}&limit=1`))
       const settings = MODEL_SETTINGS[p.slug]
       if (saved && saved.template === p.template && saved.model === settings?.model && saved.reasoningEffort === settings?.effort) {
@@ -49,7 +54,7 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
         continue
       }
       // The prompts are managed in Braintrust: one already there is never overwritten by the code's text, unless this is asked for on purpose.
-      if (saved && mode !== 'force') {
+      if (saved && mode !== 'force' && !only) {
         console.log(`! ${p.slug}: already in Braintrust and different from the code, kept (PUSH_PROMPTS=force overwrites it)`)
         kept.add(p.slug)
         continue
@@ -71,7 +76,7 @@ describe.skipIf(!mode)('push prompts to Braintrust', () => {
     }
 
     // The app reads prompts back the same way: check every one comes back as it was pushed.
-    for (const p of PROMPTS.filter((x) => !kept.has(x.slug))) {
+    for (const p of pushed.filter((x) => !kept.has(x.slug))) {
       const back = managedFromResponse(await call('GET', `/v1/prompt?project_name=${encodeURIComponent(project)}&slug=${p.slug}&limit=1`))
       expect(back?.template, p.slug).toBe(p.template)
     }

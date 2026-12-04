@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as ask from '../ai/askJson'
-import { aiWroteBackground, reviewBackground, reviewsBackground } from '../ai/backgroundReview'
+import { reviewBackground, reviewsBackground } from '../ai/backgroundReview'
 import { inferBackground } from '../background'
 import type { Activity } from '../types'
 
@@ -17,12 +17,10 @@ const base = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('background review', () => {
-  it('reviews the researcher’s text and the rules’ stand-in, not the AI’s', () => {
+  it('reviews every AI interview background, the AI’s own included, but not an empty one or another method’s', () => {
     expect(reviewsBackground({ ...base, backgroundContext: 'Our brand is FreshBox.' })).toBe(true)
     expect(reviewsBackground({ ...base, backgroundContext: inferBackground(base), inferred: ['background'] })).toBe(true)
-    const ai = { ...base, backgroundContext: 'Decision: whether to cut prices (assumed, confirm).', inferred: ['background' as const] }
-    expect(aiWroteBackground(ai)).toBe(true)
-    expect(reviewsBackground(ai)).toBe(false)
+    expect(reviewsBackground({ ...base, backgroundContext: 'Decision: whether to cut prices (assumed, confirm).', inferred: ['background'] })).toBe(true)
     expect(reviewsBackground({ ...base, backgroundContext: '' })).toBe(false)
     expect(reviewsBackground({ ...base, method: 'survey', backgroundContext: 'x' } as unknown as Activity)).toBe(false)
   })

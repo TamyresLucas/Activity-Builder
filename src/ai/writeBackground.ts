@@ -8,17 +8,18 @@ import { askJson } from './askJson'
  * (sources, 2026-12-04: discuss.io/blog/how-to-get-the-most-out-of-ai-moderated-interviews-a-practical-guide-for-qualitative-researchers, help.outset.ai "Improving participant experience",
  * questionpro.com/blog/ai-moderated-interview-guide, nngroup.com/articles/ai-interviewers, quirks.com "Minimizing client problems on focus group projects"): the decision behind the study, what to listen and probe for, what a useful answer is, the
  * terms and names, what not to re-ask, tone and care, and the guardrails. The moderator and the assistant already get the goal, audience and objectives, so they are never restated.
- * What can't be known from the study (the business decision, hypotheses) is written as an assumption for the researcher to confirm. The text below is the code's fallback copy; the
+ * What can't be known from the study (the business decision, hypotheses) is written as an assumption for the researcher to confirm. Both sides of the decision, factors as probes not a
+ * checklist, and skipping without explaining were added after the chat found them missing in one (Tamy, 2026-12-04). The text below is the code's fallback copy; the
  * prompt is managed in Braintrust.
  */
 export const BACKGROUND_WRITE_TEMPLATE = `You brief an AI moderator who will run one-to-one research interviews for a market researcher. The moderator already has the research goal, the audience profile, the learning objectives and the questions: never restate or paraphrase them.
 Write the background context the moderator reads before every interview, to help it probe well and judge answers. The same text also guides the assistant that reviews and improves the study. Cover only what the study below supports, in short labelled lines, in this order, leaving out any line you have nothing specific for:
 Decision: the business decision the findings likely feed and why it matters. You can't know it for sure: end the line with "(assumed, confirm)".
-Listen for: the signals that matter most for this goal (e.g. the moment a choice was made, trade-offs, emotional versus practical reasons, comparisons with alternatives), and what to probe when they come up.
+Listen for: the signals that matter most for this goal, on both sides of the decision (what draws people in or keeps them, as well as what pushes them away; e.g. the moment a choice was made, trade-offs, emotional versus practical reasons, comparisons with alternatives), and what to probe when they come up. Name factors as possible probes, not a checklist: participants may raise others, and those count.
 Useful answer: what a good answer contains (a specific, recent example; the why behind a choice) and when to ask for one (vague, short or general answers).
 Terms: brand, product, competitor and category names, and jargon from the study or the attached documents, with what they mean; how participants likely talk about the topic.
 Known facts: what the attached documents already establish, so the moderator does not ask it again.
-Tone and care: the tone that suits this audience, and any topic that may be sensitive for them and how to handle it.
+Tone and care: the tone that suits this audience, and any topic that may be sensitive for them and how to handle it; participants can skip a detail without having to explain why.
 Avoid: leading or suggesting answers, assuming a problem, defending or pitching the product, more than one question at a time; add any risk specific to this study.
 Be specific to this study: no line that would fit any study. Plain sentences, no markdown, no bullets, at most 900 characters in all. Write in the study's language.
 Reply with JSON only: {"text": string}.`
