@@ -20,6 +20,7 @@ import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSum
 import { importRecap } from './importRecap'
 import { statedMinutes } from './intake/length'
 import { composeReply, improveWho } from './intake/improvePlan'
+import { reviseReviewStep, type ReviewStep } from './ai/reviseStep'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applyChange, applySuggestions } from './suggestions'
@@ -92,6 +93,37 @@ function keptReplyText(m: IntakeMessage): string {
   const reply = intro ? composeReply(intro, m.improvedNote) : ''
   const asked = (m.proposal?.clarifications ?? []).map((c) => c.question.trim()).filter((q) => q && !intro.includes(q))
   return [reply, ...asked, m.followUp].filter(Boolean).join('\n\n') || m.text
+}
+
+/**
+ * A review step as `reviseReviewStep` reads it (Tamy, 2026-12-04): its label, its recommendation, the text it is about and the wording it proposed. Null when the step is gone.
+ */
+function reviewStepFor(message: ChatMessage | undefined, stepId: string, activity: Activity): ReviewStep | null {
+  if (!message) return null
+  const blocks = message.blocks ?? []
+  if (stepId.startsWith('brief:')) {
+    const item = blocks.flatMap((b) => (b.type === 'brief' ? b.items : [])).find((b) => `brief:${b.field}` === stepId)
+    return item ? { label: item.field === 'goal' ? 'Research goal' : 'Audience profile', recommendation: item.note, current: item.field === 'goal' ? activity.goal : activity.audienceDescription, proposed: item.suggestion } : null
+  }
+  if (stepId.startsWith('study:')) {
+    const item = blocks.flatMap((b) => (b.type === 'study' ? b.items : [])).find((s) => `study:${s.rule}` === stepId)
+    return item ? { label: 'The study as a whole', recommendation: item.note } : null
+  }
+  if (stepId.startsWith('rec:')) {
+    const item = blocks.flatMap((b) => (b.type === 'recommendations' ? b.items : [])).find((r) => `rec:${r.id}` === stepId)
+    return item ? { label: 'Question to add', recommendation: `Add this question. ${item.note ?? ''}`.trim(), proposed: item.text } : null
+  }
+  const number = Number(stepId.replace('issue:', ''))
+  const issues = blocks.flatMap((b) => (b.type === 'issues' ? b.items.filter((i) => i.tone === 'quality' && i.number === number) : []))
+  if (!issues.length) return null
+  const only = issues.filter((i) => !i.context)
+  return {
+    label: `Question ${number}`,
+    recommendation: [...new Set(issues.map((i) => i.note.trim()))].join(' '),
+    current: activity.questions[number - 1]?.text ?? issues[0].text,
+    proposed: only.length === 1 ? (only[0].split ? `${only[0].split.first} / ${only[0].split.second}` : only[0].convert?.text ?? only[0].suggestion) : only.length ? undefined : issues[0].context,
+    remove: only.some((i) => i.remove),
+  }
 }
 
 function exportActivity(activity: Activity) {
@@ -1492,9 +1524,17 @@ export default function App() {
           onCollapse={closeChat}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
-          onSend={(typed, file) => {
+          onSend={(typed, file, step) => {
             const text = quotedMessage(latestActivity.current, quotes, typed)
             clearQuotes()
+            // Sent while a review step shows: a reply to that step, which the AI rewrites to follow it; the review stays open (Tamy, 2026-12-04).
+            const reviewed = step && !file ? reviewStepFor(chat.messages.find((m) => m.id === step.messageId), step.stepId, latestActivity.current) : null
+            if (step && reviewed && chat.status === 'idle')
+              return void chat.act(typed.trim(), async () => {
+                const revised = await reviseReviewStep(reviewed, text, latestActivity.current.goal)
+                chat.reviseFinding(step.messageId, step.stepId, revised)
+                return revised.reply
+              }, undefined, 'Updating the recommendation…')
             // With Optimize off, a request to review the questions runs the review (answered one finding at a time), not a reply in prose (2026-11-13).
             if (!FEATURES.qualityCheck && !file && isReviewRequest(text) && chat.status === 'idle') return void chat.runReview(latestActivity.current, text.trim())
             void chat.send(text, missing, file)

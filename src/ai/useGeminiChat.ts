@@ -18,6 +18,7 @@ import { briefKey } from '../quality/brief'
 import { withAttachedFiles, withFile } from './attachedFile'
 import { recentTurns } from './recentTurns'
 import { checkPlatform } from './platformFacts'
+import type { RevisedStep } from './reviseStep'
 import type { IntakeFile, IntakeMode } from './intake'
 import type { ActivityAction } from '../state/activityReducer'
 import { fromStored } from '../state/creationChat'
@@ -526,6 +527,39 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     )
   }, [setMessages])
 
+  /**
+   * A review step rewritten from the researcher's reply (`reviseReviewStep`, Tamy 2026-12-04): its recommendation, and the wording Apply uses, are replaced in the review message, so the
+   * step shows the new recommendation and Apply makes that change. A question's guidance step (Context for AI) keeps being one, with the new guidance.
+   */
+  const reviseFinding = useCallback((messageId: string, stepId: string, revised: RevisedStep) => {
+    const note = revised.note
+    const wording = revised.wording
+    setMessages((all) =>
+      all.map((m) => {
+        if (m.id !== messageId) return m
+        const blocks = m.blocks?.map((b): ChatBlock => {
+          if (b.type === 'brief' && stepId.startsWith('brief:')) return { ...b, items: b.items.map((i) => (`brief:${i.field}` === stepId ? { ...i, note, suggestion: wording } : i)) }
+          if (b.type === 'study' && stepId.startsWith('study:')) return { ...b, items: b.items.map((i) => (`study:${i.rule}` === stepId ? { ...i, note } : i)) }
+          if (b.type === 'recommendations' && stepId.startsWith('rec:')) return { ...b, items: b.items.map((i) => (`rec:${i.id}` === stepId ? { ...i, note, ...(wording ? { text: wording } : {}) } : i)) }
+          if (b.type === 'issues' && stepId.startsWith('issue:')) {
+            const number = Number(stepId.slice('issue:'.length))
+            const mine = b.items.filter((i) => i.tone === 'quality' && i.number === number)
+            if (!mine.length) return b
+            const plain = mine.filter((i) => !i.context)
+            const others = b.items.filter((i) => !mine.includes(i))
+            // Only guidance for the AI moderator: the new guidance in its place.
+            if (!plain.length) return { ...b, items: [...others, { ...mine[0], note, ...(wording ? { context: wording } : {}), applied: false }] }
+            const base = plain[0]
+            const item = { number, kind: base.kind, text: base.text, tone: 'quality' as const, note, ...(wording && !revised.remove ? { suggestion: wording } : {}), ...(revised.remove ? { remove: true } : {}) }
+            return { ...b, items: [...others, ...mine.filter((i) => i.context), item] }
+          }
+          return b
+        })
+        return { ...m, blocks }
+      }),
+    )
+  }, [setMessages])
+
   /** Records the answers to a message's stepper (Done was clicked): the card then shows them instead of the steps. */
   const markResolved = useCallback((messageId: string, answers: Record<string, string>) => {
     setMessages((all) => all.map((m) => (m.id !== messageId ? m : { ...m, resolved: answers })))
@@ -686,5 +720,5 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
 
   const titles = new Map(sources.map((s) => [s.id, s.title]))
   const conversations = convos.map((c) => ({ id: c.id, title: (c.activityId && titles.get(c.activityId)) || conversationTitle(c.messages) }))
-  return { messages, status, statusText, send, editLast, say, act, seed, markAdded, markApplied, markResolved, announce, runReview, conversations, activeId, newConversation, selectConversation }
+  return { messages, status, statusText, send, editLast, say, act, seed, markAdded, markApplied, markResolved, reviseFinding, announce, runReview, conversations, activeId, newConversation, selectConversation }
 }

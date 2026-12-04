@@ -66,7 +66,8 @@ interface Props {
   status: ChatStatus
   draft: string
   onDraftChange: (v: string) => void
-  onSend: (text: string, file?: IntakeFile | null) => void
+  /** `step`: the review step shown when the message was sent (Tamy, 2026-12-04): the message is a reply to it. */
+  onSend: (text: string, file?: IntakeFile | null, step?: { messageId: string; stepId: string }) => void
   /** The items attached with Ask AI, shown as quotes above the chat box (Tamy, 2026-12-02). */
   quotes?: { key: string; label: string; comment: string }[]
   onRemoveQuote?: (key: string) => void
@@ -185,9 +186,11 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
  * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Apply (Tamy, 2026-12-01; it was Accept, Zolin 2026-11-17) or Dismiss, and an applied step shows "Applied".
  */
-function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview'] }) {
+function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip, onStep }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview']; /** The step now shown, so a message typed meanwhile is a reply to it. */ onStep?: (id: string) => void }) {
   /** The findings answered so far (each acted on when answered). */
   const [answered, setAnswered] = useState<Record<string, string>>({})
+  /** The step on screen. */
+  const [shown, setShown] = useState<string | null>(null)
   const items: StepperItem[] = []
   // The research goal and the audience profile first, as the study's foundation (Tamy, 2026-12-01): the note, and the rewording when the review wrote one.
   for (const block of message.blocks ?? [])
@@ -275,11 +278,16 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
         })
   // Each finding acts as soon as it is answered (Tamy, 2026-12-01: "Ensure buttons are always dismiss and accept"; there was a Done): Apply changes the study (Tamy, 2026-12-01: "the button should be apply and not accept") and the step then shows
   // "Applied" with a check, without Dismiss. The X closes the review, recording the answers given.
+  // The step shown is reported, so a message typed meanwhile replies to it; when a reply rewrote it, its new wording is shown on the canvas again (Tamy, 2026-12-04).
+  const tracked = items.map((it) => ({ ...it, onShow: () => { setShown(it.id); onStep?.(it.id); it.onShow?.() } }))
+  const shownItem = items.find((it) => it.id === shown)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => shownItem?.onShow?.(), [shownItem?.title])
   if (onAnswer && !message.resolved) {
     return (
       <ChatStepper
         title="Improve your study"
-        items={items}
+        items={tracked}
         picked={answered}
         disabled={busy}
         onDone={() => undefined}
@@ -372,6 +380,8 @@ function Blocks({
 }
 
 export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+  /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
+  const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
@@ -609,7 +619,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           value={draft}
           onValueChange={onDraftChange}
           onSubmit={(v) => {
-            onSend(v, file)
+            onSend(v, file, openReview && reviewStep.current ? { messageId: openReview.id, stepId: reviewStep.current } : undefined)
             onDraftChange('')
             setFile(null)
           }}
@@ -622,7 +632,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
           choices={
             openReview ? (
-              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} />
+              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} />
             ) : reviewingSuggestions ? (
               <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
             ) : undefined

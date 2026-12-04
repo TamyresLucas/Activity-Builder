@@ -50,6 +50,7 @@ export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'questions-from-type', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'fallback-chain'], template: 'e83762f793' },
   { slug: 'populate-repair', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['evaluator-optimizer', 'guardrail'], template: '10b7b0fe95' },
   { slug: 'chat-quality-review', docTab: 'Chat quality review', calledFrom: 'src/ai/review.ts', patterns: ['parallelization', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '798dcedfe6' },
+  { slug: 'review-step-revise', docTab: 'Review step: revise', calledFrom: 'src/ai/reviseStep.ts', patterns: ['guardrail', 'human-in-the-loop', 'fallback-chain'], template: '8327c9427a' },
   { slug: 'platform-facts', docTab: 'Platform facts', calledFrom: 'src/ai/platformFacts.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: '1443334ba0' },
   { slug: 'translation-fallback', docTab: 'Translation fallback', calledFrom: 'src/translate/engine.ts', patterns: ['fallback-chain', 'guardrail', 'human-in-the-loop'], template: 'c8cd6113f5' },
 ]
