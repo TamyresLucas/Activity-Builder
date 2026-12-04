@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- **Deployed** deploy-2026-12-04-8: 8618ca0 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.46.1 to 0.47.0: the tag has an oat variant, which a Draft study's status on the Overview now uses (no visible change).
 - A Draft study's status on the Overview uses the same tag as Ready, in the oat colours, so the two line up.
 - A Ready study's status on the Overview uses the Mode column's tag in its success (green) variant; Draft keeps the oat badge until the design system's tag has an oat variant.
