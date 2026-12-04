@@ -35,6 +35,9 @@ import { InferredTag } from './InferredTag'
 
 /** The project's consent forms on the platform, where they are added (Tamy, 2026-12-01). */
 const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentforms'
+
+/** Languages offered by the Autotranslate setting. UI only for now (Tamy, 2026-12-04): picking one does not translate the study, and the summary has no language switch (`FEATURES.otherLanguages` stays off). */
+const UI_LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Japanese', 'Korean', 'Chinese (Simplified)']
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
@@ -92,6 +95,10 @@ export function ActivitySettings(props: Props) {
   const [defining, setDefining] = useState(false)
   // Set end date is on while a date is saved, or once switched on before one is picked.
   const [endOn, setEndOn] = useState(() => !!options.endDate)
+  // Autotranslate is shown but not wired to translation yet (Tamy, 2026-12-04), so its values live here and are not saved with the study.
+  const [writtenIn, setWrittenIn] = useState('English')
+  const [autotranslate, setAutotranslate] = useState(false)
+  const [translateInto, setTranslateInto] = useState('Spanish')
   // Another study opened, or a date saved from elsewhere: the switch follows the saved date.
   useEffect(() => {
     if (options.endDate) setEndOn(true)
@@ -308,6 +315,44 @@ export function ActivitySettings(props: Props) {
                     ))}
                   </SelectContent>
                 </Select>
+              )}
+            </div>
+            {/* Written in and Autotranslate, back in the UI only (Tamy, 2026-12-04): no language management, nothing is translated. */}
+            <Field label="Written in">
+              {(control) => (
+                <Select value={writtenIn} onValueChange={(v) => { setWrittenIn(v); if (v === translateInto) setTranslateInto(UI_LANGUAGES.find((l) => l !== v)!) }}>
+                  <SelectTrigger {...control}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {UI_LANGUAGES.map((l) => (
+                      <SelectItem key={l} value={l}>{l}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <span id="autotranslate-title" className="text-sm font-medium text-surface-foreground">Autotranslate</span>
+                <Switch aria-labelledby="autotranslate-title" checked={autotranslate} onCheckedChange={setAutotranslate} />
+              </div>
+              <p className="text-body-small text-secondary-muted-foreground">Translates what respondents see, once. Check it before you launch.</p>
+              {autotranslate && (
+                <Field label="Translate into">
+                  {(control) => (
+                    <Select value={translateInto} onValueChange={setTranslateInto}>
+                      <SelectTrigger {...control}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {UI_LANGUAGES.filter((l) => l !== writtenIn).map((l) => (
+                          <SelectItem key={l} value={l}>{l}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </Field>
               )}
             </div>
             {config.recordVideo && (

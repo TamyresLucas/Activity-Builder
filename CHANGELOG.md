@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-04
+- Settings, Respondent experience: Written in (English by default) and an Autotranslate switch that reveals a Translate into dropdown of languages are back, in the UI only: nothing is translated or saved, and language management stays off.
+
 ## 2026-12-03
 - The `designops-skills` plugin is installed: `/shared-skill` creates or changes a skill in the shared repo and ships it here, and its hook asks before a skill is written anywhere else, for anyone working in this repo. Claude doc needs update.
 - A new or changed shared skill now reaches this repo in the same request: `~/claude-skills/scripts/ship-plugin.sh <plugin>` validates, refuses an unbumped version, pushes, and updates or installs the plugin here. Claude doc needs update.
