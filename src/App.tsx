@@ -19,7 +19,7 @@ import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
 import { importRecap } from './importRecap'
 import { statedMinutes } from './intake/length'
-import { improveWho } from './intake/improvePlan'
+import { composeReply, improveWho } from './intake/improvePlan'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applyChange, applySuggestions } from './suggestions'
@@ -27,7 +27,7 @@ import { blankActivity } from './blankActivity'
 import type { ScratchPlan } from './scratchPlan'
 import { buildActivity, confirmedSettingsText, nameStudy, withMessagesFor, type ConfirmedSettings } from './ai/intake'
 import { ruleNamed } from './intake/system'
-import { useIntake } from './ai/useIntake'
+import { useIntake, type IntakeMessage } from './ai/useIntake'
 import { IntakeChat } from './components/IntakeChat'
 import { NewActivityScreen } from './components/NewActivityScreen'
 import { OVERVIEW_PROJECT, ProjectOverview } from './components/ProjectOverview'
@@ -83,6 +83,17 @@ import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 
 /** Downloads the activity as a JSON file named after it. */
+/**
+ * An intake reply as the New study chat showed it, for the conversation kept with the study (Tamy, 2026-12-04: the AI assistant showed less than the intake did): the reply with Improve
+ * it's note, the question it asked when the reply doesn't already say it, and what the chat said next by itself.
+ */
+function keptReplyText(m: IntakeMessage): string {
+  const intro = m.proposal?.intro ?? m.text
+  const reply = intro ? composeReply(intro, m.improvedNote) : ''
+  const asked = (m.proposal?.clarifications ?? []).map((c) => c.question.trim()).filter((q) => q && !intro.includes(q))
+  return [reply, ...asked, m.followUp].filter(Boolean).join('\n\n') || m.text
+}
+
 function exportActivity(activity: Activity) {
   const blob = new Blob([JSON.stringify(activity, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -1196,7 +1207,7 @@ export default function App() {
     const history: ChatMessage[] = [...opening, ...intake.messages.map((m): ChatMessage =>
       m.role === 'user'
         ? { id: m.id, role: 'user', text: m.text, at: m.at, file: m.file }
-        : { id: m.id, role: 'ai', text: m.text, at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.audienceSelection ? { audienceSelection: m.proposal!.audienceSelection } : {}), ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
+        : { id: m.id, role: 'ai', text: keptReplyText(m), at: m.at, proposal: shown(m.proposal) ? { goal: m.proposal!.goal, audience: m.proposal!.audience, ...(m.proposal!.audienceSelection ? { audienceSelection: m.proposal!.audienceSelection } : {}), ...(m.proposal!.objectives?.length ? { objectives: m.proposal!.objectives } : {}) } : undefined, after: shown(m.proposal) ? m.proposal!.outro : undefined },
     )]
     // What was confirmed on the settings step reads as the researcher's own last message (Auto mode asks nothing, so there is none).
     if (intake.mode !== 'review' && settingsSteps(method, intake.proposal, intake.mode).length) history.push({ id: `${Date.now()}-settings`, role: 'user', text: confirmedSettingsText(confirmed), at: new Date() })

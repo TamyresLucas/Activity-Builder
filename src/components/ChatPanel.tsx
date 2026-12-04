@@ -1,4 +1,5 @@
 import { ChatMarkdown } from './ChatMarkdown'
+import { OpeningMessage, isOpeningText } from './OpeningMessage'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
 import {
@@ -552,7 +553,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
               }
             >
               {/* With the brief cards under it, the reply's bullets that say the same are left out. */}
-              <ChatMarkdown text={m.proposal ? withoutCardBullets(m.text) : m.text} />
+              {isOpeningText(m.text) ? <OpeningMessage /> : <ChatMarkdown text={m.proposal ? withoutCardBullets(m.text) : m.text} />}
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <BriefCard title="Research goal" support={BRIEF_SUPPORT.goal}>{m.proposal.goal}</BriefCard>

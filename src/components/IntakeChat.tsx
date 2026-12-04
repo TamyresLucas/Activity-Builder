@@ -46,7 +46,8 @@ import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../in
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type Stimulus, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
-import { OPENING, OPENING_DELAY_MS, OPENING_PLACEHOLDER, openingGreeting } from '../intake/opening'
+import { OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
+import { OpeningMessage } from './OpeningMessage'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
 import { currentStep, type BuildStage, type BuildStep } from '../intake/buildSteps'
@@ -766,20 +767,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           {opening && openingArrived && (
             // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause, with no
             // loading animation, so it reads as a message just sent (Tamy, 2026-11-25).
-            <div className={`${messages.length ? '' : 'chat-enter '}mt-6 flex flex-col gap-4 text-body-base text-surface-foreground`}>
-              {/* The greeting in the H3 style, with room above the message (Tamy, 2026-11-25). */}
-              <p className="text-heading-h3">{openingGreeting()}</p>
-              <p>{OPENING.intro}</p>
-              <ul className="flex list-disc flex-col gap-1 pl-6">
-                {OPENING.needs.map((n) => (
-                  <li key={n.label}>
-                    <span className="font-semibold">{n.label}:</span> {n.text}
-                  </li>
-                ))}
-              </ul>
-              <p>{OPENING.outro}</p>
-              <p>{OPENING.question}</p>
-            </div>
+            <OpeningMessage className={`${messages.length ? '' : 'chat-enter '}mt-6`} />
           )}
           {messages.map((m) =>
             m.role === 'user' ? (

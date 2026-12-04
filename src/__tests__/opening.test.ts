@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPENING, openingGreeting, openingText } from '../intake/opening'
+import { isOpeningText } from '../components/OpeningMessage'
 
 describe('the New study chat opening message', () => {
   it('names the three things, with the plan checklist labels, in order', () => {
@@ -16,5 +17,10 @@ describe('the New study chat opening message', () => {
   it('greets by first name when there is one', () => {
     expect(openingGreeting('Tamy')).toBe('Hello, Tamy 👋')
     expect(openingGreeting('  ')).toBe('Hello 👋')
+  })
+
+  it('is recognised in the kept conversation, so the AI assistant draws it as the New study chat does', () => {
+    expect(isOpeningText(openingText())).toBe(true)
+    expect(isOpeningText('Hello 👋')).toBe(false)
   })
 })
