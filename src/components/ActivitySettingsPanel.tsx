@@ -12,6 +12,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Field,
   FileAttachment,
   Input,
@@ -26,7 +30,7 @@ import {
   Switch,
   Textarea,
 } from '@discuss-ds/ui'
-import { Play, Plus, Stop } from '@phosphor-icons/react'
+import { NotePencil, Paperclip, Play, Stop, UploadSimple } from '@phosphor-icons/react'
 import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
 import { fileCardLabel } from '../ai/attachedFile'
@@ -553,24 +557,34 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
         // The AI wrote it for a study imported from a file (the file has no background): tagged, as the goal and audience are there (Tamy, 2026-12-01).
         tag={(FEATURES.builderInferredTags || activity.importedFrom) && activity.inferred?.includes('background') ? <InferredTag onConfirm={onConfirm} onReject={onReject} /> : null}
-        // Ask AI on the label line, where the add button was; the add buttons are on the Sources line below (Tamy, 2026-12-04).
+        // Ask AI on the label line, where the add button was; Attach is on the Sources line below (Tamy, 2026-12-04).
         askAi={{ id: ASK_AI_TEXT_IDS.background, label: 'background context' }}
-        // The documents sit under a "Sources" heading with their two add buttons on the right: upload files, or write a note (Tamy, 2026-12-04).
+        // The documents sit under a "Sources" heading with Attach on its right, a menu to upload files or write a note (Tamy, 2026-12-04).
         footer={
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <p className="text-body-section text-surface-foreground">Sources</p>
               <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
-              <span className="ml-auto flex items-center gap-2">
-                <Button variant="outline" onClick={() => input.current?.click()}>
-                  <Plus size={16} aria-hidden />
-                  Add sources
-                </Button>
-                <Button variant="outline" onClick={() => setWriting(true)}>
-                  <Plus size={16} aria-hidden />
-                  Add note
-                </Button>
-              </span>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="ml-auto">
+                    <Paperclip size={16} aria-hidden />
+                    Attach
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={4}>
+                  <DropdownMenuItem onSelect={() => input.current?.click()}>
+                    <span className="flex items-center gap-2">
+                      <UploadSimple size={16} aria-hidden /> Upload files
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setWriting(true)}>
+                    <span className="flex items-center gap-2">
+                      <NotePencil size={16} aria-hidden /> Add note
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             {(attached.length > 0 || files.length > 0 || (kept?.length ?? 0) > 0) && (
               <ul className="flex flex-wrap gap-2" aria-label="Uploaded documents">
