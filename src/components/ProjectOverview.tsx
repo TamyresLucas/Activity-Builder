@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
   SidebarNavItem,
+  StatusTag,
   Table,
   Tag,
   TableBody,
@@ -35,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -86,6 +88,10 @@ import avatarUrl from '../assets/avatar.png'
 import { SlidePanel } from './SlidePanel'
 import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
+import { STUDY_STATUS_LABELS, type StudyStatus } from '../studyStatus'
+
+/** The Status column's dot for each status (Tamy, 2026-12-04): a Draft is pending, Ready is active, Complete is done (inactive). */
+const STATUS_DOTS: Record<StudyStatus, 'pending' | 'active' | 'inactive'> = { draft: 'pending', ready: 'active', complete: 'inactive' }
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -111,6 +117,10 @@ interface Props {
   onEdit: (id: string) => void
   /** The pencil on a row renames the study in place (Tamy, 2026-11-28). */
   onRename: (id: string, name: string) => void
+  /** The More menu's Set as complete, Duplicate study and Delete study (Tamy, 2026-12-04). */
+  onComplete: (id: string) => void
+  onDuplicate: (id: string) => void
+  onDelete: (id: string) => void
 }
 
 /**
@@ -122,7 +132,11 @@ type CountColumn = 'incomplete' | 'complete'
 /** How many respondents started and finished a study. The prototype has no respondents yet, so both are 0; the table sorts by them already. */
 const responseCounts = (_a: ActivityListItem): Record<CountColumn, number> => ({ incomplete: 0, complete: 0 })
 
-export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onDuplicate, onDelete }: Props) {
+  /** The study waiting for the researcher to confirm its deletion. */
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
+  /** The last study can't be deleted: the builder always has one open. */
+  const canDelete = activities.length > 1
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -208,13 +222,14 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
                   On a card too narrow for even that, the table scrolls sideways as before. */}
               <div className="overflow-x-auto">
-                <Table className="min-w-183 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
+                <Table className="min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
                         turns accent-foreground on hover (Tamy, 2026-12-01). Its caret shows only once it is clicked, so only the column the studies are sorted by
                         shows one (Tamy, 2026-12-01). */}
                     <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden">
                       <TableHead>Study Name</TableHead>
+                      <TableHead className="w-28">Status</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Recent</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
@@ -241,6 +256,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell className="text-surface-foreground">
                           <TruncatedName name={a.name} />
                         </TableCell>
+                        <TableCell><StudyStatusTag study={a} /></TableCell>
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
                         <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
                         <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
@@ -253,14 +269,21 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                             {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
                             <RowButton tip="Rename" label={`Rename ${a.name}`} onClick={() => setRenaming({ id: a.id, name: a.name })}><PencilSimple aria-hidden /></RowButton>
-                            <StudyMoreMenu study={a} onRename={() => setRenaming({ id: a.id, name: a.name })} />
+                            <StudyMoreMenu
+                              study={a}
+                              canDelete={canDelete}
+                              onRename={() => setRenaming({ id: a.id, name: a.name })}
+                              onComplete={() => onComplete(a.id)}
+                              onDuplicate={() => onDuplicate(a.id)}
+                              onDelete={() => setDeleting({ id: a.id, name: a.name })}
+                            />
                           </div>
                         </TableCell>
                       </TableRow>
                     ))}
                     {interviews.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-secondary-muted-foreground">No studies yet.</TableCell>
+                        <TableCell colSpan={8} className="text-secondary-muted-foreground">No studies yet.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -401,6 +424,14 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
         onSave={(name) => {
           if (renaming) onRename(renaming.id, name)
           setRenaming(null)
+        }}
+      />
+      <DeleteDialog
+        study={deleting}
+        onCancel={() => setDeleting(null)}
+        onDelete={() => {
+          if (deleting) onDelete(deleting.id)
+          setDeleting(null)
         }}
       />
     </div>
@@ -570,10 +601,24 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
- * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Rename and Copy study ID work; the
- * rest show what the menu will hold and do nothing yet, like the row's Preview. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Copy respondent link and Download responses
+ * do nothing yet (no study is live, so none has a link or responses). Set as complete is offered only for a Ready study, and Delete study asks first; the last study can't be deleted. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
-function StudyMoreMenu({ study, onRename }: { study: ActivityListItem; onRename: () => void }) {
+function StudyMoreMenu({
+  study,
+  canDelete,
+  onRename,
+  onComplete,
+  onDuplicate,
+  onDelete,
+}: {
+  study: ActivityListItem
+  canDelete: boolean
+  onRename: () => void
+  onComplete: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+}) {
   const updated = new Date(study.updatedAt)
   const when = Number.isNaN(updated.getTime())
     ? ''
@@ -607,8 +652,15 @@ function StudyMoreMenu({ study, onRename }: { study: ActivityListItem; onRename:
           Download responses
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={<CopySimple aria-hidden />}>Duplicate study</DropdownMenuItem>
-        <DropdownMenuItem icon={<Check aria-hidden />}>Move to completed studies</DropdownMenuItem>
+        <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate study</DropdownMenuItem>
+        <DropdownMenuItem
+          icon={<Check aria-hidden />}
+          disabled={study.status !== 'ready'}
+          onSelect={onComplete}
+          description={study.status === 'draft' ? 'Available once the study is Ready' : study.status === 'complete' ? 'This study is complete' : undefined}
+        >
+          Set as complete
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         {when && (
           <DropdownMenuLabel className="text-body-xs font-normal italic text-secondary-muted-foreground">
@@ -617,9 +669,54 @@ function StudyMoreMenu({ study, onRename }: { study: ActivityListItem; onRename:
             by you
           </DropdownMenuLabel>
         )}
-        <DropdownMenuItem variant="destructive">Delete study</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" disabled={!canDelete} onSelect={onDelete}>Delete study</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** A study's status in the Status column; a Draft's tooltip says what keeps it from being Ready. */
+function StudyStatusTag({ study }: { study: ActivityListItem }) {
+  const tag = <StatusTag status={STATUS_DOTS[study.status]} className="whitespace-nowrap">{STUDY_STATUS_LABELS[study.status]}</StatusTag>
+  if (study.status !== 'draft' || !study.draftReasons.length) return tag
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">{tag}</span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64">
+        <p className="font-semibold">To make it Ready:</p>
+        <ul className="list-disc pl-4">
+          {study.draftReasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Asks before deleting a study (Tamy, 2026-12-04): it can't be undone. Outside the table, so its clicks never reach a row. */
+function DeleteDialog({ study, onDelete, onCancel }: { study: { id: string; name: string } | null; onDelete: () => void; onCancel: () => void }) {
+  return (
+    <Dialog open={!!study} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent closeLabel="Cancel">
+        <DialogHeader>
+          <DialogTitle>Delete study?</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription>“{study?.name}” and everything in it will be deleted. This can’t be undone.</DialogDescription>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={onDelete}>
+            Delete study
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

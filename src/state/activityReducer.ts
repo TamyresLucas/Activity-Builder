@@ -9,7 +9,7 @@ import { matchesMethodSettings } from '../researchTypes'
 import { DEFAULT_FOLLOW_UPS, fitName, type Activity, type Question, type QuestionField, type QuestionKind, type QuestionTranslation, type Translation } from '../types'
 
 export type ActivityAction =
-  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'audienceSelection' | 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'coverageReview' | 'chatReview' | 'coverageFailedKey' | 'aiWritten' | 'inferred' | 'improvements' | 'suggestedChanges' | 'researchType' | 'inferredResearchType' | 'studyDetails'>> }
+  | { type: 'UPDATE_META'; updates: Partial<Pick<Activity, 'name' | 'projectName' | 'welcomeTitle' | 'welcome' | 'goodbyeTitle' | 'goodbye' | 'goal' | 'audienceDescription' | 'audienceSelection' | 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'learningObjectives' | 'consentForm' | 'options' | 'inferredOptions' | 'welcomeMinutes' | 'goodbyeMinutes' | 'redirectUrl' | 'collectInterest' | 'messageReview' | 'briefReview' | 'coverageReview' | 'chatReview' | 'coverageFailedKey' | 'aiWritten' | 'inferred' | 'improvements' | 'suggestedChanges' | 'researchType' | 'inferredResearchType' | 'studyDetails' | 'completedAt'>> }
   | { type: 'ADD_TAG'; tag: string }
   | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'ADD_QUESTION'; question?: Question; index?: number }

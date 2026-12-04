@@ -1,7 +1,8 @@
 import { withBackground } from '../background'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
-import { IMPROVED_Q8, issuesSeedActivity, seedActivities, seedActivityFor } from '../data/seed'
+import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor } from '../data/seed'
+import { draftReasons, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES, METHODS } from '../methods'
@@ -9,11 +10,20 @@ import { DEFAULT_OPTIONS } from '../options'
 import { isResearchTypeId } from '../researchTypes'
 import { creationChatTitle, withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
-import { DEFAULT_FOLLOW_UPS, type Activity, type Question, type Stimulus } from '../types'
+import { DEFAULT_FOLLOW_UPS, fitName, type Activity, type Question, type Stimulus } from '../types'
 
 /** v1 held a single activity; v2 holds one activity per research method. */
 const LEGACY_KEY = 'activity-builder:activity:v1'
 const STORAGE_KEY = 'activity-builder:activities:v3'
+/** The studies deleted from the Overview (Tamy, 2026-12-04): the samples are rebuilt on every load, so a deleted sample is kept out by id. */
+const DELETED_KEY = 'activity-builder:deleted:v1'
+const deletedIds = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(DELETED_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
 
 /** Stimuli saved before they carried a file get a kind from their name; a video's object URL doesn't outlive the session. */
 /** A chat review note that was not matched to its question is dropped: it may belong to the question before or after it. */
@@ -132,7 +142,13 @@ function load(): Store {
   } catch {
     /* storage unavailable or corrupt — fall back to the samples */
   }
-  return { currentId, activities, order }
+  const gone = new Set(deletedIds())
+  for (const id of gone) delete activities[id]
+  const kept = order.filter((id) => !gone.has(id) && id in activities)
+  // Every study can't be deleted (the Overview keeps the last one), but an old save might say so: the samples come back.
+  if (!kept.length) return { currentId: SEED_IDS[0], activities: Object.fromEntries(allSeeds().map((a) => [a.id, a])), order: [...SEED_IDS] }
+  if (!kept.includes(currentId)) currentId = kept[0]
+  return { currentId, activities, order: kept }
 }
 
 /** What the shared chat needs to know about each activity. */
@@ -152,6 +168,9 @@ export interface ActivityListItem {
   projectName: string
   /** Last edit, for the project Overview's Asynchronous Studies list (newest first). */
   updatedAt: string
+  /** Draft, Ready or Complete (`studyStatus`), and what keeps a Draft from being Ready. */
+  status: StudyStatus
+  draftReasons: string[]
 }
 
 export function useActivity() {
@@ -242,9 +261,17 @@ export function useActivity() {
     }
   }, [])
 
-  /** Renames a study, open or not (the Overview's studies table, Tamy 2026-11-28): the open one through the reducer, any other where it is kept, and saved. */
-  const renameActivity = useCallback((id: string, name: string) => {
-    const updates = { name }
+  /** Saves every study as they are now (the open one from the reducer), after a change to one that is not open. */
+  const persist = (all: Record<string, Activity>, order: string[]) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: current.current.id, activities: order.map((x) => (x === current.current.id ? current.current : all[x])) }))
+    } catch {
+      /* ignore quota / private-mode errors */
+    }
+  }
+
+  /** Changes a study's details, open or not (the Overview's rename and Set as complete): the open one through the reducer, any other where it is kept, and saved. */
+  const updateStudy = useCallback((id: string, updates: Extract<ActivityAction, { type: 'UPDATE_META' }>['updates']) => {
     if (id === current.current.id) return dispatch({ type: 'UPDATE_META', updates })
     const target = othersNow.current[id]
     if (!target) return
@@ -252,11 +279,54 @@ export function useActivity() {
     const all = { ...othersNow.current, [id]: next }
     othersNow.current = all
     setOthers(all)
+    persist(all, orderNow.current)
+  }, [])
+
+  /** Renames a study, open or not (the Overview's studies table, Tamy 2026-11-28). */
+  const renameActivity = useCallback((id: string, name: string) => updateStudy(id, { name }), [updateStudy])
+
+  /** Sets a study as complete from the Overview's More menu (Tamy, 2026-12-04). */
+  const completeActivity = useCallback((id: string) => updateStudy(id, { completedAt: new Date().toISOString() }), [updateStudy])
+
+  /**
+   * Duplicates a study from the Overview's More menu (Tamy, 2026-12-04): a copy named "Copy of …", listed right after it, not opened. It starts again as a Draft or Ready (never Complete),
+   * without the original's chat.
+   */
+  const duplicateActivity = useCallback((id: string) => {
+    const source = id === current.current.id ? current.current : othersNow.current[id]
+    if (!source) return
+    const now = new Date().toISOString()
+    const copy: Activity = { ...structuredClone(source), id: `activity-${newId()}`, name: fitName(`Copy of ${source.name}`) || source.name, completedAt: undefined, creationChat: undefined, updatedAt: now }
+    const all = { ...othersNow.current, [copy.id]: copy }
+    othersNow.current = all
+    setOthers(all)
+    const at = orderNow.current.indexOf(id)
+    const order = [...orderNow.current.slice(0, at + 1), copy.id, ...orderNow.current.slice(at + 1)]
+    orderNow.current = order
+    setOrder(order)
+    persist(all, order)
+  }, [])
+
+  /** Deletes a study from the Overview's More menu, after the researcher confirms (Tamy, 2026-12-04). The last study can't be deleted; deleting the open one opens the next. */
+  const deleteActivity = useCallback((id: string) => {
+    const order = orderNow.current.filter((x) => x !== id)
+    if (!order.length || order.length === orderNow.current.length) return
+    const { [id]: _gone, ...all } = othersNow.current
+    othersNow.current = all
+    setOthers(all)
+    orderNow.current = order
+    setOrder(order)
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: current.current.id, activities: orderNow.current.map((x) => (x === current.current.id ? current.current : all[x])) }))
+      localStorage.setItem(DELETED_KEY, JSON.stringify([...new Set([...deletedIds(), id])]))
     } catch {
-      /* ignore quota / private-mode errors */
+      /* ignore */
     }
+    if (id === current.current.id) {
+      // The study opened in its place saves the list (the autosave runs on the new open study).
+      const next = all[order[0]]
+      current.current = next
+      dispatch({ type: 'LOAD_ACTIVITY', activity: next })
+    } else persist(all, order)
   }, [])
 
   const reset = useCallback(() => {
@@ -270,7 +340,7 @@ export function useActivity() {
   }, [])
 
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
-  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt }))
+  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a) }))
   /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
   const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, title: creationChatTitle(a), creationChat: a.creationChat }))
 
@@ -282,6 +352,9 @@ export function useActivity() {
     addActivity,
     storeActivity,
     renameActivity,
+    completeActivity,
+    duplicateActivity,
+    deleteActivity,
     canUndo: state.past.length > 0,
     /** The study as it was before the last change that can be undone (deleting, moving or retyping a question), for the chat assistant's undo. */
     lastBeforeChange: state.past[state.past.length - 1] as Activity | undefined,

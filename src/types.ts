@@ -293,6 +293,8 @@ export function canRemove(a: { learningObjectives?: LearningObjective[] }, quest
 export interface Activity {
   id: string
   name: string
+  /** When the researcher set the study as complete from the Overview's More menu (`studyStatus`); unset while it is a Draft or Ready. */
+  completedAt?: string
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
   options: ActivityOptions
