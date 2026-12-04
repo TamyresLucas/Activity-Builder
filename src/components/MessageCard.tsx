@@ -1,6 +1,6 @@
 import { Clock, Eye } from '@phosphor-icons/react'
 import { IconTip } from './IconTip'
-import { AddBelowButton } from './AddBelowButton'
+import { ADD_BELOW_SPACE, AddBelowButton } from './AddBelowButton'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
@@ -63,7 +63,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
-      className="group/ask relative cursor-pointer pr-10"
+      className={`group/ask relative cursor-pointer pr-10 ${onAddBelow ? ADD_BELOW_SPACE : ''}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
