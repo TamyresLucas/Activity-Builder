@@ -88,7 +88,7 @@ import avatarUrl from '../assets/avatar.png'
 import { SlidePanel } from './SlidePanel'
 import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
-import { STUDY_STATUS_LABELS } from '../studyStatus'
+import { STUDY_STATUS_LABELS, canSetComplete } from '../studyStatus'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -126,8 +126,12 @@ interface Props {
  */
 type CountColumn = 'incomplete' | 'complete'
 
-/** How many respondents started and finished a study. The prototype has no respondents yet, so both are 0; the table sorts by them already. */
-const responseCounts = (_a: ActivityListItem): Record<CountColumn, number> => ({ incomplete: 0, complete: 0 })
+/**
+ * How many respondents started and finished a study. The prototype has no respondents yet, so they are 0, except for one sample study with example counts, so Set study as completed
+ * (offered from one complete response) can be seen (Tamy, 2026-12-04). The table sorts by them already.
+ */
+const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
+const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onDuplicate, onDelete }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
@@ -286,6 +290,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                               canDelete={canDelete}
                               onRename={() => setRenaming({ id: a.id, name: a.name })}
                               onCopyLink={() => copyLink(a.id)}
+                              canComplete={canSetComplete(a.status, responseCounts(a).complete)}
                               onComplete={() => onComplete(a.id)}
                               onDuplicate={() => onDuplicate(a.id)}
                               onDelete={() => setDeleting({ id: a.id, name: a.name })}
@@ -627,11 +632,12 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Preview study comes first, like the row's Preview button and doing nothing yet either (Tamy, 2026-12-04); Rename study is there too, and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Download responses does nothing yet (no
- * study is live, so none has responses); Copy respondent link copies the placeholder link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows only for a Ready study, and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * study is live, so none has responses); Copy respondent link copies the placeholder link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows once the study has at least one complete response (`canSetComplete`), and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
 function StudyMoreMenu({
   study,
   canDelete,
+  canComplete,
   onCopyLink,
   onRename,
   onComplete,
@@ -640,6 +646,7 @@ function StudyMoreMenu({
 }: {
   study: ActivityListItem
   canDelete: boolean
+  canComplete: boolean
   onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
@@ -682,7 +689,7 @@ function StudyMoreMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate study</DropdownMenuItem>
-        {study.status === 'ready' && (
+        {canComplete && (
           <DropdownMenuItem icon={<Check aria-hidden />} onSelect={onComplete}>
             Set study as completed
           </DropdownMenuItem>

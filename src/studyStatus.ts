@@ -32,3 +32,6 @@ export function studyStatus(a: Parameters<typeof draftReasons>[0] & Pick<Activit
   if (a.completedAt) return 'complete'
   return draftReasons(a).length ? 'draft' : 'ready'
 }
+
+/** A study can be set as complete once at least one respondent finished it (the Overview's Complete count), and not again (Tamy, 2026-12-04). */
+export const canSetComplete = (status: StudyStatus, completes: number) => status !== 'complete' && completes >= 1

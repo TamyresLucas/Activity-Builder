@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedActivityFor } from './data/seed'
-import { draftReasons, studyStatus } from './studyStatus'
+import { canSetComplete, draftReasons, studyStatus } from './studyStatus'
 import type { Activity } from './types'
 
 const ready = (): Activity => {
@@ -34,5 +34,16 @@ describe('studyStatus', () => {
   })
   it('is Complete once set, whatever else', () => {
     expect(studyStatus({ ...ready(), goal: '', completedAt: '2026-12-04T00:00:00Z' })).toBe('complete')
+  })
+})
+
+describe('setting a study as complete', () => {
+  it('is offered once at least one respondent finished it, Draft or Ready', () => {
+    expect(canSetComplete('ready', 0)).toBe(false)
+    expect(canSetComplete('ready', 1)).toBe(true)
+    expect(canSetComplete('draft', 3)).toBe(true)
+  })
+  it('is not offered again for a Complete study', () => {
+    expect(canSetComplete('complete', 5)).toBe(false)
   })
 })

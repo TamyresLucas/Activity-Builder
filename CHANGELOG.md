@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Set study as completed is offered once a study has at least one complete response (not only for a Ready study); the sample Decision Drivers has example counts (3 incomplete, 12 complete) so the option can be seen.
 - On the Overview, a Complete study's status is green (success) and a Ready study's is yellow (warning).
 - A Complete study's status on the Overview uses the same tag as Ready and Draft, in plain white, without the status dot.
 - **Deployed** deploy-2026-12-04-11: c77c594 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
