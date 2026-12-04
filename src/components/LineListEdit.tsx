@@ -84,13 +84,13 @@ export function LineListEdit({ items, onCommit, label, support, placeholder, min
         </>
       ) : items.length === 0 ? (
         // Nothing yet: the placeholder, in the design system's placeholder colour (as an empty inline editor shows it; Tamy, 2026-12-02).
-        <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent text-ui-input-value text-muted-foreground" aria-label={`${label}: none yet. Edit`} onClick={start}>
+        <button type="button" className="-mx-3 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent text-body-base text-muted-foreground" aria-label={`${label}: none yet. Edit`} onClick={start}>
           {placeholder}
         </button>
       ) : (
         <button type="button" className="-mx-3 flex flex-col gap-2 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent" aria-label={`${label}: ${items.map((i) => i.text).join(' ')}. Edit`} onClick={start}>
           {items.map((i) => (
-            <span key={i.key} className="flex items-start gap-2 text-ui-input-value text-surface-foreground">
+            <span key={i.key} className="flex items-start gap-2 text-body-base text-surface-foreground">
               {i.checked ? <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-success-foreground" aria-label="Done" /> : <span className="w-[18px] shrink-0 text-center" aria-hidden>•</span>}
               <span className="min-w-0 flex-1">{i.text}</span>
             </span>
