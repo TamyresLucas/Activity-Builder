@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- On a study the AI built from the New study chat, Review study is hidden until the researcher changes something in it (questions, brief, messages or settings); studies made any other way, and suggested improvements waiting, still show it.
 - The Outline panel has no search bar (switched off with the `outlineSearch` feature flag, so it can come back).
 - The review-step-revise prompt is saved in Braintrust, so a reply to a review step gets an AI-rewritten recommendation; a rewording proposed for a blank question now shows on its card. Claude doc updated.
 - When no model answers a reply to a review step, the step is left unchanged and the chat says it couldn't update the recommendation, instead of copying the reply into the step. Claude doc updated.

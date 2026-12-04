@@ -300,6 +300,8 @@ export interface Activity {
   mobileOffForRecording?: boolean
   /** The conversation that led to this activity being built: it opens the activity's chat. Kept with the activity; reconstructed for activities that were not made in the New activity chat. */
   creationChat?: CreationMessage[]
+  /** Built by the AI from the New study chat: the study's content as it was built (`contentKey`), so Review study waits until something in it changes (`untouchedSinceBuild`). */
+  builtContent?: string
   /** Options the AI set from its own understanding rather than because the researcher asked; cleared per option when edited. */
   inferredOptions?: (keyof ActivityOptions)[]
   /** The research goal and audience profile the AI wrote (from the questions or a document) because the researcher didn't; each tag goes once that text is edited or confirmed. */

@@ -20,6 +20,7 @@ import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSum
 import { importRecap } from './importRecap'
 import { statedMinutes } from './intake/length'
 import { composeReply, improveWho } from './intake/improvePlan'
+import { contentKey, untouchedSinceBuild } from './builtContent'
 import { reviseReviewStep, type ReviewStep } from './ai/reviseStep'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
@@ -1257,6 +1258,8 @@ export default function App() {
     const landed: ChatMessage = { id: `${Date.now()}-created`, role: 'ai', text: created.questions.length ? `${summary}${templated}${suggested ? `\n\n${suggested}` : ''}\n\n${FIRST_CHECK}` : summary, at: new Date() }
     // The files attached in the New study chat stay with the study: the assistants get them on every turn, in the builder chat too (decided 2026-11-04).
     const built = { ...created, ...(intake.files.length ? { attachedFiles: intake.files } : {}), creationChat: toStored([...history, landed]) }
+    // Review study waits until the researcher changes something in what the AI built (Tamy, 2026-12-04).
+    built.builtContent = contentKey(built)
     // Left while it built: saved without opening, and the toast offers to open it. Nothing of the screen the researcher is on now changes.
     if (!front) {
       leftBuilds.current.delete(token)
@@ -1578,7 +1581,8 @@ export default function App() {
           }}
           starters={starters}
           // With suggested improvements waiting, Review study goes through them first, in review mode (Tamy, 2026-12-01); the full review runs when none wait.
-          onReviewStudy={activity.questions.length || activity.suggestedChanges?.length ? () => (activity.suggestedChanges?.length ? setReviewingSuggestions(true) : void chat.runReview(latestActivity.current, 'Review my study')) : undefined}
+          // Hidden on a study the AI built from the New study chat until the researcher changes something in it (Tamy, 2026-12-04); suggested improvements waiting still show it.
+          onReviewStudy={(activity.questions.length && !untouchedSinceBuild(activity)) || activity.suggestedChanges?.length ? () => (activity.suggestedChanges?.length ? setReviewingSuggestions(true) : void chat.runReview(latestActivity.current, 'Review my study')) : undefined}
           onEditLast={(text) => void chat.editLast(text, missing)}
         />
   )
