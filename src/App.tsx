@@ -1622,7 +1622,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onSwitchProject={setProject} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
           ) : (
           // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
           // does not replay it, since this wrapper stays mounted.

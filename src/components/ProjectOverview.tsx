@@ -28,11 +28,6 @@ import {
   ToastInline,
   Dialog,
   DialogBody,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -99,9 +94,8 @@ export const projectsOf = (activities: Pick<ActivityListItem, 'projectName'>[]):
 interface Props {
   /** The AI interviews listed under Asynchronous Studies (the project's, newest first, are picked here). */
   activities: ActivityListItem[]
-  /** The project showing, and switching to another from the breadcrumb (Tamy, 2026-12-01). */
+  /** The project showing (its breadcrumb no longer switches project: Tamy, 2026-12-04). */
   project: string
-  onSwitchProject: (project: string) => void
   /** New AI Interview: the only working button, opens "What do you want to create?". */
   onNewInterview: () => void
   /** A click on a row opens that interview in the builder (Tamy, 2026-11-28). */
@@ -119,7 +113,7 @@ type CountColumn = 'incomplete' | 'complete'
 /** How many respondents started and finished a study. The prototype has no respondents yet, so both are 0; the table sorts by them already. */
 const responseCounts = (_a: ActivityListItem): Record<CountColumn, number> => ({ incomplete: 0, complete: 0 })
 
-export function ProjectOverview({ activities, project, onSwitchProject, onNewInterview, onEdit, onRename }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename }: Props) {
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -158,7 +152,7 @@ export function ProjectOverview({ activities, project, onSwitchProject, onNewInt
       </NavRail>
       {/* Right of the organization rail (its "D" sits level with the bar, Tamy 2026-12-01): the top bar, then the project navigation and the page under it. */}
       <div className="flex min-w-0 flex-1 flex-col">
-      <OverviewTopBar project={project} projects={projectsOf(activities)} onSwitchProject={onSwitchProject} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <OverviewTopBar project={project} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
       <div className="flex min-h-0 flex-1">
       {/* Slides in and out like the builder's panels (`SlidePanel`, Tamy 2026-11-26); hidden below md, where the page has no room for it. */}
       <div className="hidden md:flex">
@@ -408,7 +402,7 @@ export function ProjectOverview({ activities, project, onSwitchProject, onNewInt
  * The Overview's top bar, the builder's (`TopBar`) for the project page (Tamy, 2026-12-01): right of the organization rail, level with its 64px header, with a border below
  * and 12px sides, over the project navigation and the page. At the left, the button that hides and shows the project navigation (the builder's panel toggle and icon), then the project, the page the researcher is on.
  */
-function OverviewTopBar({ project, projects, onSwitchProject, sidebarOpen, onToggleSidebar }: { project: string; projects: string[]; onSwitchProject: (project: string) => void; sidebarOpen: boolean; onToggleSidebar: () => void }) {
+function OverviewTopBar({ project, sidebarOpen, onToggleSidebar }: { project: string; sidebarOpen: boolean; onToggleSidebar: () => void }) {
   const label = sidebarOpen ? 'Hide navigation' : 'Show navigation'
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
@@ -421,7 +415,7 @@ function OverviewTopBar({ project, projects, onSwitchProject, sidebarOpen, onTog
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      {/* Projects / the project, with a menu to switch project (Tamy, 2026-12-01), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
+      {/* Projects / the project (the menu to switch project was removed, Tamy, 2026-12-04), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
           the page, in bold. "Projects" hovers like the builder's project crumb, with "Back to projects" at once (Tamy, 2026-12-01); this prototype has no projects page, so a click
           goes nowhere. */}
       <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
@@ -438,22 +432,6 @@ function OverviewTopBar({ project, projects, onSwitchProject, sidebarOpen, onTog
           <FolderOpen size={16} weight="fill" aria-hidden className="shrink-0" />
           <span className="truncate">{project}</span>
         </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch project">
-              <CaretDown size={16} aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuRadioGroup value={project} onValueChange={onSwitchProject}>
-              {projects.map((p) => (
-                <DropdownMenuRadioItem key={p} value={p}>
-                  {p}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </nav>
     </header>
   )

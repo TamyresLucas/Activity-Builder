@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The project Overview's breadcrumb no longer has the menu to switch project; it reads Projects / the project.
 - Selecting text in the New study chat or its Study Plan no longer opens a comment box; the Ask AI toggle on a Study Plan step is the only way to add a comment.
 - The new-study heading asks "How do you want to create the AI interview?" ("the" in place of "your", as on the cards).
 - The new-study start cards drop "your": "Share brief or idea" (AI helps figure out the research goal, audience profile, and learning objectives to cover before it builds the interview), "Upload discussion guide", and "Start from scratch" (name the interview and write the questions).
