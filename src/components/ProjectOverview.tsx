@@ -90,10 +90,13 @@ import avatarUrl from '../assets/avatar.png'
 import { SlidePanel } from './SlidePanel'
 import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
-import { STUDY_STATUS_LABELS, type StudyStatus } from '../studyStatus'
+import { STUDY_STATUS_LABELS } from '../studyStatus'
 
-/** The Status column's dot for Ready (active) and Complete (done, inactive) (Tamy, 2026-12-04); a Draft is the neutral oat badge instead (Tamy, 2026-12-04). */
-const STATUS_DOTS: Record<Exclude<StudyStatus, 'draft'>, 'active' | 'inactive'> = { ready: 'active', complete: 'inactive' }
+/**
+ * The Status column's badges (Tamy, 2026-12-04): a Draft in the neutral oat badge the Inferred tag uses, Ready in the same badge with the success colours. The design system's Badge has no
+ * success type yet, so its secondary type takes the success-soft tokens here (proposed to the design system as a `success` type).
+ */
+const READY_BADGE = 'bg-success-soft text-success-soft-foreground'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -686,9 +689,10 @@ function StudyMoreMenu({
   )
 }
 
-/** A study's status in the Status column: a Draft in the design system's neutral oat badge (secondary), Ready and Complete with a status dot. A Draft's tooltip says what keeps it from being Ready. */
+/** A study's status in the Status column (see `READY_BADGE`); Complete keeps the done status dot. A Draft's tooltip says what keeps it from being Ready. */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  if (study.status !== 'draft') return <StatusTag status={STATUS_DOTS[study.status]} className="whitespace-nowrap">{STUDY_STATUS_LABELS[study.status]}</StatusTag>
+  if (study.status === 'complete') return <StatusTag status="inactive" className="whitespace-nowrap">{STUDY_STATUS_LABELS.complete}</StatusTag>
+  if (study.status === 'ready') return <Badge type="secondary" className={READY_BADGE}>{STUDY_STATUS_LABELS.ready}</Badge>
   const tag = <Badge type="secondary">{STUDY_STATUS_LABELS.draft}</Badge>
   if (!study.draftReasons.length) return tag
   return (
