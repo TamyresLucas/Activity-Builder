@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
+  Badge,
   Button,
   NavRail,
   NavRailItem,
@@ -91,8 +92,8 @@ import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
 import { STUDY_STATUS_LABELS, type StudyStatus } from '../studyStatus'
 
-/** The Status column's dot for each status (Tamy, 2026-12-04): a Draft is pending, Ready is active, Complete is done (inactive). */
-const STATUS_DOTS: Record<StudyStatus, 'pending' | 'active' | 'inactive'> = { draft: 'pending', ready: 'active', complete: 'inactive' }
+/** The Status column's dot for Ready (active) and Complete (done, inactive) (Tamy, 2026-12-04); a Draft is the neutral oat badge instead (Tamy, 2026-12-04). */
+const STATUS_DOTS: Record<Exclude<StudyStatus, 'draft'>, 'active' | 'inactive'> = { ready: 'active', complete: 'inactive' }
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -685,10 +686,11 @@ function StudyMoreMenu({
   )
 }
 
-/** A study's status in the Status column; a Draft's tooltip says what keeps it from being Ready. */
+/** A study's status in the Status column: a Draft in the design system's neutral oat badge (secondary), Ready and Complete with a status dot. A Draft's tooltip says what keeps it from being Ready. */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  const tag = <StatusTag status={STATUS_DOTS[study.status]} className="whitespace-nowrap">{STUDY_STATUS_LABELS[study.status]}</StatusTag>
-  if (study.status !== 'draft' || !study.draftReasons.length) return tag
+  if (study.status !== 'draft') return <StatusTag status={STATUS_DOTS[study.status]} className="whitespace-nowrap">{STUDY_STATUS_LABELS[study.status]}</StatusTag>
+  const tag = <Badge type="secondary">{STUDY_STATUS_LABELS.draft}</Badge>
+  if (!study.draftReasons.length) return tag
   return (
     <Tooltip>
       <TooltipTrigger asChild>

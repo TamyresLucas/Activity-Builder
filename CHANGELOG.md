@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A Draft study's status on the Overview shows in the neutral oat badge the Inferred tag uses, instead of a tag with an amber dot.
 - The Overview's studies table's Recent column is now Updated: the date of the study's last edit, with the time under it.
 - Recorded that Set as complete stays limited to Ready studies (confirmed decision).
 - **Deployed** deploy-2026-12-04-6: 2225595 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
