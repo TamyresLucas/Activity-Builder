@@ -17,8 +17,9 @@ export function CardAskAi({ id, label }: { id: string; label: string }) {
   const ask = useContext(AskAiContext)
   if (!ask) return null
   return (
-    <IconTip label={`Ask AI about the ${label}`} wrap>
+    <IconTip label="Edit with AI" wrap>
       <AskAiToggle
+        aria-label={`Edit the ${label} with AI`}
         type="action"
         pressed={ask.ids.includes(id)}
         onPressedChange={(pressed) => ask.toggle(id, pressed)}

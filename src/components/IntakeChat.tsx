@@ -463,11 +463,13 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   // written in the box that opened beside it. Sending puts them in front of the message and clears them.
   const [quotes, setQuotes] = useState<IntakeQuote[]>([])
   const [commentFor, setCommentFor] = useState<{ quote: Omit<IntakeQuote, 'comment'>; rect: DOMRect } | null>(null)
+  // Sending the comment box sends the comment as a message about that step (Tamy, 2026-12-04: "just like a direct message"); while the AI is answering, it waits as a quote.
   const attach = (comment: string) => {
     if (!commentFor) return
     const quote = commentFor.quote
-    setQuotes((q) => [...q.filter((x) => x.key !== quote.key), { ...quote, comment }])
     setCommentFor(null)
+    if (status === 'idle' && !building) return onSend(quotedIntakeMessage([{ ...quote, comment }], ''), null, pickedMode)
+    setQuotes((q) => [...q.filter((x) => x.key !== quote.key), { ...quote, comment }])
   }
   const toggleAsk = (id: string, pressed: boolean) => {
     if (!pressed) return setCommentFor(null)
@@ -970,7 +972,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           align="start"
           aria-label={`Comment on ${commentFor.quote.label}`}
           placeholder="Add a comment"
-          sendLabel="Attach to the chat"
+          sendLabel="Send"
           onOpenChange={(open) => !open && setCommentFor(null)}
           onSubmit={attach}
         />

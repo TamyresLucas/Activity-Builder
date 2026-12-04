@@ -158,8 +158,9 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         )}
       </QuestionCard>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-        <IconTip label={`Ask AI about the ${label.toLowerCase()}`} wrap>
+        <IconTip label="Edit with AI" wrap>
           <AskAiToggle
+            aria-label={`Edit the ${label.toLowerCase()} with AI`}
             type="action"
             pressed={askAiPressed}
             onPressedChange={onToggleAskAi}

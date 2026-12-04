@@ -343,8 +343,8 @@ export default function App() {
   }
   const [draft, setDraft] = useState('')
   /**
-   * Ask AI opens a comment box beside the item (`commentFor`); sending it attaches the item to the chat box as a quote, with the comment if one was written (Tamy, 2026-12-02: no more
-   * toggles that stay on and pile up). The quotes go in front of the next message and are cleared when it is sent.
+   * Ask AI opens a comment box beside the item (`commentFor`); sending it sends the comment to the chat about that item (`attachQuote`). Quotes are left only for a comment sent while
+   * the AI is answering: they go in front of the next message and are cleared when it is sent.
    */
   const [quotes, setQuotes] = useState<{ id: string; comment: string }[]>([])
   const [commentFor, setCommentFor] = useState<{ id: string; rect: DOMRect } | null>(null)
@@ -1027,10 +1027,15 @@ export default function App() {
     const anchor = lastPressed.current ?? (document.activeElement as HTMLElement | null)
     setCommentFor({ id, rect: anchor?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) })
   }
+  /**
+   * Sending the comment box sends the comment to the chat as a message of its own, about the item its toggle belongs to (Tamy, 2026-12-04: "just like a direct message … but with the
+   * context of the item"), not a quote above the chat box. While the AI is still answering, it waits as a quote and goes with the next message.
+   */
   const attachQuote = (id: string, comment: string) => {
-    setQuotes((q) => [...q.filter((x) => x.id !== id), { id, comment }])
     setCommentFor(null)
     openChat()
+    if (chat.status === 'idle') return void chat.send(quotedMessage(latestActivity.current, [{ id, comment }], ''), missing)
+    setQuotes((q) => [...q.filter((x) => x.id !== id), { id, comment }])
   }
 
   // New questions are checkbox (multiple choice) questions, added last (or at `index`), selected and scrolled into view.
@@ -1858,7 +1863,7 @@ export default function App() {
             align="start"
             aria-label={`Comment on ${quoteLabel(activity, commentFor.id)}`}
             placeholder="Add a comment"
-            sendLabel="Attach to the chat"
+            sendLabel="Send"
             onOpenChange={(open) => !open && setCommentFor(null)}
             onSubmit={(comment) => attachQuote(commentFor.id, comment)}
           />

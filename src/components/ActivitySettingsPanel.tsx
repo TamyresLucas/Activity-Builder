@@ -546,7 +546,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
       {/* The same card as the research goal in the Summary: label and Inferred tag on top, the inline editor with its counter, the spelling marks. */}
       <TextCard
         label="Background context"
-        support="What the AI should know about the study"
+        support="What the AI Moderator should know about the study"
         target="background"
         proofreadKey="background"
         value={text}

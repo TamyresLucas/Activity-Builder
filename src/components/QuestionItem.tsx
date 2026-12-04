@@ -175,8 +175,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             </IconTip>
             {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
             {!overlay && (
-              <IconTip label="Ask AI" wrap>
-                <AskAiToggle type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
+              <IconTip label="Edit with AI" wrap>
+                <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
               </IconTip>
             )}
           </>
