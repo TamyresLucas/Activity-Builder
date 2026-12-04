@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- **Deployed** deploy-2026-12-04-11: c77c594 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - While a new study is being set up, the top bar says "Untitled study" (not "New study") until it is built and named, and the study switcher marks its Draft.
 - **Deployed** deploy-2026-12-04-10: b718193 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - A new AI interview is listed on the Overview as "Untitled study", and clicking it while it is still in the New study chat opens that chat where it was left (kept after a reload too).
