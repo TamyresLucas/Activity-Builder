@@ -26,7 +26,7 @@ import {
 import { CheckCircle, Copy, Lightbulb, Minus, Warning } from '@phosphor-icons/react'
 import type { ChatBlock, ChatMessage, ChatStatus, MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
-import { PANEL_WIDTH } from './SlidePanel'
+import { ASK_AI_WIDTH } from './SlidePanel'
 import { useReplyVotes } from './ReplyVotes'
 import { readIntakeFile } from '../lib'
 import { type QuestionKind, type SuggestedChange } from '../types'
@@ -442,7 +442,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             : 'absolute inset-0 z-20 flex flex-col bg-background'
       }
       ref={panel}
-      style={layout === 'sidebar' ? { width: PANEL_WIDTH } : layout === 'floating' && (offset.x || offset.y) ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
+      style={layout === 'sidebar' ? { width: ASK_AI_WIDTH } : layout === 'floating' && (offset.x || offset.y) ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       aria-label="AI assistant"
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>

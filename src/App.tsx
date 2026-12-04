@@ -66,7 +66,7 @@ import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
-import { DEFAULT_RIGHT_PANEL, MAX_RIGHT_PANEL, MIN_RIGHT_PANEL, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
+import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
 import { LaunchPanel } from './components/LaunchPanel'
@@ -93,8 +93,8 @@ function exportActivity(activity: Activity) {
   URL.revokeObjectURL(url)
 }
 
-/** Where this viewer's right-column width is kept. */
-const PANEL_WIDTH_KEY = 'activity-builder:right-panel-width'
+/** Where this viewer's Ask AI panel width is kept. */
+const ASK_AI_WIDTH_KEY = 'activity-builder:ask-ai-width'
 
 export default function App() {
   useWidePopups()
@@ -455,32 +455,32 @@ export default function App() {
 
   // The sidebar chat is in the left panel, so a question's settings on the right no longer take its place (they used to swap, with "Back to chat").
 
-  // The right column's width: dragged from its edge, kept for this viewer (2026-11-13).
-  const [panelWidth, setPanelWidth] = useState(() => {
+  // The Ask AI panel's width on the left: widened by dragging its right edge, kept for this viewer (Tamy, 2026-12-04). The right column has a fixed width (it was dragged from 2026-11-13).
+  const [askAiWidth, setAskAiWidth] = useState(() => {
     try {
-      const saved = Number(localStorage.getItem(PANEL_WIDTH_KEY))
-      return saved >= MIN_RIGHT_PANEL && saved <= MAX_RIGHT_PANEL ? saved : DEFAULT_RIGHT_PANEL
+      const saved = Number(localStorage.getItem(ASK_AI_WIDTH_KEY))
+      return saved >= MIN_ASK_AI && saved <= MAX_ASK_AI ? saved : MIN_ASK_AI
     } catch {
-      return DEFAULT_RIGHT_PANEL
+      return MIN_ASK_AI
     }
   })
   const [resizing, setResizing] = useState(false)
-  /** The Outline's width the sidebar chat takes over while the Outline is collapsed (see `chatExtra`), read by the resize handler. */
-  const chatExtraRef = useRef(0)
-  const resizePanel = (width: number) => {
-    const next = Math.round(Math.min(MAX_RIGHT_PANEL, Math.max(MIN_RIGHT_PANEL, width)))
-    setPanelWidth(next)
+  const resizeAskAi = (width: number) => {
+    const next = Math.round(Math.min(MAX_ASK_AI, Math.max(MIN_ASK_AI, width)))
+    setAskAiWidth(next)
     try {
-      localStorage.setItem(PANEL_WIDTH_KEY, String(next))
+      localStorage.setItem(ASK_AI_WIDTH_KEY, String(next))
     } catch {
       // The width is only a convenience.
     }
   }
+  /** Where the left panel starts on screen, read when a drag starts: the drag sets the panel's width to the pointer's distance from it. */
+  const leftPanelRef = useRef<HTMLDivElement>(null)
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault()
     setResizing(true)
-    // While the sidebar chat also has the Outline's width, the dragged edge sets the column's own width under it, so the column does not jump.
-    const move = (ev: PointerEvent) => resizePanel(window.innerWidth - ev.clientX - chatExtraRef.current)
+    const left = leftPanelRef.current?.getBoundingClientRect().left ?? 0
+    const move = (ev: PointerEvent) => resizeAskAi(ev.clientX - left)
     const up = () => {
       setResizing(false)
       window.removeEventListener('pointermove', move)
@@ -1411,9 +1411,6 @@ export default function App() {
       ]
   /** The sidebar chat is showing in the left panel. */
   const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
-  // The sidebar chat no longer shares the right column, so it no longer takes the Outline's width when the Outline is collapsed.
-  const chatExtra = 0
-  chatExtraRef.current = chatExtra
   const renderChat = () => (
         <ChatPanel
           suggestions={activity.suggestedChanges}
@@ -1545,7 +1542,7 @@ export default function App() {
         <ProofreadContext.Provider value={proofread}>
         <ReviewProposalContext.Provider value={reviewProposal}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--right-panel-width': `${panelWidth + chatExtra}px` } as React.CSSProperties}>
+        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
             <ProjectOverview activities={activities} project={project} onSwitchProject={setProject} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} />
           ) : (
@@ -1623,7 +1620,8 @@ export default function App() {
                 onClick={openChat}
               />
             </NavRail>
-            <SlidePanel open={sideOpen} side="left">
+            <div ref={leftPanelRef} className="flex shrink-0">
+            <SlidePanel open={sideOpen} side="left" width={chatInColumn ? ASK_AI_WIDTH : PANEL_WIDTH} resizing={resizing}>
               {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
@@ -1643,6 +1641,25 @@ export default function App() {
               />
               )}
             </SlidePanel>
+            {/* The Ask AI panel's edge: drag it (or use the arrow keys) to widen the chat (Tamy, 2026-12-04: only this panel can be resized). */}
+            {sideOpen && chatInColumn && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize the AI assistant"
+                aria-valuemin={MIN_ASK_AI}
+                aria-valuemax={MAX_ASK_AI}
+                aria-valuenow={askAiWidth}
+                tabIndex={0}
+                onPointerDown={startResize}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') resizeAskAi(askAiWidth + 16)
+                  if (e.key === 'ArrowLeft') resizeAskAi(askAiWidth - 16)
+                }}
+                className={`relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-border focus-visible:bg-accent-foreground focus-visible:outline-none ${resizing ? 'bg-accent-foreground' : ''}`}
+              />
+            )}
+            </div>
 
             {/* The canvas column. */}
             <div className="flex min-w-0 flex-1 flex-col">
@@ -1669,25 +1686,7 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            {/* The column's edge: drag it (or use the arrow keys) to make the column wider or narrower. */}
-            {rightOpen && (
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="Resize the side panel"
-                aria-valuemin={MIN_RIGHT_PANEL}
-                aria-valuemax={MAX_RIGHT_PANEL}
-                aria-valuenow={panelWidth}
-                tabIndex={0}
-                onPointerDown={startResize}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowLeft') resizePanel(panelWidth + 16)
-                  if (e.key === 'ArrowRight') resizePanel(panelWidth - 16)
-                }}
-                className={`relative z-10 -mr-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-border focus-visible:bg-accent-foreground focus-visible:outline-none ${resizing ? 'bg-accent-foreground' : ''}`}
-              />
-            )}
-            <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={resizing}>
+            <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (

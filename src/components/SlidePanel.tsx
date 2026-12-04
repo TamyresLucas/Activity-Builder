@@ -3,11 +3,13 @@ import type { ReactNode } from 'react'
 /** The width of a side panel. */
 export const PANEL_WIDTH = '419px'
 
-/** The right column's width, which the researcher can drag (2026-11-13: Lev wanted a wider or narrower chat). The app root sets the variable; panels in the column read it. */
+/** The right column's width: fixed (Tamy, 2026-12-04: it can no longer be dragged; it could since 2026-11-13). Panels in the column read the variable. */
 export const RIGHT_PANEL_WIDTH = 'var(--right-panel-width, 419px)'
-export const MIN_RIGHT_PANEL = 360
-export const MAX_RIGHT_PANEL = 640
-export const DEFAULT_RIGHT_PANEL = 419
+
+/** The Ask AI panel's width on the left, which the researcher can widen by dragging its edge (Tamy, 2026-12-04), from the panels' width up to this. */
+export const ASK_AI_WIDTH = 'var(--ask-ai-width, 419px)'
+export const MIN_ASK_AI = 419
+export const MAX_ASK_AI = 720
 
 /** How long a panel takes to slide in or out (keep in step with `duration-500` below). */
 export const SLIDE_MS = 500
