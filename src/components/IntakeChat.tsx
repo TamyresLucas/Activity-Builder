@@ -745,10 +745,12 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       {building && (
         <div role="status" aria-live="polite" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background px-6 py-4 text-center">
           {/* The heading and a checklist of the build's steps, one done at a time (Tamy, 2026-11-17). */}
-          <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
+          {/* Leaving is safe: the build goes on and a toast says when it's ready (Kirsten's walkthrough, Tamy 2026-12-02). Under the heading, above the steps (Tamy, 2026-12-04). */}
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-heading-h3 text-surface-foreground">Building your study…</p>
+            <p className="text-body-small text-secondary-muted-foreground">You can leave this page. We’ll let you know when your study is ready.</p>
+          </div>
           <BuildSteps steps={buildSteps} current={currentStep(buildSteps, buildStage)} />
-          {/* Leaving is safe: the build goes on and a toast says when it's ready (Kirsten's walkthrough, Tamy 2026-12-02). */}
-          <p className="text-body-small text-secondary-muted-foreground">You can leave this page. We’ll let you know when your study is ready.</p>
         </div>
       )}
       {/* With the plan beside it the conversation takes the room the plan leaves, up to its usual width (Tamy, 2026-11-17: the plan holds only text cards now, so it keeps a steady width). */}
