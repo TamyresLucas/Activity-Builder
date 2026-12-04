@@ -270,7 +270,7 @@ export function useActivity() {
     }
   }
 
-  /** Changes a study's details, open or not (the Overview's rename and Set as complete): the open one through the reducer, any other where it is kept, and saved. */
+  /** Changes a study's details, open or not (the Overview's rename and Set study as completed): the open one through the reducer, any other where it is kept, and saved. */
   const updateStudy = useCallback((id: string, updates: Extract<ActivityAction, { type: 'UPDATE_META' }>['updates']) => {
     if (id === current.current.id) return dispatch({ type: 'UPDATE_META', updates })
     const target = othersNow.current[id]

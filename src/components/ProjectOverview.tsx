@@ -122,7 +122,7 @@ interface Props {
   onEdit: (id: string) => void
   /** The pencil on a row renames the study in place (Tamy, 2026-11-28). */
   onRename: (id: string, name: string) => void
-  /** The More menu's Set as complete, Duplicate study and Delete study (Tamy, 2026-12-04). */
+  /** The More menu's Set study as completed, Duplicate study and Delete study (Tamy, 2026-12-04). */
   onComplete: (id: string) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
@@ -616,7 +616,7 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Copy respondent link and Download responses
- * do nothing yet (no study is live, so none has a link or responses). Set as complete is offered only for a Ready study, and Delete study asks first; the last study can't be deleted. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * do nothing yet (no study is live, so none has a link or responses). Set study as completed is offered only for a Ready study, and Delete study asks first; the last study can't be deleted. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
 function StudyMoreMenu({
   study,
@@ -673,7 +673,7 @@ function StudyMoreMenu({
           onSelect={onComplete}
           description={study.status === 'draft' ? 'Available once the study is Ready' : study.status === 'complete' ? 'This study is complete' : undefined}
         >
-          Set as complete
+          Set study as completed
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {when && (
