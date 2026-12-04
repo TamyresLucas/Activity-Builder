@@ -173,6 +173,12 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 <Eye size={16} aria-hidden />
               </Button>
             </IconTip>
+            {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
+            {!overlay && (
+              <IconTip label="Ask AI" wrap>
+                <AskAiToggle type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
+              </IconTip>
+            )}
           </>
         }
         meta={
@@ -281,45 +287,32 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           </div>
         )}
       </QuestionEditorCard>
-      {!overlay && (
-        <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-          <IconTip label="Ask AI" wrap>
-            <AskAiToggle
-              type="action"
-              pressed={askAiPressed}
-              onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)}
-              onClick={(e) => e.stopPropagation()}
-              className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-            />
-          </IconTip>
-          {/* Move the question up or down one place; the pair sits at the column's vertical centre. */}
-          {!locked && (
-            <div className="flex flex-col gap-2">
-              {([-1, 1] as const).map((direction) => {
-                const disabled = direction === -1 ? index === 0 : index === count - 1
-                const Arrow = direction === -1 ? ArrowUp : ArrowDown
-                return (
-                  <IconTip key={direction} label={direction === -1 ? 'Move up' : 'Move down'}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={disabled}
-                    aria-label={`Move question ${index + 1} ${direction === -1 ? 'up' : 'down'}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
-                    }}
-                    // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
-                    className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50"
-                  >
-                    <Arrow size={16} aria-hidden />
-                  </Button>
-                  </IconTip>
-                )
-              })}
-            </div>
-          )}
+      {/* Move the question up or down one place: up at the top of the column beside the card, down at the bottom (Tamy, 2026-12-04). */}
+      {!overlay && !locked && (
+        <div className="absolute inset-y-0 right-0 flex flex-col justify-between">
+          {([-1, 1] as const).map((direction) => {
+            const disabled = direction === -1 ? index === 0 : index === count - 1
+            const Arrow = direction === -1 ? ArrowUp : ArrowDown
+            return (
+              <IconTip key={direction} label={direction === -1 ? 'Move up' : 'Move down'}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={disabled}
+                  aria-label={`Move question ${index + 1} ${direction === -1 ? 'up' : 'down'}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
+                  }}
+                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
+                  className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50"
+                >
+                  <Arrow size={16} aria-hidden />
+                </Button>
+              </IconTip>
+            )
+          })}
         </div>
       )}
       {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} />}
