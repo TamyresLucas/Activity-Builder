@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A chat message shown with the research goal, audience and objectives cards leaves out the reply's bullets that repeat them (Who, Topics and the like); other bullets, such as the device, stay.
 - Chat cards for the research goal, audience profile and learning objectives use the Summary card's design: no icon, the title in the card heading style, a one-line support text, then the text.
 - Builder panel headers (AI interview, AI assistant, Outline, Edit question, Goodbye message) use the card heading style (16px semibold, 28px line height), like the Summary cards' titles.
 - Building screen: "You can leave this page…" sits under the "Building your study…" heading, above the steps.

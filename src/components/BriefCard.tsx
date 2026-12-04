@@ -40,3 +40,19 @@ export function BriefBullets({ lines }: { lines: string[] }) {
     </ul>
   )
 }
+
+/** A bullet of the assistant's reply that says what a brief card shows ("- **Who:** …", "- **Topics:** …"). */
+const CARD_BULLET = /^\s*[-*•]\s+\*\*(?:who|audience|audience profile|topics|objectives|learning objectives|goal|research goal)\s*:?\*\*:?\s.*$/i
+
+/**
+ * The reply without the bullets the brief cards under it repeat (Tamy, 2026-12-04: "with the cards, you dont need the bullet list saying who and topics"). Other bullets (the device,
+ * a link) stay, and so does the rest of the text.
+ */
+export function withoutCardBullets(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !CARD_BULLET.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

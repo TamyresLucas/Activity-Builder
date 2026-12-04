@@ -32,7 +32,7 @@ import { readIntakeFile } from '../lib'
 import { type QuestionKind, type SuggestedChange } from '../types'
 import { KindIcon } from './QuestionTypeMenu'
 import { AudienceTopicCard } from './AudienceTopicCard'
-import { BRIEF_SUPPORT, BriefCard } from './BriefCard'
+import { BRIEF_SUPPORT, BriefCard, withoutCardBullets } from './BriefCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { RecommendationRow as Row } from './RecommendationRow'
 import { ANSWER_PAUSE_MS, ChatStepper, type StepperItem } from './ChatStepper'
@@ -551,7 +551,8 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
                 </Timestamp>
               }
             >
-              <ChatMarkdown text={m.text} />
+              {/* With the brief cards under it, the reply's bullets that say the same are left out. */}
+              <ChatMarkdown text={m.proposal ? withoutCardBullets(m.text) : m.text} />
               {m.proposal && (
                 <div className="mt-4 flex flex-col gap-3">
                   <BriefCard title="Research goal" support={BRIEF_SUPPORT.goal}>{m.proposal.goal}</BriefCard>

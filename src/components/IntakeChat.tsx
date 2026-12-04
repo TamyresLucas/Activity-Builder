@@ -23,7 +23,7 @@ import { ChatMarkdown } from './ChatMarkdown'
 import { ArrowClockwise, CaretDown, CaretUp, Copy } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
-import { BRIEF_SUPPORT, BriefCard } from './BriefCard'
+import { BRIEF_SUPPORT, BriefCard, withoutCardBullets } from './BriefCard'
 import { ObjectivesTopicCard } from './ObjectivesTopicCard'
 import { briefTag } from './BriefTag'
 import { StudyPlanPanel } from './StudyPlanPanel'
@@ -410,6 +410,9 @@ function LongText({ text }: { text: string }) {
 }
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+/** The message shows the research goal, audience and objectives cards (Auto, with no questions of the researcher's own): its reply then leaves out the bullets they repeat. */
+const showsBriefCards = (p: Proposal | undefined, mode: IntakeMode) => !!p && p.agentAsked === undefined && p.clarifications.length === 0 && mode === 'review' && !p.questions.length
 
 /** An image or a video: a stimulus to show respondents, not a brief to read. */
 const isStimulusFile = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/')
@@ -829,7 +832,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                     <p className="text-body-base text-surface-foreground">{suggestionsOutro(m.changes.length)}</p>
                   </>
                 ) : (
-                  (m.proposal?.intro ?? m.text) && <ChatMarkdown text={composeReply(m.proposal?.intro ?? m.text, m.improvedNote)} />
+                  (m.proposal?.intro ?? m.text) && <ChatMarkdown text={((t) => (showsBriefCards(m.proposal, mode) ? withoutCardBullets(t) : t))(composeReply(m.proposal?.intro ?? m.text, m.improvedNote))} />
                 )}
                 {/* The message ends with the question it asks, unless the reply already says it. While its choices are open above the input, the card's title asks it, so the message
                     doesn't say it twice (Tamy, 2026-11-30, UX writing review; it showed in both from 2026-11-13); once answered the card goes and the message keeps the question. */}
