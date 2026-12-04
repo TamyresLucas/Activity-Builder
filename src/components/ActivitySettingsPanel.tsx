@@ -33,6 +33,7 @@ import {
 import { Paperclip, Play, Stop, TextAa, UploadSimple } from '@phosphor-icons/react'
 import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
+import { fileCardLabel } from '../ai/attachedFile'
 
 /** The project's consent forms on the platform, where they are added (Tamy, 2026-12-01). */
 const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentforms'
@@ -459,17 +460,54 @@ export function AiModeratorSettings(props: Props) {
   )
 }
 
-/** An uploaded document: the same file card as the chat's attachments (Tamy, 2026-12-04). Removing it asks first. */
-function BackgroundFile({ name, type, onRemove }: { name: string; type: string; onRemove?: () => void }) {
+/** An uploaded document: the same file card as the chat's attachments (Tamy, 2026-12-04). Removing it asks first; clicking it opens its text, when it was read (Tamy, 2026-12-04). */
+function BackgroundFile({ name, type, text, onRemove }: { name: string; type: string; text?: string; onRemove?: () => void }) {
   const confirmDelete = useConfirmDelete()
+  const [open, setOpen] = useState(false)
+  const label = fileCardLabel({ name, text })
+  const canOpen = !!text?.trim()
+  // The remove button sits inside the card: its click is not an open.
+  const fromRemove = (e: React.SyntheticEvent) => !!(e.target as Element).closest('button')
   return (
     <li>
       <FileAttachment
-        name={name}
+        name={label}
         type={type}
         removeLabel={`Remove ${name}`}
         onRemove={onRemove && (() => confirmDelete({ title: 'Delete this document?', body: <>The background document <strong>{name}</strong> will be deleted from this study, and the AI will no longer read it as background.</>, onConfirm: onRemove }))}
+        {...(canOpen
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `Open ${label}`,
+              className: 'cursor-pointer rounded-xl outline-none [&>div:first-child]:transition-colors hover:[&>div:first-child]:border-input-muted focus-visible:[&>div:first-child]:border-input-accent',
+              onClick: (e: React.MouseEvent) => !fromRemove(e) && setOpen(true),
+              onKeyDown: (e: React.KeyboardEvent) => {
+                if (fromRemove(e) || (e.key !== 'Enter' && e.key !== ' ')) return
+                e.preventDefault()
+                setOpen(true)
+              },
+            }
+          : {})}
       />
+      {canOpen && (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-w-150">
+            <DialogHeader>
+              <DialogTitle>{name}</DialogTitle>
+              <DialogDescription>{type}</DialogDescription>
+            </DialogHeader>
+            <DialogBody className="max-h-[60vh] overflow-y-auto">
+              <p className="text-body-base whitespace-pre-wrap text-card-foreground">{text}</p>
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </li>
   )
 }
@@ -554,10 +592,10 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
                 <BackgroundFile key={`attached-${f.name}`} name={f.name} type={f.type} />
               ))}
               {(kept ?? []).map((f) => (
-                <BackgroundFile key={`kept-${f.name}`} name={f.name} type={f.type} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
+                <BackgroundFile key={`kept-${f.name}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ attachedFiles: (kept ?? []).filter((x) => x.name !== f.name) })} />
               ))}
               {files.map((f, i) => (
-                <BackgroundFile key={`${f.name}-${i}`} name={f.name} type={f.type} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
+                <BackgroundFile key={`${f.name}-${i}`} name={f.name} type={f.type} text={f.text} onRemove={() => onChange({ backgroundContext: activity.backgroundContext, backgroundFiles: files.filter((_, j) => j !== i) })} />
               ))}
             </ul>
             </div>

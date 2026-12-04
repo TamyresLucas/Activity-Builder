@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A Background context document opens its text when clicked (or with Enter or Space), and a pasted text's card shows how the text begins, so several pastes can be told apart.
 - The Attach button under Background context is a regular-size outline button.
 - Background context lists its documents with the same file card as the chat's attachments (name and type, remove on hover, still asking before deleting), instead of the square tiles with a text glimpse.
 - On a study the AI built from the New study chat, Review study is hidden until the researcher changes something in it (questions, brief, messages or settings); studies made any other way, and suggested improvements waiting, still show it.

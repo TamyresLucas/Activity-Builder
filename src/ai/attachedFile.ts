@@ -13,6 +13,13 @@ export const ATTACHED_FILE_MAX = 20000
 /** The name of the attachment a pasted block becomes in the New study chat (`pasteAsFile`). */
 export const PASTED_NAME = 'Pasted text'
 
+/** What a file card shows: pasted text has no name of its own, so its card shows how the text begins, to tell several apart (Tamy, 2026-12-04). */
+export const fileCardLabel = (file: { name: string; text?: string }, max = 80) => {
+  const start = file.name === PASTED_NAME ? (file.text ?? '').replace(/\s+/g, ' ').trim() : ''
+  if (!start) return file.name
+  return start.length > max ? `${start.slice(0, max).trimEnd()}…` : start
+}
+
 /** How the prompts are told about an attachment: pasted text is not a file, so the AI says "what you pasted", not "the file" (Tamy, 2026-11-18). */
 export const attachedLabel = (name: string) => (name === PASTED_NAME ? 'Text the researcher pasted (not a file)' : `Attached file "${name}"`)
 
