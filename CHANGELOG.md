@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Background context written as labelled lines (Decision, Listen for …) reads as bullets with each label in bold; a click still edits the plain text, and free text shows as before.
 - The Claude doc's Background context tabs show the current write and review prompts, that Review study now covers AI-written text (and why), and the Subscriber Study check. Claude doc updated.
 - Review study checks an AI-written background context too, so its recommendations match the chat's; the background writer now covers both sides of the decision, names factors as possible probes rather than a checklist, and lets participants skip details without explaining; the prompt push can target single prompts (PUSH_ONLY). Claude doc needs update.
 - background-review is saved in Braintrust and checked in the app: Review study on a study with researcher-written background context opens a Background context step with the rewrite on its card. Claude doc updated.

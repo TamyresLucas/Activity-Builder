@@ -553,6 +553,8 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
         max={BACKGROUND_MAX_CHARS}
         min={0}
         withNotes={false}
+        // Its labelled lines (Decision, Listen for …) read as bullets with bold labels (Tamy, 2026-12-04).
+        labelled
         placeholder="Add background context for the study"
         onChange={(t) => onChange({ backgroundContext: t.trim(), backgroundFiles: activity.backgroundFiles })}
         // The AI wrote it for a study imported from a file (the file has no background): tagged, as the goal and audience are there (Tamy, 2026-12-01).
