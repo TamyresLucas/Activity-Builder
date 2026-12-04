@@ -13,8 +13,7 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, InlineEdit } from '@discuss-ds/ui'
-import { Plus } from '@phosphor-icons/react'
+import { InlineEdit } from '@discuss-ds/ui'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
@@ -228,16 +227,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
       {/* Gone once Apply has added it (the review may still be open). */}
       {proposal?.add && proposal.id === 'new' && !activity.questions.some((q) => q.text.trim() === proposal.add!.text.trim()) && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
-      {!locked && (
-        <div onClick={(e) => e.stopPropagation()}>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => onAddQuestion()}>
-              <Plus size={16} /> Add question
-            </Button>
-            {/* No Add description button (Tamy, 2026-12-02: removed; it was added 2026-11-16 to migrate existing studies). A description can still be made by changing a question's type. */}
-          </div>
-        </div>
-      )}
+      {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. */}
 
       <MessageCard
         id="goodbye"
