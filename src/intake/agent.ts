@@ -88,7 +88,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
               goes_to: {
                 type: Type.STRING,
                 enum: ['question', 'goodbye'],
-                description: 'Where it goes in the study: question when respondents open it during the interview (the site, app or prototype they use while their screen is recorded); goodbye when they are given it at the end (an incentive, a follow-up survey, more information), so it goes in the goodbye message.',
+                description: 'Where it goes in the study: question when respondents open it during the interview (the site, app or prototype they use while their screen is recorded); goodbye when they are given it at the end (an incentive, a follow-up survey, more information). The app puts each link in its place itself (a goodbye link in the goodbye message, after its label): never ask the researcher to add a link anywhere or to set a redirect.',
               },
               label: { type: Type.STRING, description: 'For a goodbye link: what it is for, as a few words the goodbye message puts before it ("Claim your gift card"). Not for a question link.' },
             },
