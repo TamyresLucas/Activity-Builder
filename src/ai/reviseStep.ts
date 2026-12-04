@@ -30,6 +30,7 @@ export interface ReviewStep {
 
 export interface RevisedStep {
   reply: string
+  /** Empty when no model answered: the step is left unchanged. */
   note: string
   wording?: string
   remove?: boolean
@@ -50,23 +51,21 @@ export const reviseStepMessage = (step: ReviewStep, reply: string, goal: string)
     .join('\n')
 
 /**
- * When no model answers (rules are the fallback): the researcher's own words become the recommendation, and Apply has the AI make that change, as it does for a note with no wording.
+ * When no model answers: the step is left as it was (Tamy, 2026-12-04: the reply copied into the step "should not be a straight copy … it should be a real reply from AI"), and the
+ * chat says so. A recommendation can't be rewritten by rules.
  */
-export const revisedByRules = (reply: string): RevisedStep => ({
-  reply: 'I’ve updated this recommendation with what you asked. Apply it to make the change.',
-  note: /[.!?]$/.test(reply.trim()) ? reply.trim() : `${reply.trim()}.`,
-})
+export const NOT_REVISED = 'I couldn’t update this recommendation right now, so it is unchanged. Try again in a moment, or Apply or Dismiss it as it is.'
 
-/** Rewrites one review step from the researcher's reply. Never throws: a failure, or a reply in another shape, gives `revisedByRules`. */
+/** Rewrites one review step from the researcher's reply. Never throws: a failure, or a reply in another shape, leaves the step unchanged (`NOT_REVISED`). */
 export async function reviseReviewStep(step: ReviewStep, reply: string, goal: string): Promise<RevisedStep> {
   const text = reviseStepMessage(step, reply, goal)
   try {
     const raw = await askJson<{ reply?: unknown; note?: unknown; wording?: unknown; remove?: unknown }>(REVISE_STEP_TEMPLATE, [{ role: 'user', parts: [{ text }] }] as Content[], false, 'writing', { slug: 'review-step-revise', vars: { step: text } })
     const note = typeof raw.note === 'string' ? raw.note.trim() : ''
-    if (!note) return revisedByRules(reply)
+    if (!note) return { reply: NOT_REVISED, note: '' }
     const wording = typeof raw.wording === 'string' && raw.wording.trim() ? raw.wording.trim() : undefined
     return { reply: typeof raw.reply === 'string' && raw.reply.trim() ? raw.reply.trim() : 'I’ve updated this recommendation.', note, ...(wording ? { wording } : {}), ...(raw.remove === true ? { remove: true } : {}) }
   } catch {
-    return revisedByRules(reply)
+    return { reply: NOT_REVISED, note: '' }
   }
 }

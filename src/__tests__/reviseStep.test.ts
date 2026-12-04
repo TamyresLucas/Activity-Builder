@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { reviseReviewStep, reviseStepMessage, revisedByRules } from '../ai/reviseStep'
+import { NOT_REVISED, reviseReviewStep, reviseStepMessage } from '../ai/reviseStep'
 
 const step = { label: 'Question 1', recommendation: 'Remove this question. It is blank.', current: '', remove: true }
 
@@ -22,11 +22,9 @@ describe('a reply to a review step', () => {
     expect(revised).toEqual({ reply: 'I changed it to a price question.', note: 'Write this question about price.', wording: 'How do you decide what a snack bar is worth?' })
   })
 
-  it('makes the researcher’s words the recommendation when no model answers', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'busy' }), { status: 503 })))
+  it('leaves the step unchanged, and says so, when no model answers', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'not_configured' }), { status: 503 })))
     const revised = await reviseReviewStep(step, 'Keep it and ask about price', '')
-    expect(revised).toEqual(revisedByRules('Keep it and ask about price'))
-    expect(revised.note).toBe('Keep it and ask about price.')
-    expect(revised.remove).toBeUndefined()
+    expect(revised).toEqual({ reply: NOT_REVISED, note: '' })
   })
 })

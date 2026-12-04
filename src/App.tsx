@@ -1532,7 +1532,7 @@ export default function App() {
             if (step && reviewed && chat.status === 'idle')
               return void chat.act(typed.trim(), async () => {
                 const revised = await reviseReviewStep(reviewed, text, latestActivity.current.goal)
-                chat.reviseFinding(step.messageId, step.stepId, revised)
+                if (revised.note) chat.reviseFinding(step.messageId, step.stepId, revised)
                 return revised.reply
               }, undefined, 'Updating the recommendation…')
             // With Optimize off, a request to review the questions runs the review (answered one finding at a time), not a reply in prose (2026-11-13).

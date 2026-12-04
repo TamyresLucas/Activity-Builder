@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- When no model answers a reply to a review step, the step is left unchanged and the chat says it couldn't update the recommendation, instead of copying the reply into the step. Claude doc updated.
 - A message typed while the study review (Improve your study) shows a step is a reply to that step: the AI rewrites its recommendation to follow the reply, the step and the canvas show the new one, and nothing changes until Apply (new prompt review-step-revise, not yet saved in Braintrust; with no model, the reply becomes the recommendation). Claude doc updated.
 - The Add question button under the last question is gone; questions are added with the button under a hovered card or the Outline's Add Question.
 - The Add question button under a hovered card is regular size, and the card makes room for it: the gap to the next card grows from 24px to 64px while it shows.
