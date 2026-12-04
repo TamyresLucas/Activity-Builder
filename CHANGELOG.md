@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The Overview's studies table's Recent column is now Updated: the date of the study's last edit, with the time under it.
 - Recorded that Set as complete stays limited to Ready studies (confirmed decision).
 - **Deployed** deploy-2026-12-04-6: 2225595 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The Overview's studies table has a Status column: a study is a Draft until it has a name, a research goal, at least one question, no empty question or choice, and lasts at least 5 minutes; then it is Ready, and it goes back to Draft as soon as an edit breaks one of these (a Draft's tooltip says what is missing). The More menu's Set as complete (only for a Ready study) makes it Complete, Duplicate study adds a "Copy of" the study, and Delete study deletes it after asking.

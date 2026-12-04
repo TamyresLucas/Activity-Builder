@@ -20,6 +20,7 @@ import {
   Tag,
   TableBody,
   TableCell,
+  TableCellTwoLines,
   TableHead,
   TableHeader,
   TableRow,
@@ -231,7 +232,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                       <TableHead>Study Name</TableHead>
                       <TableHead className="w-28">Status</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
-                      <TableHead className="w-28">Recent</TableHead>
+                      <TableHead className="w-28">Updated</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
                       <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>
                       <TableHead className="w-22" sortable sort={sortFor('complete')} onSort={() => sortOn('complete')}>Complete</TableHead>
@@ -258,7 +259,10 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         </TableCell>
                         <TableCell><StudyStatusTag study={a} /></TableCell>
                         <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
-                        <TableCell className="whitespace-nowrap text-secondary-muted-foreground">{shortDate(a.updatedAt)}</TableCell>
+                        {/* Updated, was Recent (Tamy, 2026-12-04): the date of the last edit, with its time under it. */}
+                        <TableCell className="whitespace-nowrap">
+                          <TableCellTwoLines primary={shortDate(a.updatedAt)} secondary={shortTime(a.updatedAt)} />
+                        </TableCell>
                         <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
                         <TableCell>{responseCounts(a).incomplete}</TableCell>
                         <TableCell>{responseCounts(a).complete}</TableCell>
@@ -508,6 +512,12 @@ function Row({ label, value, trailing }: { label: string; value?: string; traili
 function shortDate(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** The time of day, as the platform writes it ("4:41pm"). */
+function shortTime(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()
 }
 
 /** Renames a study from its row (Tamy, 2026-11-28): the name in a field, then Save or Cancel. Save waits for a name of at least the minimum length; Enter saves too. */
