@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A study's More button on the project Overview opens a menu: Copy respondent link, Rename study, Copy study ID, Download responses (every response in its original file type plus a CSV), Duplicate study, Move to completed studies, when it was last updated, and Delete study. Rename study and Copy study ID work; the others do nothing yet.
 - **Deployed** deploy-2026-12-04-5: fd83687 to https://activity-builder-blush.vercel.app, 37 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.46.0 to 0.46.1: a question card's Edit with AI toggle stays visible while it is on, even when the card isn't hovered.
 - Every AI toggle's tooltip says "Edit with AI", and Send in its comment box sends the comment straight to the chat as a message about that item instead of attaching a quote chip to the chat box. The Background context card says "What the AI Moderator should know about the study".

@@ -28,6 +28,12 @@ import {
   ToastInline,
   Dialog,
   DialogBody,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -47,6 +53,9 @@ import {
   CaretDown,
   CaretRight,
   Certificate,
+  Check,
+  Copy,
+  CopySimple,
   ChartBar,
   ChartDonut,
   ClipboardText,
@@ -240,11 +249,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell>
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
-                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
+                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
                             {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
                             <RowButton tip="Rename" label={`Rename ${a.name}`} onClick={() => setRenaming({ id: a.id, name: a.name })}><PencilSimple aria-hidden /></RowButton>
-                            <RowButton tip="More" label={`More for ${a.name}`}><DotsThreeVertical aria-hidden /></RowButton>
+                            <StudyMoreMenu study={a} onRename={() => setRenaming({ id: a.id, name: a.name })} />
                           </div>
                         </TableCell>
                       </TableRow>
@@ -556,6 +565,61 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
       </TooltipTrigger>
       <TooltipContent>{tip}</TooltipContent>
     </Tooltip>
+  )
+}
+
+/**
+ * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
+ * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Rename and Copy study ID work; the
+ * rest show what the menu will hold and do nothing yet, like the row's Preview. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ */
+function StudyMoreMenu({ study, onRename }: { study: ActivityListItem; onRename: () => void }) {
+  const updated = new Date(study.updatedAt)
+  const when = Number.isNaN(updated.getTime())
+    ? ''
+    : `${updated.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })} at ${updated.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}`
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5"
+              aria-label={`More for ${study.name}`}
+              onClick={stop}
+              onKeyDown={stop}
+            >
+              <DotsThreeVertical aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>More</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop}>
+        <DropdownMenuItem icon={<LinkSimple aria-hidden />}>Copy respondent link</DropdownMenuItem>
+        <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
+        <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem icon={<DownloadSimple aria-hidden />} description="Every response in its original file type, with comments by task, and a CSV of all responses in a table">
+          Download responses
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem icon={<CopySimple aria-hidden />}>Duplicate study</DropdownMenuItem>
+        <DropdownMenuItem icon={<Check aria-hidden />}>Move to completed studies</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {when && (
+          <DropdownMenuLabel className="text-body-xs font-normal italic text-secondary-muted-foreground">
+            Updated {when}
+            <br />
+            by you
+          </DropdownMenuLabel>
+        )}
+        <DropdownMenuItem variant="destructive">Delete study</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
