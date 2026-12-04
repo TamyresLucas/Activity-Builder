@@ -277,7 +277,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
   if (onAnswer && !message.resolved) {
     return (
       <ChatStepper
-        title="Review your questions"
+        title="Improve your study"
         items={items}
         picked={answered}
         disabled={busy}
@@ -295,7 +295,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
       />
     )
   }
-  return <ChatStepper title={message.resolved ? "Study review" : "Review your questions"}
+  return <ChatStepper title={message.resolved ? "Study review" : "Improve your study"}
         summaryCard items={items} resolved={message.resolved} disabled={busy} onDone={(answers) => onResolve?.(message.id, answers)} onSkip={onSkip && (() => onSkip(message.id))} skipLabel="Skip review" />
 }
 

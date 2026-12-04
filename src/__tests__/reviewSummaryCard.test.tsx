@@ -41,7 +41,7 @@ describe('the finished review card', () => {
 describe('a rewording step', () => {
   const step: StepperItem = { id: 'issue:4', label: 'Question 4', title: 'Remove the duplicate options.', rewording: { current: 'Old wording', recommended: 'New wording' }, choices }
   const render = (picked: Record<string, string>) =>
-    renderToStaticMarkup(createElement(ChatStepper, { title: 'Review your questions', items: [step], onDone: () => undefined, onPick: () => undefined, picked }))
+    renderToStaticMarkup(createElement(ChatStepper, { title: 'Improve your study', items: [step], onDone: () => undefined, onPick: () => undefined, picked }))
   it('shows the current text crossed out above the recommended one until Apply', () => {
     const html = render({})
     expect(html).toContain('text-secondary-foreground line-through">Old wording')
@@ -60,7 +60,7 @@ describe('a rewording step', () => {
 describe('a dismissed step', () => {
   it('shows Dismissed in place of the answers', () => {
     const step: StepperItem = { id: 'issue:4', label: 'Question 4', title: 'Remove the duplicate options.', choices }
-    const html = renderToStaticMarkup(createElement(ChatStepper, { title: 'Review your questions', items: [step], onDone: () => undefined, onPick: () => undefined, picked: { 'issue:4': 'dismiss' } }))
+    const html = renderToStaticMarkup(createElement(ChatStepper, { title: 'Improve your study', items: [step], onDone: () => undefined, onPick: () => undefined, picked: { 'issue:4': 'dismiss' } }))
     expect(html).toContain('Dismissed')
     expect(html).toContain('aria-disabled="true"')
     expect(html).not.toMatch(/>Apply</)
