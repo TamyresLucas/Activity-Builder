@@ -429,8 +429,13 @@ export const iconType = (kind: QuestionKind): QuestionType => (kind === 'descrip
  * lost when the goal was edited or reworded. The Study Plan shows them and questions-from-type reads them as their own lines.
  */
 export interface StudyDetails {
-  /** Every link respondents open (the site, app or prototype). */
+  /** Every link respondents open during the interview (the site, app or prototype): a screen recording question's link. */
   links?: string[]
+  /**
+   * Links respondents are given at the end (an incentive, a follow-up survey, more information), each with what it is for: they go in the goodbye message. The assistant says where each
+   * link goes (Tamy, 2026-12-04: "AI needs to identify where links should go").
+   */
+  goodbyeLinks?: { url: string; label?: string }[]
   /** The exact wording of what is tested (taglines, names, messages). */
   material?: string[]
   /** How many images or videos are shown. */
@@ -443,13 +448,14 @@ export interface StudyDetails {
   context?: string[]
 }
 
-export const hasStudyDetails = (d?: StudyDetails): d is StudyDetails => !!d && (!!d.links?.length || !!d.material?.length || !!d.stimuli || !!d.taskMinutes || (!!d.device && d.device !== 'any') || !!d.context?.length)
+export const hasStudyDetails = (d?: StudyDetails): d is StudyDetails => !!d && (!!d.links?.length || !!d.goodbyeLinks?.length || !!d.material?.length || !!d.stimuli || !!d.taskMinutes || (!!d.device && d.device !== 'any') || !!d.context?.length)
 
 /** The study details as lines: what the Study Plan lists and what questions-from-type reads. */
 export function studyDetailLines(d?: StudyDetails): string[] {
   if (!d) return []
   return [
     ...(d.links?.length ? [`Links: ${d.links.join(', ')}`] : []),
+    ...(d.goodbyeLinks?.length ? [`Links in the goodbye message: ${d.goodbyeLinks.map((l) => (l.label ? `${l.label}: ${l.url}` : l.url)).join(', ')}`] : []),
     ...(d.material?.length ? [`Material to test, word for word: ${d.material.map((m) => `"${m}"`).join('; ')}`] : []),
     ...(d.stimuli ? [`Images or videos shown: ${d.stimuli}`] : []),
     ...(d.taskMinutes ? [`Task length: about ${d.taskMinutes} minutes`] : []),

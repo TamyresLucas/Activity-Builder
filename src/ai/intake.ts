@@ -6,7 +6,7 @@ import { render } from '../../server/template'
 import { readInferredList } from '../intake/written'
 import { settingsSteps } from '../intake/steps'
 import { FEATURES } from '../features'
-import { goodbyeMessage, welcomeMessage } from '../messages'
+import { goodbyeMessage, welcomeMessage, withGoodbyeLinks } from '../messages'
 import type { Content, Part } from '@google/genai'
 import { askJson } from './askJson'
 import { attachedFileSections, attachedLabel, type AttachedFile } from './attachedFile'
@@ -609,7 +609,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   // A message the researcher wrote is kept exactly; only the missing ones are written, to suit the research type.
   const welcome = welcomeMessage(created)
   const goodbye = goodbyeMessage(created)
-  return { ...created, welcomeTitle: welcome.title, welcome: proposal.welcome?.trim() || welcome.body, goodbyeTitle: goodbye.title, goodbye: proposal.goodbye?.trim() || goodbye.body }
+  return { ...created, welcomeTitle: welcome.title, welcome: proposal.welcome?.trim() || welcome.body, goodbyeTitle: goodbye.title, goodbye: withGoodbyeLinks(proposal.goodbye?.trim() || goodbye.body, proposal.details?.goodbyeLinks) }
 }
 
 /**
@@ -619,7 +619,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
 export function withMessagesFor(a: Activity, written: { welcome?: string; goodbye?: string }): Activity {
   const welcome = welcomeMessage(a)
   const goodbye = goodbyeMessage(a)
-  return { ...a, ...(written.welcome?.trim() ? {} : { welcomeTitle: welcome.title, welcome: welcome.body }), ...(written.goodbye?.trim() ? {} : { goodbyeTitle: goodbye.title, goodbye: goodbye.body }) }
+  return { ...a, ...(written.welcome?.trim() ? {} : { welcomeTitle: welcome.title, welcome: welcome.body }), ...(written.goodbye?.trim() ? {} : { goodbyeTitle: goodbye.title, goodbye: withGoodbyeLinks(goodbye.body, a.studyDetails?.goodbyeLinks) }) }
 }
 
 /**

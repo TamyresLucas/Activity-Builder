@@ -79,7 +79,23 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
             'Give it on the turn that reads an attached file or pasted text. true when it is a discussion guide or clearly lists interview questions to ask respondents. false when it is a brief, concepts, stimulus, notes or research questions (what the researcher wants to learn, not what respondents are asked). When false, the questions read into the plan from it are taken out and the study is planned as if they brought no questions: never offer to build it as written.',
         },
         // The study details the questions depend on (Zolin's item 3, 2026-11-16): their own fields, never the goal's last sentence.
-        links: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Every link respondents open (site, app or prototype), in full. Give all of them each time.' },
+        links: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              url: { type: Type.STRING, description: 'The link, in full.' },
+              goes_to: {
+                type: Type.STRING,
+                enum: ['question', 'goodbye'],
+                description: 'Where it goes in the study: question when respondents open it during the interview (the site, app or prototype they use while their screen is recorded); goodbye when they are given it at the end (an incentive, a follow-up survey, more information), so it goes in the goodbye message.',
+              },
+              label: { type: Type.STRING, description: 'For a goodbye link: what it is for, as a few words the goodbye message puts before it ("Claim your gift card"). Not for a question link.' },
+            },
+            required: ['url', 'goes_to'],
+          },
+          description: 'Every link the researcher gave, each with where it goes. Give all of them each time.',
+        },
         material: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'The exact wording of each tagline, name or message to test, word for word. Give all of them each time.' },
         stimuli: { type: Type.INTEGER, description: 'How many images or videos respondents are shown.' },
         task_minutes: { type: Type.INTEGER, description: 'About how long the task on the site or prototype takes, in minutes. Not the interview length.' },
@@ -196,12 +212,28 @@ export const PURPOSE_MISSING = 'the researcher has not said what decision or act
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const DEVICES = ['any', 'desktop', 'mobile'] as const
 
+/** The links update_plan gives, split by where each goes (a plain link is a question's); nothing when it gives none. */
+function linksFrom(v: unknown): Pick<StudyDetails, 'links' | 'goodbyeLinks'> {
+  if (!Array.isArray(v)) return {}
+  const items = v.flatMap((l): { url: string; to: string; label: string }[] => {
+    const url = typeof l === 'string' ? str(l) : l && typeof l === 'object' ? str((l as Record<string, unknown>).url) : ''
+    if (!url) return []
+    const o = typeof l === 'object' && l ? (l as Record<string, unknown>) : {}
+    return [{ url, to: str(o.goes_to) === 'goodbye' ? 'goodbye' : 'question', label: str(o.label) }]
+  })
+  if (!items.length) return {}
+  const links = [...new Set(items.filter((l) => l.to === 'question').map((l) => l.url))]
+  const goodbyeLinks = items.filter((l, i) => l.to === 'goodbye' && items.findIndex((m) => m.to === 'goodbye' && m.url === l.url) === i).map((l) => ({ url: l.url, ...(l.label ? { label: l.label } : {}) }))
+  // Each given replaces what the plan had, as every link is given each time.
+  return { links: links.length ? links : undefined, goodbyeLinks: goodbyeLinks.length ? goodbyeLinks : undefined }
+}
+
 /** The study details update_plan gives, over the ones the plan has (each field given replaces that field); undefined when it gives none. */
 function detailsFrom(args: Record<string, unknown>, base: StudyDetails | undefined): StudyDetails | undefined {
   const list = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(str).filter(Boolean))] : undefined)
   const count = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.round(v) : undefined)
   const given: StudyDetails = {
-    ...(list(args.links) ? { links: list(args.links) } : {}),
+    ...linksFrom(args.links),
     ...(list(args.material) ? { material: list(args.material) } : {}),
     ...(count(args.stimuli) ? { stimuli: count(args.stimuli) } : {}),
     ...(count(args.task_minutes) ? { taskMinutes: Math.min(120, count(args.task_minutes)!) } : {}),

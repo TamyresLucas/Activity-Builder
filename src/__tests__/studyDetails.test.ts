@@ -42,6 +42,33 @@ describe('study details', () => {
   })
 })
 
+describe('where each link goes (Tamy, 2026-12-04: "AI needs to identify where links should go")', () => {
+  const LINKS = [
+    { url: 'https://example.com/checkout', goes_to: 'question' },
+    { url: 'https://example.com/reward', goes_to: 'goodbye', label: 'Claim your gift card' },
+  ]
+
+  it('splits the links the assistant gives into question links and goodbye links, and shows both to it', () => {
+    const s = runAgentTool(start(), 'update_plan', { ...PLAN, links: LINKS }).state
+    expect(s.draft.details?.links).toEqual(['https://example.com/checkout'])
+    expect(s.draft.details?.goodbyeLinks).toEqual([{ url: 'https://example.com/reward', label: 'Claim your gift card' }])
+    expect(planForAgent(s.draft)).toContain('Links in the goodbye message: Claim your gift card: https://example.com/reward')
+    // Every link is given each time: a goodbye link given alone replaces the question link too.
+    expect(runAgentTool(s, 'update_plan', { links: [LINKS[1]] }).state.draft.details?.links).toBeUndefined()
+  })
+
+  it('puts a goodbye link in the goodbye message, once, after what it is for', () => {
+    const s = runAgentTool(start(), 'update_plan', { ...PLAN, links: LINKS }).state
+    const proposal = { name: 'Checkout', goal: PLAN.goal, audience: PLAN.audience, objectives: PLAN.objectives, questions: [], settings: {}, intro: '', outro: '', clarifications: [], details: s.draft.details } satisfies Proposal
+    const built = buildActivity(proposal, 'ai-interview', 'Project')
+    expect(built.goodbye).toMatch(/\n\nClaim your gift card: https:\/\/example\.com\/reward$/)
+    expect(built.goodbye).not.toContain('https://example.com/checkout')
+    expect(built.backgroundContext ?? '').not.toContain('https://')
+    const own = buildActivity({ ...proposal, goodbye: 'Thanks! Get your reward at https://example.com/reward' }, 'ai-interview', 'Project')
+    expect(own.goodbye).toBe('Thanks! Get your reward at https://example.com/reward')
+  })
+})
+
 describe('a link on a screen recording question', () => {
   it('is kept in its own field, and only on screen recording', () => {
     const s = runAgentTool(start(), 'add_questions', {

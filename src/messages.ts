@@ -2,7 +2,7 @@ import type { Activity } from './types'
 import { METHODS } from './methods'
 import { tidy } from './suggestionText'
 import { welcomeFacts } from './quality/welcome'
-import { WRITTEN_WELCOME_LENGTH } from './types'
+import { MAX_EXIT_LENGTH, WRITTEN_WELCOME_LENGTH } from './types'
 import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 
 /**
@@ -202,6 +202,18 @@ export function goodbyeMessage(a: Activity): Message {
   const use = purpose ? `Your answers will help us ${purpose}.` : topic ? `Your answers will help us understand ${topic}.` : 'Your answers will help us improve.'
   const thanks = typeCopy(a)?.thanks
   return { title: 'Thank you', body: `Thank you for taking part! ${use}\n\n${thanks ? `We really appreciate ${thanks} and your time.` : 'We really appreciate your time.'}` }
+}
+
+/**
+ * The goodbye with the links respondents are given at the end (an incentive, a follow-up survey; `StudyDetails.goodbyeLinks`), each on its own line after what it is for (Tamy, 2026-12-04).
+ * A link already in the text is not added again, and one that would take the message past `MAX_EXIT_LENGTH` is left out.
+ */
+export function withGoodbyeLinks(body: string, links: { url: string; label?: string }[] | undefined): string {
+  return (links ?? []).reduce((text, l) => {
+    if (text.includes(l.url)) return text
+    const next = `${text.trimEnd()}\n\n${l.label ? `${l.label.replace(/[:.\s]+$/, '')}: ` : ''}${l.url}`
+    return next.length <= MAX_EXIT_LENGTH ? next : text
+  }, body)
 }
 
 /** The standard sentence for each thing a welcome message should say, in this study's words (used to add what an existing message lacks). */

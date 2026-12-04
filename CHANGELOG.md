@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The New study chat's assistant says where each link goes: one respondents open during the interview goes to the screen recording question's link field, one they get at the end (an incentive, a follow-up survey) is added to the goodbye message after what it is for. Claude doc updated.
 - Background context of a study built from the New study chat holds only the context the researcher gave (brand, market); links and device go to their own fields (a screen recording question's link, the study's devices), as before.
 - **Deployed** deploy-2026-12-04-3: 269a0a4 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Study details removed from the Study Plan, the New study chat's opening message (now three things) and the builder's Summary; the assistant still uses links and material the researcher gives to write questions.
