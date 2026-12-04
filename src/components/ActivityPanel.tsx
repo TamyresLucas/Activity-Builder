@@ -50,7 +50,7 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceCh
     <aside className="flex w-(--right-panel-width) shrink-0 flex-col gap-6 overflow-y-auto border-l border-border bg-surface p-4" aria-label="Study">
       <div className="flex flex-col gap-4">
 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-heading-h3 text-surface-foreground">
+                  <h2 className="text-body-section text-surface-foreground">
             {/* Sentence case, as in the design: "AI interview". */}
             {RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
         </h2>

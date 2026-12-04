@@ -173,7 +173,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       <div className="flex h-14 shrink-0 items-center justify-between gap-2">
         {/* With Optimize off, a single tab read as a control with nothing to switch to (Tamy and Zolin, 2026-11-16): the panel has a plain heading instead. */}
         {!FEATURES.qualityCheck ? (
-          <h2 className="min-w-0 flex-1 truncate px-2 text-heading-h3 text-surface-foreground">Outline</h2>
+          <h2 className="min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground">Outline</h2>
         ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
           <TabNavigation aria-label="Left panel">

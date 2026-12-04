@@ -450,7 +450,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
       <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
-          className={`min-w-0 flex-1 truncate px-2 text-heading-h3 text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
+          className={`min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
           title={layout === 'floating' ? 'Drag to move the chat' : undefined}
           onPointerDown={layout === 'floating' ? startDrag : undefined}
         >
