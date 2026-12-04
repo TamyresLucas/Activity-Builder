@@ -626,7 +626,7 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 }
 
 /**
- * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Rename study takes Preview's place (the row has its own Preview), and one
+ * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Preview study comes first, like the row's Preview button and doing nothing yet either (Tamy, 2026-12-04); Rename study is there too, and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Download responses does nothing yet (no
  * study is live, so none has responses); Copy respondent link copies the placeholder link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows only for a Ready study, and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
@@ -670,6 +670,7 @@ function StudyMoreMenu({
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+        <DropdownMenuItem icon={<Eye aria-hidden />}>Preview study</DropdownMenuItem>
         <DropdownMenuItem icon={<LinkSimple aria-hidden />} onSelect={onCopyLink}>Copy respondent link</DropdownMenuItem>
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
         <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
