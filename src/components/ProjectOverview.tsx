@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
-  Badge,
   Button,
   NavRail,
   NavRailItem,
@@ -672,14 +671,17 @@ function StudyMoreMenu({
   )
 }
 
+/** The oat Tag for a Draft (Tamy, 2026-12-04): the classes of the design system's Tag `secondary` variant (PR #183); once that is released, use `variant="secondary"` instead. */
+const DRAFT_TAG = 'border-overlay-dark-5 bg-secondary text-secondary-foreground'
+
 /**
- * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-04): Ready in its success variant, a Draft in the oat badge the Inferred tag uses until the design system's
- * Tag gets its oat (`secondary`) variant. Complete keeps the done status dot. A Draft's tooltip says what keeps it from being Ready.
+ * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-04): Ready in its success variant, a Draft in the same Tag in the oat tokens (`DRAFT_TAG`). Complete keeps
+ * the done status dot. A Draft's tooltip says what keeps it from being Ready.
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
   if (study.status === 'complete') return <StatusTag status="inactive" className="whitespace-nowrap">{STUDY_STATUS_LABELS.complete}</StatusTag>
   if (study.status === 'ready') return <Tag variant="success">{STUDY_STATUS_LABELS.ready}</Tag>
-  const tag = <Badge type="secondary">{STUDY_STATUS_LABELS.draft}</Badge>
+  const tag = <Tag className={DRAFT_TAG}>{STUDY_STATUS_LABELS.draft}</Tag>
   if (!study.draftReasons.length) return tag
   return (
     <Tooltip>
