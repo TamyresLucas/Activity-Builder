@@ -13,8 +13,9 @@
  *   went and read as a verdict). The coverage logic stays for when they come back.
  * - `chatUndo`: the builder chat can't take back a change (Zolin, 2026-11-17: undo needs saved versions of the study, which the first release won't have). Asked to undo, it says so and offers
  *   to make the change back by hand; the chat no longer says "You can undo it", its messages have no Restore this version, and the New study chat has no Ask again (Tamy, 2026-11-17).
+ * - `outlineSearch`: the Outline has no search bar (Tamy, 2026-12-04: "hide search bar"); the filter stays for when it comes back.
  */
-export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean; objectiveChecks: boolean } = {
+export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean; objectiveChecks: boolean; outlineSearch: boolean } = {
   researchMethod: false,
   qualityCheck: false,
   objectivesPicker: false,
@@ -23,9 +24,10 @@ export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objecti
   chatUndo: false,
   otherLanguages: false,
   objectiveChecks: false,
+  outlineSearch: false,
 }
 
 /** For tests of the switched-off parts: turns every one back on (call in `beforeAll`), and `restoreFeatures` puts the prototype's values back. */
 const SHIPPED = { ...FEATURES }
-export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true, objectiveChecks: true })
+export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true, objectiveChecks: true, outlineSearch: true })
 export const restoreFeatures = () => Object.assign(FEATURES, SHIPPED)

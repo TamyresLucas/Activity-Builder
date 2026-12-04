@@ -169,7 +169,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       {/* As tall as its button (Add Question or Apply all) even when Optimize has no Apply all, so the list below never jumps when switching tabs (Tamy, 2026-11-05).
           The same 56px bar as the AI assistant's header (border under it, title 24px in), so switching the left panel leaves the title in place (Tamy, 2026-11-26). */}
       {/* The header holds the title row and, on Outline, the search; its bottom line separates them from the list (Tamy, 2026-11-26). */}
-      <div className="-mx-4 -mt-4 flex shrink-0 flex-col border-b border-border px-4 pb-4 data-[search=false]:pb-0" data-search={tab === 'outline'}>
+      <div className="-mx-4 -mt-4 flex shrink-0 flex-col border-b border-border px-4 pb-4 data-[search=false]:pb-0" data-search={tab === 'outline' && FEATURES.outlineSearch}>
       <div className="flex h-14 shrink-0 items-center justify-between gap-2">
         {/* With Optimize off, a single tab read as a control with nothing to switch to (Tamy and Zolin, 2026-11-16): the panel has a plain heading instead. */}
         {!FEATURES.qualityCheck ? (
@@ -211,7 +211,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
               </Button>
             )}
       </div>
-      {tab === 'outline' && <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />}
+      {tab === 'outline' && FEATURES.outlineSearch && <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />}
       </div>
       {tab === 'optimize' && <HealthStats />}
       {tab === 'optimize' && aiReview && <RunQualityCheck aiReview={aiReview} />}
