@@ -13,7 +13,6 @@ export function askAiPrefix(activity: Activity, ids: string[]): string {
     ids.includes(ASK_AI_TEXT_IDS.goal) ? 'the research goal' : '',
     ids.includes(ASK_AI_TEXT_IDS.audience) ? 'the audience profile' : '',
     ids.includes(ASK_AI_TEXT_IDS.objectives) ? 'the learning objectives' : '',
-    ids.includes(ASK_AI_TEXT_IDS.details) ? 'the study details' : '',
     ids.includes(ASK_AI_TEXT_IDS.background) ? 'the background context' : '',
     ids.includes('welcome') ? 'the welcome screen' : '',
     picked.length ? `${picked.length === 1 ? 'Question' : 'Questions'} ${picked.map(label).join(', ')}` : '',

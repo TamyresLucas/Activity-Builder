@@ -1,4 +1,4 @@
-import { MIN_OBJECTIVES, hasStudyDetails } from '../types'
+import { MIN_OBJECTIVES } from '../types'
 import type { Proposal } from '../ai/intake'
 
 /** Which Study Plan cards have what they need to be shown. */
@@ -6,7 +6,6 @@ export interface PlanCards {
   goal: boolean
   objectives: boolean
   audience: boolean
-  details: boolean
 }
 
 /**
@@ -14,16 +13,14 @@ export interface PlanCards {
  * - the research goal once it is written; it stays checked while the chat asks about the study's focus (it unchecked then before, which read as a glitch: Kirsten's walkthrough, Tamy 2026-12-02);
  * - the learning objectives once there are at least `MIN_OBJECTIVES` in the plan (objectives offered as checkboxes are held on `Proposal.suggested`, not here, until picked);
  * - the audience profile once it is written or chosen from the project's profiles;
- * - the study details once there is any.
  * Build study still waits for the whole plan (`planGaps`): this only decides what is on screen.
  */
 export function planCards(proposal: Proposal | null | undefined): PlanCards {
-  if (!proposal) return { goal: false, objectives: false, audience: false, details: false }
+  if (!proposal) return { goal: false, objectives: false, audience: false }
   return {
     goal: !!proposal.goal.trim(),
     objectives: (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES,
     audience: !!proposal.audience.trim() || !!proposal.audienceSelection,
-    details: hasStudyDetails(proposal.details),
   }
 }
 
@@ -35,7 +32,6 @@ export const PLAN_ASK_ITEMS = [
   { id: 'goal', words: 'the research goal' },
   { id: 'audience', words: 'the audience profile' },
   { id: 'objectives', words: 'the learning objectives' },
-  { id: 'details', words: 'the study details' },
 ] as const
 
 /** "the research goal, the audience profile: " for the items picked with Ask AI, as the builder's cards put it in front of the message (`askAiPrefix` in App.tsx). */

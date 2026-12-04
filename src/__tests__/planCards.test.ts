@@ -12,7 +12,7 @@ describe('the Study Plan cards, each shown once the chat has collected it', () =
 
   it('shows the research goal alone, before the objectives and the audience', () => {
     const cards = planCards(plan({ goal: 'Learn why customers cancel' }))
-    expect(cards).toEqual({ goal: true, objectives: false, audience: false, details: false })
+    expect(cards).toEqual({ goal: true, objectives: false, audience: false })
     expect(anyPlanCard(cards)).toBe(true)
   })
 
@@ -30,10 +30,6 @@ describe('the Study Plan cards, each shown once the chat has collected it', () =
     expect(planCards(plan({ audienceSelection: 'all' })).audience).toBe(true)
   })
 
-  it('shows the study details only when there are some', () => {
-    expect(planCards(plan({ details: { device: 'any' } })).details).toBe(false)
-    expect(planCards(plan({ details: { links: ['https://example.com'] } })).details).toBe(true)
-  })
 })
 
 describe('Build study clicked before the plan is ready', () => {
@@ -47,6 +43,6 @@ describe('planAskPrefix (Ask AI on the Study Plan, Tamy 2026-11-28)', () => {
   it('names the picked steps in the plan’s order, or nothing', () => {
     expect(planAskPrefix([])).toBe('')
     expect(planAskPrefix(['objectives', 'goal'])).toBe('the research goal, the learning objectives: ')
-    expect(planAskPrefix(['details'])).toBe('the study details: ')
+    expect(planAskPrefix(['details'])).toBe('')
   })
 })

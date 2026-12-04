@@ -1,5 +1,4 @@
 import { FEATURES } from '../features'
-import { STUDY_DETAILS_SUPPORT, StudyDetailsList } from './StudyDetailsList'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
@@ -19,7 +18,7 @@ import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
 import { objectivesFromLines } from '../ai/objectives'
 import { useProposal } from '../reviewProposal'
-import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, hasStudyDetails, objectivesOf, type Activity, type BriefField, type LearningObjective, type StudyDetails } from '../types'
+import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, asked, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
   activity: Activity
@@ -27,7 +26,6 @@ interface Props {
   /** The audience profile is a text of the researcher's own for now (decided 2026-11-02): the project's audience profiles do not exist yet. */
   onAudienceChange: (audience: string) => void
   onObjectivesChange: (objectives: LearningObjective[]) => void
-  onStudyDetailsChange: (details: StudyDetails) => void
   /** The researcher's answer to a goal or audience the AI wrote: a thumbs up keeps it, a thumbs down comes with what they want instead. */
   onConfirmBrief?: (field: BriefField) => void
   onRejectBrief?: (field: BriefField, wanted: string) => void
@@ -195,52 +193,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   )
 }
 
-/**
- * The study details under the learning objectives (Kirsten's walkthrough, Tamy 2026-12-02): what the Study Plan collected, each with how it is used. Links, material, images and the device
- * are listed as they are; the background lines are edited here, one per line, like the objectives.
- */
-function StudyDetailsCard({ activity, onChange }: { activity: Activity; onChange: (details: StudyDetails) => void }) {
-  const details = activity.studyDetails ?? {}
-  const fixed = { ...details, context: undefined }
-  const [open, setOpen] = useState(false)
-  return (
-    <QuestionCard
-      className="group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border border-border p-0 transition-shadow hover:shadow-lg"
-      onMouseDown={keepEditing}
-      onClick={(e) => {
-        if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
-      }}
-    >
-      <div className="flex flex-col gap-2 p-4">
-        <p className="flex items-center gap-2 text-body-section text-surface-foreground">
-          Study details
-          <span className="ml-auto">
-            <CardAskAi id={ASK_AI_TEXT_IDS.details} label="study details" />
-          </span>
-        </p>
-        <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={STUDY_DETAILS_SUPPORT}>{STUDY_DETAILS_SUPPORT}</p>
-        {hasStudyDetails(fixed) && (
-          <div className="text-body-base text-surface-foreground">
-            <StudyDetailsList details={fixed} />
-          </div>
-        )}
-        <LineListEdit
-          items={(details.context ?? []).map((text, i) => ({ key: `${i}-${text}`, text, checked: false }))}
-          onCommit={(lines) => onChange({ ...details, context: lines.length ? lines : undefined })}
-          label="Study details"
-          support="One line each: background, brand or anything else that shapes your questions."
-          placeholder="Add background, brand or materials that shape your questions"
-          minLength={0}
-          maxLength={AUDIENCE_MAX_CHARS}
-          proofreadKey="details"
-          open={open}
-          onEditingChange={(now) => !now && setOpen(false)}
-        />
-      </div>
-    </QuestionCard>
-  )
-}
-
 // The state icons beside a stat's value: check (good), warning (worth a look), error (a problem).
 const GoodIcon = <CheckCircle size={20} className="text-success-foreground" aria-hidden />
 const WarnIcon = <Warning size={20} className="text-warning-foreground" aria-hidden />
@@ -289,7 +241,7 @@ export function HealthStats() {
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onStudyDetailsChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // Off in the builder for now, except for a study imported from a file: there the tags say what the file did not have (2026-11-20).
@@ -350,7 +302,6 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
       <TextCard label="Research goal" support="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
       <TextCard label="Audience profile" support="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
       <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
-      <StudyDetailsCard activity={activity} onChange={onStudyDetailsChange} />
     </div>
   )
 }

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- Study details removed from the Study Plan, the New study chat's opening message (now three things) and the builder's Summary; the assistant still uses links and material the researcher gives to write questions.
 - Summary, Learning objectives: the listed objectives use the 16px body text with a 28px line height, like the research goal and audience profile and the list's own editor.
 - **Deployed** deploy-2026-12-04-2: 6da8918 to https://activity-builder-blush.vercel.app, 9 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.45.0 to 0.45.2: longer text in cards (research goal, audience profile, welcome and goodbye) has a 28px line height, at rest and while editing; the rest is Storybook housekeeping.

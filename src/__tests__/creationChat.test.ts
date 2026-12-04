@@ -11,7 +11,7 @@ describe('the conversation that led to a study', () => {
       const chat = reconstructCreationChat(a)
       expect(chat.map((m) => m.role), a.name).toEqual(['ai', 'user', 'ai', 'user', 'ai'])
       // The chat's opening, what the researcher described, the AI's reply with the last question, Build study, what it built.
-      expect(chat[0].text).toContain('Before I build it, I need to understand four things')
+      expect(chat[0].text).toContain('Before I build it, I need to understand three things')
       // The goal reads as typed: "Understand why…" is "I want to understand why…".
       expect(chat[1].text).toContain(a.goal.trim().split(' ').slice(1).join(' '))
       expect(chat[2].text).toContain('Is there anything else I should know')
@@ -63,7 +63,7 @@ describe('the conversation that led to a study', () => {
     const drivers = seedActivities().find((a) => a.id === 'ai-interview')!
     const chat = drivers.creationChat!
     expect(chat.map((m) => m.role)).toEqual(['ai', 'user', 'ai', 'user', 'ai'])
-    expect(chat[0].text).toContain('Before I build it, I need to understand four things')
+    expect(chat[0].text).toContain('Before I build it, I need to understand three things')
     // The researcher's message has their own wording, also for the question Auto improved, and says why.
     for (const q of drivers.questions) expect(chat[1].text).toContain(drivers.improvements?.[`q:${q.id}:text`]?.original ?? q.text)
     expect(chat[1].text).toMatch(/instead of switching to a competitor/)

@@ -591,10 +591,10 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const [planSeen, setPlanSeen] = useState(false)
   if (planBase && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
-  // The plan shows the goal, objectives, audience and details only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
+  // The plan shows the goal, objectives and audience only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
   // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
   // Never an empty panel: only cards with content are shown (Tamy, 2026-11-27), so with none (the goal held back again while the chat asks about the focus) the panel waits too.
-  const showBrief = !!proposal && (planBase || (planSeen && (anyPlanCard(cards) || cards.details)))
+  const showBrief = !!proposal && (planBase || (planSeen && anyPlanCard(cards)))
   const readyToBuild = canBuild && planComplete && showBrief && !!settings
   /**
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without

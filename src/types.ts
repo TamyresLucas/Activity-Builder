@@ -439,7 +439,7 @@ export interface StudyDetails {
   taskMinutes?: number
   /** The device the study needs: desktop for screen recording, mobile to flip the camera. */
   device?: 'any' | 'desktop' | 'mobile'
-  /** Anything else the researcher said matters: the brand, the context, a constraint (Tamy, 2026-11-27: shown as the Study details step). */
+  /** Anything else the researcher said matters: the brand, the context, a constraint (Tamy, 2026-11-27; no longer shown since the Study details step was removed, Tamy 2026-12-04: the assistant still reads it). */
   context?: string[]
 }
 

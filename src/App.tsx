@@ -1695,7 +1695,6 @@ export default function App() {
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
                 onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
-                onStudyDetailsChange={(studyDetails) => dispatch({ type: 'UPDATE_META', updates: { studyDetails } })}
                 onConfirmBrief={confirmBrief}
                 onRejectBrief={rejectBrief}
                 onResearchTypeChange={changeResearchType}

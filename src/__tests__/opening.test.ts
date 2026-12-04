@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { OPENING, openingGreeting, openingText } from '../intake/opening'
 
 describe('the New study chat opening message', () => {
-  it('names the four things, with the plan checklist labels, in order', () => {
-    expect(OPENING.needs.map((n) => n.label)).toEqual(['Research goal', 'Audience profile', 'Learning objectives', 'Study details'])
+  it('names the three things, with the plan checklist labels, in order', () => {
+    expect(OPENING.needs.map((n) => n.label)).toEqual(['Research goal', 'Audience profile', 'Learning objectives'])
   })
 
   it('keeps the same words as plain text for the conversation saved with the study', () => {

@@ -5,7 +5,6 @@ import { AudienceText } from './AudienceTopicCard'
 import { GradientSpinner } from './BuildSteps'
 import { CardAskAi } from './CardAskAi'
 import type { Proposal } from '../ai/intake'
-import { STUDY_DETAILS_SUPPORT, StudyDetailsList } from './StudyDetailsList'
 import type { PlanCards } from '../intake/planCards'
 
 interface Props {
@@ -27,17 +26,15 @@ interface Props {
 }
 
 interface Item {
-  key: 'goal' | 'audience' | 'objectives' | 'details'
+  key: 'goal' | 'audience' | 'objectives'
   label: string
   /** What the item holds, in the chat's plain words (Tamy, 2026-11-17). */
   support: string
   done: boolean
-  /** Not needed to build (the study details): Build study turns primary without it. */
-  optional?: boolean
   body: ReactNode
 }
 
-/** A bulleted list, as the cards showed the objectives and the study details. */
+/** A bulleted list, as the cards showed the objectives. */
 function Bullets({ lines }: { lines: string[] }) {
   return (
     <ul className="flex flex-col gap-1">
@@ -53,7 +50,7 @@ function Bullets({ lines }: { lines: string[] }) {
 
 /**
  * The study plan beside the chat as a checklist (Tamy, 2026-11-27), in the building screen's step pattern (`BuildSteps`): the research goal, the audience profile, the learning objectives
- * and, when there are any, the study details. An item the chat has collected is checked and opens to show what it holds; one still to collect is an empty circle (the spinner on the first
+ * (the study details step was removed: Tamy, 2026-12-04). An item the chat has collected is checked and opens to show what it holds; one still to collect is an empty circle (the spinner on the first
  * of them while the chat works). No Inferred tags here (Tamy, 2026-11-27): they are only in the builder, for a study imported from a file. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
@@ -71,9 +68,6 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
       done: cards.objectives,
       body: <Bullets lines={proposal.objectives ?? []} />,
     },
-    // Optional (Zolin's item 3, 2026-11-16), but always listed, as the opening message names four things: an empty circle until there are some, so the count is always "N of 4" and
-    // the step never appears from nowhere (Kirsten's walkthrough, Tamy 2026-12-02). Each detail says how it is used.
-    { key: 'details', label: 'Study details', support: STUDY_DETAILS_SUPPORT, done: cards.details, optional: true, body: <StudyDetailsList details={proposal.details} /> },
   ]
   // The item just filled in opens by itself, so the researcher sees what the chat wrote without clicking (Tamy, 2026-11-30), and the ones before it close, so the plan stays short
   // (Kirsten's walkthrough, Tamy 2026-12-02: with every step open it was too tall to scroll back). Any of them opens again with its caret.
@@ -84,7 +78,7 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
     setOpen(newlyDone.slice(-1))
   }
   const current = working ? items.findIndex((i) => !i.done) : -1
-  const allDone = items.every((i) => i.done || i.optional)
+  const allDone = items.every((i) => i.done)
   return (
     // The chat keeps at least 400px whatever width the plan was dragged to (the divider beside it is 24px). The plan is as tall as what it shows, up to the chat's height, and grows and
     // shrinks as steps open and close (Tamy, 2026-11-27); past that its steps scroll.
@@ -98,7 +92,7 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
         <p className="text-body-small text-surface-foreground">Here’s what I’ll need to build your study. You can keep refining it in the chat.</p>
       </header>
       <div className="min-h-0 overflow-y-auto p-5">
-        {/* How far the plan is, above the steps (Tamy, 2026-11-27): "1 of 3 ready", counting the study details only when they are listed. Announced as it changes. */}
+        {/* How far the plan is, above the steps (Tamy, 2026-11-27): "1 of 3 ready". Announced as it changes. */}
         <p className="mb-3 text-body-small text-secondary-muted-foreground" aria-live="polite">
           {items.filter((i) => i.done).length} of {items.length} ready
         </p>
