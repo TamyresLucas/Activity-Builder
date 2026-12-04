@@ -1676,6 +1676,7 @@ export default function App() {
             activity={activity}
             activities={activities}
             creating={creating}
+            draftId={draftStudyId.current}
             projectName={creating ? project : activity.projectName}
             onSwitchActivity={openActivity}
             onBack={() => {

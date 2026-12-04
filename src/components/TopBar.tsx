@@ -25,6 +25,8 @@ interface Props {
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */
   creating: boolean
+  /** While creating: the Draft study the New study chat is listed as, once the researcher has sent a message (Tamy, 2026-12-04). */
+  draftId?: string | null
   /** The project in the breadcrumb: the study's, or while creating, the one the new study goes into (Tamy, 2026-12-01). */
   projectName: string
   /** The outline (left) and the right column: whether each is showing, and how to hide or show it. */
@@ -46,7 +48,7 @@ export type Stage = 'design' | 'launch'
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -84,7 +86,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, proje
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
           <span className="shrink-0 text-muted-foreground">/</span>
-          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{creating ? 'New study' : activity.name || 'Untitled study'}</span>
+          {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
+          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch study">
@@ -92,7 +95,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, proje
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup value={creating ? NEW_ACTIVITY : activity.id} onValueChange={onSwitchActivity}>
+              <DropdownMenuRadioGroup value={creating ? (draftId ?? NEW_ACTIVITY) : activity.id} onValueChange={onSwitchActivity}>
                 {activities.map((a) => (
                   <DropdownMenuRadioItem key={a.id} value={a.id}>
                     <span className="flex flex-col">
