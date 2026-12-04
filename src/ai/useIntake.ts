@@ -19,7 +19,7 @@ import { researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../r
 
 /** The text with its first letter in capitals (the rest as it is). */
 const startCapital = (text: string) => text.replace(/^(\s*)(\p{Ll})/u, (_m, space: string, letter: string) => space + letter.toUpperCase())
-import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type SuggestedChange } from '../types'
+import { RESEARCH_METHOD_LABELS, type Activity, type ResearchMethod, type Stimulus, type SuggestedChange } from '../types'
 
 /** The improvements suggested for what the researcher brought, waiting for their answer before the study is built: the study as it would be built, the list, and what they chose. */
 export interface ImprovementAsk {
@@ -41,6 +41,8 @@ export interface IntakeMessage {
   text: string
   at: Date
   file?: { name: string; type: string }
+  /** The images and videos sent with this message, to show respondents (Tamy, 2026-12-04). */
+  stimuli?: { name: string; kind: Stimulus['kind'] }[]
   /** The goal and audience the AI proposed (AI messages). */
   proposal?: Proposal
   /** The assistant's reply to the researcher talking to it (a question, ideas): the next message may point back at it. */
@@ -178,6 +180,14 @@ export function useIntake(
   const agentHistory = useRef<Content[]>([])
   /** The files attached in this chat, with the text read from them (a second one is added alongside the first): the assistant and intake-conversation get them with every call, so they can answer from them and never ask for them again, and the study keeps them (`Activity.attachedFiles`). */
   const filesRef = useRef<AttachedFile[]>([])
+  /**
+   * The images and videos the researcher attached in this chat, to show respondents (Tamy, 2026-12-04: "Accept image uploads"). Not read as a brief: the assistant is told their names,
+   * and when the study is built each goes on the question that shows it (`populateFromType`, `withStimuli`).
+   */
+  const stimuliRef = useRef<Stimulus[]>([])
+  const [stimuli, setStimuli] = useState<Stimulus[]>([])
+  /** The names of the stimuli sent with the message the assistant is answering. */
+  const newStimuliRef = useRef<string[]>([])
   const [files, setFiles] = useState<AttachedFile[]>([])
   const historyMark = useRef(0)
   /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
@@ -196,7 +206,7 @@ export function useIntake(
     converse: (text, details) => converseIntake(text, { ...details, conversation: conversationText(messagesRef.current), files: filesRef.current }),
     // The plan fills in beside the chat card by card as the assistant writes it (since 2026-11-27), so the assistant is never told it is hidden: told so, it said one vague line about a plan
     // it had just filled (Tamy, 2026-11-30: "I expected to see AI saying how it interpreted and filled the study plan").
-    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, planShown: true }, agentHistory.current),
+    agent: (turn) => runIntakeAgent({ ...turn, note: methodsNote(), project: projectRef.current?.name, studies: projectRef.current?.studies, files: filesRef.current, stimuli: stimuliRef.current.map(({ name, kind }) => ({ name, kind })), newStimuli: newStimuliRef.current, planShown: true }, agentHistory.current),
     full: (text, file, previous, questionsOnly) => proposeActivity(text, file, previous, modeRef.current, sourceRef.current, questionsOnly),
   })
 
@@ -386,8 +396,13 @@ export function useIntake(
 
   /** The researcher sends a message: their first one (with an optional file) or a later request for changes. */
   const send = useCallback(
-    async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false, ticked?: string[]) => {
-      if (status !== 'idle' || (!text.trim() && !file)) return
+    async (text: string, file: IntakeFile | null = null, startMode?: IntakeMode, held = false, ticked?: string[], sent: Stimulus[] = []) => {
+      if (status !== 'idle' || (!text.trim() && !file && !sent.length)) return
+      newStimuliRef.current = sent.map((s) => s.name)
+      if (sent.length) {
+        stimuliRef.current = [...stimuliRef.current.filter((s) => !sent.some((n) => n.name === s.name)), ...sent]
+        setStimuli(stimuliRef.current)
+      }
       if (file) attachedRef.current = true
       if (file?.text?.trim()) {
         filesRef.current = withFile(filesRef.current, file)
@@ -481,7 +496,7 @@ export function useIntake(
         setMethod(named)
       }
       startedRef.current = true
-      if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined })
+      if (!held) push({ role: 'user', text: text.trim(), file: file ? { name: file.name, type: file.type } : undefined, ...(sent.length ? { stimuli: sent.map(({ name, kind }) => ({ name, kind })) } : {}) })
       const asked = proposalRef.current
       await ask(text, file, proposalRef.current, held, ticked)
       // Typed text: the intake assistant says whether it brought content to build from or only talked about what to learn or to it (Tamy, 2026-11-18: an idea with a question in it was
@@ -680,6 +695,8 @@ export function useIntake(
     briefRef.current = ''
     agentHistory.current = []
     filesRef.current = []
+    stimuliRef.current = []
+    setStimuli([])
     setFiles([])
     proposalRef.current = null
     last.current = null
@@ -722,5 +739,5 @@ export function useIntake(
     })
   }, [])
 
-  return { opened, open, builtWith, messages, files, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
+  return { opened, open, builtWith, messages, files, stimuli, status, typeRanking, error, proposal, briefConfirmed, method, chooseMethod, answerSetting, mode, modeAsk, answerMode, send, regenerate, editLast, reset, improvement, askImprovements, answerImprovements, link, askLink, answerLink, setDraftedQuestions, setImprovedQuestions, noteImprovement }
 }

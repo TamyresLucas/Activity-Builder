@@ -35,7 +35,7 @@ import { briefOf } from '../intake/researchType'
 import { composeReply } from '../intake/improvePlan'
 import { NO_PICK_REPLY, SHOW_ALL_METHODS, SKIP_METHOD, SKIP_REPLY, methodTiers, readMethodReply, type MethodReply } from '../intake/methodReply'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
-import { readIntakeFile } from '../lib'
+import { readIntakeFile, readStimulus } from '../lib'
 import type { ImprovementAsk, IntakeMessage, IntakeStatus, LinkAsk, TypeRanking } from '../ai/useIntake'
 import { InferredTag } from './InferredTag'
 import { settingsSteps, type SettingsStep } from '../intake/steps'
@@ -43,7 +43,7 @@ import { METHODS } from '../methods'
 import { pasteAsFile } from './pasteAsFile'
 import { BUILD_IT_AS_IS, IMPROVE_IT, readsReady, readyToChooseMode } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
-import { MIN_OBJECTIVES, type ResearchMethod, type SuggestedChange } from '../types'
+import { MIN_OBJECTIVES, type ResearchMethod, type Stimulus, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
 import { OPENING, OPENING_DELAY_MS, OPENING_PLACEHOLDER, openingGreeting } from '../intake/opening'
 import { useEditLast } from './EditLastMessage'
@@ -66,7 +66,7 @@ interface Props {
   error: string | null
   mode: IntakeMode
   /** `ticked`: the learning objectives ticked when a message is typed while they are offered (they are taken as the pick unless the message rejects them). */
-  onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode, ticked?: string[]) => void
+  onSend: (text: string, file?: IntakeFile | null, mode?: IntakeMode, ticked?: string[], stimuli?: Stimulus[]) => void
   onRegenerate: () => void
   /** Edits the researcher's last message and asks again with the new wording. */
   onEditLast?: (text: string) => void
@@ -410,6 +410,11 @@ function LongText({ text }: { text: string }) {
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
+/** An image or a video: a stimulus to show respondents, not a brief to read. */
+const isStimulusFile = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/')
+/** The type shown on a stimulus's attachment chip: its extension, else IMAGE or VIDEO. */
+const stimulusType = (name: string, kind: Stimulus['kind']) => (name.includes('.') ? name.split('.').pop()!.toUpperCase() : kind.toUpperCase())
+
 /** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
 const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'reading-document': 'Reading your document…',
@@ -492,6 +497,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
   const [file, setFile] = useState<IntakeFile | null>(null)
+  /** Images and videos picked to show respondents (Tamy, 2026-12-04), sent with the next message alongside a brief if there is one. */
+  const [stimuli, setStimuli] = useState<Stimulus[]>([])
   // The Manual / Auto switch is hidden for now (2026-11-02): every message is sent in the mode the chat started with.
   const pickedMode = mode
   const picker = useRef<HTMLInputElement>(null)
@@ -558,24 +565,25 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       onSend(ticked.current.join('\n'), null, pickedMode, ticked.current)
       return
     }
-    if ((!text.trim() && !file && !quotes.length) || status !== 'idle') return
+    if ((!text.trim() && !file && !quotes.length && !stimuli.length) || status !== 'idle') return
     // A short yes to "Ready for me to build the study?" builds it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
-    if (readyToBuild && !file && readsReady(text)) {
+    if (readyToBuild && !file && !stimuli.length && readsReady(text)) {
       setDraft('')
       draftNow()
       return
     }
     // At the research method step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
-    const reply = awaitingMethod && !file ? readMethodReply(text) : null
+    const reply = awaitingMethod && !file && !stimuli.length ? readMethodReply(text) : null
     if (reply) {
       setTyped({ kind: reply, said: text.trim() })
       setDraft('')
       return
     }
-    onSend(quotedIntakeMessage(quotes, text), file, pickedMode, pending?.multiple ? ticked.current : undefined)
+    onSend(quotedIntakeMessage(quotes, text), file, pickedMode, pending?.multiple ? ticked.current : undefined, stimuli)
     setDraft('')
     setQuotes([])
     setFile(null)
+    setStimuli([])
   }
   /** The intake assistant fills the plan as the conversation goes: it is shown as soon as anything is in it, also while the assistant asks something. */
   const agentPlan = proposal?.agentAsked !== undefined
@@ -772,7 +780,14 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
               <div key={m.id} className={`${enter(m.id)}flex justify-end`}>
                 <UserMessageBubble
                   className="max-w-125"
-                  attachments={m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
+                  attachments={
+                    (m.file || m.stimuli?.length) && (
+                      <>
+                        {m.file && <FileAttachment name={m.file.name} type={m.file.type} />}
+                        {m.stimuli?.map((s) => <FileAttachment key={s.name} name={s.name} type={stimulusType(s.name, s.kind)} />)}
+                      </>
+                    )
+                  }
                   footer={
                     <Timestamp time={time(m.at)} timePosition="before">
                       <Button variant="ghost" size="icon-sm" aria-label="Copy message" onClick={() => copy(m.text)}>
@@ -876,14 +891,19 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
         <input
           ref={picker}
           type="file"
-          accept=".pdf,.doc,.docx,.txt"
+          // Images and videos too, as stimuli to show respondents (Tamy, 2026-12-04); several at once.
+          accept=".pdf,.doc,.docx,.txt,image/*,video/*"
+          multiple
           className="sr-only"
           tabIndex={-1}
           aria-label="Attach a file"
           onChange={(e) => {
-            const picked = e.target.files?.[0]
+            const picked = [...(e.target.files ?? [])]
             e.target.value = ''
-            if (picked) void readIntakeFile(picked).then(setFile)
+            const media = picked.filter(isStimulusFile)
+            const doc = picked.find((f) => !isStimulusFile(f))
+            if (doc) void readIntakeFile(doc).then(setFile)
+            if (media.length) void Promise.all(media.map(readStimulus)).then((read) => setStimuli((all) => [...all.filter((s) => !read.some((r) => r.name === s.name)), ...read]))
           }}
         />
         {/* The disclaimer sits 4px under the chat box (Tamy, 2026-11-17). */}
@@ -921,8 +941,13 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             <QuoteChip key={q.key} quote={q.label} hasComment={!!q.comment} removeLabel={`Remove “${q.label}”`} onRemove={() => setQuotes((all) => all.filter((x) => x.key !== q.key))} />
           ))}
           attachments={
-            file ? (
-              <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />
+            file || stimuli.length ? (
+              <>
+                {file && <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} />}
+                {stimuli.map((s) => (
+                  <FileAttachment key={s.name} name={s.name} type={stimulusType(s.name, s.kind)} onRemove={() => setStimuli((all) => all.filter((x) => x.name !== s.name))} removeLabel={`Remove ${s.name}`} />
+                ))}
+              </>
             ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
               // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).
               <></>

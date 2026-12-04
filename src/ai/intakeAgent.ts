@@ -119,6 +119,17 @@ export interface AgentTurn {
   skip?: boolean
   /** The files the researcher attached in this chat: sent with every call (the prompt answers from them and never asks for them again), but not kept in the history, so they are sent once per call. */
   files?: AttachedFile[]
+  /** The images and videos the researcher attached in this chat to show respondents (Tamy, 2026-12-04): the app puts each on the question that shows it when the study is built. */
+  stimuli?: { name: string; kind: 'image' | 'video' }[]
+  /** The names of the stimuli sent with this message. */
+  newStimuli?: string[]
+}
+
+/** What the assistant is told about the stimuli attached in the chat: their names, and that the app places them, so it never asks the researcher to upload or place them. */
+export function stimuliNote(stimuli: { name: string; kind: 'image' | 'video' }[] = [], sent: string[] = []): string {
+  if (!stimuli.length) return ''
+  const list = stimuli.map((s, i) => `${i + 1}. ${s.name} (${s.kind}${sent.includes(s.name) ? ', sent with this message' : ''})`).join('\n')
+  return `Stimuli the researcher attached in this chat, to show respondents (you cannot see them; their names may say what they are):\n${list}\nThe app puts each one on the question that shows it when the study is built: never ask them to upload or place a stimulus. Their number is the study's stimuli count (give update_plan's stimuli when it is not that number).`
 }
 
 /** Adds a user turn to the history; a turn that follows the answers to the last tool calls joins them (the model expects turns to alternate). */
@@ -188,7 +199,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // A file's first reply confirms it was read in a few words and names what shapes the study, with no example sentence to copy (Tamy, 2026-11-30, UX writing review of "Your survey
     // contains 7 questions on… You name internal personnel and general users as the target group.": it repeated the file back in form words and asked with no reason).
     turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}.\" (never a list of what they cover)` : 'one short sentence that says you read what they shared, without describing it; it holds no questions, so never mention questions or a number'}; then each part below that applies as its own bullet (a line starting with \"- \"), a bold label and one sentence (Tamy, 2026-12-02: structured replies): (2) when the questions cover unrelated topics: \"- **Focus:** they pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"- **Groups:** you also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>; I'll ask about that next.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"- **Decision:** you haven't said yet what you'll decide with the findings; I'll ask about that next.\" Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
-    turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : 'The researcher sent the file with no message.',
+    stimuliNote(turn.stimuli, turn.newStimuli),
+    turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : turn.newStimuli?.length && !turn.attached ? 'The researcher sent the stimuli with no message.' : 'The researcher sent the file with no message.',
   ].filter(Boolean)
   pushUser(history, [{ text: lead.join('\n\n') }])
   let reply = ''

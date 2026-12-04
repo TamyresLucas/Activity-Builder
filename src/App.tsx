@@ -56,7 +56,7 @@ import { ProofreadContext, useProofreading } from './proofread'
 import { recordFeedback } from './ai/feedback'
 import { applyMethodSettings, type ResearchTypeId } from './researchTypes'
 import { planShorten } from './shorten'
-import { canPopulate, populateFromType } from './ai/populate'
+import { canPopulate, populateFromType, withStimuli } from './ai/populate'
 import { researchTypeInfo } from './researchTypes'
 import { changeHeadline, describeChange } from './ai/changeSummary'
 import { METHODS, estimateMinutes } from './methods'
@@ -1061,7 +1061,7 @@ export default function App() {
     const said = intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n')
     stage(fromTemplate ? 'questions' : intake.mode === 'review' ? 'questions' : 'check')
     if (fromTemplate) {
-      const questions = await populateFromType(created, { minutes: statedMinutes(said) })
+      const questions = await populateFromType(created, { minutes: statedMinutes(said), stimuli: intake.stimuli })
       stage('check')
       // Written to the quality check's own criteria, then one pass of the question side of the quality check and the built-in checks' fixes, as the plan's draft had (Tamy, 2026-11-12);
       // the AI review does not judge them again while nobody edits them. With no model answering, only the built-in fixes are made.
@@ -1070,6 +1070,8 @@ export default function App() {
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
     const url = intake.link?.url ?? intake.proposal.details?.links?.[0] ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
+    // The images and videos attached in the chat that no question shows yet go on Description elements of their own (Tamy, 2026-12-04).
+    created = withStimuli(created, intake.stimuli)
     created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
     return { created, fromTemplate }
   }
@@ -1581,7 +1583,7 @@ export default function App() {
                 error={intake.error}
                 building={building}
                 mode={intake.mode}
-                onSend={(text, file, mode, ticked) => void intake.send(text, file, mode, false, ticked)}
+                onSend={(text, file, mode, ticked, stimuli) => void intake.send(text, file, mode, false, ticked, stimuli)}
                 onRegenerate={() => void intake.regenerate()}
                 onEditLast={(text) => void intake.editLast(text)}
                 method={intake.method}

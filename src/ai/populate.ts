@@ -11,7 +11,7 @@ import { MAX_QUESTIONS, METHODS, targetCount } from '../methods'
 import { rankResearchTypes, researchTypeInfo, researchTypeLine } from '../researchTypes'
 import { tidy } from '../suggestionText'
 import { evaluate } from '../quality/evaluate'
-import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, studyDetailLines, type Activity, type Question, type QuestionKind } from '../types'
+import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, objectivesOf, studyDetailLines, type Activity, type Question, type QuestionKind, type Stimulus } from '../types'
 
 /** Whether a blank study (no questions) has a research type to fill it from. */
 /**
@@ -58,6 +58,13 @@ Before you reply, check every question against these rules and fix any that fail
  */
 export const refersBack = (text: string) =>
   /\b(haven[’']?t|have not|didn[’']?t)\s+(already\s+)?(mentioned|shared|told us|said|covered)\b|\byou[’']?ve\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bwhat you\s+(already\s+)?(shared|mentioned|said|told us|described)\b|\bas you\s+(said|mentioned)\b|\b(mentioned|shared|said)\s+(earlier|before|already)\b|\b(other than|besides|apart from|beyond)\s+what you\b|\bthinking beyond\b/i.test(text)
+/**
+ * What the question writer is told about the stimuli the researcher attached in the chat (Tamy, 2026-12-04): their names, and to say on the question that shows each one its number. The
+ * line is in the call's message, not in the prompt saved in Braintrust, so it reaches the model whatever the saved text says; a stimulus no question takes is placed by `withStimuli`.
+ */
+export const stimuliLine = (stimuli: Pick<Stimulus, 'name' | 'kind'>[]) =>
+  `Stimuli to show respondents (attached by the researcher; you cannot see them, their names may say what they are): ${stimuli.map((s, i) => `${i + 1}. ${s.name} (${s.kind})`).join(' | ')}. On the question that shows a stimulus, add "stimulus": its number (each stimulus on one question; write a question that asks about it when none does).`
+
 /** What the AI is told about the method when the study has none (Custom): there is no template to adapt. */
 const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
 
@@ -65,7 +72,10 @@ const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended intervie
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the
  * ones the template lacks for an objective). When no model answers, the template's own questions are used as they are, spread across the objectives.
  */
-export async function populateFromType(activity: Activity, { minutes, avoid }: { minutes?: number; /** Questions the study already has: only new ones are written (Tamy, 2026-11-17). */ avoid?: string[] } = {}): Promise<Question[]> {
+export async function populateFromType(
+  activity: Activity,
+  { minutes, avoid, stimuli = [] }: { minutes?: number; /** Questions the study already has: only new ones are written (Tamy, 2026-11-17). */ avoid?: string[]; /** Images and videos the researcher attached in the chat (Tamy, 2026-12-04): the AI says which question shows each. */ stimuli?: Stimulus[] } = {},
+): Promise<Question[]> {
   // A length the researcher stated sets the number of questions; with none, the prompt sizes the interview to the learning objectives.
   const target = minutes ? targetCount(minutes) : undefined
   const objectives = objectivesOf(activity)
@@ -84,7 +94,7 @@ export async function populateFromType(activity: Activity, { minutes, avoid }: {
   })
   const vars = { kinds: kinds.join(', '), ...(target ? { target_count: String(target) } : {}) }
   try {
-    const raw = await askJson<{ questions?: { text?: unknown; kind?: unknown; options?: unknown; label?: unknown; context?: unknown; followUps?: unknown; objective?: unknown; url?: unknown; scale?: { max?: unknown; lowLabel?: unknown; highLabel?: unknown } }[] }>(
+    const raw = await askJson<{ questions?: { text?: unknown; kind?: unknown; options?: unknown; label?: unknown; context?: unknown; followUps?: unknown; objective?: unknown; url?: unknown; stimulus?: unknown; scale?: { max?: unknown; lowLabel?: unknown; highLabel?: unknown } }[] }>(
       render(SYSTEM(['{{{kinds}}}' as QuestionKind]), vars),
       [
         {
@@ -100,6 +110,7 @@ export async function populateFromType(activity: Activity, { minutes, avoid }: {
                 ...backgroundLine(activity),
                 `Learning objectives: ${objectives.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') || '(none)'}`,
                 `Method: ${activity.method}`,
+                ...(stimuli.length ? [stimuliLine(stimuli)] : []),
                 ...(avoid?.length ? [`Questions the study already has (write only new questions that cover other parts of the learning objectives, never these again): ${avoid.map((q, i) => `${i + 1}. ${q}`).join(' | ')}`] : []),
               ]
                 .filter(Boolean)
@@ -110,6 +121,14 @@ export async function populateFromType(activity: Activity, { minutes, avoid }: {
       ] as Content[],
       true, 'writing', { slug: 'questions-from-type', vars },
     )
+    /** Each stimulus goes on one question only: the first that names it. */
+    const shown = new Set<number>()
+    const stimulusOf = (v: unknown): Stimulus | undefined => {
+      const n = typeof v === 'number' ? Math.round(v) - 1 : -1
+      if (!stimuli[n] || shown.has(n)) return undefined
+      shown.add(n)
+      return stimuli[n]
+    }
     const made = (raw.questions ?? []).flatMap((q, i): Question[] => {
       const text = typeof q.text === 'string' ? tidy(q.text) : ''
       const kind = kinds.includes(q.kind as QuestionKind) ? (q.kind as QuestionKind) : 'open-end'
@@ -135,6 +154,7 @@ export async function populateFromType(activity: Activity, { minutes, avoid }: {
           objectiveId: objectives[n]?.id ?? link(i),
           inferred: ['label', 'kind', 'followUps', 'aiContext', 'text'],
           // The link goes in its own field on a screen recording question, not in the text (Zolin's item 4); else the study details' first link.
+          ...((st) => (st ? { stimulus: st } : {}))(stimulusOf(q.stimulus)),
           ...(kind === 'screen-recording' ? { url: (typeof q.url === 'string' && /^https?:\/\//.test(q.url.trim()) ? q.url.trim() : undefined) ?? activity.studyDetails?.links?.[0] } : {}),
         },
       ]
@@ -236,3 +256,15 @@ export const proposedFrom = (q: Question, objectiveIds: string[] = []): Proposed
   byAssistant: true,
   ...(q.url ? { url: q.url } : {}),
 })
+
+/**
+ * The stimuli the researcher attached in the chat that no question shows yet, each on a Description element of its own before the first question, so none is lost (Tamy, 2026-12-04). The
+ * question writer places them where it can (`populateFromType`); this is for the rest, and for questions the researcher brought, which it does not write.
+ */
+export function withStimuli(activity: Activity, stimuli: Stimulus[] = []): Activity {
+  const placed = new Set(activity.questions.flatMap((q) => (q.stimulus ? [q.stimulus.name] : [])))
+  const left = stimuli.filter((s) => !placed.has(s.name))
+  if (!left.length) return activity
+  const shown = left.map((stimulus): Question => ({ ...blankQuestion('description'), id: newId(), label: stimulus.name.replace(/\.[^.]+$/, ''), stimulus, inferred: ['label'] }))
+  return { ...activity, questions: [...shown, ...activity.questions] }
+}
