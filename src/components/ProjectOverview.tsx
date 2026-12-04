@@ -269,7 +269,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                           <TruncatedName name={a.name} />
                         </TableCell>
                         <TableCell><StudyStatusTag study={a} /></TableCell>
-                        <TableCell><Tag className="whitespace-nowrap">{MODE_LABELS[a.method]}</Tag></TableCell>
+                        <TableCell><Tag variant="default">{MODE_LABELS[a.method]}</Tag></TableCell>
                         {/* Updated, was Recent (Tamy, 2026-12-04): the date of the last edit, with its time under it. */}
                         <TableCell className="whitespace-nowrap">
                           <TableCellTwoLines primary={shortDate(a.updatedAt)} secondary={shortTime(a.updatedAt)} />
