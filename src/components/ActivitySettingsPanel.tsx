@@ -526,7 +526,7 @@ function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activi
             <input ref={input} type="file" multiple hidden accept=".txt,.md,.csv,.docx,.pdf" onChange={(e) => void add(e.target.files)} aria-label="Upload background documents" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline">
+                <Button variant="outline">
                   <Paperclip size={16} aria-hidden />
                   Attach
                 </Button>
