@@ -161,7 +161,7 @@ export function useIntake(
   const sendRef = useRef<(text: string, file?: IntakeFile | null, startMode?: IntakeMode, held?: boolean) => Promise<void>>(async () => undefined)
   /** Chosen with the first message: whether the AI may review and improve the wording. Never changes silently. */
   const [mode, setMode] = useState<IntakeMode>('as-written')
-  /** The chat was opened from "Share your brief or idea" and shows its opening message (`OPENING`) before anything is sent (Tamy, 2026-11-25). */
+  /** The chat was opened from "Share brief or idea" and shows its opening message (`OPENING`) before anything is sent (Tamy, 2026-11-25). */
   const [opened, setOpened] = useState(false)
   const open = useCallback(() => setOpened(true), [])
   const modeRef = useRef<IntakeMode>('as-written')

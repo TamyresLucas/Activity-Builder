@@ -1256,7 +1256,7 @@ export default function App() {
     const attached = intake.messages.find((m) => m.role === 'user' && m.file)?.file
     /** The goal and audience cards were on screen: in Auto only when the researcher brought no questions (otherwise it writes the brief silently). */
     const shown = (p: Proposal | undefined) => !!p && !p.clarifications.length && (intake.mode !== 'review' || !p.questions.length)
-    // The chat's opening message (Share your brief or idea) is kept first, so the conversation reads as it did.
+    // The chat's opening message (Share brief or idea) is kept first, so the conversation reads as it did.
     const opening: ChatMessage[] = intake.opened ? [{ id: `${Date.now()}-opening`, role: 'ai', text: openingText(), at: intake.messages[0]?.at ?? new Date() }] : []
     const history: ChatMessage[] = [...opening, ...intake.messages.map((m): ChatMessage =>
       m.role === 'user'

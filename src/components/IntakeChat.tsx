@@ -59,7 +59,7 @@ const MIN_PLAN_WIDTH = 320
 
 
 interface Props {
-  /** Opened from "Share your brief or idea": the chat starts with its opening message (`OPENING`) (Tamy, 2026-11-25). */
+  /** Opened from "Share brief or idea": the chat starts with its opening message (`OPENING`) (Tamy, 2026-11-25). */
   opening?: boolean
   messages: IntakeMessage[]
   status: IntakeStatus

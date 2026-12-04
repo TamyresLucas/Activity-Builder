@@ -1,5 +1,5 @@
 /**
- * The message the New study chat opens with when the researcher picks "Share your brief or idea" (Tamy, 2026-11-25, after Jilleun's design feedback: the chat jumped straight into
+ * The message the New study chat opens with when the researcher picks "Share brief or idea" (Tamy, 2026-11-25, after Jilleun's design feedback: the chat jumped straight into
  * follow-up questions, and not knowing what the AI needs is frustrating). Fixed text written here, not a model call: it says what the AI needs before it asks anything. The labels
  * are the Study Plan's, in its order (Research goal, Audience profile, Learning objectives; Kirsten's walkthrough, Tamy 2026-12-02; Study details removed, Tamy 2026-12-04). The study plan assistant's prompt in Braintrust knows this was said, so its first reply doesn't list them again.
  */

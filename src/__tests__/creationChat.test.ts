@@ -83,7 +83,7 @@ describe('the conversation that led to a study', () => {
     expect(seedActivities().filter((a) => a.id !== 'ai-interview').every((a) => !a.creationChat)).toBe(true)
   })
 
-  it('shows the Subscriber Study as imported with Upload your discussion guide: only the recap an import writes (Tamy, 2026-12-01)', () => {
+  it('shows the Subscriber Study as imported with Upload discussion guide: only the recap an import writes (Tamy, 2026-12-01)', () => {
     const subscriber = issuesSeedActivity()
     expect(subscriber.importedFrom).toBe('Subscriber study discussion guide.docx')
     const chat = subscriber.creationChat!

@@ -254,14 +254,14 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
  * (and how they look on the cards and in the Summary) can be seen. Only problems a researcher can still cause in the editor: a choice question
  * can't go below 2 or above 20 options, a rating has a 3 or 5 point scale and only open questions have probes. Not one of the per-method samples.
  */
-/** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload your discussion guide"). */
+/** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload discussion guide"). */
 export const SUBSCRIBER_GUIDE = 'Subscriber study discussion guide.docx'
 
 /** What the Subscriber Study's file did not have and a study must: the AI wrote them on import, and they are tagged Inferred (Tamy, 2026-12-01). */
 export const SUBSCRIBER_INFERRED: BriefField[] = ['goal', 'audience', 'objectives']
 
 /**
- * The Subscriber Study made with "Upload your discussion guide" (Tamy, 2026-12-01): its chat opens with the recap a real import writes, and nothing before it, as an import has no
+ * The Subscriber Study made with "Upload discussion guide" (Tamy, 2026-12-01): its chat opens with the recap a real import writes, and nothing before it, as an import has no
  * conversation. The file had only the questions: the AI wrote the research goal, audience profile and learning objectives a study needs, and the welcome and goodbye, as a real import
  * does, and the background context, so they carry the Inferred tag (Tamy, 2026-12-01). The welcome and goodbye keep the sample's deliberate errors, for the checks to show.
  */

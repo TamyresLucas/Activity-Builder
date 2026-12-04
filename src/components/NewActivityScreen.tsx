@@ -24,7 +24,7 @@ interface Props {
   onCreateBlank: (plan: ScratchPlan) => void
   /** The names of the project's studies, so a name read from an imported file differs from them. */
   studyNames?: string[]
-  /** Share your brief or idea: the chat opens with its opening message, in place of the screen with the big chat box (Tamy, 2026-11-25). */
+  /** Share brief or idea: the chat opens with its opening message, in place of the screen with the big chat box (Tamy, 2026-11-25). */
   onOpenChat?: () => void
 }
 
@@ -90,7 +90,7 @@ export function ModeSelect({ value, onChange }: { value: IntakeMode; onChange: (
  */
 /** The "What do you want to create?" step (data collection mode) is hidden for now (Tamy, 2026-11-25): the screen opens on the ways to create an AI interview. Set to true to bring it back. */
 const SHOW_MODE_STEP = false
-/** The screen with the big chat box ("Let’s turn your questions into insights") is hidden for now (Tamy, 2026-11-25): Share your brief or idea opens the chat with its opening message. Set to true to bring it back. */
+/** The screen with the big chat box ("Let’s turn your questions into insights") is hidden for now (Tamy, 2026-11-25): Share brief or idea opens the chat with its opening message. Set to true to bring it back. */
 const SHOW_IDEA_STEP = false
 
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenChat }: Props) {
@@ -212,9 +212,10 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
               in one row on a wide screen, in a wider column so each title stays on one line (Tamy, 2026-11-16); two columns, then one, on narrower screens. Ordered idea, file, scratch, copy
               (Zolin, 2026-11-17): the AI path first, then a file, then the blank start. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StartCard icon={<Lightbulb size={24} aria-hidden />} title="Share your brief or idea" description={`AI helps you figure out your goal, audience and topics to cover before it builds your ${noun.short}.`} bestFor="when you want help figuring out the details." onSelect={() => (SHOW_IDEA_STEP || !onOpenChat ? goTo('guided') : onOpenChat())} />
-            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Upload your discussion guide" description={`AI builds your ${noun.short} as written and fills in what might be missing from your guide, for you to review later.`} tag=".docx" bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
-            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name your ${noun.short} and write your questions in the builder.`} bestFor={`when you want to create your ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
+            <StartCard icon={<Lightbulb size={24} aria-hidden />} title="Share brief or idea" description={`AI helps figure out the research goal, audience profile, and learning objectives to cover before it builds the ${noun.short}.`} bestFor="when you want help figuring out the details." onSelect={() => (SHOW_IDEA_STEP || !onOpenChat ? goTo('guided') : onOpenChat())} />
+            <StartCard icon={<FileArrowUp size={24} aria-hidden />} title="Upload discussion guide" description={`AI builds the ${noun.short} as written and fills in what might be missing from the guide, to review later.`} tag=".docx" bestFor="when you know exactly what to ask." onSelect={() => filePicker.current?.click()} />
+            <StartCard icon={<PencilSimpleLine size={24} aria-hidden />} title="Start from scratch" description={`Name the ${noun.short} and write the questions in the builder.`} bestFor={`when you want to create the ${noun.short} yourself.`} onSelect={() => goTo('scratch')} />
+            {/* The cards name things without "your" (Tamy, 2026-12-04). */}
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
             <StartCard icon={<CopySimple size={24} aria-hidden />} title={`Copy ${noun.article} ${noun.short}`} description="Pick one from another project and edit it in the builder." bestFor={`when you’re repeating a past ${noun.short}.`} disabled />
