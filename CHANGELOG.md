@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- The new-study heading asks "How do you want to create the AI interview?" ("the" in place of "your", as on the cards).
 - The new-study start cards drop "your": "Share brief or idea" (AI helps figure out the research goal, audience profile, and learning objectives to cover before it builds the interview), "Upload discussion guide", and "Start from scratch" (name the interview and write the questions).
 - Adopted @discuss-ds/ui 0.45.2 to 0.46.0: background context's labelled lines are bullets with bold labels drawn by the design system's inline editor, so a marked word opens its fix card on hover or click as on question cards (the app's own list view is gone); clicking a marked word on any text card no longer also opens the editor; the Ask AI comment box is fully rounded.
 - Background context written as labelled lines (Decision, Listen for …) reads as bullets with each label in bold; a click still edits the plain text, and free text shows as before.

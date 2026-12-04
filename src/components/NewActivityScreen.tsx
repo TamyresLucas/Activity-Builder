@@ -95,7 +95,7 @@ const SHOW_IDEA_STEP = false
 
 export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenChat }: Props) {
   const [step, setStep] = useState<'mode' | 'choose' | 'scratch' | 'guided'>(SHOW_MODE_STEP ? 'mode' : 'choose')
-  // The data collection mode picked in the first step names what is created in the second ("How do you want to create your AI interview?"), instead of "study" (Tamy, 2026-11-23).
+  // The data collection mode picked in the first step names what is created in the second ("How do you want to create the AI interview?"), instead of "study" (Tamy, 2026-11-23).
   // Only AI interviews can be picked for now; the others are here for when they open.
   const [collection, setCollection] = useState<keyof typeof MODE_NOUNS>('ai-interview')
   const noun = MODE_NOUNS[collection]
@@ -200,7 +200,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
       <main key="choose" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
         <div className="flex w-full max-w-280 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h1 className="text-heading-h1 text-surface-foreground">How do you want to create your {noun.full}?</h1>
+            <h1 className="text-heading-h1 text-surface-foreground">How do you want to create the {noun.full}?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
           </div>
           {/* Copy (Tamy, 2026-11-25): card 1 plans first (goal, audience, topics) and then builds; card 2 builds right away and suggests improvements in the builder. Each "Best for" says
