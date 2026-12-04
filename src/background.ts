@@ -1,4 +1,4 @@
-import type { Activity } from './types'
+import { studyDetailLines, type Activity, type StudyDetails } from './types'
 
 /** The most background text the AI is given (typed text and the uploaded documents together), so a long document can't crowd out the study itself. */
 export const BACKGROUND_MAX_CHARS = 8000
@@ -14,6 +14,16 @@ export function backgroundText(a: Pick<Activity, 'backgroundContext' | 'backgrou
 export const backgroundLine = (a: Pick<Activity, 'backgroundContext' | 'backgroundFiles'>): string[] => {
   const text = backgroundText(a)
   return text ? [`Background context (study level; use it as context, do not quote it): ${text}`] : []
+}
+
+/**
+ * The background context the study details give (Tamy, 2026-12-04: the Study details step is gone, and what the assistant gathered for it goes in the Background context card):
+ * the researcher's context lines as a paragraph, then the links, material, images, task length and device one per line. Empty when there are none.
+ */
+export function backgroundFromDetails(d?: StudyDetails): string {
+  const context = (d?.context ?? []).map((c) => c.trim()).filter(Boolean).join(' ')
+  const rest = studyDetailLines({ ...d, context: undefined })
+  return [context, rest.join('\n')].filter(Boolean).join('\n\n')
 }
 
 /** What the AI would take as background from the brief, written by rules (no model call): the goal, the audience and the learning objectives, as context for every question. */

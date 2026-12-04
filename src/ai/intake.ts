@@ -1,4 +1,4 @@
-import { withBackground } from '../background'
+import { backgroundFromDetails, withBackground } from '../background'
 import { OTHER_SPECIFY, withoutOtherSpecify } from '../quality/rules/errors'
 import { contextFor, labelFrom } from '../intake/templates'
 import { defaultScale } from '../intake/system'
@@ -574,9 +574,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const typedOptions = device === 'desktop' ? { ...methodOptions, computer: true, mobile: false } : device === 'mobile' ? { ...methodOptions, computer: false, mobile: true } : methodOptions
   const created: Activity = withBackground({
     ...base,
-    // The sample's background and documents are not this study's. The background is what the researcher said in the Study plan's details (the brand, the context; Tamy, 2026-12-01),
+    // The sample's background and documents are not this study's. The background is the study details the assistant gathered (the brand, the context, Tamy 2026-12-01; and the links, material, images, task length and device, Tamy 2026-12-04),
     // in their words and not tagged; with none, the AI infers one from the brief (see withBackground), tagged Inferred.
-    backgroundContext: proposal.details?.context?.some((c) => c.trim()) ? proposal.details.context.map((c) => c.trim()).filter(Boolean).join(' ') : undefined,
+    backgroundContext: backgroundFromDetails(proposal.details) || undefined,
     backgroundFiles: undefined,
     id: `activity-${Date.now().toString(36)}`,
     name: fitName(proposal.name) || 'New research study',
