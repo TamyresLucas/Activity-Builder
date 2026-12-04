@@ -67,6 +67,12 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
   const fromReview = useProposal(target ?? '', value)
   const proposed = given !== undefined && given.trim() !== value.trim() ? given : fromReview
   const cardRef = useRef<HTMLDivElement>(null)
+  // When a review step's rewording shows or goes (Apply or Dismiss), an editor left open in the card is cancelled (Escape keeps the text as it is), so the card is back in its resting
+  // state with no field border and no stale draft that would overwrite what Apply wrote (Tamy, 2026-12-04).
+  const hasProposal = !!proposed
+  useEffect(() => {
+    cardRef.current?.querySelector('textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  }, [hasProposal])
   useEffect(() => {
     // Scrolled into view in its own panel (never scrollIntoView, which scrolls the page too).
     const card = cardRef.current
@@ -83,6 +89,8 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
+        // Not while a review step's rewording is shown (Tamy, 2026-12-04): the editor is hidden then, and one opened under it stayed open, with the old text, after Apply or Dismiss.
+        if (proposed) return
         e.currentTarget.querySelector<HTMLButtonElement>('button[aria-label$=". Edit"]')?.click()
       }}
     >
