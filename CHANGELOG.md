@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
+- A Ready study's status on the Overview uses the Mode column's tag in its success (green) variant; Draft keeps the oat badge until the design system's tag has an oat variant.
 - **Deployed** deploy-2026-12-04-7: e021994 to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 - The Overview's More menu leaves out options that can't be used instead of greying them out (Set study as completed only for a Ready study, Delete study not for the last study), and no longer shows when the study was last updated.
 - The Overview's More menu says Set study as completed instead of Set as complete.
