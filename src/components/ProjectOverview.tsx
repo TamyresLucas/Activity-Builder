@@ -268,7 +268,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
                             {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
-                            <RowButton tip="Rename" label={`Rename ${a.name}`} onClick={() => setRenaming({ id: a.id, name: a.name })}><PencilSimple aria-hidden /></RowButton>
+                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). No study is live yet, so there is no link to copy: it does nothing, like the menu's. */}
+                            <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`}><LinkSimple aria-hidden /></RowButton>
                             <StudyMoreMenu
                               study={a}
                               canDelete={canDelete}
