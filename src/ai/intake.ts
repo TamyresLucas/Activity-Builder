@@ -574,7 +574,7 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const typedOptions = device === 'desktop' ? { ...methodOptions, computer: true, mobile: false } : device === 'mobile' ? { ...methodOptions, computer: false, mobile: true } : methodOptions
   const created: Activity = withBackground({
     ...base,
-    // The sample's background and documents are not this study's. The background is the study details the assistant gathered (the brand, the context, Tamy 2026-12-01; and the links, material, images, task length and device, Tamy 2026-12-04),
+    // The sample's background and documents are not this study's. The background is the study details the assistant gathered (the brand, the context; Tamy 2026-12-01; the other details go to their own fields, Tamy 2026-12-04),
     // in their words and not tagged; with none, the AI infers one from the brief (see withBackground), tagged Inferred.
     backgroundContext: backgroundFromDetails(proposal.details) || undefined,
     backgroundFiles: undefined,

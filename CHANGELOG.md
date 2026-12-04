@@ -3,7 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-04
-- A study built from the New study chat gets every study detail the assistant gathered in its Background context card: the researcher's context first, then the links, material to test, number of images, task length and device, one per line.
+- Background context of a study built from the New study chat holds only the context the researcher gave (brand, market); links and device go to their own fields (a screen recording question's link, the study's devices), as before.
 - **Deployed** deploy-2026-12-04-3: 269a0a4 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Study details removed from the Study Plan, the New study chat's opening message (now three things) and the builder's Summary; the assistant still uses links and material the researcher gives to write questions.
 - Summary, Learning objectives: the listed objectives use the 16px body text with a 28px line height, like the research goal and audience profile and the list's own editor.

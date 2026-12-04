@@ -21,11 +21,13 @@ describe('the background context of a study built from the New study chat (Tamy,
     expect(a.inferred ?? []).not.toContain('background')
   })
 
-  it('also lists the links, material, images, task length and device the assistant gathered (Tamy, 2026-12-04)', () => {
+  it('takes no links, material, images, task length or device: those go to their own fields (Tamy, 2026-12-04)', () => {
     const a = buildActivity(proposal(['FreshBox sells meal kits.'], { links: ['https://freshbox.example'], material: ['Dinner, sorted.'], stimuli: 2, taskMinutes: 5, device: 'desktop' }), 'ai-interview', 'Meal kit retention', undefined, 'as-written')
-    expect(a.backgroundContext).toBe('FreshBox sells meal kits.\n\nLinks: https://freshbox.example\nMaterial to test, word for word: "Dinner, sorted."\nImages or videos shown: 2\nTask length: about 5 minutes\nDevice: desktop')
-    expect(a.inferred ?? []).not.toContain('background')
-    expect(buildActivity(proposal(undefined, { links: ['https://freshbox.example'] }), 'ai-interview', 'Meal kit retention', undefined, 'as-written').backgroundContext).toBe('Links: https://freshbox.example')
+    expect(a.backgroundContext).toBe('FreshBox sells meal kits.')
+    expect(a.studyDetails?.links).toEqual(['https://freshbox.example'])
+    expect(a.options.computer).toBe(true)
+    expect(a.options.mobile).toBe(false)
+    expect(buildActivity(proposal(undefined, { links: ['https://freshbox.example'] }), 'ai-interview', 'Meal kit retention', undefined, 'as-written').backgroundContext).toMatch(/^This study is about:/)
   })
 
   it('is inferred from the brief and tagged when the details say nothing', () => {
