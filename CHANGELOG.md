@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- **Deployed** deploy-2026-12-07-9: c7d6dc9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.50.0 to 0.51.0: the project sidebar on the Project Overview leaves out its own header (the top bar holds the project name) through the design system's option instead of a hidden-row override; it looks the same.
 - **Deployed** deploy-2026-12-07-8: 77be688 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The "Recommended" tag beside a research method in the New study chat now uses the design system's neutral Tag (same colours, with its light purple border) instead of a recoloured badge.
