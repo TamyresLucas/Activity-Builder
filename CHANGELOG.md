@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- Question cards now sit 40px apart so the hover Add question button (4px above and below) shows without moving the cards below; the study name keeps 24px above the welcome card.
 - The space above and below the hover Add question button is now 4px (it was 8px).
 - The hovered question card now opens an 8px space above and below its Add question button (it was 16px).
 - The Add question button that shows under a hovered question card is now the small button size.

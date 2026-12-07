@@ -109,9 +109,11 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
     return i >= 0 ? `question ${i + 1}` : 'question'
   }
 
+  // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
+  // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
-    <main className="mx-auto flex w-full max-w-[840px] flex-col gap-6 pb-24" onClick={() => onSelect(null)}>
-      <div className="mr-10 max-w-200" onClick={(e) => e.stopPropagation()}>
+    <main className="mx-auto flex w-full max-w-[840px] flex-col gap-10 pb-24" onClick={() => onSelect(null)}>
+      <div className="mr-10 -mb-4 max-w-200" onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -169,7 +171,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-10">
             {activity.questions.map((question, index) => (
               <Fragment key={question.id}>
               {/* A question the review makes closed shows as it would be, in its place (Tamy, 2026-12-01); the card itself stays mounted, hidden, for the drag list. */}
