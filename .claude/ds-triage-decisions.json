@@ -159,5 +159,35 @@
     "level": "recipe",
     "reason": "Proposed-question card from app types; Card on the page background and capped width is a one-off for this card, and its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
     "date": "2026-12-07"
+  },
+  "src/components/ActivitySettingsPanel.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Settings panel with app state; its overrides are layout (ml-auto) and the voice picker's SelectItem with the tick moved behind a play button, a one-off. Its link override went into the design system's Button link (0.50.0)",
+    "date": "2026-12-07"
+  },
+  "src/components/IntakeChat.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "New study chat with app state; overrides are layout (ChatOption min-w-0 flex-1), DiffText caller text style, and the Recommended Badge recoloured to accent-soft (should be Tag variant neutral, an app fix). Its link override went into Button link (0.50.0)",
+    "date": "2026-12-07"
+  },
+  "src/components/OutlinePanel.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Outline panel with app state; the red count Badge on the Optimize tab is the only coloured count (a Badge tone prop if a second one appears)",
+    "date": "2026-12-07"
+  },
+  "src/components/ProjectOverview.tsx": {
+    "outcome": "stays-local",
+    "level": "snowflake",
+    "reason": "Copy of the Discuss platform's project page: its ghost-button hovers, white NavRail, sticky table actions column and text styles are only on this screen. Its link overrides went into Button link (0.50.0)",
+    "date": "2026-12-07"
+  },
+  "src/components/TopBar.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "App header with app state; TabNavigation h-16 is layout (the header's height)",
+    "date": "2026-12-07"
   }
 }
