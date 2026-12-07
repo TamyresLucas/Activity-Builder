@@ -277,7 +277,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
                         <TableCell>{responseCounts(a).incomplete}</TableCell>
                         <TableCell>{responseCounts(a).complete}</TableCell>
-                        <TableCell>
+                        {/* Pinned to the right edge of the scrolling table, so the buttons show on hover however narrow the card (Tamy, 2026-12-07), as the design system's
+                            DataTable pins a column. It covers the cells under it only while the buttons show: the surface plus the row's accent-soft on top. */}
+                        <TableCell className="sticky right-0 z-10 group-hover/row:bg-surface group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft focus-within:bg-surface focus-within:bg-linear-to-r focus-within:from-accent-soft focus-within:to-accent-soft has-[[aria-expanded=true]]:bg-surface has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- The studies table's Preview, Copy respondent link and More buttons now stay pinned to the card's right edge, so they show on hover even when the table scrolls sideways.
 - **Deployed** deploy-2026-12-07: 063f45f to https://activity-builder-blush.vercel.app, 8 commits since the last deploy tag
 - Fixed a flaky chat stimuli test that failed when it built the same study twice a millisecond apart.
 - The fourth New study card is now called "Copy past interview" ("Copy past survey" for surveys); it was "Copy an interview".
