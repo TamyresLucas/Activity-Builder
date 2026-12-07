@@ -1,6 +1,5 @@
 import { Clock, Eye } from '@phosphor-icons/react'
 import { IconTip } from './IconTip'
-import { AddBelowButton } from './AddBelowButton'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
@@ -9,7 +8,7 @@ import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { useProposal } from '../reviewProposal'
-import { AskAiToggle, Badge, Button, InlineEdit, QuestionCard, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
+import { AddBelowButton, AskAiToggle, Badge, Button, InlineEdit, QuestionCard, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 
 interface Props {
   /** Anchor id, also used to scroll to the card. */
@@ -63,7 +62,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
-      className="group/ask relative cursor-pointer pr-10"
+      className="group/ask group/editor relative cursor-pointer pr-10"
       onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
@@ -169,7 +168,9 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           />
         </IconTip>
       </div>
-      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} />}
+      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className="right-10">
+          Add question
+        </AddBelowButton>}
     </section>
   )
 }

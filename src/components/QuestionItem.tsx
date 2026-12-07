@@ -2,9 +2,8 @@ import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
-import { AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
+import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
-import { AddBelowButton } from './AddBelowButton'
 import { InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
@@ -101,7 +100,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       data-review-remove={proposedRemoval ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
-      className={`group/ask relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      className={`group/ask group/editor relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation()
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
@@ -315,7 +314,9 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           })}
         </div>
       )}
-      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} />}
+      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className="right-10">
+          Add question
+        </AddBelowButton>}
     </section>
   )
 }

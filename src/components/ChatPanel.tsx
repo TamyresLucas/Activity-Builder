@@ -1,4 +1,3 @@
-import { ChatMarkdown } from './ChatMarkdown'
 import { OpeningMessage, isOpeningText } from './OpeningMessage'
 import { useEffect, useRef, useState } from 'react'
 import { probeNote } from '../suggestions'
@@ -23,6 +22,7 @@ import {
   TooltipTrigger,
   UserMessageBubble,
   QuoteChip,
+  ChatMarkdown,
 } from '@discuss-ds/ui'
 import { CheckCircle, Copy, Lightbulb, Minus, Warning } from '@phosphor-icons/react'
 import { BRIEF_STEP_LABELS, type BriefStepField, type ChatBlock, type ChatMessage, type ChatStatus, type MissingInputs } from '../ai/useGeminiChat'

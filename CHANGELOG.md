@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- Adopted @discuss-ds/ui 0.47.1 to 0.48.0: chat replies and the "Add question" button under a hovered card now come from the design system (ChatMarkdown, AddBelowButton); the app's own copies are removed, and they look and behave the same.
 - **Deployed** deploy-2026-12-07-4: c726fea to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - Claude doc updated: the AI flows tab now says checkbox questions are sent with Confirm or All of the above, and Send only sends a typed answer or a file.
 - On checkbox questions, clicking "All of the above" now ticks every option and confirms them a moment later. Claude doc needs update.

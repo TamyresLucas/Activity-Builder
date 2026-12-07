@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ChatMarkdown } from '../components/ChatMarkdown'
+import { ChatMarkdown } from '@discuss-ds/ui'
 
 const html = (text: string) => renderToStaticMarkup(<ChatMarkdown text={text} />)
 

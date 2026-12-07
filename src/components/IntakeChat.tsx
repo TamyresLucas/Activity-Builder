@@ -17,9 +17,9 @@ import {
   QuoteChip,
   SelectionComment,
   DiffText,
+  ChatMarkdown,
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
-import { ChatMarkdown } from './ChatMarkdown'
 import { ArrowClockwise, CaretDown, CaretUp, Copy } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'

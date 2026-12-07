@@ -12,8 +12,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@discuss-ds/ui':
-        specifier: ^0.47.1
-        version: 0.47.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.48.0
+        version: 0.48.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -105,8 +105,8 @@ packages:
   '@discuss-ds/tokens@0.4.0':
     resolution: {integrity: sha512-7TxhQ824n43CucDt0+XOghDfyyArQ6rvJgz0SnW/FQHb2blm0VBY4C3DQ2Lu374gK7vK2d2MOgO8OIWgo0wlTg==}
 
-  '@discuss-ds/ui@0.47.1':
-    resolution: {integrity: sha512-wnwtohFEDvAfhk8TUy62ifENXOTwfElCnRTuOBaK+SA3Z4bS8Mk1RsgKVeO+PBugig6UnfMD2m2Oj9ZaFoitIg==}
+  '@discuss-ds/ui@0.48.0':
+    resolution: {integrity: sha512-b+1KUdUg7rhJvDaoM4PTaZzQ9z/Ge/iSckRERyVNCO6fj+ynPiFtJh81YBQbEYr9PWtRhk6Kz+vCKurP8ydAeA==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2544,7 +2544,7 @@ snapshots:
 
   '@discuss-ds/tokens@0.4.0': {}
 
-  '@discuss-ds/ui@0.47.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/ui@0.48.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@discuss-ds/tokens': 0.4.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -2557,10 +2557,12 @@ snapshots:
       react-day-picker: 10.0.2(@types/react@19.3.0)(react@19.3.0)
       react-dom: 19.3.0(react@19.3.0)
       react-hook-form: 7.89.0(@types/react@19.3.0)(react@19.3.0)
+      react-markdown: 10.1.0(@types/react@19.3.0)(react@19.3.0)
       tailwind-merge: 2.6.1
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+      - supports-color
 
   '@dnd-kit/accessibility@3.1.1(react@19.3.0)':
     dependencies:
