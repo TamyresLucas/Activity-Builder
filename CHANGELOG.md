@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- **Deployed** deploy-2026-12-07-2: b9681fc to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
 - Checkbox questions in the New study chat now have a Confirm button at the card's bottom right that sends the ticked options (off until one is ticked); the chat's send button still works too.
 - The New study chat's "Hello" greeting now uses the H1 heading style (32px; H2 was tried first).
 - The New study chat's "Hello" greeting now uses the H2 heading style (24px, was H3); the builder's AI panel keeps H3.
