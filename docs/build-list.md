@@ -170,7 +170,7 @@ Done in: (this commit)
 ## 16. Parked and out of scope (Tamy, 2026-11-23, after the Nov 9–20 feedback review)
 
 Not to build until Tamy picks them up again:
-- Learning-objective picks move on too soon (she clicked three, then All of the above, and the screen moved on); whether All of the above is needed (Melanie, feedback session 2026-11-20). Parked.
+- Learning-objective picks move on too soon (she clicked three, then All of the above, and the screen moved on); whether All of the above is needed (Melanie, feedback session 2026-11-20). Parked. Since 2026-12-07 All of the above only ticks them all (a checkbox) and Confirm sends, so the screen no longer moves on by itself.
 - Drag and drop and the "+" between questions are hard to find, and "+ Add" can't choose where the question goes (Fiamma's test, 2026-11-17; Zolin agreed they should be more visible). Parked.
 - Hotjar session recording (Zolin, touchpoint 2026-11-16). Parked until there is a site ID.
 - Resizing, undocking or moving the builder chat (Lev, 2026-11-13; Zolin checking the cost with Amy). Not relevant yet; the New study chat's divider is built.
