@@ -176,6 +176,9 @@ function splitQuestions(text: string): { questions: RawQuestion[]; prose: string
       underLabel = false
       continue
     }
+    // A table row under a question (a grid in a Word file: `docxXmlText` keeps each row as tab-separated cells) belongs to that question, not to the prose around the study
+    // (`fitImported` reads it back with `gridTable`).
+    if (current && raw.split('\t').length >= 3) continue
     if (QUESTION_LABEL.test(trimmed)) {
       current = null
       labelled = true
@@ -372,7 +375,9 @@ export function withoutAnswers(text: string, kind: QuestionKind): string {
 function toQuestion(raw: RawQuestion): ProposedQuestion {
   // Answers written after the question mark become the question's options or scale, and leave its text (user, 2026-11-03).
   const after = answersTail(raw.text)
-  const listed = !raw.options.length && after ? inlineOptions(after.tail) : []
+  // A type label written before the answers ("[Select multiple] Beans; Roaster; …") says how to answer, it is not part of the first answer.
+  const tail = after ? after.tail.replace(/^\s*\[([^\]]{2,40})\]\s*/, (label, inner: string) => (statedKind(label) || /matrix|grid/i.test(inner) ? '' : label)) : ''
+  const listed = !raw.options.length && after ? inlineOptions(tail) : []
   const kind = kindOf(raw.text, listed.length ? listed : raw.options)
   const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
   const scaleTail = kind === 'rating' && after ? scaleStated(after.tail) : undefined

@@ -53,7 +53,7 @@ export function gridTable(fileText: string, question: string): { rows: string[];
 function rowQuestion(stem: string, row: string): string {
   const item = /^\p{Lu}\p{Ll}/u.test(row) ? row.charAt(0).toLowerCase() + row.slice(1) : row
   const each = /\b(?:each of the following|each of these|the following|each)\b(?:\s+(?:items|aspects|statements|things|options))?/i
-  if (each.test(stem)) return stem.replace(each, item).replace(/\s+([?.])/, '$1')
+  if (each.test(stem)) return stem.replace(each, item).replace(/\s+([?.])/, '$1').replace(/\s*:\s*$/, '.')
   return `${stem.replace(/[?.:]\s*$/, '')}: ${row}?`
 }
 
@@ -68,8 +68,9 @@ export function fitImported(questions: ProposedQuestion[], fileText = ''): { que
   const fitted: ProposedQuestion[] = []
   for (const q of questions) {
     const n = fitted.length + 1
-    if (q.grid || GRID.test(q.text)) {
-      const table = fileText ? gridTable(fileText, q.text) : undefined
+    // A table laid out right under a question is a grid even when its wording doesn't say so ("Please rate each of the following:").
+    const table = fileText ? gridTable(fileText, q.text) : undefined
+    if (q.grid || GRID.test(q.text) || table) {
       if (table) {
         for (const row of table.rows) {
           const { grid: _grid, scale: _scale, ...rest } = q

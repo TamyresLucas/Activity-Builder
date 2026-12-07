@@ -180,8 +180,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
   // what it is and a "Best for…" toast. Each description answers "Choose how participants take part": participants are the subject, in the same shape on every card; "Best for…" says in plain words when each fits: depth, scale and time (Tamy, 2026-11-23; no qual/quant jargon, since not everyone who creates studies is a researcher). Only AI interviews can be set up here for now, so the other two have a Coming soon badge and can't be picked.
   if (step === 'mode')
     return (
-      <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
-        <div className="flex w-full max-w-280 flex-col gap-6">
+      <main key="mode" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 justify-center overflow-y-auto px-6 py-4">
+        <div className="my-auto flex w-full max-w-280 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">What do you want to create?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose how participants take part.</p>
@@ -197,8 +197,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
 
   if (step === 'choose')
     return (
-      <main key="choose" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
-        <div className="flex w-full max-w-280 flex-col gap-6">
+      <main key="choose" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 justify-center overflow-y-auto px-6 py-4">
+        <div className="my-auto flex w-full max-w-280 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-heading-h1 text-surface-foreground">How do you want to create the {noun.full}?</h1>
             <p className="text-body-base text-secondary-muted-foreground">Choose what to start from.</p>
@@ -255,8 +255,8 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
     )
 
   return (
-    <main key="guided" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
-      <div className="flex w-full max-w-188 flex-col gap-4">
+    <main key="guided" data-step-dir={stepDir} className="step-enter flex min-h-0 flex-1 justify-center overflow-y-auto px-6 py-4">
+      <div className="my-auto flex w-full max-w-188 flex-col gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-heading-h1 text-surface-foreground">Let’s turn your questions into insights</h1>
           {/* The only instruction, file first; the placeholder is an example, not a second instruction (Tamy, 2026-11-12, after the usability test with Felipe: he did not notice he could attach a file). */}

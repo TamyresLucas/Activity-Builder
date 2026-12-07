@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fitImported } from '../scratchImport'
 import { importRecap } from '../importRecap'
 import { unsupportedAsk } from '../intake/unsupported'
+import { readMessage } from '../intake/system'
 import { blankActivity } from '../blankActivity'
 
 // Design review and huddle, 2026-11-20: a file import says in the chat what it did; Start from an idea asks first.
@@ -36,6 +37,23 @@ describe('a study imported from a file', () => {
     expect(notes[0]).toBe("Question 2 was a grid, which a study can't have, so I split it into questions 2 to 3, one per row, as Select one questions. Tell me if you'd rather keep it as one question or remove them.")
     // Numbers after the split follow the study as built.
     expect(notes[1]).toMatch(/^Question 5 has an 11-point scale/)
+  })
+
+  // Design handoff QA, 2026-12-07: a table under "Please rate each of the following:" stayed one rating question, its cells went into the goal, and "[Select multiple]" stayed in
+  // the first option.
+  it('reads a table under a question as a grid even when its wording does not say grid, and keeps its cells out of the goal', () => {
+    const file = 'We want to understand why subscribers pause.\n1. Please rate each of the following:\n\tPoor\tFair\tGood\nPrice\t\t\t\nPackaging\t\t\t\n2. Why did you pause?'
+    const { draft } = readMessage(file)
+    expect(draft.goal).not.toMatch(/Poor|Price|Packaging/)
+    const { questions, notes } = fitImported(draft.questions, file)
+    expect(questions.map((q) => q.text)).toEqual(['Please rate price.', 'Please rate packaging.', 'Why did you pause?'])
+    expect(questions[0]).toMatchObject({ kind: 'select-one', options: ['Poor', 'Fair', 'Good'] })
+    expect(notes[0]).toMatch(/^Question 1 was a grid/)
+  })
+
+  it('leaves a type label written before the answers out of the first answer', () => {
+    const [q] = readMessage('1. Which of these did you use before? [Select multiple] Supermarket beans; Local roaster; Coffee shop').draft.questions
+    expect(q).toMatchObject({ text: 'Which of these did you use before?', kind: 'select-multiple', options: ['Supermarket beans', 'Local roaster', 'Coffee shop'] })
   })
 
   it('keeps a grid it cannot read rows from as one question and points it out', () => {

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- Upload discussion guide: a table under a question is split into one Select one question per row even when the wording doesn't say grid, and its cells no longer end up in the research goal; a type label written before inline answers ("[Select multiple] Beans; …") no longer stays in the first answer; the start screens scroll on a narrow screen instead of cutting off their heading.
 - **Deployed** deploy-2026-12-07-9: c7d6dc9 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.50.0 to 0.51.0: the project sidebar on the Project Overview leaves out its own header (the top bar holds the project name) through the design system's option instead of a hidden-row override; it looks the same.
 - **Deployed** deploy-2026-12-07-8: 77be688 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
