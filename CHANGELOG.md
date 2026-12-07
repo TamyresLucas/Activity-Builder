@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- The Add question button that shows under a hovered question card is now the small button size.
 - Claude doc updated, synced from Braintrust: review-step-revise, background-context-write and background-review recorded as a baseline (new to the sync; created from the code by Tamy on 2026-12-04); their tabs already matched Braintrust, and three Sync log rows were added.
 
 ## 2026-12-04

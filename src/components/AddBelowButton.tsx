@@ -9,7 +9,7 @@ export const ADD_BELOW_SPACE = 'hover:mb-10 data-[hovered]:mb-10 focus-within:mb
 
 /**
  * "Add question" under the hovered card, centred in the gap between it and the next card (Tamy, 2026-12-04: it was a "+" icon in the card's right-hand controls; a regular-size
- * outline button). The area covers the whole gap and is inside the card's hover group, so moving onto the button keeps the card hovered; it takes no clicks while hidden.
+ * outline button; small size since Tamy, 2026-12-07). The area covers the whole gap and is inside the card's hover group, so moving onto the button keeps the card hovered; it takes no clicks while hidden.
  * Centred on the card, not on its right-hand controls column.
  */
 export function AddBelowButton({ label, onAdd }: { label: string; onAdd: () => void }) {
@@ -18,6 +18,7 @@ export function AddBelowButton({ label, onAdd }: { label: string; onAdd: () => v
       <Button
         type="button"
         variant="outline"
+        size="sm"
         aria-label={label}
         onClick={(e) => {
           e.stopPropagation()
