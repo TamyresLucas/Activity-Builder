@@ -304,10 +304,10 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
- * Select all, None of the above or Use the selected (Tamy, 2026-11-13): the chat's own send button sends the ones ticked (the box shows how many), "All of the above" under the last one ticks
+ * Select all or None of the above (Tamy, 2026-11-13): Confirm at the bottom right (Tamy, 2026-12-07) and the chat's own send button send the ones ticked (the box shows how many), "All of the above" under the last one ticks
  * them all and sends, and typing their own works too. They can type their own instead. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
-function MultiChoices({ question, choices, disabled, onTicked, onAll }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; onAll: (labels: string[]) => void }) {
+function MultiChoices({ question, choices, disabled, onTicked, onAll, onConfirm }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; onAll: (labels: string[]) => void; /** Sends the ones ticked. */ onConfirm: (labels: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
   const [sending, setSending] = useState(false)
   useEffect(() => onTicked(picked), [picked, onTicked])
@@ -339,6 +339,12 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll }: { questi
           window.setTimeout(() => onAll(all), ALL_PICK_MS)
         }}
       />
+      {/* Confirm sends the ones ticked, at the card's bottom right (Tamy, 2026-12-07): the chat's send button still does too. Off until one is ticked. */}
+      <div className="flex justify-end p-3">
+        <Button size="sm" disabled={disabled || sending || !picked.length} onClick={() => onConfirm(picked)}>
+          Confirm
+        </Button>
+      </div>
     </Choices>
   )
 }
@@ -558,7 +564,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   /** The research method step is on screen, waiting for the researcher. */
   const awaitingMethod = !!proposal && !!method && !working && !settings && !pending && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && settingsSteps(method, proposal, mode)[0] === 'researchType' && !confirmed.researchType
   const send = (text: string) => {
-    // Send with nothing typed and objectives ticked: the ticked ones are the answer (there is no Use the selected button; Tamy, 2026-11-13).
+    // Send with nothing typed and objectives ticked: the ticked ones are the answer (Tamy, 2026-11-13; the card's Confirm button sends them too since 2026-12-07).
     if (!text.trim() && !file && pending?.multiple && ticked.current.length && status === 'idle') {
       onSend(ticked.current.join('\n'), null, pickedMode, ticked.current)
       return
@@ -716,7 +722,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
               </Choices>
               )
             ) : pending ? (
-              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} title={pending.question}>
+              !pending.choices?.length ? undefined : pending.multiple ? <MultiChoices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} question={pending.question} choices={pending.choices} disabled={status !== 'idle' || building} onTicked={onTicked} onAll={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} onConfirm={(labels) => onSend(labels.join('\n'), null, pickedMode, labels)} /> : <Choices key={`${pending.question}-${pending.choices.map((c) => c.label).join('|')}`} title={pending.question}>
                 {/* Picking an answer sends it, exactly as if the researcher had typed it, a moment after it shows as picked (`usePick`). */}
                 {pending.choices?.map((c) => {
                   const key = `${c.label}-${c.description ?? ''}`
