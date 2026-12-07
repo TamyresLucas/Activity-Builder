@@ -54,6 +54,8 @@ describe('stimuli attached in the New study chat', () => {
     expect(built.questions.map((x) => [x.kind, x.stimulus?.name])).toEqual([['description', 'ad.mp4'], [q.kind, 'concept-a.png']])
     expect(built.questions[0].label).toBe('ad')
     expect(evaluate(built).findings.filter((f) => f.target === built.questions[0].id && f.severity === 'blocking')).toEqual([])
-    expect(withStimuli(blank({ questions: [q] }), [A])).toEqual(blank({ questions: [q] }))
+    // One activity for both sides: seedActivity stamps its chat with the clock, so two builds a millisecond apart differ (flaky, 2026-12-07).
+    const onlyShown = blank({ questions: [q] })
+    expect(withStimuli(onlyShown, [A])).toEqual(onlyShown)
   })
 })

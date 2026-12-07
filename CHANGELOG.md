@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- Fixed a flaky chat stimuli test that failed when it built the same study twice a millisecond apart.
 - The fourth New study card is now called "Copy past interview" ("Copy past survey" for surveys); it was "Copy an interview".
 - Question cards now sit 40px apart so the hover Add question button (4px above and below) shows without moving the cards below; the study name keeps 24px above the welcome card.
 - The space above and below the hover Add question button is now 4px (it was 8px).
