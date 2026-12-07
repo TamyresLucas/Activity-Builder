@@ -100,6 +100,8 @@ interface Props {
 
 /** How long a picked option shows as picked, with the others fading out, before it is sent (Tamy, 2026-11-23). */
 const PICK_MS = 260
+/** "All of the above" waits longer, so every box can be seen turning checked before the chat moves on (Tamy, 2026-11-23: 0.38s was too quick to see). */
+const ALL_PICK_MS = 900
 
 /**
  * A pick that shows before it is sent: the option picked takes the accent background, the others fade out, and the answer is sent a moment later, so the click visibly lands before the
@@ -302,12 +304,13 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
- * None of the above (Tamy, 2026-11-13). "All of the above", under the last one, is a checkbox too: ticking it ticks them all and unticking it clears them, and it is ticked only while
- * all are (Tamy, 2026-12-07; it used to tick them all and send). Confirm, on its right, sends the ones ticked; the chat's send button no longer does, it turns on only for
+ * None of the above (Tamy, 2026-11-13). "All of the above", under the last one, is a checkbox too: ticking it ticks them all and confirms them a moment later (Tamy, 2026-12-07: a
+ * toggle that only ticked was tried first); it is ticked only while all are. Confirm, on its right, sends the ones ticked; the chat's send button no longer does, it turns on only for
  * a typed message or a file (Tamy, 2026-12-07). Typing their own works too. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
 function MultiChoices({ question, choices, disabled, onTicked, onConfirm }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; /** Sends the ones ticked. */ onConfirm: (labels: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
+  const [sending, setSending] = useState(false)
   useEffect(() => onTicked(picked), [picked, onTicked])
   const all = choices.map((c) => c.label)
   return (
@@ -319,8 +322,10 @@ function MultiChoices({ question, choices, disabled, onTicked, onConfirm }: { qu
           title={c.label}
           description={c.description}
           disabled={disabled}
+          // While "All of the above" waits to send, the boxes take no clicks but keep their checked colour: disabled draws them at half opacity (Tamy, 2026-11-23).
+          className={sending ? 'pointer-events-none' : undefined}
           checked={picked.includes(c.label)}
-          onCheckedChange={(on) => setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
+          onCheckedChange={(on) => !sending && setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
       {/* Confirm shares the "All of the above" row, on the right (Tamy, 2026-12-07), and is off until one is ticked. */}
@@ -329,11 +334,18 @@ function MultiChoices({ question, choices, disabled, onTicked, onConfirm }: { qu
           kind="checkbox"
           title="All of the above"
           disabled={disabled}
-          className="min-w-0 flex-1 border-b-0"
+          className={`min-w-0 flex-1 border-b-0 ${sending ? 'pointer-events-none' : ''}`}
           checked={all.every((l) => picked.includes(l))}
-          onCheckedChange={(on) => setPicked(on ? all : [])}
+          onCheckedChange={(on) => {
+            if (sending) return
+            if (!on) return setPicked([])
+            // Every box is ticked first, so the researcher sees what "All of the above" picked, and it is confirmed a moment later (Tamy, 2026-11-23; 2026-12-07).
+            setPicked(all)
+            setSending(true)
+            window.setTimeout(() => onConfirm(all), ALL_PICK_MS)
+          }}
         />
-        <Button size="sm" disabled={disabled || !picked.length} onClick={() => onConfirm(picked)}>
+        <Button size="sm" disabled={disabled || sending || !picked.length} onClick={() => onConfirm(picked)}>
           Confirm
         </Button>
       </div>
