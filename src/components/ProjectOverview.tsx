@@ -191,9 +191,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       {/* Slides in and out like the builder's panels (`SlidePanel`, Tamy 2026-11-26); hidden below md, where the page has no room for it. */}
       <div className="hidden md:flex">
       <SlidePanel open={sidebarOpen} side="left" width="240px">
-      {/* The sidebar's own header row (the project name and a collapse button) is hidden: the top bar above holds both (Tamy, 2026-12-01). ProjectSidebar has no option to leave it
-          out, so it is hidden here; a design-system change could make the header optional. */}
-      <ProjectSidebar aria-label="Project" project={project} label="Project" className="[&>div:first-child]:hidden">
+      {/* No header of its own: the top bar above holds the project name and the collapse button (Tamy, 2026-12-01; header optional since @discuss-ds/ui 0.51.0). */}
+      <ProjectSidebar aria-label="Project" label="Project">
         <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
         <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
         <SidebarNavItem icon={<Users />} label="Respondents" expandable />
