@@ -2,10 +2,10 @@ import { Plus } from '@phosphor-icons/react'
 import { Button } from '@discuss-ds/ui'
 
 /**
- * The room a card makes under itself while the Add question button shows (hovered or focused): 24px on top of the list's 24px gap, so the button sits between the cards
- * instead of over them (Tamy, 2026-12-04), 8px above and below the small button (Tamy, 2026-12-07; it was 16px). Put on the card's `group/ask` element.
+ * The room a card makes under itself while the Add question button shows (hovered or focused): 16px on top of the list's 24px gap, so the button sits between the cards
+ * instead of over them (Tamy, 2026-12-04), 4px above and below the small button (Tamy, 2026-12-07; it was 16px, then 8px). Put on the card's `group/ask` element.
  */
-export const ADD_BELOW_SPACE = 'hover:mb-6 data-[hovered]:mb-6 focus-within:mb-6'
+export const ADD_BELOW_SPACE = 'hover:mb-4 data-[hovered]:mb-4 focus-within:mb-4'
 
 /**
  * "Add question" under the hovered card, centred in the gap between it and the next card (Tamy, 2026-12-04: it was a "+" icon in the card's right-hand controls; a regular-size
@@ -14,7 +14,7 @@ export const ADD_BELOW_SPACE = 'hover:mb-6 data-[hovered]:mb-6 focus-within:mb-6
  */
 export function AddBelowButton({ label, onAdd }: { label: string; onAdd: () => void }) {
   return (
-    <div className="pointer-events-none absolute top-full right-10 left-0 z-10 flex h-12 items-center justify-center group-hover/ask:pointer-events-auto group-data-[hovered]/ask:pointer-events-auto group-focus-within/ask:pointer-events-auto">
+    <div className="pointer-events-none absolute top-full right-10 left-0 z-10 flex h-10 items-center justify-center group-hover/ask:pointer-events-auto group-data-[hovered]/ask:pointer-events-auto group-focus-within/ask:pointer-events-auto">
       <Button
         type="button"
         variant="outline"
