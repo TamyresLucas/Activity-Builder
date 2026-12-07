@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- **Deployed** deploy-2026-12-07-3: 24bf845 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - On checkbox questions, "All of the above" is now a checkbox that ticks or clears every option, ticked only while all are; it no longer sends on its own, Confirm does.
 - On checkbox questions, Confirm now sits on the right of the "All of the above" row instead of a row of its own.
 - **Deployed** deploy-2026-12-07-2: b9681fc to https://activity-builder-blush.vercel.app, 7 commits since the last deploy tag
