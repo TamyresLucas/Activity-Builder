@@ -169,7 +169,7 @@
   "src/components/IntakeChat.tsx": {
     "outcome": "stays-local",
     "level": "recipe",
-    "reason": "New study chat with app state; overrides are layout (ChatOption min-w-0 flex-1), DiffText caller text style, and the Recommended Badge recoloured to accent-soft (should be Tag variant neutral, an app fix). Its link override went into Button link (0.50.0)",
+    "reason": "New study chat with app state; overrides are layout (ChatOption min-w-0 flex-1), DiffText caller text style, and the Recommended badge now uses Tag variant neutral instead of a recoloured Badge. Its link override went into Button link (0.50.0)",
     "date": "2026-12-07"
   },
   "src/components/OutlinePanel.tsx": {

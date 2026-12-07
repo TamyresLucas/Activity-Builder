@@ -3,6 +3,7 @@ import { ChatStepper } from './ChatStepper'
 import {
   AIMiniAvatar,
   Badge,
+  Tag,
   Button,
   ChatChoices,
   ChatInput,
@@ -249,7 +250,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
               title={
                 <span className="flex items-center gap-2">
                   {info(tiers.recommended).label}
-                  <Badge type="secondary" className="bg-accent-soft bg-none text-accent-soft-foreground">Recommended</Badge>
+                  <Tag variant="neutral">Recommended</Tag>
                 </span>
               }
               description={`${reason ? `${reason.replace(/[.\s]+$/, '')}. ` : ''}${info(tiers.recommended).description ?? ''}`.trim()}
