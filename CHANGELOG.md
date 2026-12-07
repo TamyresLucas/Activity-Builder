@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- The New study chat's "Hello" greeting now uses the H1 heading style (32px; H2 was tried first).
 - The New study chat's "Hello" greeting now uses the H2 heading style (24px, was H3); the builder's AI panel keeps H3.
 - The New study chat's messages are now centred on the page and move up with each reply until they fill it, then scroll as before (instead of sitting at the bottom).
 - The New study chat's messages now sit at the bottom, just above the chat box, until there are enough to fill the page; then they scroll as before.
