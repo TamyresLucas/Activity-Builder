@@ -303,8 +303,8 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
 /**
  * A question with several answers that may be picked together (the learning objectives): checkboxes, none ticked to start with, so the researcher picks what they want to learn, with no
  * None of the above (Tamy, 2026-11-13). "All of the above", under the last one, is a checkbox too: ticking it ticks them all and unticking it clears them, and it is ticked only while
- * all are (Tamy, 2026-12-07; it used to tick them all and send). Confirm, on its right, and the chat's own send button send the ones ticked (the box shows how many); typing their own
- * works too. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
+ * all are (Tamy, 2026-12-07; it used to tick them all and send). Confirm, on its right, sends the ones ticked; the chat's send button no longer does, it turns on only for
+ * a typed message or a file (Tamy, 2026-12-07). Typing their own works too. What is ticked is reported (`onTicked`), so a message typed instead of a click carries it (user, 2026-11-09).
  */
 function MultiChoices({ question, choices, disabled, onTicked, onConfirm }: { question: string; choices: { label: string; description?: string }[]; disabled: boolean; onTicked: (picked: string[]) => void; /** Sends the ones ticked. */ onConfirm: (labels: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([])
@@ -516,10 +516,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const pending = lastAi?.proposal?.clarifications[0]
   /** The learning objectives ticked in the checkbox list on screen (`MultiChoices`). */
   const ticked = useRef<string[]>([])
-  const [tickedCount, setTickedCount] = useState(0)
   const onTicked = useCallback((picked: string[]) => {
     ticked.current = picked
-    setTickedCount(picked.length)
   }, [])
   /** While the AI works on an answer the options are gone and the box looks as it does when none are offered. */
   const working = status !== 'idle' || building
@@ -556,11 +554,6 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   /** The research method step is on screen, waiting for the researcher. */
   const awaitingMethod = !!proposal && !!method && !working && !settings && !pending && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && settingsSteps(method, proposal, mode)[0] === 'researchType' && !confirmed.researchType
   const send = (text: string) => {
-    // Send with nothing typed and objectives ticked: the ticked ones are the answer (Tamy, 2026-11-13; the card's Confirm button sends them too since 2026-12-07).
-    if (!text.trim() && !file && pending?.multiple && ticked.current.length && status === 'idle') {
-      onSend(ticked.current.join('\n'), null, pickedMode, ticked.current)
-      return
-    }
     if ((!text.trim() && !file && !quotes.length && !stimuli.length) || status !== 'idle') return
     // A short yes to "Ready for me to build the study?" builds it, as the button does (Tamy, 2026-11-17); anything longer is a change for the assistant.
     if (readyToBuild && !file && !stimuli.length && readsReady(text)) {
@@ -912,8 +905,6 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           </button>
         )}
         <ChatInput
-          // The empty attachment that turns on Send for the ticked objectives takes no space (the box would grow by its gap).
-          className="[&_.flex-wrap:empty]:hidden"
           value={draft}
           onValueChange={setDraft}
           onSubmit={send}
@@ -934,9 +925,6 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                   <FileAttachment key={s.name} name={s.name} type={stimulusType(s.name, s.kind)} onRemove={() => setStimuli((all) => all.filter((x) => x.name !== s.name))} removeLabel={`Remove ${s.name}`} />
                 ))}
               </>
-            ) : awaitingAnswers && pending?.multiple && tickedCount > 0 ? (
-              // Nothing shown: an empty attachment only turns on Send (the box enables it for text or an attachment), which then sends the objectives ticked above (Tamy, 2026-11-13: no tag).
-              <></>
             ) : undefined
           }
         />
