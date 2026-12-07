@@ -30,9 +30,9 @@ interface Props {
 
 /** What each data collection mode is called in the second step: in full in the heading, and short in the cards' text (Tamy, 2026-11-23). */
 const MODE_NOUNS = {
-  'ai-interview': { full: 'AI interview', short: 'interview', article: 'an' },
-  'live-interview': { full: 'live interview', short: 'interview', article: 'an' },
-  survey: { full: 'survey', short: 'survey', article: 'a' },
+  'ai-interview': { full: 'AI interview', short: 'interview' },
+  'live-interview': { full: 'live interview', short: 'interview' },
+  survey: { full: 'survey', short: 'survey' },
 } as const
 
 /**
@@ -205,7 +205,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
           </div>
           {/* Copy (Tamy, 2026-11-25): card 1 plans first (goal, audience, topics) and then builds; card 2 builds right away and suggests improvements in the builder. Each "Best for" says
               who the card is for ("when you…"), not what it does; "study plan" isn't named, since nobody has seen that panel yet. The first two titles name the action (Share, Upload), so the
-              descriptions don't repeat it; the copy card is "Copy an interview" to match. The brief or idea card has a light bulb, not the AI sparkle, since the upload uses AI too; the guide card keeps its upload icon and says it builds "as written" (Tamy, 2026-11-25). */}
+              descriptions don't repeat it; the copy card is "Copy past interview" (Tamy, 2026-12-07; it was "Copy an interview"). The brief or idea card has a light bulb, not the AI sparkle, since the upload uses AI too; the guide card keeps its upload icon and says it builds "as written" (Tamy, 2026-11-25). */}
           {/* "Start from a file" says it imports what is already written, in Word only (Jilleun and Zolin, design review 2026-11-20 and 2026-11-18). */}
           {/* Four ways in, each named for what you start from (Tamy, 2026-11-16, as SurveyMonkey, Qualtrics and Typeform separate them: scratch is a blank start, a file and an idea are their own
               ways). An idea is the AI path, and its description says so plainly for researchers who would rather not use AI; "Best for…" closes each card so people can pick by need. All four
@@ -218,7 +218,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
             {/* The cards name things without "your" (Tamy, 2026-12-04). */}
             {/* Start from a file says it uses AI (Tamy, 2026-11-16): the questions are read by rules, but document-read writes the name, goal, audience and objectives the file does not state. */}
             {/* "Import" and a download tray read as uploading a file (Tamy, 2026-11-16): named for what you start from, with a copy icon. */}
-            <StartCard icon={<CopySimple size={24} aria-hidden />} title={`Copy ${noun.article} ${noun.short}`} description="Pick one from another project and edit it in the builder." bestFor={`when you’re repeating a past ${noun.short}.`} disabled />
+            <StartCard icon={<CopySimple size={24} aria-hidden />} title={`Copy past ${noun.short}`} description="Pick one from another project and edit it in the builder." bestFor={`when you’re repeating a past ${noun.short}.`} disabled />
           </div>
           {fileNote && <p className="text-body-small text-destructive-foreground">{fileNote}</p>}
           {SHOW_MODE_STEP && (
