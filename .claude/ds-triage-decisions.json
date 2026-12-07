@@ -107,5 +107,57 @@
     "reason": "Thin glue over ImagePreview and VideoPlayer",
     "date": "2026-12-03",
     "level": "recipe"
+  },
+  "src/components/ChatMarkdown.tsx": {
+    "outcome": "promoted",
+    "reason": "Generic markdown chat reply, used in two chats: design-system ChatMarkdown (0.48.0, PR #188; local copy deleted)",
+    "date": "2026-12-07"
+  },
+  "src/components/AddBelowButton.tsx": {
+    "outcome": "promoted",
+    "reason": "Generic add-below button under a hovered card, two uses: design-system AddBelowButton (0.48.0, PR #188; local copy deleted)",
+    "date": "2026-12-07"
+  },
+  "src/components/BriefCard.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Design-system Card with the brief's title, support line and bullets, plus the reply filtering for brief bullets: product content",
+    "date": "2026-12-07"
+  },
+  "src/components/OpeningMessage.tsx": {
+    "outcome": "stays-local",
+    "level": "snowflake",
+    "reason": "Draws the New study chat's fixed opening copy (intake/opening); one message, product copy",
+    "date": "2026-12-07"
+  },
+  "src/components/OptimizePanel.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Quality notes panel with app state; its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
+    "date": "2026-12-07"
+  },
+  "src/components/QuestionItem.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Question card with app state over QuestionEditorCard; its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
+    "date": "2026-12-07"
+  },
+  "src/components/ActivitySummary.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Summary panel with app state, built on the design-system Card; its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
+    "date": "2026-12-07"
+  },
+  "src/components/MessageCard.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Welcome and goodbye message card with app state, built on the design-system Card; its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
+    "date": "2026-12-07"
+  },
+  "src/components/GhostQuestionCard.tsx": {
+    "outcome": "stays-local",
+    "level": "recipe",
+    "reason": "Proposed-question card from app types; Card on the page background and capped width is a one-off for this card, and its DiffText className only sets text size and colour, which DiffText leaves to the caller (not a change to DiffText)",
+    "date": "2026-12-07"
   }
 }
