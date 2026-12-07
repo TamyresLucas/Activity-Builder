@@ -761,7 +761,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           {opening && openingArrived && (
             // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause, with no
             // loading animation, so it reads as a message just sent (Tamy, 2026-11-25).
-            <OpeningMessage className={messages.length ? undefined : 'chat-enter'} />
+            <OpeningMessage large className={messages.length ? undefined : 'chat-enter'} />
           )}
           {messages.map((m) =>
             m.role === 'user' ? (
