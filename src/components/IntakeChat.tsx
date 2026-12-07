@@ -755,13 +755,13 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* The list scrolls across the full width, so its scrollbar sits at the right edge of the screen; its content stays in the centred column. */}
       <div ref={log} className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
-        {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). They sit at the bottom, just above the chat box,
-            while they are fewer than the log's height, and scroll as usual once there are more (Tamy, 2026-12-07). */}
-        <div className="mx-auto flex min-h-full w-full max-w-188 flex-col justify-end gap-4 px-6 py-4">
+        {/* The messages keep the chat box's reading width (752px at most), with or without the Study Plan (Tamy, 2026-11-18). They are centred in the log's height while they
+            fit, so each reply moves them up, and scroll as usual once there are more (Tamy, 2026-12-07; at the bottom, above the chat box, was tried first). */}
+        <div className="mx-auto flex min-h-full w-full max-w-188 flex-col justify-center gap-4 px-6 py-4">
           {opening && openingArrived && (
             // What the AI needs, said before it asks anything (fixed text, no model call); the four labels match the plan checklist. It arrives after a short pause, with no
             // loading animation, so it reads as a message just sent (Tamy, 2026-11-25).
-            <OpeningMessage className={`${messages.length ? '' : 'chat-enter '}mt-6`} />
+            <OpeningMessage className={messages.length ? undefined : 'chat-enter'} />
           )}
           {messages.map((m) =>
             m.role === 'user' ? (
