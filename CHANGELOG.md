@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-07
+- Claude doc updated, synced from Braintrust: review-step-revise, background-context-write and background-review recorded as a baseline (new to the sync; created from the code by Tamy on 2026-12-04); their tabs already matched Braintrust, and three Sync log rows were added.
+
 ## 2026-12-04
 - **Deployed** deploy-2026-12-04-12: 923a2e6 to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
 - The Mode column's AI Interview tag on the Overview is white (the tag's default variant) instead of purple.

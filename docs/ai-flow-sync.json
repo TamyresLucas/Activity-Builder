@@ -1,7 +1,9 @@
 {
-  "syncedAt": "2026-12-04",
+  "syncedAt": "2026-12-07",
   "prompts": {
     "answer-options": "9641c8aa1fa5",
+    "background-context-write": "eb2090cf36df",
+    "background-review": "0aeb8cedb5fd",
     "brief-review": "81d5814753ae",
     "chat-assistant": "5a9e8b2314f1",
     "chat-quality-review": "84c28c217008",
@@ -21,6 +23,7 @@
     "repeated-questions": "804c818158c8",
     "research-type-choice": "db9a393b7b79",
     "research-type-ranking": "07375b71110c",
+    "review-step-revise": "009c6062aad1",
     "shorten-interview": "2175dffe0d26",
     "study-naming": "610ca15fbef1",
     "translation-fallback": "e738579a4477",
