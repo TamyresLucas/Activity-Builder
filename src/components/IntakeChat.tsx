@@ -413,7 +413,7 @@ function LongText({ text }: { text: string }) {
   return (
     <span className="flex flex-col items-start gap-1">
       <span className={open ? 'whitespace-pre-wrap' : 'line-clamp-6 whitespace-pre-wrap'}>{text}</span>
-      <Button type="button" variant="link" size="sm" className="h-auto p-0" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button type="button" variant="link" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? 'Show less' : 'Show all'}
       </Button>
     </span>

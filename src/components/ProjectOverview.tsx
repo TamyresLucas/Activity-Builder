@@ -335,7 +335,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               </div>
               <p className="text-body-small text-surface-foreground">
                 Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
-                <Button variant="link" size="sm" className="h-auto p-0">Learn how to get started</Button>
+                <Button variant="link" size="sm">Learn how to get started</Button>
               </p>
               <Row label="12 Past Interviews" trailing={<CaretDown aria-hidden />} />
             </Card>
@@ -344,8 +344,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
               <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
                 <p>Uncover insights from your previously recorded research</p>
-                <p>10 GB max per file. <Button variant="link" size="sm" className="h-auto p-0">View supported formats.</Button></p>
-                <Button variant="link" size="sm" className="h-auto self-start p-0">Learn how to get started.</Button>
+                <p>10 GB max per file. <Button variant="link" size="sm">View supported formats.</Button></p>
+                <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
               </div>
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <span className="flex items-center gap-2 text-ui-label text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
@@ -414,10 +414,10 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   [<Newspaper />, 'Takeaways', 'Not Customized'],
                   [<Monitor />, 'Video Test Question', 'Not Customized'],
                 ] as const).map(([icon, name, status]) => (
-                  <li key={name} className="flex items-center justify-between gap-4">
+                  <li key={name} className="flex min-h-8 items-center justify-between gap-4">
                     <span className="flex items-center gap-2 text-surface-foreground [&>svg]:size-5 [&>svg]:shrink-0">
                       {icon}
-                      <Button variant="link" size="sm" className="px-0">{name}</Button>
+                      <Button variant="link" size="sm">{name}</Button>
                     </span>
                     <span className="text-body-xs italic text-secondary-muted-foreground">{status}</span>
                   </li>

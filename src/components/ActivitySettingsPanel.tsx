@@ -301,7 +301,7 @@ export function ActivitySettings(props: Props) {
               </div>
               <p className="text-body-small text-secondary-muted-foreground">
                 Have respondents sign a consent form before they start their survey. Consent Forms can be added{' '}
-                <Button asChild variant="link" size="sm" className="h-auto p-0 text-body-small">
+                <Button asChild variant="link" size="sm" className="text-body-small">
                   <a href={CONSENT_FORMS_URL} target="_blank" rel="noreferrer">here.</a>
                 </Button>
               </p>
