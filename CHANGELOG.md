@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- **Deployed** deploy-2026-12-07-6: 85d83f6 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.48.0 to 0.49.0: the summary cards, chat brief cards, review step, message cards and proposed-question card now use the design system's new Card instead of a restyled question card; they look the same, and a summary card keeps its shadow while its text is being edited.
 - **Deployed** deploy-2026-12-07-5: 288b57a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.47.1 to 0.48.0: chat replies and the "Add question" button under a hovered card now come from the design system (ChatMarkdown, AddBelowButton); the app's own copies are removed, and they look and behave the same.
