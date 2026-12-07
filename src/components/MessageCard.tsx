@@ -8,7 +8,7 @@ import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { useProposal } from '../reviewProposal'
-import { AddBelowButton, AskAiToggle, Badge, Button, InlineEdit, QuestionCard, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
+import { AddBelowButton, AskAiToggle, Badge, Button, Card, InlineEdit, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 
 interface Props {
   /** Anchor id, also used to scroll to the card. */
@@ -70,7 +70,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       }}
     >
       {/* No padding on the card itself (it has its own): the body has it, so the feedback strip below can run edge to edge like a question card's. */}
-      <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border p-0 ${selected ? 'border-accent' : 'border-border'}`}>
+      <Card tone={selected ? 'selected' : 'default'}>
         <div className="flex flex-col gap-4 p-6">
         {/* Tag row and header sit 8px apart, like a question card's tag row and question text. */}
         <div className="flex flex-col gap-2">
@@ -155,7 +155,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             </div>
           </div>
         )}
-      </QuestionCard>
+      </Card>
       <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
         <IconTip label="Edit with AI" wrap>
           <AskAiToggle

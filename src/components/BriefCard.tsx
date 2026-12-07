@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { QuestionCard } from '@discuss-ds/ui'
+import { Card } from '@discuss-ds/ui'
 
 /** The support line each brief card shows under its title, the same in the chat and in the builder's Summary. */
 export const BRIEF_SUPPORT = {
@@ -14,7 +14,7 @@ export const BRIEF_SUPPORT = {
  */
 export function BriefCard({ title, support, badge, className, children }: { title: string; support?: string; badge?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <QuestionCard className={`flex w-full flex-col gap-0 rounded-xl border border-border p-0 ${className ?? ''}`}>
+    <Card className={className}>
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {title}
@@ -23,7 +23,7 @@ export function BriefCard({ title, support, badge, className, children }: { titl
         {support && <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={support}>{support}</p>}
         <div className="text-body-base text-surface-foreground">{children}</div>
       </div>
-    </QuestionCard>
+    </Card>
   )
 }
 

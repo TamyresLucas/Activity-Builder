@@ -1,7 +1,7 @@
 import { FEATURES } from '../features'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AIMiniAvatar, Button, Field, InlineEdit, QuestionCard, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
+import { AIMiniAvatar, Button, Card, Field, InlineEdit, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes } from '../methods'
 import { useAiNotice } from '../ai/availability'
@@ -80,10 +80,12 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
     if (box) box.scrollTo({ top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: 'smooth' })
   }, [focused])
   return (
-    <QuestionCard
+    <Card
       ref={cardRef}
       data-text-card=""
-      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : focused ? 'border-input-accent shadow-lg' : 'border-border'}`}
+      interactive
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused ? 'selected' : 'default'}
+      className={`group/ask cursor-text ${focused ? 'shadow-lg' : ''}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
@@ -135,7 +137,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           {footer}
         </div>
       )}
-    </QuestionCard>
+    </Card>
   )
 }
 
@@ -160,8 +162,10 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
     return null
   }
   return (
-    <QuestionCard
-      className={`group/ask flex w-full cursor-text flex-col gap-0 rounded-xl border p-0 transition-shadow hover:shadow-lg ${findings.some((f) => f.severity === 'blocking') ? 'border-destructive' : 'border-border'}`}
+    <Card
+      interactive
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : 'default'}
+      className="group/ask cursor-text"
       onMouseDown={keepEditing}
       onClick={(e) => {
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
@@ -191,7 +195,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           onEditingChange={(now) => !now && setOpen(false)}
         />
       </div>
-    </QuestionCard>
+    </Card>
   )
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, ChatChoices, QuestionCard, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Button, Card, ChatChoices, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, CaretLeft, CaretRight, CaretUp, Check, X } from '@phosphor-icons/react'
 
 /** How long an answered step stays shown as Applied or Dismissed before the next one (Tamy, 2026-12-01: so the change can be seen). */
@@ -113,14 +113,14 @@ export function ChatStepper({
     )
     if (summaryCard)
       return (
-        <QuestionCard className="flex w-full flex-col gap-0 rounded-xl border border-border p-0">
+        <Card>
           <div className="flex items-center justify-between gap-2 p-4">
             <p className="text-ui-label text-surface-foreground">{title}</p>
             {/* Nothing changed: no caret, just "No changes made" as support text on the right of the label (Tamy, 2026-12-01). */}
             {changed.length ? caret : <span className="text-body-small text-secondary-muted-foreground">No changes made</span>}
           </div>
           {changed.length > 0 && open && body}
-        </QuestionCard>
+        </Card>
       )
     return <ChatChoices title={header(caret)}>{open && body}</ChatChoices>
   }
