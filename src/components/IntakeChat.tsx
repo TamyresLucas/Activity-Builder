@@ -326,10 +326,13 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll, onConfirm 
           onCheckedChange={(on) => !sending && setPicked((p) => (on ? [...p, c.label] : p.filter((x) => x !== c.label)))}
         />
       ))}
-      {/* Ticks every objective and sends them at once (Tamy, 2026-11-13: Select all at the top became this row at the bottom). */}
+      {/* Ticks every objective and sends them at once (Tamy, 2026-11-13: Select all at the top became this row at the bottom). Confirm shares its row, on the right
+          (Tamy, 2026-12-07): it sends the ones ticked, as the chat's send button does too, and is off until one is ticked. */}
+      <div className="flex items-center gap-3 pr-3">
       <ChatOption
         title="All of the above"
         disabled={disabled}
+        className="min-w-0 flex-1 border-b-0"
         onClick={() => {
           // Every box is ticked first, so the researcher sees what "All of the above" picked, and it is sent a moment later (Tamy, 2026-11-23).
           if (sending) return
@@ -339,8 +342,6 @@ function MultiChoices({ question, choices, disabled, onTicked, onAll, onConfirm 
           window.setTimeout(() => onAll(all), ALL_PICK_MS)
         }}
       />
-      {/* Confirm sends the ones ticked, at the card's bottom right (Tamy, 2026-12-07): the chat's send button still does too. Off until one is ticked. */}
-      <div className="flex justify-end p-3">
         <Button size="sm" disabled={disabled || sending || !picked.length} onClick={() => onConfirm(picked)}>
           Confirm
         </Button>
