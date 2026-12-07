@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-07
+- Claude doc updated: the AI flows tab now says checkbox questions are sent with Confirm or All of the above, and Send only sends a typed answer or a file.
 - On checkbox questions, clicking "All of the above" now ticks every option and confirms them a moment later. Claude doc needs update.
 - On checkbox questions, the chat's Send button no longer turns on for ticked boxes; Confirm sends them, and Send is for a typed message or a file (a typed message still carries the ticked ones). Claude doc needs update.
 - **Deployed** deploy-2026-12-07-3: 24bf845 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
