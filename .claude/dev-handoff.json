@@ -17,6 +17,10 @@
   },
   "appOnlyComponents": ".claude/ds-triage-decisions.json",
   "promptsIndex": "https://claude.ai/artifact/BGzH5ycHZorHpNCyp9GuiW",
+  "prompts": {
+    "url": "https://www.braintrust.dev/app/Discuss.io/p/AI%20Guided%20Setup%20-%20AI%20Interviews/prompts/{id}",
+    "list": "set -a; . ./.env.local; set +a; curl -s -H \"Authorization: Bearer $BRAINTRUST_API_KEY\" 'https://api.braintrust.dev/v1/prompt?project_name=AI%20Guided%20Setup%20-%20AI%20Interviews&limit=100' | python3 -c \"import sys,json; [print(o['slug'], o['id'], (o.get('prompt_data',{}).get('options') or {}).get('model'), ((o.get('prompt_data',{}).get('options') or {}).get('params') or {}).get('reasoning_effort')) for o in json.load(sys.stdin)['objects']]\""
+  },
   "decisionsLog": "docs/decisions.md",
   "architectureDocs": "docs/architecture",
   "notes": "docs/skill-notes.md#design-handoff"
