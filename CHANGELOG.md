@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- The builder's chat history keeps the New study chat's review of the researcher's questions (the count, each question's change and the closing line) as it was shown, instead of ending that reply with "Is there anything else I should know…?".
 - **Deployed** deploy-2026-12-08-6: b729612 to https://activity-builder-blush.vercel.app, 16 commits since the last deploy tag
 - The Study Plan of a shared file waits while the chat asks a pick question that settles the research goal (its focus or the decision it serves), so it opens with its steps complete once the goal follows best practice; a goal that already does opens it right after "Did I get that right?". Claude doc updated.
 - What the recap of a shared file says back (the audience included) is written into the Study Plan, so its step is complete, and topics read from the file are not rewritten on that first read; "Thanks for confirming." also leads the reply when nothing is left to ask. The goal, audience and topics are still asked about with picks when they don't follow best practice; the review before building recommends changes only to the questions and the AI guidance. Claude doc updated.

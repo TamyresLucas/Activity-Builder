@@ -50,7 +50,8 @@ import { aiFailingNow } from './ai/availability'
 import { perfectStudy, reviewWrittenMessages } from './ai/perfect'
 import { setBuild } from './ai/askJson'
 import { reviewCoverage } from './ai/wording'
-import { MIN_INTERVIEW_MINUTES, chooseCut, pairReplacements, type PlanFit } from './intake/improvements'
+import { MIN_INTERVIEW_MINUTES, chooseCut, improvementsPreview, pairReplacements, type PlanFit } from './intake/improvements'
+import { withoutPlanReady } from './intake/modeAsk'
 import { buildSteps, type BuildStage } from './intake/buildSteps'
 import { missingWelcomeItems } from './quality/welcome'
 import { statesAsWritten } from './intake/asWritten'
@@ -98,7 +99,11 @@ function keptReplyText(m: IntakeMessage): string {
   const intro = m.proposal?.intro ?? m.text
   const reply = intro ? composeReply(intro, m.improvedNote) : ''
   const asked = (m.proposal?.clarifications ?? []).map((c) => c.question.trim()).filter((q) => q && !intro.includes(q))
-  return [reply, ...asked, m.followUp].filter(Boolean).join('\n\n') || m.text
+  // The review of their questions is kept as the chat showed it (Tamy, 2026-12-08: "keep the chat history with same content as intake chat"), and the line about the plan being ready that
+  // Build study adds after it is not, since the chat never showed it there.
+  const review = m.preview ? improvementsPreview(m.preview, m.previewTotal, m.previewFit, true) : ''
+  const after = m.followUp && review ? withoutPlanReady(m.followUp) : m.followUp
+  return [reply, ...asked, review, after].filter(Boolean).join('\n\n') || m.text
 }
 
 /**

@@ -353,8 +353,9 @@ export const PREVIEW_NONE = 'I checked your questions against what you told me a
 export const previewClose = (anything: boolean) =>
   anything ? 'Keep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.' : 'Turn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.'
 
-/** The list as plain text (copied, and read by the assistant as the conversation). Empty when no model answered. */
-export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit): string {
+/** The list as plain text (copied, and read by the assistant as the conversation), or as markdown with bold headings for the saved conversation. Empty when no model answered. */
+export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit, markdown = false): string {
+  const head = (t: string) => (markdown ? `**${t}**` : t)
   if (!changes) return ''
   const fits = fitLines(fit)
   const { items, more, changed } = reviewItems(changes, fit)
@@ -362,9 +363,9 @@ export function improvementsPreview(changes: SuggestedChange[] | null, total = 0
   const cut = fit?.cut ? cutLines(fit.cut, total) : null
   return [
     previewIntro(suggested, Math.max(total, suggested), fits.length + (cut ? 1 : 0), !!fit),
-    ...(fit?.cut && cut ? [[cutHeading(fit.cut), cut.why, ...cut.lines.map((l) => `- ${l}`)].join('\n')] : []),
-    ...(fits.length ? [[fitHeading(fit), ...fits.map((f) => `- ${f}`)].join('\n')] : []),
-    ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')),
+    ...(fit?.cut && cut ? [[head(cutHeading(fit.cut)), cut.why, ...cut.lines.map((l) => `- ${l}`)].join('\n')] : []),
+    ...(fits.length ? [[head(fitHeading(fit)), ...fits.map((f) => `- ${f}`)].join('\n')] : []),
+    ...items.map((it) => [head(it.title), ...it.steps.map((s) => `- ${s}`)].join('\n')),
     ...(more ? [`And ${more} more.`] : []),
     previewClose(suggested + fits.length + (cut ? 1 : 0) > 0),
   ].join('\n\n')
