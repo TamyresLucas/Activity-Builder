@@ -779,23 +779,20 @@ describe('the purpose is asked for when it is missing, and only then (Tamy, 2026
 })
 
 describe('readSummary (the first reply says back what was read)', () => {
-  it('counts the welcome, goodbye and the guidance kept from the file', async () => {
-    const { readSummary } = await import('../ai/intakeAgent')
+  it('says back the stated length, and not the welcome, goodbye or guidance (Tamy, 2026-12-08)', async () => {
+    const { readSummary, RECAP_GOAL } = await import('../ai/intakeAgent')
     const { emptyDraft } = await import('../intake/system')
     const draft = {
       ...emptyDraft(),
       welcome: 'Hi! Thanks for joining.',
-      questions: [
-        { text: 'Tell me about your snacks.', kind: 'open-end' as const, context: 'Ask for a recent moment.', stated: ['aiContext' as const] },
-        { text: 'What do you look forward to?', kind: 'open-end' as const },
-      ],
+      questions: [{ text: 'Tell me about your snacks.', kind: 'open-end' as const, context: 'Ask for a recent moment.', stated: ['aiContext' as const] }],
     }
     const out = readSummary(draft as never, 'The interview takes 20 minutes.')
-    expect(out).toContain('welcome message')
-    expect(out).not.toContain('goodbye')
-    expect(out).toContain('1 of the 2 open-ended questions')
     expect(out).toContain('about 20 minutes')
+    expect(out).toContain('already in the plan, kept word for word: their welcome message, the guidance for the AI interviewer on 1 of the 1 open-ended questions; no bullet for these')
     expect(readSummary(emptyDraft(), '')).toBe('')
+    expect(RECAP_GOAL).toContain('decision or action')
+    expect(RECAP_GOAL).not.toContain('data collection mode')
   })
 })
 
