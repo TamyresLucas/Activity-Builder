@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- The recap's Length bullet also counts the questions: the total, how many are open-ended and how many closed-ended ("About 30 minutes, with 18 questions: 14 open-ended and 4 closed-ended."). Claude doc updated.
 - Recorded that the study plan keeps a file's own goal word for word while the chat's recap says it in one best-practice sentence.
 - The New study chat's recap of a shared file says the goal in one sentence written to the goal best practices, lists the objectives as "Topics to cover", and no longer has bullets for the welcome, the goodbye or the guidance for the AI interviewer (they are still kept as written). Claude doc updated.
 - When the New study chat must ask about the language or the country before reading what was sent, its first reply opens by thanking the researcher for their discussion guide, file or message, says back a request to keep their guidance as written, and says there is one thing to settle first; the recap of what was read follows the answer.
