@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-08
+- The Copy past interview card on the start screen stays in the Tab order: a keyboard or screen reader user reaches it, hears it is unavailable and coming soon, and Enter or Space still do nothing.
+
 ## 2026-12-07
 - The design handoff skill (dev-handoff-doc 0.3.0) now writes an "AI behaviour: from input to output" section on each AI sub-tab, linking every AI requirement to its Braintrust prompt and model; this project's handoff settings give the Braintrust prompt address and how to list the prompts. Claude doc needs update.
 - Upload discussion guide: a table under a question is split into one Select one question per row even when the wording doesn't say grid, and its cells no longer end up in the research goal; a type label written before inline answers ("[Select multiple] Beans; …") no longer stays in the first answer; the start screens scroll on a narrow screen instead of cutting off their heading.

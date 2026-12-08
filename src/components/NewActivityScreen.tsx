@@ -59,10 +59,12 @@ function StartCard({ icon, title, description, bestFor, tag, disabled, onSelect 
         )
       }
       role="button"
-      tabIndex={disabled ? -1 : 0}
+      // A card that isn't available yet stays in the Tab order, so a keyboard or screen reader user also learns it is coming: it is announced as unavailable, with its Coming soon
+      // badge in its name, and Enter or Space do nothing (Tamy, 2026-12-08, in the design handoff; it was skipped by Tab).
+      tabIndex={0}
       aria-disabled={disabled || undefined}
       // The icon sits above the heading (Tamy, 2026-11-06): the DS card puts them in a row, so its inner row is turned into a column; a badge is pinned to the card's top-right corner, level with the icon (Tamy, 2026-11-23), so a long title on a narrow card can't push it out. A card that can be picked lifts 4px on hover (not with reduced motion).
-      className={`relative [&>p+div]:mt-auto [&_h3]:whitespace-normal [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 ${disabled ? 'cursor-default' : 'cursor-pointer transition duration-200 ease-out hover:-translate-y-1 hover:border-accent hover:shadow-md motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary'}`}
+      className={`relative [&>p+div]:mt-auto [&_h3]:whitespace-normal [&>div:first-child>div]:flex-col [&>div:first-child>div]:items-start [&>div:first-child>div]:gap-3 focus-visible:outline-2 focus-visible:outline-primary ${disabled ? 'cursor-default' : 'cursor-pointer transition duration-200 ease-out hover:-translate-y-1 hover:border-accent hover:shadow-md motion-reduce:hover:translate-y-0'}`}
       onClick={choose}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
