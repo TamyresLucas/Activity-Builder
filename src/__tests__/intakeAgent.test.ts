@@ -845,3 +845,15 @@ describe('first read keeps what the plan already has (Tamy, 2026-12-08)', () => 
     expect(r.state.draft.objectives).toEqual(read.objectives)
   })
 })
+
+describe('pick questions name the plan part they settle (Tamy, 2026-12-08)', () => {
+  it('tags a decision pick with its part, and not a question without picks', async () => {
+    const { runAgentTool } = await import('../intake/agent')
+    const { emptyDraft } = await import('../intake/system')
+    const purpose = { question: 'What decision will the findings inform?', about: 'purpose', choices: [{ label: 'Launch' }, { label: 'Message' }] }
+    const r = runAgentTool({ draft: { ...emptyDraft(), goal: 'G' }, ask: null, asked: 0, wantsIdeas: true }, 'ask_researcher', purpose)
+    expect(r.state.ask?.about).toBe('purpose')
+    const plain = runAgentTool({ draft: emptyDraft(), ask: null, asked: 0 }, 'ask_researcher', { question: 'Anything else?', about: 'other' })
+    expect(plain.state.ask?.about).toBeUndefined()
+  })
+})

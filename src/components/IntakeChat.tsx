@@ -602,14 +602,18 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const planComplete = !!proposal && planPath && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES
   const canBuild = !working && !modeAsk && !(link && !link.answered) && !pending && !!proposal && !!method && !!settings && !improvement && status === 'idle'
   const [planSeen, setPlanSeen] = useState(false)
-  if (planBase && !planSeen) setPlanSeen(true)
   if (!proposal && planSeen) setPlanSeen(false)
   // The plan shows the goal, objectives and audience only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
   // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
   // Never an empty panel: only cards with content are shown (Tamy, 2026-11-27), so with none (the goal held back again while the chat asks about the focus) the panel waits too.
   // Until the researcher confirms the reading of what they shared ("Did I get that right?"), the plan waits (Tamy, 2026-12-08: "until user confirms, it's only when Study plan should be displayed").
   const confirming = !!proposal?.clarifications?.some((c) => c.question === READ_CONFIRM)
-  const showBrief = !!proposal && !confirming && (planBase || (planSeen && anyPlanCard(cards)))
+  // The first time, the plan also waits while the chat asks a pick question that settles the research goal (its focus or the decision it serves), so its steps show complete only once
+  // the goal follows best practice; a goal that already does gets no such question, and the plan opens right after the confirmation (Tamy, 2026-12-08: "just display the steps complete
+  // after AI has asked the relevant pick questions", "just about the goal"). Once shown, it stays while later questions are asked.
+  const askingGoal = !!pending?.about && !!pending.choices?.length
+  const showBrief = !!proposal && !confirming && (planSeen ? anyPlanCard(cards) : planBase && !askingGoal)
+  if (showBrief && !planSeen) setPlanSeen(true)
   const readyToBuild = canBuild && planComplete && showBrief && !!settings
   /**
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without

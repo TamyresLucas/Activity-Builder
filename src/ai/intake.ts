@@ -76,6 +76,8 @@ export interface Clarification {
   choices?: { label: string; description?: string }[]
   /** The choices are checkboxes: the researcher may pick more than one (learning objectives). */
   multiple?: boolean
+  /** A pick question that settles the research goal (its focus or the decision it serves): the Study Plan waits for it the first time (Tamy, 2026-12-08: "just about the goal"). */
+  about?: 'focus' | 'purpose'
 }
 
 /** What the AI understood from the researcher: the goal, the learning objectives and any questions they brought, with the audience the researcher chose. */

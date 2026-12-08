@@ -46,6 +46,8 @@ const APPROVED = { type: Type.BOOLEAN, description: 'True only when the research
 
 /** What a question to the researcher is about (`ask_researcher`'s `about`). */
 export const ASK_TOPICS = ['focus', 'purpose', 'audience', 'objectives', 'details', 'other'] as const
+/** The topics whose pick question settles the research goal (`Clarification.about`). */
+export const GOAL_PICK_TOPICS = ['focus', 'purpose'] as const
 
 export const AGENT_TOOLS: FunctionDeclaration[] = [
   {
@@ -432,7 +434,9 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         .map((c) => ({ label: str((c as Record<string, unknown>)?.label), description: str((c as Record<string, unknown>)?.description) || undefined }))
         .filter((c) => c.label)
         .slice(0, 4)
-      return done({ ...state, ask: { question, ...(choices.length >= 2 && offersPicks(args.about, state) ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked, ...(args.about === 'purpose' ? { purposeAsked: true } : {}) })
+      const picks = choices.length >= 2 && offersPicks(args.about, state)
+      const part = GOAL_PICK_TOPICS.find((t) => t === args.about)
+      return done({ ...state, ask: { question, ...(picks ? { choices, ...(part ? { about: part } : {}) } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked, ...(args.about === 'purpose' ? { purposeAsked: true } : {}) })
     }
     default:
       return refuse(`unknown tool ${name}`)
