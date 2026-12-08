@@ -48,6 +48,7 @@ import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type Stimulus, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
 import { OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
+import { READ_CONFIRM } from '../intake/agent'
 import { OpeningMessage } from './OpeningMessage'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
@@ -604,7 +605,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   // The plan shows the goal, objectives and audience only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
   // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
   // Never an empty panel: only cards with content are shown (Tamy, 2026-11-27), so with none (the goal held back again while the chat asks about the focus) the panel waits too.
-  const showBrief = !!proposal && (planBase || (planSeen && anyPlanCard(cards)))
+  // Until the researcher confirms the reading of what they shared ("Did I get that right?"), the plan waits (Tamy, 2026-12-08: "until user confirms, it's only when Study plan should be displayed").
+  const confirming = !!proposal?.clarifications?.some((c) => c.question === READ_CONFIRM)
+  const showBrief = !!proposal && !confirming && (planBase || (planSeen && anyPlanCard(cards)))
   const readyToBuild = canBuild && planComplete && showBrief && !!settings
   /**
    * "Improve it, or build it as written?" was the researcher's one question before drafting (Jilleun, Zolin and Amy, 2026-11-17): once they answer it, the interview is drafted without

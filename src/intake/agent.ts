@@ -137,7 +137,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
       properties: {
         question: { type: Type.STRING },
         reply: { type: Type.STRING, description: 'What you now understand, in one or two sentences, shown before your question (see HOW TO REPLY). Never repeat the question.' },
-        choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers.' },
+        choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers, when choosing is the natural answer: the focus, a short set of likely answers, right after the researcher confirmed your reading of what they shared, or when they ask for ideas. Not on your first reply to a file or pasted text, and not for the decision the findings serve unless they just confirmed your reading or asked for ideas: then ask openly.' },
         about: { type: Type.STRING, enum: [...ASK_TOPICS], description: 'What the question is about. Never ask about something the plan already has: a question about the audience is refused once the plan has an audience profile.' },
       },
       required: ['question'],
@@ -200,14 +200,38 @@ export interface AgentState {
   purposeAsked?: boolean
   /** The researcher asked to build now (Build study before the plan was ready): nothing more is asked. */
   skip?: boolean
+  /** This turn answers a file or pasted text: the researcher first checks what was read, so its question comes with no picks, unless it is the focus (`offersPicks`). */
+  firstRead?: boolean
+  /** The researcher asked for ideas or said they are not sure, in this message: picks help them choose (`offersPicks`). */
+  wantsIdeas?: boolean
 }
+
+/**
+ * When the chat offers picks (Tamy, 2026-12-08: "it asks me to pick stuff even though I wanted to chat first … identifying the right time to offer picks can be tricky. We need to be very
+ * intentional about this"). Picks are offered when choosing is the natural answer, never to hurry the researcher:
+ * - the focus, when what they shared pulls in several directions: choosing where to start is the question;
+ * - when they ask for ideas or say they are not sure;
+ * - a question with a short set of likely answers (the audience's concrete groups, the kind of material, keep or remove), once the plan's first read was confirmed.
+ * Never on the first reply to a file or pasted text (it says back what was read, for them to check), and never for the decision the findings serve (their own aim: asked openly, with
+ * examples in the question's words), unless they asked for ideas. Questions the rules ask (market, mode, keep as written) are not this rule's: their answers are a fixed set.
+ */
+export const offersPicks = (about: unknown, state: Pick<AgentState, 'firstRead' | 'wantsIdeas'>): boolean =>
+  about === 'focus' || !!state.wantsIdeas || (!state.firstRead && about !== 'purpose')
+
+/** The question the first reply to a file or pasted text ends with: the researcher checks what was read before anything else is asked (Tamy, 2026-12-08: "AI should ask first for
+ * confirmation and then if user confirm but does not reply anything else, AI asks for picks"). */
+export const READ_CONFIRM = 'Did I get that right?'
+
+/** The researcher asks for ideas or says they don't know ("not sure", "any ideas?", "what would you suggest?"). */
+export const asksForIdeas = (text: string): boolean =>
+  /\b(?:not sure|unsure|no idea|(?:don'?t|do not) know|any ideas|ideas\?|suggest(?:ions?)?\b|options|help me (?:choose|decide|pick)|what would you (?:pick|choose|recommend|suggest)|you (?:pick|choose|decide))/i.test(text)
 
 /**
  * A research goal states why it matters or what decision it informs (the research goal checklist). When the researcher's words give everything the goal needs, the assistant writes it
  * without asking; when the purpose is missing, it asks for that alone instead of guessing it (Tamy, 2026-11-30: "If first input does not contain all the info, AI will ask specifically for
  * the missing info, not for the things user has already informed"). The logs showed briefs with a clear focus and no purpose written straight into a plan about half the time.
  */
-export const PURPOSE_MISSING = 'the researcher has not said what decision or action the findings serve, and the research goal needs it: write nothing yet and ask only that, with ask_researcher (about "purpose"), offering 2 to 4 likely decisions for their study as choices. Do not ask about anything they already said. Write the goal, audience and objectives once they answer.'
+export const PURPOSE_MISSING = 'the researcher has not said what decision or action the findings serve, and the research goal needs it: write nothing yet and ask only that, with ask_researcher (about "purpose"), as an open question in their terms, with two or three likely decisions for their study as examples in the question itself (for example "What will you decide with the findings, for example whether to launch it or how to talk about it?"), and no choices unless they asked for ideas. Do not ask about anything they already said. Write the goal, audience and objectives once they answer.'
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const DEVICES = ['any', 'desktop', 'mobile'] as const
@@ -390,6 +414,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       return done({ ...state, draft: { ...d, questions: d.questions.filter((_, i) => !drop.has(i)) } })
     }
     case 'ask_researcher': {
+      // The first reply to what they shared asks only whether it was read right, with no picks and not counted as a question about the plan.
+      if (state.firstRead) return done({ ...state, ask: { question: READ_CONFIRM } })
       const question = str(args.question)
       if (!question) return refuse('the question is empty')
       // Never asked who to interview once the plan has an audience (Tamy, 2026-11-27: it wrote the audience, then asked "Which employees should take part?"). The assistant says what it
@@ -402,7 +428,7 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
         .map((c) => ({ label: str((c as Record<string, unknown>)?.label), description: str((c as Record<string, unknown>)?.description) || undefined }))
         .filter((c) => c.label)
         .slice(0, 4)
-      return done({ ...state, ask: { question, ...(choices.length >= 2 ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked, ...(args.about === 'purpose' ? { purposeAsked: true } : {}) })
+      return done({ ...state, ask: { question, ...(choices.length >= 2 && offersPicks(args.about, state) ? { choices } : {}) }, asked: briefGaps(d) ? state.asked + 1 : state.asked, ...(args.about === 'purpose' ? { purposeAsked: true } : {}) })
     }
     default:
       return refuse(`unknown tool ${name}`)

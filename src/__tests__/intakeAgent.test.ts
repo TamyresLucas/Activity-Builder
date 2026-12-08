@@ -798,3 +798,43 @@ describe('readSummary (the first reply says back what was read)', () => {
     expect(readSummary(emptyDraft(), '')).toBe('')
   })
 })
+
+describe('when the chat offers picks (Tamy, 2026-12-08)', () => {
+  it('offers none on the first reply to a file, except for the focus, and none for the decision unless asked for ideas', async () => {
+    const { offersPicks, asksForIdeas } = await import('../intake/agent')
+    expect(offersPicks('purpose', { firstRead: true })).toBe(false)
+    expect(offersPicks('audience', { firstRead: true })).toBe(false)
+    expect(offersPicks('focus', { firstRead: true })).toBe(true)
+    expect(offersPicks('purpose', {})).toBe(false)
+    expect(offersPicks('purpose', { wantsIdeas: true })).toBe(true)
+    expect(offersPicks('audience', {})).toBe(true)
+    expect(asksForIdeas("I'm not sure yet, any ideas?")).toBe(true)
+    expect(asksForIdeas('We will decide whether to launch it.')).toBe(false)
+  })
+
+  it('drops the choices the model gives when picks are not offered', async () => {
+    const { runAgentTool } = await import('../intake/agent')
+    const { emptyDraft } = await import('../intake/system')
+    const args = { question: 'What will you decide with the findings?', about: 'purpose', choices: [{ label: 'Launch' }, { label: 'Message' }] }
+    const r = runAgentTool({ draft: emptyDraft(), ask: null, asked: 0 }, 'ask_researcher', args)
+    expect(r.state.ask?.question).toMatch(/decide/)
+    expect(r.state.ask?.choices).toBeUndefined()
+    // Once the researcher confirmed the reading, picks are offered.
+    expect(runAgentTool({ draft: emptyDraft(), ask: null, asked: 0, wantsIdeas: true }, 'ask_researcher', args).state.ask?.choices).toHaveLength(2)
+  })
+
+  it('ends the first reply to a file with "Did I get that right?" and nothing else asked', async () => {
+    const { runAgentTool, READ_CONFIRM } = await import('../intake/agent')
+    const { emptyDraft } = await import('../intake/system')
+    const r = runAgentTool({ draft: emptyDraft(), ask: null, asked: 0, firstRead: true }, 'ask_researcher', { question: 'What will you decide?', about: 'purpose', choices: [{ label: 'A' }, { label: 'B' }] })
+    expect(r.state.ask).toEqual({ question: READ_CONFIRM })
+    expect(r.state.asked).toBe(0)
+    expect(r.state.purposeAsked).toBeUndefined()
+  })
+
+  it('reads a bare confirmation, and not a confirmation with more to say', async () => {
+    const { onlyConfirms } = await import('../ai/intakeAgent')
+    for (const t of ['yes', 'Yes, that\'s right!', 'looks good', 'Correct', 'yep, all good', 'you got it right']) expect(onlyConfirms(t), t).toBe(true)
+    for (const t of ['yes, but the audience is only Mexico City', 'no', 'The goal is wrong']) expect(onlyConfirms(t), t).toBe(false)
+  })
+})

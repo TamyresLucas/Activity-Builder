@@ -256,3 +256,17 @@ describe('Improve it on landing', () => {
   })
 })
 
+
+describe('carryReviewed (Build study makes the changes the review showed, Tamy 2026-12-08)', () => {
+  it('moves each change onto the built question with the same wording, and drops one whose question is gone', async () => {
+    const { carryReviewed } = await import('../suggestions')
+    const texts = new Map([['p1', 'How do you feel when you eat chips?'], ['p2', 'Tell me about your snacks.'], ['p3', 'Removed question?']])
+    const base = { id: 'x', label: 'Question', original: 'o', improved: 'i', reason: 'r', size: 'major' as const }
+    const out = carryReviewed(
+      [{ ...base, key: 'q:p1:guidance' }, { ...base, key: 'q:p2:text' }, { ...base, key: 'combine:p1:p2' }, { ...base, key: 'q:p3:text' }, { ...base, key: 'goal' }],
+      texts,
+      [{ id: 'b2', text: 'Tell me about your snacks.' }, { id: 'b1', text: 'How do you feel when you eat chips?' }],
+    )
+    expect(out.map((c) => c.key)).toEqual(['q:b1:guidance', 'q:b2:text', 'combine:b1:b2', 'goal'])
+  })
+})

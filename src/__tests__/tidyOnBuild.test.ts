@@ -102,3 +102,14 @@ describe('tidyOnBuild', () => {
     expect(tidyOnBuild(a)).toBe(a)
   })
 })
+
+describe('the researcher\'s welcome at Build (Tamy, 2026-12-08: Lev\'s welcome was replaced)', () => {
+  it('is never swapped for the standard sentences; an AI-written one still is fixed', () => {
+    const theirs = 'Hi! Thanks for taking the time to chat with us. We will talk about snacks.'
+    const mine = tidyOnBuild(study([{}], { welcome: theirs, inferred: [] }))
+    expect(mine.welcome).toBe(theirs)
+    const written = tidyOnBuild(study([{}], { welcome: theirs, inferred: ['welcome'] }))
+    expect(evaluate(study([{}], { welcome: theirs, inferred: [] })).findings.some((f) => f.rule === 'QLT-WEL')).toBe(true)
+    expect(written.welcome).not.toBe(theirs)
+  })
+})

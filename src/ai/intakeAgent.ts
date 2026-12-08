@@ -5,7 +5,7 @@ import { render } from '../../server/template'
 import { SKIP_ASKED } from '../intake/skip'
 import { cutNote, lengthNote, statedMinutes } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
-import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
+import { AGENT_KINDS, AGENT_TOOLS, asksForIdeas, READ_CONFIRM, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, nextAsk, type Ask, type Draft } from '../intake/system'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, type BriefField } from '../types'
 import { aiError, noteAiResult } from './availability'
@@ -139,6 +139,13 @@ function pushUser(history: Content[], parts: Part[]) {
   else history.push({ role: 'user', parts })
 }
 
+/** What the reply says after the researcher confirmed the reading, before the picks. */
+export const CONFIRMED_THANKS = 'Thanks for confirming.'
+
+/** The researcher only confirms ("yes", "that's right", "looks good"), with nothing else to add. */
+export const onlyConfirms = (text: string): boolean =>
+  /^\s*(?:yes|yep|yeah|yup|correct|right|exactly|sure|ok(?:ay)?|perfect|great|all good|looks (?:good|right|correct)|(?:that'?s|that is|you got it) (?:right|correct|it)|you got (?:it|that) right|spot on)\b[\s,.!]*(?:(?:that'?s|it'?s|all|you got it|thanks?|thank you|correct|right|good)[\s,.!]*)*$/i.test(text)
+
 /**
  * What the rules read from the researcher's message or file beyond the plan summary, for the first reply's recap (Tamy, 2026-12-08): the reply says back what was identified, so the
  * researcher can confirm it was understood, and an item counted here is never left out or guessed.
@@ -195,12 +202,13 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   }
   // A rating that came with its answers listed but no scale takes them as its scale, so the assistant never has to ask about it (Tamy, 2026-11-10).
   draft = withListedScales(draft)
-  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written', ...(turn.previous?.agentAskedPurpose ? { purposeAsked: true } : {}), ...(turn.skip ? { skip: true } : {}) }
+  let state: AgentState = { draft, ask: null, asked: turn.previous?.agentAsked ?? 0, locked: turn.mode === 'as-written', ...(turn.previous?.agentAskedPurpose ? { purposeAsked: true } : {}), ...(turn.skip ? { skip: true } : {}), ...(turn.attached ? { firstRead: true } : {}), ...(asksForIdeas(turn.text) || (turn.pending?.clarification.question === READ_CONFIRM && onlyConfirms(turn.text)) ? { wantsIdeas: true } : {}) }
   const size = history.length
   // Asked on the prompt's writing model only when the turn writes plan content (see `turnWrites`).
   const writes = turnWrites(turn.text, draft, turn.mode)
   // The language is never mentioned (Tamy, 2026-12-02: "don't mention the language"; the detector read "I want a customer support study" as another language). Studies are written in
   // English whatever the researcher writes in (`FEATURES.otherLanguages`, and the server's English-only rule).
+  const confirmedRead = turn.pending?.clarification.question === READ_CONFIRM && onlyConfirms(turn.text)
   const lead = [
     `The plan now:\n${planForAgent(draft)}`,
     turn.pending?.clarification.question ? `The chat last asked: ${turn.pending.clarification.question}` : '',
@@ -216,7 +224,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // "I've read your N questions" only when the rules read some: with none it said "I've read your 0 questions" (Kirsten's walkthrough, Tamy 2026-12-02).
     // A file's first reply confirms it was read in a few words and names what shapes the study, with no example sentence to copy (Tamy, 2026-11-30, UX writing review of "Your survey
     // contains 7 questions on… You name internal personnel and general users as the target group.": it repeated the file back in form words and asked with no reason).
-    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}. Here's what I took from it:\" (never a list of what the questions cover)` : 'one short sentence that says you read what they shared and here is what you took from it, without describing it; it holds no questions, so never mention questions or a number'}; then (1b) what you took from it, so they can check you understood (Tamy, 2026-12-08: \"I want AI to acknowledge what it identified from the file\"): one bullet per item in the plan and the list below that came from what they shared, a bold label and one short sentence in everyday words, saying it back briefly rather than quoting it in full: **Goal**, **Audience**, **Learning objectives** (how many, and each in a few words), **Welcome and goodbye**, **Guidance for the AI interviewer**, **Length**, **Study details**; skip an item they did not give, never guess one${readSummary(draft, [turn.text, attachedText].join('\n'))}; then a line, not a bullet: \"Tell me if I've misread anything.\"; then each part below that applies as its own bullet (a line starting with \"- \"), a bold label and one sentence (Tamy, 2026-12-02: structured replies): (2) when the questions cover unrelated topics: \"- **Focus:** they pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"- **Groups:** you also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"- **Decision:** you haven't said yet what you'll decide with the findings.\" (Tamy, 2026-12-08: never add \"I'll ask about that next\": the question follows anyway.) Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}. Here's what I took from it:\" (never a list of what the questions cover)` : 'one short sentence that says you read what they shared and here is what you took from it, without describing it; it holds no questions, so never mention questions or a number'}; then (1b) what you took from it, so they can check you understood (Tamy, 2026-12-08: \"I want AI to acknowledge what it identified from the file\"): one bullet per item in the plan and the list below that came from what they shared, a bold label and one short sentence in everyday words, saying it back briefly rather than quoting it in full: **Goal**, **Audience**, **Learning objectives** (how many, and each in a few words), **Welcome and goodbye**, **Guidance for the AI interviewer**, **Length**, **Study details**; skip an item they did not give, never guess one${readSummary(draft, [turn.text, attachedText].join('\n'))}; then stop there: end by calling ask_researcher with the question \"${READ_CONFIRM}\" (about \"other\", no choices), and do not raise or ask about anything missing yet (Tamy, 2026-12-08: \"AI should ask first for confirmation and then if user confirm but does not reply anything else, AI asks for picks\"); what is missing comes in your next reply. Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    confirmedRead ? `The researcher confirmed your reading of what they shared, and said nothing else. Write no reply text (no summary, no bullets): call ask_researcher with only a short question about the first thing still missing (the focus when the questions pull in unrelated directions, then which groups when they name very different groups and do not say all are meant, then the decision the findings serve, then anything else the plan lacks) and give 2 to 4 likely answers for their study in its choices (required here: Tamy, 2026-12-08, once they confirm, the reply is the picks). If nothing is missing, say so in one sentence and carry on.` : '',
     stimuliNote(turn.stimuli, turn.newStimuli),
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : turn.newStimuli?.length && !turn.attached ? 'The researcher sent the stimuli with no message.' : 'The researcher sent the file with no message.',
   ].filter(Boolean)
@@ -338,7 +347,10 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
   // button: it is a line of the chat's plan-ready message (`planReadyText`), answered by typing or by clicking Build study (Tamy, 2026-11-27).
   // There is no Build study button (Jilleun, Zolin and Amy, 2026-11-17): the chat asks "Ready for me to build the study?" itself, so a sentence telling the researcher to click it, or that "a draft to review comes
   // next", is dropped from every reply (the saved prompt still asks for them; live tests, 2026-11-17).
-  const proposal = await proposalFrom(state, turn, [withoutNextStep(reply), formatIntro].filter(Boolean).join('\n\n'))
+  // After the researcher confirmed the reading, the reply is the question and its picks alone (Tamy, 2026-12-08: "you don't need to display this. This whole reply should be AI offering picks").
+  // A short thanks leads it, so the picks don't arrive without a word (Tamy, 2026-12-08: "we should have a text something like thanks for... and then the picks").
+  const shown = confirmedRead && state.ask?.choices?.length ? CONFIRMED_THANKS : reply
+  const proposal = await proposalFrom(state, turn, [withoutNextStep(shown), formatIntro].filter(Boolean).join('\n\n'))
   if (held) proposal.suggested = held
   if (typeof state.broughtContent === 'boolean') proposal.broughtContent = state.broughtContent
   return { proposal, pending: state.ask ? { kind: pendingKind, intro: '', clarification: state.ask, rounds: state.asked } : null }

@@ -73,6 +73,10 @@ export function applyChange(activity: Activity, change: SuggestedChange): { acti
     const q = activity.questions.find((x) => x.id === first)
     return q && same(q.options.join('\n')) ? done({ ...activity, questions: activity.questions.map((x) => (x.id === first ? { ...x, options: change.improved.split('\n') } : x)) }) : skip
   }
+  if (kind === 'q' && second === 'guidance') {
+    const q = activity.questions.find((x) => x.id === first)
+    return q && same(q.aiContext ?? '') ? done({ ...activity, questions: activity.questions.map((x) => (x.id === first ? { ...x, aiContext: change.improved } : x)) }) : skip
+  }
   if (kind === 'combine') {
     const keep = activity.questions.find((x) => x.id === first)
     const drop = activity.questions.find((x) => x.id === second)
@@ -120,4 +124,19 @@ export function applyAndRecord(activity: Activity): Activity {
     improvements[change.key] = { original: improvements[change.key]?.original ?? change.original, improved: change.improved, reason: change.reason }
   }
   return { ...next, improvements }
+}
+
+/**
+ * The changes the review showed in the New study chat, moved onto the study as built (Tamy, 2026-12-08: Build study with Improve my questions on made other changes than the review listed,
+ * because it asked the AI again). The review ran on its own copy of the study, so each question id in a change's key is matched to the built question with the same wording (`texts`: the
+ * review's question ids and their wording). A change whose question is not in the built study (removed by the review, or reworded since) is dropped.
+ */
+export function carryReviewed(changes: SuggestedChange[], texts: Map<string, string>, questions: { id: string; text: string }[]): SuggestedChange[] {
+  const byText = new Map<string, string>()
+  for (const q of questions) if (!byText.has(q.text.trim())) byText.set(q.text.trim(), q.id)
+  return changes.flatMap((c) => {
+    const parts = c.key.split(':')
+    const mapped = parts.map((part) => (texts.has(part) ? byText.get(texts.get(part)!.trim()) : part))
+    return mapped.every(Boolean) ? [{ ...c, key: mapped.join(':') }] : []
+  })
 }

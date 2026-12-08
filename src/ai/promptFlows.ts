@@ -44,7 +44,7 @@ export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'welcome-goodbye-review', docTab: 'Welcome and goodbye review', calledFrom: 'src/ai/wording.ts', patterns: ['evaluator-optimizer', 'guardrail', 'fallback-chain', 'human-in-the-loop'], template: '665decaad8' },
   { slug: 'fix', docTab: 'Fix', calledFrom: 'src/ai/fix.ts', patterns: ['guardrail', 'fallback-chain', 'human-in-the-loop'], template: '06ea527df8' },
   { slug: 'shorten-interview', docTab: 'Shorten the interview', calledFrom: 'src/ai/fix.ts', patterns: ['guardrail', 'prompt-chaining', 'fallback-chain', 'human-in-the-loop'], template: '3537f30187' },
-  { slug: 'improve-content', docTab: 'Improve content', calledFrom: 'src/ai/improve.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: 'eae7ba7d88' },
+  { slug: 'improve-content', docTab: 'Improve content', calledFrom: 'src/ai/improve.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'human-in-the-loop', 'fallback-chain'], template: '70a2b75e23' },
   { slug: 'improve-repair', docTab: 'Improve content', calledFrom: 'src/ai/improve.ts', patterns: ['evaluator-optimizer', 'guardrail'], template: 'b269eadd57' },
   { slug: 'learning-objectives', docTab: 'Learning objectives', calledFrom: 'src/ai/objectives.ts', patterns: ['guardrail', 'fallback-chain', 'human-in-the-loop'], template: '1dfd127c80' },
   { slug: 'questions-from-type', docTab: 'Questions from a research type', calledFrom: 'src/ai/populate.ts', patterns: ['prompt-chaining', 'evaluator-optimizer', 'guardrail', 'fallback-chain'], template: 'e83762f793' },

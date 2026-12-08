@@ -69,3 +69,11 @@ describe('what the researcher finds on arriving in the builder', () => {
     expect(options('as-written')).toEqual(['Library', 'Sports center'])
   })
 })
+
+describe('a new study does not inherit the sample\'s changes (Tamy, 2026-12-08)', () => {
+  it('has no recorded or waiting changes from the sample study', () => {
+    const a = buildActivity(proposal, 'ai-interview', 'P', { language: 'English', recordVideo: false } as any, 'as-written')
+    expect(a.improvements).toBeUndefined()
+    expect(a.suggestedChanges).toBeUndefined()
+  })
+})

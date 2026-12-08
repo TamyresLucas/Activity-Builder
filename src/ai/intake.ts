@@ -578,6 +578,9 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
     // in their words and not tagged; with none, the AI infers one from the brief (see withBackground), tagged Inferred.
     backgroundContext: backgroundFromDetails(proposal.details) || undefined,
     backgroundFiles: undefined,
+    // Nor are its recorded or waiting changes (Tamy, 2026-12-08: the sample's "q:q7:text" showed up in built studies).
+    improvements: undefined,
+    suggestedChanges: undefined,
     id: `activity-${Date.now().toString(36)}`,
     name: fitName(proposal.name) || 'New research study',
     projectName,

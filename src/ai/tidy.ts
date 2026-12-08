@@ -115,6 +115,8 @@ function fixFor(activity: Activity, f: Finding): ActivityAction[] | null {
     const written = split ? splitWritten(activity, split.objectiveId, split.parts) : null
     return written ? actionsFor(activity, { kind: 'objectives', objectives: written.objectives, links: written.links }) : null
   }
+  // A welcome the researcher wrote is theirs: the build never swaps it for the standard sentences (Tamy, 2026-12-08: Lev's welcome was replaced at Build); the quality check still notes what it lacks.
+  if (f.rule === 'QLT-WEL' && !activity.inferred?.includes('welcome')) return null
   // The welcome basics and the interview's length have a rules fix of their own (the standard sentences; lower probe depth on the later questions).
   const result = f.rule === 'QLT-WEL' || f.rule === 'QLT-4' ? fallbackFix(activity, [f]) : fixByRules(activity, [f])
   return result ? actionsFor(activity, result) : null

@@ -198,3 +198,26 @@ describe('a question that asks two things keeps both (Tamy, 2026-11-10)', () => 
     expect(out.questions[0].text).toBe('What do you like most about the library?')
   })
 })
+
+describe('the researcher\'s guidance for the AI moderator (Tamy, with Lev, 2026-12-08)', () => {
+  it('is sent with its open-ended question, and a better one waits as a suggested change', async () => {
+    vi.mocked(askJson).mockResolvedValue({ goal: null, objectives: null, welcome: null, goodbye: null, combine: [], questions: [{ n: 1, text: null, options: null, guidance: 'Listen for what drives satisfaction; ask for one recent visit as an example, without suggesting reasons.', guidance_reason: 'Names an example to ask for.', reason: 'x', size: 'minor' }] })
+    const a = study()
+    const out = await improveContent(a, { record: ['q:a'], silent: [] })
+    const sent = JSON.stringify(vi.mocked(askJson).mock.calls[0][1])
+    expect(sent).toContain('Listen for what drives satisfaction and probe for examples.')
+    const change = out.suggestedChanges?.find((c) => c.key === 'q:a:guidance')
+    expect(change).toMatchObject({ original: a.questions[0].aiContext, size: 'major', reason: 'Names an example to ask for.' })
+    expect(out.questions[0].aiContext).toBe(a.questions[0].aiContext)
+    const { applySuggestions } = await import('../suggestions')
+    expect(applySuggestions(out).activity.questions[0].aiContext).toMatch(/one recent visit/)
+  })
+
+  it('does not send guidance the AI wrote itself', async () => {
+    vi.mocked(askJson).mockResolvedValue({ questions: [] })
+    const a = study()
+    a.questions[0] = { ...a.questions[0], inferred: ['aiContext'] }
+    await improveContent(a, { record: ['q:a'], silent: [] })
+    expect(JSON.stringify(vi.mocked(askJson).mock.calls[0][1])).not.toContain('"guidance"')
+  })
+})

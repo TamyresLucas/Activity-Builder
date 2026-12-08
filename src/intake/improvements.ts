@@ -103,6 +103,7 @@ function step(c: SuggestedChange): string[] {
   if (c.key.startsWith('split:')) return [`Split into ${c.improved.split('\n').filter(Boolean).map((t) => quote(t, 90)).join(' and ')}${stop(c.improved)}`]
   if (c.key.startsWith('combine:')) return [`Combine them into ${quote(c.improved)}${stop(c.improved)}`]
   if (c.key.endsWith(':options')) return [c.original.trim() ? `Change answer options to: ${options(c.improved)}.` : `Add answer options: ${options(c.improved)}.`]
+  if (c.key.endsWith(':guidance')) return [`Change the guidance for the AI interviewer to ${quote(c.improved)}${stop(c.improved)}`]
   if (c.key.endsWith(':focus')) return [`Reword to ${quote(c.improved)}${stop(c.improved)}`, 'Let the moderator ask the rest as follow-ups.']
   return [`Reword to ${quote(c.improved)}${stop(c.improved)}`]
 }

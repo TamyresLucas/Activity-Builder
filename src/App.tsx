@@ -16,7 +16,7 @@ import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
-import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind } from './types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type SuggestedChange } from './types'
 import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -28,7 +28,7 @@ import { contentKey, untouchedSinceBuild } from './builtContent'
 import { reviseReviewStep, type ReviewStep } from './ai/reviseStep'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
-import { applyAndRecord, applyChange, applySuggestions } from './suggestions'
+import { applyAndRecord, applyChange, applySuggestions, carryReviewed } from './suggestions'
 import { blankActivity } from './blankActivity'
 import { draftChat, removeDraftChat, saveDraftChat } from './intakeDrafts'
 import type { ScratchPlan } from './scratchPlan'
@@ -185,6 +185,8 @@ export default function App() {
   projectRef.current = project
   const seenQuestions = useRef<Record<string, Set<string>>>({})
   const improveRef = useRef<(id: string) => Promise<void>>(async () => undefined)
+  /** The changes the New study chat's review showed, with its questions' wording, for Build study with Improve my questions on (`carryReviewed`). */
+  const reviewedRef = useRef<{ changes: SuggestedChange[]; texts: Map<string, string> } | null>(null)
   // Before "Improve it, or build it as written?": what improve-content would change in the researcher's own questions, as suggestions only (nothing is applied; Tamy, 2026-11-13).
   // The New study chat is not told the project's name or its other studies (Tamy, 2026-11-17): the prototype has one project holding unrelated studies, so neither may shape how a
   // study's questions are suggested or reviewed.
@@ -295,6 +297,8 @@ export default function App() {
     // A question the review recommends removing gets no other suggestion (Tamy, 2026-11-17): its key names its id (q:<id>:…, split:<id>, combine:<id>:<id>).
     const gone = new Set([...removed, ...(cut?.questions ?? []).map((q) => asked[q.number - 1]?.id).filter(Boolean)])
     const changes = (out.suggestedChanges ?? []).filter((c) => ![...gone].some((id) => c.key.split(':').includes(id as string)))
+    // Kept so Build study makes exactly these changes, not a second, different reading (Tamy, 2026-12-08).
+    reviewedRef.current = { changes, texts: new Map(created.questions.map((q) => [q.id, q.text])) }
     return { changes, fit }
   })
   // Every study already in the project (the one open included): a new study's name must differ from them (Tamy, 2026-11-09).
@@ -1037,7 +1041,7 @@ export default function App() {
           else if (key === 'welcome' || key === 'goodbye') dispatch({ type: 'UPDATE_META', updates: { [key]: imp.original } })
           else {
             const [, id, field] = key.split(':')
-            dispatch({ type: 'UPDATE_QUESTION', id, updates: field === 'options' ? { options: imp.original.split('\n') } : { text: imp.original } })
+            dispatch({ type: 'UPDATE_QUESTION', id, updates: field === 'options' ? { options: imp.original.split('\n') } : field === 'guidance' ? { aiContext: imp.original } : { text: imp.original } })
           }
         }
         drop(list(keys))
@@ -1199,7 +1203,16 @@ export default function App() {
     if (url) created = { ...created, questions: withLink(created.questions, url) }
     // The images and videos attached in the chat that no question shows yet go on Description elements of their own (Tamy, 2026-12-04).
     created = withStimuli(created, intake.stimuli)
-    created = await improveContent(created, improveWho(created, intake.proposal, said, intake.mode, fromTemplate))
+    const who = improveWho(created, intake.proposal, said, intake.mode, fromTemplate)
+    // Improve my questions on, after a review: the researcher's own content gets the changes the review showed, and only those (Tamy, 2026-12-08: the build had asked again and changed
+    // other questions and their welcome); what the AI wrote itself is still written well.
+    const reviewed = intake.mode === 'review' && !fromTemplate ? reviewedRef.current : null
+    reviewedRef.current = null
+    if (reviewed) {
+      created = await improveContent(created, { record: [], silent: who.silent })
+      const carried = carryReviewed(reviewed.changes, reviewed.texts, created.questions)
+      created = carried.length ? { ...created, suggestedChanges: [...(created.suggestedChanges ?? []), ...carried] } : created
+    } else created = await improveContent(created, who)
     return { created, fromTemplate }
   }
   /** The settings the researcher confirmed, kept while the study waits for the link a research method asks for. */

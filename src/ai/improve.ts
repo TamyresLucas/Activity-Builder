@@ -10,7 +10,7 @@ import { missingWelcomeItems } from '../quality/welcome'
 import { newId } from '../data/seed'
 import { tidy, usable } from '../suggestionText'
 import { writeObjectives } from './objectives'
-import { MAX_CHOICES, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, canRemove, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
+import { MAX_CHOICES, MAX_CONTEXT_LENGTH, MIN_CHOICES, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MAX_OPTION_LENGTH, MAX_QUESTION_LENGTH, MIN_OBJECTIVE_LENGTH, MIN_OBJECTIVES, MIN_QUESTION_LENGTH, canRemove, objectivesOf, type Activity, type ChangeSize, type Improvement, type InferredField, type Question, type SuggestedChange } from '../types'
 
 /** What can be improved: the research goal, the learning objectives, the welcome and goodbye messages and each question (its text and its answer options). */
 export type Target = 'goal' | 'objectives' | 'welcome' | 'goodbye' | `q:${string}`
@@ -32,10 +32,11 @@ const SYSTEM = `You improve the wording of a market research study so it follows
 - goal: it must meet EVERY item of this checklist, so an item that is not met is a reason to rewrite it: G1. Says what to learn, with a verb such as understand, identify, measure or compare, not what to sell, announce or prove. G2. Says why it matters: the decision or action the findings will inform. G3. Is one goal for the whole study, with one aim. What the study sets out to learn in detail is written as separate learning objectives, so the goal is not a list of unrelated topics, and it is small enough to answer in a single study. G4. Is neutral. It does not assume the answer or set out to confirm a belief (no "prove that", "show that", "confirm that"). G5. Is specific: it names the subject (product, behaviour or segment) and the angle (why, how, how much), and avoids vague words such as "insights", "feedback" or "things". G6. Describes what the study should teach, not the method or the questions to ask. G7. Fits the data collection mode: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey. When the goal does not say why it matters (G2), add the decision or action the findings will inform, from what the study says, or in plain generic words (for example "so we can decide what to improve"). 150 to 500 characters.
 - objectives: 2 to 5 lines, the same number as given when it is at least 2; when fewer than 2 are given you MUST answer with 2 or 3, keeping the given one and adding the other main part of the goal; each one sentence of 10 to 200 characters that starts with a verb (Understand, Identify, Compare …) and says one thing to learn; never leading, never a method or a decision.
 - questions: a question that assumes an experience some respondents may not have had (that they used, bought, felt or had a problem with something) MUST be reworded so it works for everyone, for example with "if any" or "if you did". A question that opens with a yes/no verb (Do, Did, Does, Has, Have, Is, Are, Was, Would, Can, Could, Will, Should) MUST be rewritten to open with What, How, Which, Tell me or Describe. ONE question only (never two joined by "and" or "or", never a trailing "and why?": the moderator probes the why), neutral (no leading or loaded words), 35 words or fewer at about a grade 8 reading level, not opening an open question with a yes/no verb, no vague frequency words (often, usually, recently) without a timeframe, no skip logic ("if you answered yes"), no "which of the following" wording on an open question. Never drop part of what a question asks. When one question asks two different things, leave "text" null and give both in "split": [first question, second question], each following these rules. When the text holds several questions each ending in "?", keep the most important one in "text" and give the others in "probes" (the moderator asks them as follow-ups). Answer options (choice questions): distinct, mutually exclusive, plain, at most 250 characters, the same number as given and in the same order.
+- guidance (given with an open-ended question as "guidance": what the researcher tells the AI moderator to listen for and probe): keep it as written unless it truly gets better for the moderator; improve it when it is vague about what to listen for, would make the moderator lead or suggest answers, contradicts the question, or misses an obvious follow-up the objective needs. Keep its intent, its examples and every fact. Answer "guidance": the improved text, or null when it is fine (most are), with a "guidance_reason".
 - welcome and goodbye: warm and plain, keep every fact it states (length, recording, confidentiality, voluntary), welcome at most 500 characters and goodbye at most 800.
 For every item you change, also say how big the change is in "size": "minor" when what it asks or says stays the same (spelling, grammar, a clearer word, a yes/no opener turned into What or How, a trailing "and why" dropped, "if any" added, a missing answer option added); "major" when it changes what the item asks or says (a question narrowed or widened, or split into two questions, answer options changed or removed, an objective's meaning changed, an objective added, or the goal's aim or purpose added or changed). When unsure, choose "major".
 "combine": when two of the questions ask for the same information in other words (a respondent would give the same answer to both), suggest combining them: give the earlier question's number in "n", the later one's in "with", and one combined question in "text" that keeps what both ask, following the question rules above. Suggest it only for a true repeat, never for two questions on the same topic that ask different things. A combine is always a major change. Otherwise answer an empty list.
-For every item you change give a "reason": at most 14 words, plain, saying what got better (for example "Asks one thing at a time."). Reply with JSON only: {"goal": {"text": string, "reason": string, "size": "minor" | "major"} | null, "objectives": {"items": string[], "reason": string, "size": "minor" | "major"} | null, "welcome": {"text": string, "reason": string, "size": "minor" | "major"} | null, "goodbye": {"text": string, "reason": string, "size": "minor" | "major"} | null, "questions": [{"n": the question's number, "text": string | null, "options": string[] | null, "split": [string, string] | null, "probes": string[] | null, "reason": string, "size": "minor" | "major"}], "combine": [{"n": the earlier question's number, "with": the later question's number, "text": string, "reason": string}]}`
+For every item you change give a "reason": at most 14 words, plain, saying what got better (for example "Asks one thing at a time."). Reply with JSON only: {"goal": {"text": string, "reason": string, "size": "minor" | "major"} | null, "objectives": {"items": string[], "reason": string, "size": "minor" | "major"} | null, "welcome": {"text": string, "reason": string, "size": "minor" | "major"} | null, "goodbye": {"text": string, "reason": string, "size": "minor" | "major"} | null, "questions": [{"n": the question's number, "text": string | null, "options": string[] | null, "split": [string, string] | null, "probes": string[] | null, "guidance": string | null, "guidance_reason": string, "reason": string, "size": "minor" | "major"}], "combine": [{"n": the earlier question's number, "with": the later question's number, "text": string, "reason": string}]}`
 
 const str = (v: unknown) => (typeof v === 'string' ? tidy(v) : '')
 const reasonOf = (v: unknown) => str(v).slice(0, REASON_MAX) || 'Clearer wording.'
@@ -48,7 +49,13 @@ export const IMPROVE_REPAIR = `You fix the wording of interview questions in a m
 
 
 /** One question of the model's answer: a rewrite, new options, or, for a question that asks two things, both as two questions (`split`) or the main one with the rest as probes. */
-interface Answer { n?: unknown; text?: unknown; options?: unknown; reason?: unknown; size?: unknown; split?: unknown; probes?: unknown }
+interface Answer { n?: unknown; text?: unknown; options?: unknown; reason?: unknown; size?: unknown; split?: unknown; probes?: unknown; guidance?: unknown; guidance_reason?: unknown }
+
+/**
+ * The guidance for the AI moderator the researcher wrote for an open-ended question (a discussion guide's "Objective:" note), sent to the review so it can recommend improving it (Tamy, with
+ * Lev, 2026-12-08). Guidance the AI wrote itself is not reviewed here.
+ */
+const theirGuidance = (q: Question) => q.kind === 'open-end' && !!q.aiContext?.trim() && !q.inferred?.includes('aiContext')
 
 /** Does the question ask two things (the two-in-one check, QLT-L1, marks it)? */
 const asksTwo = (activity: Activity, q: Question) => wordingFindings(activity, [q]).some((f) => f.rule === 'QLT-L1')
@@ -100,7 +107,7 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
     ...(targets.includes('objectives') ? { objectives: objectives.map((o) => o.text) } : {}),
     ...(targets.includes('welcome') ? { welcome: activity.welcome } : {}),
     ...(targets.includes('goodbye') ? { goodbye: activity.goodbye } : {}),
-    ...(questions.length ? { questions: questions.map((q) => ({ n: activity.questions.indexOf(q) + 1, kind: q.kind, text: q.text, ...(q.options.length ? { options: q.options } : {}) })) } : {}),
+    ...(questions.length ? { questions: questions.map((q) => ({ n: activity.questions.indexOf(q) + 1, kind: q.kind, text: q.text, ...(q.options.length ? { options: q.options } : {}), ...(theirGuidance(q) ? { guidance: q.aiContext.trim() } : {}) })) } : {}),
   }
   let raw: Record<string, unknown>
   try {
@@ -219,6 +226,9 @@ export async function improveContent(activity: Activity, who: Who): Promise<Acti
       if (waits) hold(`q:${q.id}:options`, `Question ${n}: answer options`, q.options.join('\n'), candidate.options.join('\n'), a.reason, size)
       else note(`q:${q.id}:options`, `q:${q.id}`, q.options.join('\n'), candidate.options.join('\n'), a.reason)
     }
+    // A rewrite of the researcher's guidance always waits for their answer: Improve my questions on takes it, off keeps their words (Tamy, with Lev, 2026-12-08).
+    const guidance = theirGuidance(q) ? str(a.guidance) : ''
+    if (guidance && guidance.length <= MAX_CONTEXT_LENGTH && guidance !== q.aiContext.trim()) hold(`q:${q.id}:guidance`, `Question ${n}: guidance for the AI interviewer`, q.aiContext, guidance, a.guidance_reason ?? a.reason, 'major')
     if (waits) candidate = { ...candidate, text: q.text, options: q.options }
     if (candidate !== current) next = { ...next, questions: next.questions.map((x) => (x.id === q.id ? candidate : x)) }
   }
