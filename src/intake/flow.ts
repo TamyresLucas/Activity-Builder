@@ -6,6 +6,7 @@ import { writtenBy } from './written'
 import { leavesItToTheAi, readReply } from './reply'
 import { skipsQuestions } from './skip'
 import { statesWhatToLearn } from './learningStated'
+import { LANGUAGES } from '../options'
 import { addedCountryIn, guardAsk, isGuardAsk, languageEither, replaceCountries, supportedCountryIn, supportedEither, supportedLanguageIn, type GuardMemory } from './guardrails'
 import { lengthPushback } from './length'
 import { isQuestionList } from './questionList'
@@ -35,7 +36,7 @@ export interface IntakeAi {
    * The intake agent (`src/ai/intakeAgent.ts`): every typed turn after the guardrails that the rules do not read first (see `advanceIntake`), when given. It throws when no model answers, and the rules flow
    * below takes the turn. A message with a file still goes to the document reading below.
    */
-  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean; attached?: string; skip?: boolean }) => Promise<{ proposal: Proposal; pending: Ask | null }>
+  agent?: (turn: { text: string; previous: Proposal | null; pending: Ask | null; mode: IntakeMode; source: string; seed?: boolean; objectivesTaken?: boolean; attached?: string; skip?: boolean; acknowledge?: string }) => Promise<{ proposal: Proposal; pending: Ask | null }>
   /** A document the system cannot read (a PDF), or a free-form request for changes: the full AI understanding of the message. */
   full: (text: string, file: IntakeFile | null, previous: Proposal | null, questionsOnly?: boolean) => Promise<Proposal>
 }
@@ -509,6 +510,9 @@ async function advanceCore(input: Input, ai: IntakeAi, progress?: Progress): Pro
 
 
 /** The questions the rules ask themselves (the AI's own clarifying questions and the choice of objectives are answered through the AI). */
+/** "the United States" reads well after "for"; a country name as it is. */
+const bareMarket = (country: string) => (/^united\s/i.test(country) ? `the ${country}` : country)
+
 const RULE_ASKS: Ask['kind'][] = ['goal', 'audience', 'objectives', 'scale', 'options', 'perspective', 'questions']
 
 /**
@@ -525,6 +529,8 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
     return { proposal: { ...proposal, ...(Object.keys(memory).length ? { guardrails: memory } : {}) }, pending: ask, usedAi: [] }
   }
   let resumeFrom: { previous: Proposal | null; pending: Input['pending'] } = { previous, pending }
+  /** The first sentence of the reply after a guardrail answer, so it acknowledges what the researcher just picked (Tamy, 2026-12-08: "first sentence should be about acknowledging previous reply"). */
+  let acknowledge = ''
 
   // The answer to a guardrail question: it is applied, and the turn that raised the question carries on.
   if (pending && isGuardAsk(pending)) {
@@ -541,6 +547,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
         const again = { ...pending, intro: pending.kind === 'country' ? `This project is set up for ${supportedEither()}.` : `I can only write studies in ${languageEither()} right now.` }
         return stopped(again, r.previous)
       }
+      acknowledge = pending.kind === 'country' ? (added ? `Thanks, I’ve added ${added} to the project.` : `Thanks, I’ll set it up for ${bareMarket(chosen)}.`) : `Thanks, I’ll write it in ${LANGUAGES.find((l) => l.value === chosen)?.label ?? chosen}.`
       if (pending.kind === 'country') {
         const from = added ? [] : (r.names ?? [])
         memory = { ...memory, country: { to: added ? (memory.country?.to ?? chosen) : chosen, from: [...(memory.country?.from ?? []), ...from], ...(added || memory.country?.kept ? { kept: [...(memory.country?.kept ?? []), ...(added ? [added] : [])] } : {}) } }
@@ -592,7 +599,7 @@ export async function advanceIntake(input: Input, ai: IntakeAi, progress?: Progr
   const fileReadable = !file || !!file.text?.trim()
   if (ai.agent && fileReadable && !confirming && !readable && !asWritten) {
     try {
-      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}), ...(skip ? { skip: true } : {}) })
+      const turn = await ai.agent({ text, previous: taken ?? core.previous, pending: taken ? null : core.pending?.kind === 'unsupported' ? null : core.pending, mode: input.mode, source: context || text, seed: input.seed, ...(taken ? { objectivesTaken: true } : {}), ...(file ? { attached: file.name } : {}), ...(skip ? { skip: true } : {}), ...(acknowledge ? { acknowledge } : {}) })
       result = { ...turn, usedAi: ['agent'] }
     } catch (err) {
       // When no model answers, the chat says so and offers Try again, with nothing changed (Tamy, 2026-11-17): before, the rules flow carried on with its own questions ("List at least two

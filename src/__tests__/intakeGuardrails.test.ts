@@ -197,3 +197,25 @@ describe('guardLeadIn', () => {
     expect(guardLeadIn('', { name: 'brief.pdf', type: 'PDF', text: 'Goal' } as never)).toBe('Thanks for your file. Before I go through it, one thing to settle first.')
   })
 })
+
+describe('the reply after a guardrail answer acknowledges it (Tamy, 2026-12-08)', () => {
+  it('passes the acknowledgement of the country picked to the assistant', async () => {
+    const seen: (string | undefined)[] = []
+    const agent = vi.fn(async (turn: { acknowledge?: string; previous: Proposal | null }) => {
+      seen.push(turn.acknowledge)
+      throw new Error('stop here')
+    })
+    const ai = { ...noAi(), agent } as unknown as IntakeAi
+    const first = await advanceIntake({ text: BRAZIL, file: null, previous: null, pending: null, mode: 'review', context: BRAZIL }, ai)
+    await expect(advanceIntake({ text: 'Add Brazil to the project', file: null, previous: first.proposal, pending: first.pending, mode: 'review', context: BRAZIL }, ai)).rejects.toThrow('stop here')
+    await expect(advanceIntake({ text: 'United States', file: null, previous: first.proposal, pending: first.pending, mode: 'review', context: BRAZIL }, ai)).rejects.toThrow('stop here')
+    expect(seen).toEqual(['Thanks, I’ve added Brazil to the project.', 'Thanks, I’ll set it up for the United States.'])
+  })
+
+  it('opens the first reply to a file with thanks when nothing was asked before it', async () => {
+    const { firstThanks } = await import('../ai/intakeAgent')
+    expect(firstThanks({ acknowledge: 'Thanks, I’ve added Mexico to the project.', attached: 'guide.docx' })).toBe('Thanks, I’ve added Mexico to the project.')
+    expect(firstThanks({ attached: 'Sabritas_discussion_guide.docx', files: [] })).toBe('Thanks for your discussion guide.')
+    expect(firstThanks({ attached: 'brief.pdf', files: [{ name: 'brief.pdf', text: 'Goal' } as never] })).toBe('Thanks for sharing that.')
+  })
+})
