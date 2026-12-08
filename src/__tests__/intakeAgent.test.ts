@@ -789,7 +789,7 @@ describe('readSummary (the first reply says back what was read)', () => {
     }
     const out = readSummary(draft as never, 'The interview takes 20 minutes.')
     expect(out).toContain('about 20 minutes')
-    expect(out).toContain('the Length bullet says about 20 minutes, with 1 question: 1 open-ended and 0 closed-ended')
+    expect(out).toMatch(/the Length item says 1 question: 1 open-ended and 0 closed-ended, with an expected completion time of about \d+ minutes \(the welcome tells respondents about 20\)/)
     expect(out).toContain('already in the plan, kept word for word: their welcome message, the guidance for the AI interviewer on 1 of the 1 open-ended questions; no bullet for these')
     expect(readSummary(emptyDraft(), '')).toBe('')
     expect(RECAP_GOAL).toContain('decision or action')

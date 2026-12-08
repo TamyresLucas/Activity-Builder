@@ -595,7 +595,9 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   // Each card shows as soon as the chat has collected what it holds (Tamy, 2026-11-27; `planCards`): the plan opens with the first one and stays after that, also while the chat works on a
   // change the researcher asked for. It used to wait until everything was collected (Tamy, 2026-11-06).
   const cards = planCards(proposal)
-  const planBase = !!proposal && planPath && anyPlanCard(cards)
+  // The plan opens with the research goal (Tamy, 2026-12-08: when the AI could not infer the goal, audience or objectives, "the study plan should not be displayed until AI has asked the
+  // picks questions to inform research goal"): an audience or study details alone don't open it.
+  const planBase = !!proposal && planPath && anyPlanCard(cards) && !!proposal.goal.trim()
   /** Everything the plan is built from is collected: the goal and the learning objectives (the audience is written with them). Build study waits for it. */
   const planComplete = !!proposal && planPath && !!proposal.goal.trim() && (proposal.objectives?.length ?? 0) >= MIN_OBJECTIVES
   const canBuild = !working && !modeAsk && !(link && !link.answered) && !pending && !!proposal && !!method && !!settings && !improvement && status === 'idle'

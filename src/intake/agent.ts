@@ -56,7 +56,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
       properties: {
         name: { type: Type.STRING, description: 'Short study name, 3 to 5 words.' },
         goal: { type: Type.STRING, description: 'What the researcher wants to learn and why it matters or what decision it informs, in one or two sentences.' },
-        audience: { type: Type.STRING, description: 'Who should take part: a segment, role, country or behaviour.' },
+        audience: { type: Type.STRING, description: 'Who should take part: a segment, role, country or behaviour. Everyone in it takes part, so groups are joined with "and", never offered as alternatives ("staff or customers"): when it is not clear which group, leave the audience out and ask the researcher, with the groups as choices (Tamy, 2026-12-08).' },
         purpose_stated: {
           type: Type.BOOLEAN,
           description:
