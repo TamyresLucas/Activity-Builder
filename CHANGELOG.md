@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- **Deployed** deploy-2026-12-08-3: 86d0dd3 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - A question the builder chat adds without guidance now gets the rule-written guidance the build gives, so it no longer lands with Guidance missing; Undo on the toast puts keyboard focus back on the restored question instead of the page; the review's guidance copy says "guidance for the AI moderator" and "follow-ups" instead of "context for AI" and "probes"; CLAUDE.md names the current storage key. Claude doc needs update (chat tool add_question).
 - The docs say the Overview's Asynchronous Studies table hides its Status column for now (layout notes and decisions log); the design handoff's Leave and come back, Build study, Start from scratch and Outside the PRD tabs no longer show a Draft or Ready tag in the table.
 - **Deployed** deploy-2026-12-08-2: d2900a4 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
