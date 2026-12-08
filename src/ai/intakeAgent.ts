@@ -366,6 +366,8 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
     outro: '',
     clarifications: state.ask ? [state.ask] : [],
     ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),
+    // The length question is asked once (Tamy, 2026-12-08: without this, answering "Keep all 36 questions" brought the same question back after every turn, and the chat never moved on).
+    ...(turn.previous?.lengthAsked ? { lengthAsked: true } : {}),
     ...(inferredFields.length ? { inferredBrief: true, inferredFields } : {}),
     ...(inferredFields.includes('audience') ? { inferredAudience: true } : {}),
     ...(languageConflict ? { languageConflict: true } : {}),

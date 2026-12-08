@@ -241,6 +241,15 @@ describe('a turn of the intake agent', () => {
     expect(history.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model'])
   })
 
+  // Tamy, 2026-12-08 (Lev's guide): answering "Keep all 36 questions" asked the same length question again after every turn.
+  it('keeps the length question asked once, so answering it does not bring it back', async () => {
+    const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
+    const first = await runIntakeAgent({ text, previous: null, pending: null, mode: 'as-written', source: text }, [], scripted(call('update_plan', { ...PLAN }), say('Drafted.')))
+    const previous: Proposal = { ...first.proposal, lengthAsked: true }
+    const next = await runIntakeAgent({ text: 'Keep all 12 questions: About 25 minutes', previous, pending: null, mode: 'as-written', source: text }, [], scripted(say('Keeping them all.')))
+    expect(next.proposal.lengthAsked).toBe(true)
+  })
+
   it('Improve it asks for the objectives too: the ones the assistant wrote are offered, not put in the plan', async () => {
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))
