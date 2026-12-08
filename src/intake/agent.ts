@@ -356,6 +356,9 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
   const d = state.draft
   switch (name) {
     case 'update_plan': {
+      // On the first read of their material, what the plan already has was read word for word from it: it is kept, and only what is missing is written (Tamy, 2026-12-08: a run rewrote the file's
+      // three topics as five). What doesn't follow best practice is asked about with picks after they confirm.
+      if (state.firstRead) args = { ...args, ...(d.goal.trim() ? { goal: undefined } : {}), ...(d.audience.trim() || d.audienceSelection ? { audience: undefined } : {}), ...((d.objectives?.length ?? 0) >= MIN_OBJECTIVES ? { objectives: undefined } : {}) }
       if (str(args.goal) && !d.goal.trim() && args.purpose_stated === false && !state.purposeAsked && !state.skip && state.asked < MAX_AGENT_ASKS) return refuse(PURPOSE_MISSING)
       const next = { ...d }
       if (str(args.name)) next.name = fitName(str(args.name))

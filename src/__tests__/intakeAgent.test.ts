@@ -834,3 +834,14 @@ describe('when the chat offers picks (Tamy, 2026-12-08)', () => {
     for (const t of ['yes, but the audience is only Mexico City', 'no', 'The goal is wrong']) expect(onlyConfirms(t), t).toBe(false)
   })
 })
+
+describe('first read keeps what the plan already has (Tamy, 2026-12-08)', () => {
+  it('writes the audience it says back, but never rewrites topics read from the material', async () => {
+    const { runAgentTool } = await import('../intake/agent')
+    const { emptyDraft } = await import('../intake/system')
+    const read = { ...emptyDraft(), objectives: ['Snack habits', 'Brand perception', 'Purchase triggers'] }
+    const r = runAgentTool({ draft: read, ask: null, asked: 0, firstRead: true }, 'update_plan', { audience: 'Adults who buy chips weekly', objectives: ['a', 'b', 'c', 'd', 'e'] })
+    expect(r.state.draft.audience).toBe('Adults who buy chips weekly')
+    expect(r.state.draft.objectives).toEqual(read.objectives)
+  })
+})
