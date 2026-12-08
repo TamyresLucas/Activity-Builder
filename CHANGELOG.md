@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- **Deployed** deploy-2026-12-08-4: 77d0e7f to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Undo on the toast reverses only its own change, so what the researcher edited after it is kept; text typed in an open field is saved when the page is reloaded or closed; when the browser refuses to save, the top bar says "Not saved" (announced, with why and what to do) instead of "Edited just now".
 - The follow-up range finding (ERR-8) says "follow-ups" instead of "probes" ("Follow-ups must be between 0 and 5", "Set follow-ups within range", select and rating questions "can’t have follow-ups").
 - **Deployed** deploy-2026-12-08-3: 86d0dd3 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
