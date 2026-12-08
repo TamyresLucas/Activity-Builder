@@ -137,7 +137,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
       properties: {
         question: { type: Type.STRING },
         reply: { type: Type.STRING, description: 'What you now understand, in one or two sentences, shown before your question (see HOW TO REPLY). Never repeat the question.' },
-        choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers, when choosing is the natural answer: the focus, a short set of likely answers, right after the researcher confirmed your reading of what they shared, or when they ask for ideas. Not on your first reply to a file or pasted text, and not for the decision the findings serve unless they just confirmed your reading or asked for ideas: then ask openly.' },
+        choices: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { label: { type: Type.STRING }, description: { type: Type.STRING } }, required: ['label'] }, description: '2 to 4 likely answers, when choosing is the natural answer: the focus, the decision the findings serve, a short set of likely answers, right after the researcher confirmed your reading of what they shared, or when they ask for ideas. Always for the decision the findings serve (the likely decisions for their study). Not on your first reply to a file or pasted text.' },
         about: { type: Type.STRING, enum: [...ASK_TOPICS], description: 'What the question is about. Never ask about something the plan already has: a question about the audience is refused once the plan has an audience profile.' },
       },
       required: ['question'],
@@ -212,11 +212,12 @@ export interface AgentState {
  * - the focus, when what they shared pulls in several directions: choosing where to start is the question;
  * - when they ask for ideas or say they are not sure;
  * - a question with a short set of likely answers (the audience's concrete groups, the kind of material, keep or remove), once the plan's first read was confirmed.
- * Never on the first reply to a file or pasted text (it says back what was read, for them to check), and never for the decision the findings serve (their own aim: asked openly, with
- * examples in the question's words), unless they asked for ideas. Questions the rules ask (market, mode, keep as written) are not this rule's: their answers are a fixed set.
+ * - the decision the findings serve: 2 to 4 likely decisions for their study (Tamy, 2026-12-08: "have the picks here for user to choose when AI asks this"); they can still type their own.
+ * Never on the first reply to a file or pasted text (it says back what was read, for them to check). Questions the rules ask (market, mode, keep as written) are not this rule's: their
+ * answers are a fixed set.
  */
 export const offersPicks = (about: unknown, state: Pick<AgentState, 'firstRead' | 'wantsIdeas'>): boolean =>
-  about === 'focus' || !!state.wantsIdeas || (!state.firstRead && about !== 'purpose')
+  about === 'focus' || !!state.wantsIdeas || !state.firstRead
 
 /** The question the first reply to a file or pasted text ends with: the researcher checks what was read before anything else is asked (Tamy, 2026-12-08: "AI should ask first for
  * confirmation and then if user confirm but does not reply anything else, AI asks for picks"). */
@@ -231,7 +232,7 @@ export const asksForIdeas = (text: string): boolean =>
  * without asking; when the purpose is missing, it asks for that alone instead of guessing it (Tamy, 2026-11-30: "If first input does not contain all the info, AI will ask specifically for
  * the missing info, not for the things user has already informed"). The logs showed briefs with a clear focus and no purpose written straight into a plan about half the time.
  */
-export const PURPOSE_MISSING = 'the researcher has not said what decision or action the findings serve, and the research goal needs it: write nothing yet and ask only that, with ask_researcher (about "purpose"), as an open question in their terms, with two or three likely decisions for their study as examples in the question itself (for example "What will you decide with the findings, for example whether to launch it or how to talk about it?"), and no choices unless they asked for ideas. Do not ask about anything they already said. Write the goal, audience and objectives once they answer.'
+export const PURPOSE_MISSING = 'the researcher has not said what decision or action the findings serve, and the research goal needs it: write nothing yet and ask only that, with ask_researcher (about "purpose"), as a plain question in their terms ("What will you use the findings to decide?"), with 2 to 4 choices: the likely decisions for their study, each a few words (for example "Whether to launch it", "How to talk about it"). Do not ask about anything they already said. Write the goal, audience and objectives once they answer.'
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const DEVICES = ['any', 'desktop', 'mobile'] as const

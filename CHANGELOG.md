@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- The New study chat offers 2 to 4 likely decisions as picks when it asks "What will you use the findings to decide?" (the researcher can still type their own). Claude doc updated.
 - The recap's first line goes on from the acknowledgement with "I see that you've written N questions. Here's what I took from it:" (was "I've read your N questions."). Claude doc updated.
 - The recap of a shared file opens by acknowledging the researcher's last message ("Thanks, I’ve added Mexico to the project." after a country pick, "Thanks for your discussion guide." otherwise) and no longer has a Study details bullet. Claude doc updated.
 - The recap's Length bullet also counts the questions: the total, how many are open-ended and how many closed-ended ("About 30 minutes, with 18 questions: 14 open-ended and 4 closed-ended."). Claude doc updated.
