@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- The docs say the Overview's Asynchronous Studies table hides its Status column for now (layout notes and decisions log); the design handoff's Leave and come back, Build study, Start from scratch and Outside the PRD tabs no longer show a Draft or Ready tag in the table.
 - **Deployed** deploy-2026-12-08-2: d2900a4 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The project overview's Asynchronous Studies table hid its Status column for now (one flag in ProjectOverview.tsx brings it back).
 - **Deployed** deploy-2026-12-08: 067ed08 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
