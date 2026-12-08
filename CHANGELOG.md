@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-08
+- **Deployed** deploy-2026-12-08-5: b520fb5 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - A discussion guide written as "Q1. Title", the question, an "Objective:" note and its answers is read question by question (Share brief or idea and Upload discussion guide): the heading is the label, the note the question's AI guidance word for word, the topics before the questions the learning objectives, and the guide's welcome and headed goal are kept; a length in the welcome no longer forces "Keep all or cut?"; a review with no changes says why; the import recap names only what the AI wrote.
 - The New study chat asks "Keep all N questions or cut?" once: answering "Keep all" no longer brings the same question back after every turn, so the chat moves on.
 - **Deployed** deploy-2026-12-08-4: 77d0e7f to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
