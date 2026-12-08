@@ -38,7 +38,8 @@ export function blankActivity(name: string, researchType: ResearchTypeId, projec
     handling: 'as-written',
     // An imported file: what the AI wrote because the file did not have it is tagged Inferred, the welcome and goodbye too (they are written from the template), so the researcher sees what to
     // check (Megan's usability test and the design review, 2026-11-18 and 2026-11-20).
-    inferred: brief?.file ? [...(brief.inferred ?? []), 'welcome', 'goodbye'] : undefined,
+    // A welcome or goodbye the file has is the researcher's, kept as written and not tagged (Lev's guide, 2026-12-08).
+    inferred: brief?.file ? [...(brief.inferred ?? []), ...(brief.welcome?.trim() ? [] : (['welcome'] as const)), ...(brief.goodbye?.trim() ? [] : (['goodbye'] as const))] : undefined,
     importedFrom: brief?.file?.name,
     inferredOptions: undefined,
     aiGoal: undefined,
@@ -58,5 +59,5 @@ export function blankActivity(name: string, researchType: ResearchTypeId, projec
   }
   const welcome = welcomeMessage(created)
   const goodbye = goodbyeMessage(created)
-  return { ...created, welcomeTitle: welcome.title, welcome: welcome.body, goodbyeTitle: goodbye.title, goodbye: goodbye.body }
+  return { ...created, welcomeTitle: welcome.title, welcome: brief?.welcome?.trim() || welcome.body, goodbyeTitle: goodbye.title, goodbye: brief?.goodbye?.trim() || goodbye.body }
 }

@@ -165,7 +165,8 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
       settings: { ...read.settings, ...draft.settings },
       ...(messages.welcome && !draft.welcome ? { welcome: messages.welcome } : {}),
       ...(messages.goodbye && !draft.goodbye ? { goodbye: messages.goodbye } : {}),
-      ...(listed.objectives.length >= MIN_OBJECTIVES && (draft.objectives?.length ?? 0) < MIN_OBJECTIVES ? { objectives: listed.objectives } : {}),
+      // Listed under a heading, or (a discussion guide with numbered questions) the numbered topics before its questions (Lev's guide, 2026-12-08).
+      ...((draft.objectives?.length ?? 0) < MIN_OBJECTIVES && listed.objectives.length >= MIN_OBJECTIVES ? { objectives: listed.objectives } : (draft.objectives?.length ?? 0) < MIN_OBJECTIVES && (read.objectives?.length ?? 0) >= MIN_OBJECTIVES ? { objectives: read.objectives } : {}),
     }
     seeded = read.questions.length > 0
     readFromText = attachedText ? [] : read.questions.map((q) => q.text)

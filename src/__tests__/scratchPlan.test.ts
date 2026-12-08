@@ -101,3 +101,34 @@ Some questions I had in mind:
     expect(read.goal).toMatch(/keep investing in it\.$/)
   })
 })
+
+// Lev's guide (2026-12-08): the goal under its own heading, the welcome and the "Objective:" notes are the researcher's, kept as written.
+describe('importing a discussion guide with sections and numbered headings', () => {
+  const text = `Snacks and chips
+Research goal
+We want to understand how chip buyers feel about a lower-fat version of their favourite chips.
+Welcome message
+Hi! Thanks for taking the time to chat with us. The conversation takes about 30 minutes.
+Discussion guide
+Q1. Your snacks
+Tell me which snacks you usually eat these days.
+Objective: Understand which snacks are part of their day-to-day.
+Q2. How you feel
+How do you feel when you eat chips?
+Objective: Understand the emotion around chips.`
+  const file = { name: 'guide.docx', type: 'DOCX', text }
+
+  it('keeps the stated goal, the welcome and each question’s guidance', async () => {
+    const fromDocument = vi.fn(async () => ({ name: 'Chips', goal: 'Something the AI wrote.', audience: 'Chip buyers', objectives: [], links: [] }))
+    const read = await analyzeImport(file, { fromDocument })
+    expect(read.goal).toBe('We want to understand how chip buyers feel about a lower-fat version of their favourite chips.')
+    expect(read.written).not.toContain('goal')
+    expect(read.welcome).toBe('Hi! Thanks for taking the time to chat with us. The conversation takes about 30 minutes.')
+    expect(read.questions.map((q) => q.context)).toEqual(['Understand which snacks are part of their day-to-day.', 'Understand the emotion around chips.'])
+    const study = blankActivity('Chips', 'in-depth-interview' as never, 'Project', { goal: read.goal, questions: read.questions, file: { ...file, kind: 'document' } as never, inferred: read.written, welcome: read.welcome })
+    expect(study.welcome).toBe(read.welcome)
+    expect(study.inferred).not.toContain('welcome')
+    expect(study.inferred).toContain('goodbye')
+    expect(study.questions.map((q) => q.aiContext)).toEqual(['Understand which snacks are part of their day-to-day.', 'Understand the emotion around chips.'])
+  })
+})

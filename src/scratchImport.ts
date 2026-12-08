@@ -1,6 +1,6 @@
 import type { AttachedFile } from './ai/attachedFile'
 import { inferFromDocument, type ProposedQuestion } from './ai/intake'
-import { nameFromGoal, readMessage, stripGoalLabel } from './intake/system'
+import { nameFromGoal, readMessage, statedBrief, stripGoalLabel } from './intake/system'
 import { fitName, type BriefField } from './types'
 import { RATING_SIZES } from './kindSwitch'
 import { GRID } from './intake/unsupported'
@@ -21,6 +21,9 @@ export interface ImportReading {
   written: BriefField[]
   /** What could not be built exactly as the file has it, one sentence each, for the chat's recap. */
   notes: string[]
+  /** The welcome and goodbye messages the file has, word for word. */
+  welcome?: string
+  goodbye?: string
 }
 
 
@@ -107,10 +110,12 @@ const DEFAULT_AI: ImportAi = { fromDocument: inferFromDocument }
 export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_AI, otherStudyNames: string[] = []): Promise<ImportReading> {
   const { draft: raw } = readMessage(file.text)
   // A document often labels its goal ("Research goal: …"): the label is not part of the goal (`nameFromGoal` drops it from the name too).
-  const goal = stripGoalLabel(raw.goal)
+  // A goal under its own heading ("Research goal" on a line, the paragraph under it) is stated too (Lev's guide, 2026-12-08: it was rewritten by the AI and tagged Inferred).
+  const headed = statedBrief(file.text).goal
+  const goal = headed || stripGoalLabel(raw.goal)
   // Only a labelled goal is the file stating its goal. Unlabelled prose ("We run Harbor Bean, … I want to understand why …") is background around the goal, so the AI writes the goal
   // from it (Tamy, 2026-11-12: the whole paragraph landed in the Research goal field); the rules' reading is kept for when no model answers.
-  const stated = goal !== raw.goal.trim()
+  const stated = !!headed || goal !== raw.goal.trim()
   const draft = { ...raw, goal, name: goal ? nameFromGoal(goal) : raw.name }
   let rulesOnly = false
   let read: { name: string; goal: string; audience: string; objectives: string[] } = { name: draft.name, goal: draft.goal, audience: draft.audience, objectives: draft.objectives ?? [] }
@@ -123,5 +128,5 @@ export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_A
   // What the file did not state and the AI wrote: tagged Inferred in the study (the researcher's own words are not).
   const written: BriefField[] = rulesOnly ? [] : [...(!stated && read.goal.trim() ? (['goal'] as const) : []), ...(!draft.audience.trim() && read.audience.trim() ? (['audience'] as const) : []), ...(!draft.objectives?.length && read.objectives.length ? (['objectives'] as const) : [])]
   const fitted = fitImported(draft.questions, file.text)
-  return { name: fitName(read.name), goal: read.goal.trim(), objectives: read.objectives.map((o) => o.trim()).filter(Boolean), audience: capitalized(read.audience.trim()), questions: fitted.questions, rulesOnly, written, notes: fitted.notes }
+  return { name: fitName(read.name), goal: read.goal.trim(), objectives: read.objectives.map((o) => o.trim()).filter(Boolean), audience: capitalized(read.audience.trim()), questions: fitted.questions, rulesOnly, written, notes: fitted.notes, ...(raw.welcome ? { welcome: raw.welcome } : {}), ...(raw.goodbye ? { goodbye: raw.goodbye } : {}) }
 }

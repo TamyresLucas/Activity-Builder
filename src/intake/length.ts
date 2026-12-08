@@ -3,14 +3,18 @@ import type { ProposedQuestion } from '../ai/intake'
 import { withoutNextStep } from './modeAsk'
 import { estimateMinutes, MINUTES_PER_QUESTION, targetCount } from '../methods'
 import { DEFAULT_FOLLOW_UPS } from '../types'
+import { extractMessages } from './system'
 
 /**
  * The interview length the researcher states in their own words ("a 20-minute interview", "about half an hour"): minutes, or undefined when they gave none. Only a length that is about the
  * interview itself counts (a sentence that also says interview, study, session, long, length, duration or take), so "in the last 30 minutes" in a question is not read as one. A range ("15 to 20
  * minutes") is read as its lower end, so the interview does not run over what was asked. When several are stated, the last one counts: the researcher's latest word on it (2026-11-16).
+ * A length in the welcome or goodbye message is what respondents are told, not a length asked for (Tamy, 2026-12-08: Lev's guide said "The conversation takes about 30 minutes" in its
+ * welcome, and the chat made the researcher choose between keeping all their questions and cutting them to fit 30 minutes).
  */
 export function statedMinutes(text: string): number | undefined {
   let last: number | undefined
+  text = extractMessages(text).rest
   const about = /\b(interview|study|session|activity|long|length|duration|conversation|takes?)\b/i
   const num = (v: string) => parseFloat(v.replace(',', '.'))
   for (const sentence of text.split(/(?<=[.!?\n])\s+/)) {

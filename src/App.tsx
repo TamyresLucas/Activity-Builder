@@ -1371,7 +1371,7 @@ export default function App() {
   const createBlank = ({ name, researchType, ...brief }: ScratchPlan) => {
     const created = blankActivity(name, researchType ?? 'unknown', project, brief)
     // A study imported from a file opens with the chat saying what it did (design review, 2026-11-20): what came from the file, what the AI wrote, what it couldn't build as written.
-    const recap: ChatMessage | null = brief.file ? { id: `${Date.now()}-imported`, role: 'ai', text: importRecap(created, brief.inferred ?? [], brief.importNotes ?? [], brief.file.name), at: new Date() } : null
+    const recap: ChatMessage | null = brief.file ? { id: `${Date.now()}-imported`, role: 'ai', text: importRecap(created, brief.inferred ?? [], brief.importNotes ?? [], brief.file.name, brief.questions?.map((q) => !!q.stated?.includes('aiContext'))), at: new Date() } : null
     addActivity(recap ? { ...created, creationChat: toStored([recap]) } : created)
     setCreating(false)
     setSelectedId(null)

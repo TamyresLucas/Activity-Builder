@@ -135,7 +135,7 @@ export function NewActivityScreen({ onStart, onCreateBlank, studyNames, onOpenCh
       setFileStage('open')
       // A file that gives no name is named after itself, so the study is never untitled.
       const name = read.name || fitName(picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) || 'New research study'
-      onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined, inferred: read.written, importNotes: read.notes })
+      onCreateBlank({ ...EMPTY_SCRATCH_PLAN, name, goal: read.goal, audience: read.audience, objectives: read.objectives, questions: read.questions, file: kept, researchType: undefined, inferred: read.written, importNotes: read.notes, welcome: read.welcome, goodbye: read.goodbye })
     } catch {
       setBuildingFromFile(false)
       setFileNote(`Something went wrong reading ${picked.name}. Try again, or start another way.`)

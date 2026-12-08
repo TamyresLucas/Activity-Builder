@@ -250,6 +250,15 @@ describe('a turn of the intake agent', () => {
     expect(next.proposal.lengthAsked).toBe(true)
   })
 
+  // Lev's guide (2026-12-08): the numbered topics before Q1 are the learning objectives, and each question keeps its "Objective:" note as its guidance.
+  it('reads a discussion guide with numbered headings: its topics as the objectives, its notes as each question’s guidance', async () => {
+    const guide = 'Research goal\nWe want to understand how chip buyers feel about a lower-fat version of their favourite chips.\n1. Current attitudes: what snacks they eat today and how they feel about chips.\n2. The lower-fat idea: how they would feel about chips with 40% less fat.\nDiscussion guide\nQ1. Your snacks\nTell me which snacks you usually eat these days.\nObjective: Understand which snacks are part of their day-to-day.\nQ2. How you feel\nHow do you feel when you eat chips?\nObjective: Understand the emotion around chips.'
+    const { proposal } = await runIntakeAgent({ text: '', previous: null, pending: null, mode: 'as-written', source: guide, attached: 'guide.docx', files: [{ name: 'guide.docx', type: 'DOCX', text: guide }] as never }, [], scripted(say('Read it.')))
+    expect(proposal.questions.map((q) => q.text)).toEqual(['Tell me which snacks you usually eat these days.', 'How do you feel when you eat chips?'])
+    expect(proposal.questions.map((q) => q.context)).toEqual(['Understand which snacks are part of their day-to-day.', 'Understand the emotion around chips.'])
+    expect(proposal.objectives).toHaveLength(2)
+  })
+
   it('Improve it asks for the objectives too: the ones the assistant wrote are offered, not put in the plan', async () => {
     const text = 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.'
     const r = await runIntakeAgent({ text, previous: null, pending: null, mode: 'review', source: text }, [], scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('Drafted.')))

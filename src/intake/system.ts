@@ -43,6 +43,8 @@ export const ruleNamed = (d: { name: string; goal: string }) => !d.name.trim() |
 
 const WELCOME_LABEL = /^\s*(?:welcome(?:\s+(?:message|text|screen))?|intro(?:duction)?(?:\s+(?:message|text))?)\s*(?:[:\-–]\s*(.*))?$/i
 const GOODBYE_LABEL = /^\s*(?:good-?bye(?:\s+(?:message|text|screen))?|thank[\s-]?you(?:\s+(?:message|text|screen|note))?|closing(?:\s+(?:message|text))?|exit(?:\s+(?:message|text))?|end(?:\s+(?:message|text|screen))?|farewell(?:\s+message)?)\s*(?:[:\-–]\s*(.*))?$/i
+/** The title of a document's next section on a line of its own ("Discussion guide", "Questions"): it ends the welcome above it (Lev's guide, 2026-12-08). */
+const SECTION_TITLE = /^\s*(?:(?:discussion|interview|moderator(?:['’]s)?)\s+guide|questions|questionnaire|interview questions|research goal|goal|audience(?:\s+profile)?|learning objectives)\s*:?\s*$/i
 /** A line that starts something else: a numbered question or another label ("Research goal: …"). */
 const OTHER_BLOCK = /^\s*(?:(?:q(?:uestion)?\s*)?\d{1,2}\s*[.):\-–]\s+\S|[A-Za-z][A-Za-z\s]{1,34}:\s*\S)/i
 
@@ -68,7 +70,7 @@ export function extractMessages(text: string): { welcome?: string; goodbye?: str
     // "Label: text" is that one line. A label on its own line takes the paragraph under it, up to a blank line, a numbered question or another label.
     if (!inline) {
       while (j < lines.length && !lines[j].trim()) j++
-      while (j < lines.length && lines[j].trim() && !OTHER_BLOCK.test(lines[j]) && !WELCOME_LABEL.test(lines[j]) && !GOODBYE_LABEL.test(lines[j])) body.push(lines[j++].trim())
+      while (j < lines.length && lines[j].trim() && !OTHER_BLOCK.test(lines[j]) && !SECTION_TITLE.test(lines[j]) && !WELCOME_LABEL.test(lines[j]) && !GOODBYE_LABEL.test(lines[j])) body.push(lines[j++].trim())
     }
     if (!body.length) {
       keep.push(line)
@@ -562,8 +564,14 @@ export function goalWithoutAsides(fullText: string): string {
 /** What the researcher's first message gives, by rules: a goal (the text as written), questions, an audience, settings. */
 export function readMessage(fullText: string): FirstMessage {
   const { welcome, goodbye, rest: withObjectives } = extractMessages(fullText)
-  const { objectives, rest: text } = extractObjectives(withObjectives)
-  const { questions, prose } = splitQuestions(text)
+  const listed = extractObjectives(withObjectives)
+  // A discussion guide written as "Q1. Title", the question, an "Objective:" note and its answers: read block by block (Lev's guide, 2026-12-08).
+  const guide = readGuideBlocks(listed.rest)
+  const objectives = listed.objectives.length ? listed.objectives : (guide?.topics ?? [])
+  const text = guide ? guide.before : listed.rest
+  const split = splitQuestions(text)
+  const questions = guide ? split.questions.filter((q) => q.marked && endsWithQuestionMark(q.text)) : split.questions
+  const { prose } = split
   const proseText = prose.join(' ').trim()
   const draft = emptyDraft()
   draft.settings = detectSettings(text)
@@ -575,12 +583,61 @@ export function readMessage(fullText: string): FirstMessage {
   if (single && /^(?:why|how|what|which|who|when)\b/i.test(questions[0].text) && questions[0].text.split(/\s+/).length >= 6) {
     draft.goal = questions[0].text
   } else {
-    draft.questions = questions.map(toQuestion)
+    draft.questions = [...questions.map(toQuestion), ...(guide?.questions ?? [])]
     if (looksLikeGoal(proseText)) draft.goal = goalWithoutAsides(proseText)
   }
   draft.audience = extractAudience(text)
   draft.name = draft.goal ? nameFromGoal(draft.goal) : ''
   return { draft, note: draft.goal ? '' : proseText }
+}
+
+/** "Q1. Getting to know you", "Question 12 - Overall experience": a numbered heading with words after it. */
+const GUIDE_HEADING = /^\s*(?:q|question)\s*(\d{1,2})\s*[.):\-–]\s*(\S.*)$/i
+/** A note for the moderator under a question ("Objective: …", "Probe: …", "Moderator note: …"): the question's guidance, kept word for word. */
+const GUIDE_NOTE = /^\s*(?:objectives?|purpose|moderator(?:['’]s)?\s+notes?|notes?\s+(?:for|to)\s+(?:the\s+)?(?:moderator|interviewer|ai)|notes?|probes?|probing|context(?:\s+for\s+(?:the\s+)?ai)?|ai\s+(?:guidance|context|instructions?)|guidance|instructions?|listen\s+for|follow[- ]?ups?)\s*[:\-–]\s*(\S.*)$/i
+
+/**
+ * A discussion guide whose questions are written as numbered headings ("Q6. How you feel"), each followed by the question, notes for the moderator ("Objective: …") and any answers listed under it
+ * (Lev's guide, 2026-12-08: each heading was read as a question of its own, a question that was a statement ("Tell me…", "To start, tell me…") was dropped, and every "Objective:" note was lost).
+ * The heading is the question's label, the notes its guidance (stated, so they are kept as written), and short lines under the question its answers. The numbered statements before the first
+ * heading (the topics under the research goal) are the learning objectives. Null unless at least two such headings are found.
+ */
+export function readGuideBlocks(text: string): { questions: ProposedQuestion[]; before: string; topics: string[] } | null {
+  const lines = text.split(/\r?\n/)
+  const at = lines.flatMap((l, i) => (GUIDE_HEADING.test(l) ? [i] : []))
+  if (at.length < 2) return null
+  const questions: ProposedQuestion[] = []
+  at.forEach((start, n) => {
+    const title = lines[start].match(GUIDE_HEADING)![2].trim()
+    const body = lines.slice(start + 1, at[n + 1] ?? lines.length).map((l) => l.trim()).filter(Boolean)
+    const notes: string[] = []
+    const rest: string[] = []
+    for (const line of body) {
+      const note = line.match(GUIDE_NOTE)
+      if (note) notes.push(note[1].trim())
+      // A line under a note, not an answer, carries the note on ("Objective: …" then a second sentence on its own line).
+      else if (notes.length && rest.length && line.length > 60) notes[notes.length - 1] += ` ${line}`
+      else rest.push(line)
+    }
+    // The heading itself is the question when it asks one and nothing under it does.
+    const asked = endsWithQuestionMark(title) && !rest.some((l) => endsWithQuestionMark(l) || l.length > 60)
+    const words = asked ? [title, ...rest] : rest
+    if (!words.length) return
+    // The wording runs on while a line is long or the wording has not asked yet; short lines after a question are its answers.
+    let wording = words[0]
+    let i = 1
+    while (i < words.length && !endsWithQuestionMark(wording) && (words[i].length > 60 || /^[a-z(]/.test(words[i]))) wording = `${wording} ${words[i++]}`
+    const options = words.slice(i).map((o) => o.replace(/^\s*(?:[-*•–·]|\(?[a-z\d]{1,2}[.)])\s+/i, '').trim()).filter(Boolean)
+    const q = toQuestion({ text: wording, options, marked: true })
+    questions.push({ ...q, ...(asked ? {} : { label: title }), ...(notes.length ? { context: notes.join('\n') } : {}), stated: [...(asked ? [] : (['label'] as const)), ...(notes.length ? (['aiContext'] as const) : [])] })
+  })
+  if (questions.length < 2) return null
+  const intro = lines.slice(0, at[0])
+  // The numbered statements before the questions are the topics the guide sets out to learn.
+  const topicLines = intro.filter((l) => LIST_LINE.test(l) && !/\?\s*$/.test(l))
+  const topics = topicLines.length >= MIN_OBJECTIVES ? parseObjectiveList(topicLines.join('\n')) : []
+  const before = topics.length ? intro.filter((l) => !topicLines.includes(l)) : intro
+  return { questions, before: before.join('\n'), topics }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------

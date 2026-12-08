@@ -25,6 +25,9 @@ export interface ScratchPlan {
   /** Imported file: the brief fields the AI wrote because the file did not have them (tagged Inferred), and what could not be built exactly as written (said in the chat). */
   inferred?: BriefField[]
   importNotes?: string[]
+  /** Imported file: the welcome and goodbye messages it has, kept as written (not tagged Inferred). */
+  welcome?: string
+  goodbye?: string
 }
 
 export const EMPTY_SCRATCH_PLAN: ScratchPlan = { name: '', goal: '', objectives: ['', ''], audience: '' }

@@ -266,13 +266,9 @@ export const SUBSCRIBER_INFERRED: BriefField[] = ['goal', 'audience', 'objective
  * does, and the background context, so they carry the Inferred tag (Tamy, 2026-12-01). The welcome and goodbye keep the sample's deliberate errors, for the checks to show.
  */
 export const issuesSeedActivity = (): Activity => {
-  const a = issuesSeedBase()
-  return {
-    ...a,
-    importedFrom: SUBSCRIBER_GUIDE,
-    inferred: [...SUBSCRIBER_INFERRED, 'welcome', 'goodbye', 'background'],
-    creationChat: [{ id: `creation-${a.id}-0`, role: 'ai', text: importRecap(a, SUBSCRIBER_INFERRED, [], SUBSCRIBER_GUIDE), at: new Date(Date.parse(a.updatedAt) - 60_000).toISOString() }],
-  }
+  const base = issuesSeedBase()
+  const a: Activity = { ...base, importedFrom: SUBSCRIBER_GUIDE, inferred: [...SUBSCRIBER_INFERRED, 'welcome', 'goodbye', 'background'] }
+  return { ...a, creationChat: [{ id: `creation-${a.id}-0`, role: 'ai', text: importRecap(a, SUBSCRIBER_INFERRED, [], SUBSCRIBER_GUIDE), at: new Date(Date.parse(a.updatedAt) - 60_000).toISOString() }] }
 }
 
 const issuesSeedBase = (): Activity => ({

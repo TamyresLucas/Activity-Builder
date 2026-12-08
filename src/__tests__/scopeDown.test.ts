@@ -157,10 +157,12 @@ describe('improvementsPreview', () => {
       { title: 'Question 5: Remove an unclear reference and work for everyone.', steps: ['Change answer options to: Yes / No / Not sure.'] },
     ])
     expect(improvementsPreview(null)).toBe('')
-    expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. They’re ready as they are.\n\nTurn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.')
+    expect(improvementsPreview([], 3)).toBe('I checked your 3 questions against what you told me and against how AI interviews work. I’m not suggesting any changes: each one asks one thing, in clear and neutral wording. They’re ready as they are.\n\nTurn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.')
     expect(improvementsPreview([change('q:a:text', 'Question 1', 'What did you order?', 'Clarifies the question.')], 7)).toBe('I checked your 7 questions against what you told me and against how AI interviews work. I’d suggest changes to 1 of them.\n\nQuestion 1: Clarify the question.\n- Reword to “What did you order?”\n\nKeep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.')
     const { previewIntro } = await import('../intake/improvements')
     expect(previewIntro(3, 3)).toContain('I’d suggest changes to all of them.')
+    // Nothing to change says why, and names the topics once the coverage was checked (Tamy, 2026-12-08).
+    expect(previewIntro(0, 3, 0, true)).toContain('together they cover the topics you want to learn about')
     expect(previewIntro(1, 1)).toContain('your question against')
     expect(previewIntro(1, 1)).toContain('changes to it.')
     const { asInstruction } = await import('../intake/improvements')

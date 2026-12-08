@@ -336,15 +336,17 @@ export function reviewItems(changes: SuggestedChange[], fit: PlanFit | undefined
  * The line before the list: what was checked (what the researcher told the chat and how AI interviews work) and how many of their questions get a change, always a number with its noun
  * (Tamy, 2026-11-17). `suggested` counts the questions with a change; `total`, the researcher's questions; `fits`, the findings about how they fit the plan.
  */
-export function previewIntro(suggested: number, total: number, fits = 0): string {
+export function previewIntro(suggested: number, total: number, fits = 0, covered = false): string {
   const yours = total === 1 ? 'your question' : `your ${total} questions`
   const checked = `I checked ${yours} against what you told me and against how AI interviews work.`
   if (suggested > 0) return `${checked} I’d suggest changes to ${total <= suggested ? (total === 1 ? 'it' : 'all of them') : `${suggested} of them`}.`
   if (fits > 0) return `${checked} The wording works for an AI interview; here’s how ${total === 1 ? 'it fits' : 'they fit'} what you told me.`
-  return `${checked} ${total === 1 ? 'It’s ready as it is' : 'They’re ready as they are'}.`
+  // Nothing to change still says why (Tamy, 2026-12-08: a review with no recommendations read as no review): what the check found, and, when the coverage was checked, that it covers the topics.
+  const why = total === 1 ? 'it asks one thing, in clear and neutral wording' : 'each one asks one thing, in clear and neutral wording'
+  return `${checked} I’m not suggesting any changes: ${why}${covered ? `, and ${total === 1 ? 'it covers' : 'together they cover'} the topics you want to learn about` : ''}. ${total === 1 ? 'It’s ready as it is' : 'They’re ready as they are'}.`
 }
 /** What the chat says when it found nothing to change (no count known). */
-export const PREVIEW_NONE = 'I checked your questions against what you told me and against how AI interviews work. They’re ready as they are.'
+export const PREVIEW_NONE = 'I checked your questions against what you told me and against how AI interviews work. I’m not suggesting any changes: each one asks one thing, in clear and neutral wording. They’re ready as they are.'
 
 /** The line after the review: what each button does; both build the study (Tamy, 2026-11-17). */
 export const previewClose = (anything: boolean) =>
@@ -358,7 +360,7 @@ export function improvementsPreview(changes: SuggestedChange[] | null, total = 0
   const suggested = changed
   const cut = fit?.cut ? cutLines(fit.cut, total) : null
   return [
-    previewIntro(suggested, Math.max(total, suggested), fits.length + (cut ? 1 : 0)),
+    previewIntro(suggested, Math.max(total, suggested), fits.length + (cut ? 1 : 0), !!fit),
     ...(fit?.cut && cut ? [[cutHeading(fit.cut), cut.why, ...cut.lines.map((l) => `- ${l}`)].join('\n')] : []),
     ...(fits.length ? [[fitHeading(fit), ...fits.map((f) => `- ${f}`)].join('\n')] : []),
     ...items.map((it) => [it.title, ...it.steps.map((s) => `- ${s}`)].join('\n')),
