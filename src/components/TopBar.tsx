@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, SidebarSimple } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -41,14 +41,19 @@ interface Props {
   /** The stage showing: Design builds the activity; Launch is an empty page (out of scope for this project). */
   stage: Stage
   onStageChange: (stage: Stage) => void
+  /** The browser refused the last save: "Not saved" replaces "Edited …". */
+  saveFailed?: boolean
 }
 
 export type Stage = 'design' | 'launch'
 
+/** Why the study isn't saved and what to do, for the top bar's Not saved. */
+export const SAVE_FAILED = 'This browser refused to store your last change (its storage may be full, or blocked in private browsing). Keep this tab open: closing or reloading it loses what wasn’t saved.'
+
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange, saveFailed }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -124,7 +129,21 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       {!creating && (
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           {/* Only when there is room beside the tabs. */}
-          {stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[800px]:inline">Edited {timeAgo(activity.updatedAt)}</span>}
+          {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
+          {saveFailed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" role="alert" className="mr-2 flex items-center gap-1 whitespace-nowrap rounded-sm text-sm font-medium text-destructive-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  <WarningCircle size={16} weight="fill" aria-hidden />
+                  Not saved
+                  <span className="sr-only">: {SAVE_FAILED}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">{SAVE_FAILED}</TooltipContent>
+            </Tooltip>
+          ) : (
+            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[800px]:inline">Edited {timeAgo(activity.updatedAt)}</span>
+          )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
           {stage !== 'launch' && (

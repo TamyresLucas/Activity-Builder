@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom'
+import { undoChange } from './undoChange'
 import { useWidePopups } from './components/useWidePopups'
 import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
@@ -145,7 +147,7 @@ const ASK_AI_WIDTH_KEY = 'activity-builder:ask-ai-width'
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit, saveFailed, saveNow } = useActivity()
   const lastBeforeRef = useRef(lastBeforeChange)
   lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
@@ -935,10 +937,10 @@ export default function App() {
    * After a change the researcher asked for by clicking (Fix, Apply, Remove, Combine, Apply all, deleting a question), a toast names what changed with Undo, which puts back the version
    * from before it (Kirsten Nantz's guided setup feedback, 2026-11-05: what an Apply changed was not visible, and a question deleted by mistake had no way back).
    */
-  const [notice, setNotice] = useState<{ n: number; title: string; before: Activity; /** The question to put keyboard focus on after Undo (the one deleted or duplicated). */ focusId?: string } | null>(null)
+  const [notice, setNotice] = useState<{ n: number; title: string; before: Activity; /** The study just after the change, so Undo reverses only that change. */ after: Activity; /** The question to put keyboard focus on after Undo (the one deleted or duplicated). */ focusId?: string } | null>(null)
   const announceChange = (before: Activity) => {
     const title = changeHeadline(before, latestActivity.current)
-    if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
+    if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before, after: latestActivity.current }))
   }
   // Duplicating a question from its card is announced, with Undo: it happens so fast that nothing else shows it worked (Zolin, 2026-11-16). The message names it: "Question 3
   // duplicated". Deleting one is confirmed first and then announced with Undo too (Kirsten's walkthrough, Tamy 2026-12-02; it had no Undo since Zolin, 2026-11-17).
@@ -949,11 +951,27 @@ export default function App() {
     viewDispatch(action)
     const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
     const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
-    window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before, focusId: action.id })) : announceChange(before)), 50)
+    window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before, after: latestActivity.current, focusId: action.id })) : announceChange(before)), 50)
   }
+  // Reloading or closing the page while a field is open: the field is committed first (leaving it is what saves it) and the study saved at once, so what was typed is not lost
+  // (auto-save handoff, 2026-12-08).
+  useEffect(() => {
+    const leave = () => {
+      const open = document.activeElement
+      if (open instanceof HTMLElement && (open instanceof HTMLInputElement || open instanceof HTMLTextAreaElement || open.isContentEditable)) flushSync(() => open.blur())
+      saveNow()
+    }
+    window.addEventListener('pagehide', leave)
+    window.addEventListener('beforeunload', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      window.removeEventListener('beforeunload', leave)
+    }
+  }, [saveNow])
   const undoNotice = () => {
     if (!notice || notice.before.id !== latestActivity.current.id) return
-    dispatch({ type: 'RESTORE_ACTIVITY', activity: notice.before })
+    // Only this change is reversed: what the researcher edited after it stays (`undoChange`).
+    dispatch({ type: 'RESTORE_ACTIVITY', activity: undoChange(notice.before, notice.after, latestActivity.current) })
     setEdited(new Set())
     const focusId = notice.focusId
     setNotice(null)
@@ -1683,6 +1701,7 @@ export default function App() {
           <div className="study-enter flex min-h-0 flex-1 flex-col">
           <TopBar
             activity={activity}
+            saveFailed={saveFailed}
             activities={activities}
             creating={creating}
             draftId={draftStudyId.current}

@@ -219,14 +219,31 @@ export function useActivity() {
     })
   }, [state.activity.id, order.length])
 
+  /** The browser refused the last save (storage full, or blocked): the top bar says so instead of "Edited just now" (auto-save handoff, 2026-12-08: a refused save was silent). */
+  const [saveFailed, setSaveFailed] = useState(false)
+  const othersRef = useRef(others)
+  othersRef.current = others
+  const orderRef = useRef(order)
+  orderRef.current = order
+  /** Writes every study now, the open one as it is this moment; false when the browser refuses. */
+  const write = (activity: Activity, all: Record<string, Activity>, ids: string[]): boolean => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: activity.id, activities: ids.map((id) => (id === activity.id ? activity : all[id])) }))
+      return true
+    } catch {
+      return false
+    }
+  }
+  /** Saves at once, without waiting for a render: for the page closing or reloading, after the open field was committed. */
+  const saveNow = useCallback(() => {
+    write(current.current, othersRef.current, orderRef.current)
+  }, [])
+
   useEffect(() => {
     const all = { ...others, [state.activity.id]: state.activity }
     setOthers((prev) => (prev[state.activity.id] === state.activity ? prev : { ...prev, [state.activity.id]: state.activity }))
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentId: state.activity.id, activities: order.map((id) => all[id]) }))
-    } catch {
-      /* ignore quota / private-mode errors */
-    }
+    const saved = write(state.activity, all, order)
+    setSaveFailed((was) => (was === !saved ? was : !saved))
     // `others` is only read to fill in the activities that aren't being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activity])
@@ -360,5 +377,7 @@ export function useActivity() {
     lastBeforeChange: state.past[state.past.length - 1] as Activity | undefined,
     dispatch: dispatch as (action: ActivityAction) => void,
     reset,
+    saveFailed,
+    saveNow,
   }
 }
