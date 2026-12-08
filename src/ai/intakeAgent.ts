@@ -3,7 +3,7 @@ import { FEATURES } from '../features'
 import type { Content, FunctionCall, Part } from '@google/genai'
 import { render } from '../../server/template'
 import { SKIP_ASKED } from '../intake/skip'
-import { cutNote, lengthNote } from '../intake/length'
+import { cutNote, lengthNote, statedMinutes } from '../intake/length'
 import { statesWhatToLearn } from '../intake/learningStated'
 import { AGENT_KINDS, AGENT_TOOLS, briefGaps, MAX_BRIEF_ASKS, MAX_OPEN_QUESTIONS, MAX_QUESTIONS, improveFor, planForAgent, planGaps, runAgentTool, turnWrites, type AgentState } from '../intake/agent'
 import { OBJECTIVES_QUESTION, OBJECTIVES_WHY, statedBrief, draftOf, emptyDraft, extractMessages, extractObjectives, languageFrom, languagesIn, nameFromGoal, readMessage, withDefaultScales, withListedScales, nextAsk, type Ask, type Draft } from '../intake/system'
@@ -140,6 +140,23 @@ function pushUser(history: Content[], parts: Part[]) {
 }
 
 /**
+ * What the rules read from the researcher's message or file beyond the plan summary, for the first reply's recap (Tamy, 2026-12-08): the reply says back what was identified, so the
+ * researcher can confirm it was understood, and an item counted here is never left out or guessed.
+ */
+export function readSummary(draft: Draft, said: string): string {
+  const open = draft.questions.filter((q) => q.kind === 'open-end')
+  const guided = open.filter((q) => q.stated?.includes('aiContext') && q.context?.trim()).length
+  const minutes = statedMinutes(said)
+  const facts = [
+    draft.welcome ? 'they wrote a welcome message (kept as written)' : '',
+    draft.goodbye ? 'they wrote a goodbye message (kept as written)' : '',
+    guided ? `${guided} of the ${open.length} open-ended questions came with their guidance for the AI interviewer (kept as written)` : '',
+    minutes ? `they said the interview takes about ${minutes} minutes` : '',
+  ].filter(Boolean)
+  return facts.length ? ` (read from what they shared: ${facts.join('; ')})` : ''
+}
+
+/**
  * One turn of the intake agent: the researcher's message, then up to three rounds of tool calls on the plan, then its reply. `history` is the conversation with the model, kept by the caller
  * across turns and changed in place. Throws, with the history as it was, when no model answers the first call (the rules flow then takes the turn); a later failure keeps what was done.
  */
@@ -199,7 +216,7 @@ export async function runIntakeAgent(turn: AgentTurn, history: Content[], ask: A
     // "I've read your N questions" only when the rules read some: with none it said "I've read your 0 questions" (Kirsten's walkthrough, Tamy 2026-12-02).
     // A file's first reply confirms it was read in a few words and names what shapes the study, with no example sentence to copy (Tamy, 2026-11-30, UX writing review of "Your survey
     // contains 7 questions on… You name internal personnel and general users as the target group.": it repeated the file back in form words and asked with no reason).
-    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}.\" (never a list of what they cover)` : 'one short sentence that says you read what they shared, without describing it; it holds no questions, so never mention questions or a number'}; then each part below that applies as its own bullet (a line starting with \"- \"), a bold label and one sentence (Tamy, 2026-12-02: structured replies): (2) when the questions cover unrelated topics: \"- **Focus:** they pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"- **Groups:** you also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>; I'll ask about that next.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"- **Decision:** you haven't said yet what you'll decide with the findings; I'll ask about that next.\" Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
+    turn.attached ? `${turn.attached === PASTED_NAME ? 'With this message the researcher pasted text (above, as "Text the researcher pasted"). It is not a file: call it what they pasted, never "the file" or "the document".' : `With this message the researcher attached "${turn.attached}" (its text is above).`} Write your reply as one message, in the reply of your ask_researcher call, in this shape, with only the parts that apply, each filled with their specifics: (1) always, as its first line: ${draft.questions.length ? `\"I've read your ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}. Here's what I took from it:\" (never a list of what the questions cover)` : 'one short sentence that says you read what they shared and here is what you took from it, without describing it; it holds no questions, so never mention questions or a number'}; then (1b) what you took from it, so they can check you understood (Tamy, 2026-12-08: \"I want AI to acknowledge what it identified from the file\"): one bullet per item in the plan and the list below that came from what they shared, a bold label and one short sentence in everyday words, saying it back briefly rather than quoting it in full: **Goal**, **Audience**, **Learning objectives** (how many, and each in a few words), **Welcome and goodbye**, **Guidance for the AI interviewer**, **Length**, **Study details**; skip an item they did not give, never guess one${readSummary(draft, [turn.text, attachedText].join('\n'))}; then a line, not a bullet: \"Tell me if I've misread anything.\"; then each part below that applies as its own bullet (a line starting with \"- \"), a bold label and one sentence (Tamy, 2026-12-02: structured replies): (2) when the questions cover unrelated topics: \"- **Focus:** they pull in <number> different directions, and one interview works best with a single focus, so let's choose where to start.\" (the number in words, the same as how many choices you offer in your question, never \"several\"); (3) when it names two or more very different groups of people and does not make clear the study is meant for all of them: \"- **Groups:** you also mention <number in words> quite different groups, <the groups in everyday words, not the file's own labels>.\"; (4) when it does not say what decision the findings serve and (3) does not apply: \"- **Decision:** you haven't said yet what you'll decide with the findings.\" (Tamy, 2026-12-08: never add \"I'll ask about that next\": the question follows anyway.) Then ask about the first thing missing with ask_researcher (the focus when (2) applies). Never describe the file in the third person, never use form words such as \"target group\" or \"You name\", and never call anything in it unclear or say it lacks something.${seeded ? '' : ' Add their questions to the plan exactly as written (written_by "researcher").'}` : '',
     stimuliNote(turn.stimuli, turn.newStimuli),
     turn.text.trim() ? `The researcher says:\n${turn.text.trim()}` : turn.newStimuli?.length && !turn.attached ? 'The researcher sent the stimuli with no message.' : 'The researcher sent the file with no message.',
   ].filter(Boolean)

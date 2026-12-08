@@ -777,3 +777,24 @@ describe('the purpose is asked for when it is missing, and only then (Tamy, 2026
     expect(skipped.proposal.goal).toBe(plan.goal)
   })
 })
+
+describe('readSummary (the first reply says back what was read)', () => {
+  it('counts the welcome, goodbye and the guidance kept from the file', async () => {
+    const { readSummary } = await import('../ai/intakeAgent')
+    const { emptyDraft } = await import('../intake/system')
+    const draft = {
+      ...emptyDraft(),
+      welcome: 'Hi! Thanks for joining.',
+      questions: [
+        { text: 'Tell me about your snacks.', kind: 'open-end' as const, context: 'Ask for a recent moment.', stated: ['aiContext' as const] },
+        { text: 'What do you look forward to?', kind: 'open-end' as const },
+      ],
+    }
+    const out = readSummary(draft as never, 'The interview takes 20 minutes.')
+    expect(out).toContain('welcome message')
+    expect(out).not.toContain('goodbye')
+    expect(out).toContain('1 of the 2 open-ended questions')
+    expect(out).toContain('about 20 minutes')
+    expect(readSummary(emptyDraft(), '')).toBe('')
+  })
+})
