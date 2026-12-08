@@ -103,7 +103,7 @@ for (const mode of ['as-written', 'review'] as const) {
       const ai = noAi()
       const { proposal, log } = await chat([{ text: BRAZIL }, { text: 'United States' }], mode, ai)
       expect(log[0].asked).toBe('country')
-      expect(log[0].intro).toBe('Your audience is in Brazil, but this project is set up for the United States.')
+      expect(log[0].intro).toBe('Thanks for your message. Before I start, one thing to settle first.\n\nYour audience is in Brazil, but this project is set up for the United States.')
       expect(log[0].question).toBe('Which of these should I use?')
       expect(log[0].choices).toEqual(['United States', 'Add Brazil to the project'])
       expect(log[0].used).toEqual([])
@@ -136,7 +136,7 @@ for (const mode of ['as-written', 'review'] as const) {
     it('names an unsupported language and asks which of English or Spanish to use; the answer is the study’s language', async () => {
       const { proposal, log } = await chat([{ text: FRENCH }, { text: 'Spanish' }], mode)
       expect(log[0].asked).toBe('language')
-      expect(log[0].intro).toBe('Your message looks like it’s in French, and I can write studies in English or Spanish.')
+      expect(log[0].intro).toBe('Thanks for your message. Before I start, one thing to settle first.\n\n' + 'Your message looks like it’s in French, and I can write studies in English or Spanish.')
       expect(log[0].question).toBe('Which should I use?')
       expect(log[0].choices).toEqual(['English', 'Spanish'])
       expect(log[1].asked).not.toBe('language')
@@ -186,3 +186,14 @@ for (const mode of ['as-written', 'review'] as const) {
     })
   })
 }
+
+describe('guardLeadIn', () => {
+  it('thanks for a discussion guide, says back a request to keep its guidance, and says why it asks first', async () => {
+    const { guardLeadIn } = await import('../intake/guardrails')
+    const file = { name: 'Sabritas_discussion_guide_v4.docx', type: 'DOCX', text: 'Snacks and chips in Mexico' }
+    expect(guardLeadIn('build my study, but ensure the study has the guidance for each open end as written in the docx', file as never)).toBe(
+      'Thanks for your discussion guide. I’ll keep the guidance you wrote for each question as it is. Before I go through it, one thing to settle first.',
+    )
+    expect(guardLeadIn('', { name: 'brief.pdf', type: 'PDF', text: 'Goal' } as never)).toBe('Thanks for your file. Before I go through it, one thing to settle first.')
+  })
+})

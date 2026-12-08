@@ -156,9 +156,21 @@ export function supportedLanguageIn(answer: string): string | undefined {
   return undefined
 }
 
+/**
+ * The first reply's opening when a guardrail question comes before anything is read (Tamy, 2026-12-08: "I expected AI to reply acknowledging the previous message and then smoothly transition
+ * to what it needs to ask first"): it thanks the researcher for what they sent, says back a request to keep their guidance as written, and says why one thing is asked first. The recap of
+ * what was read follows once the question is answered. Later turns get no lead-in: the conversation is already under way.
+ */
+export function guardLeadIn(text: string, file: IntakeFile | null): string {
+  const what = !file ? 'your message' : /discussion[\s_-]*guide/i.test(`${file.name}\n${(file.text ?? '').slice(0, 2000)}`) ? 'your discussion guide' : file.name === PASTED_NAME ? 'what you pasted' : 'your file'
+  const keepsGuidance = !!file && /\b(?:guidance|objectives?|probes?|moderator notes?)\b/i.test(text) && /\bas (?:it is |they are )?written\b|\bword for word\b|\bas[- ]is\b|\bkeep\b|\bunchanged\b/i.test(text)
+  return [`Thanks for ${what}.`, keepsGuidance ? 'I’ll keep the guidance you wrote for each question as it is.' : '', `Before I ${file ? 'go through it' : 'start'}, one thing to settle first.`].filter(Boolean).join(' ')
+}
+
 /** What to ask first, if anything, about this material: the file format, then the language, then the country. `memory` holds what was already answered (never asked twice). */
 export async function guardAsk(material: { text: string; file: IntakeFile | null; context?: string; later?: boolean }, memory: GuardMemory, resume: GuardResume): Promise<Ask | null> {
   const { text, file } = material
+  const lead = (intro: string) => (material.later ? intro : `${guardLeadIn(text, file)}\n\n${intro}`)
   // Pasted text (Tamy, 2026-11-18) has no extension but is already text: nothing to check.
   if (file && !(file.name === PASTED_NAME && file.text?.trim())) {
     const bad = unsupportedFormat(file.name)
@@ -180,7 +192,7 @@ export async function guardAsk(material: { text: string; file: IntakeFile | null
       return {
         kind: 'language',
         resume,
-        intro: `${language.asked ? `You asked for ${language.name}` : `Your message looks like it’s in ${language.name}`}, and I can write studies in ${languageEither()}.`,
+        intro: lead(`${language.asked ? `You asked for ${language.name}` : `Your message looks like it’s in ${language.name}`}, and I can write studies in ${languageEither()}.`),
         clarification: { question: 'Which should I use?', choices: LANGUAGES.map((l) => ({ label: l.value === 'es-ES' ? 'Spanish' : l.label })) },
       }
   }
@@ -189,7 +201,7 @@ export async function guardAsk(material: { text: string; file: IntakeFile | null
     return {
       kind: 'country',
       resume: { ...resume, names },
-      intro: `Your audience is in ${list(names)}, but this project is set up for ${supportedList()}.`,
+      intro: lead(`Your audience is in ${list(names)}, but this project is set up for ${supportedList()}.`),
       clarification: {
         // Never one option (Tamy, 2026-11-06): the project's markets, then adding the country the researcher named to the project.
         question: 'Which of these should I use?',
