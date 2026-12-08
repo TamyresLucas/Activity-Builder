@@ -11,6 +11,8 @@ import { DEFAULT_QUESTION_MINUTES, METHODS, hasFollowUps, isKindAvailable } from
 import { allResearchTypes, applyMethodSettings, fitsMode, isResearchTypeId, researchTypeLine } from '../researchTypes'
 import { QUESTION_KIND_LABELS, MAX_FOLLOW_UPS, MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, NAME_LENGTH, OBJECTIVE_COUNT_RULE, VIDEO_LENGTHS, fitName, objectivesOf, RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from '../types'
 import { FEATURES } from '../features'
+import { contextFor } from '../intake/templates'
+import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
 
 
 const numberProp = { type: Type.INTEGER, description: '1-based question number as shown on the canvas.' }
@@ -194,7 +196,8 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
           options: strs(args.options) ?? base.options,
           // Where an AI moderator probes, only open questions can be probed.
           followUps: METHODS[method()].aiModerator && !hasFollowUps(method(), kind) ? 0 : (clampFollowUps(args.follow_ups) ?? base.followUps),
-          aiContext: typeof args.ai_context === 'string' ? args.ai_context : '',
+          // Without guidance from the model, a question the moderator probes gets the same rule-written guidance the build gives (`contextFor`), so it never lands with Guidance missing.
+          aiContext: typeof args.ai_context === 'string' && args.ai_context.trim().length >= MIN_CONTEXT_LENGTH ? args.ai_context : hasFollowUps(method(), kind) && String(args.text ?? '').trim() ? contextFor(String(args.text), kind, working.goal) : typeof args.ai_context === 'string' ? args.ai_context : '',
           minutes: typeof args.minutes === 'number' ? Math.max(1, Math.min(120, Math.round(args.minutes))) : DEFAULT_QUESTION_MINUTES,
           url: kind === 'screen-recording' && typeof args.url === 'string' && args.url ? args.url : undefined,
           objectiveId: typeof args.objective === 'number' ? objectivesOf(working)[Math.round(args.objective) - 1]?.id : undefined,

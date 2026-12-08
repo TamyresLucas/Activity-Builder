@@ -89,6 +89,16 @@ describe('Gemini tool runner', () => {
     expect(get().questions[total].text).toBe('Edited')
   })
 
+  // Context for AI handoff, 2026-12-08: a question the chat added without guidance showed Guidance missing.
+  it('gives a probed question the chat adds without guidance the rule-written guidance', () => {
+    const { run, get } = setup()
+    const total = get().questions.length
+    run('add_question', { kind: 'open-end', text: 'What made you cancel?' })
+    expect(get().questions[total].aiContext.length).toBeGreaterThanOrEqual(20)
+    run('add_question', { kind: 'open-end', text: 'Why?', ai_context: 'Listen for the main reason they give and probe for an example.' })
+    expect(get().questions[total + 1].aiContext).toBe('Listen for the main reason they give and probe for an example.')
+  })
+
   it('clamps follow-ups and rejects bad question numbers', () => {
     const { run, get } = setup()
     run('update_question', { number: 1, follow_ups: 99 })

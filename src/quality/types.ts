@@ -19,7 +19,7 @@ export interface Suggestion {
   value: string | number
   /** `option` only: the 0-based position of the answer option to replace. */
   index?: number
-  /** What applying it does, for the button: "Add a question mark", "Set probes to 0". */
+  /** What applying it does, for the button: "Add a question mark", "Set follow-ups to 0". */
   label: string
 }
 

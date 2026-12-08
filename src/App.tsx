@@ -910,7 +910,7 @@ export default function App() {
     if (!f) return 'Fix this'
     if (f.rule === 'QLT-4') return 'Shorten the interview'
     if (f.rule === 'ERR-2' || f.rule === 'QLT-5') return `Remove question ${place}`
-    if (f.rule === 'ERR-7') return `Add context for AI to question ${place}`
+    if (f.rule === 'ERR-7') return `Add guidance for the AI moderator to question ${place}`
     const said = (f.summary || f.headline).replace(/[.]+$/, '')
     return f.severity === 'blocking' ? `Fix: ${said}` : said
   }
@@ -935,7 +935,7 @@ export default function App() {
    * After a change the researcher asked for by clicking (Fix, Apply, Remove, Combine, Apply all, deleting a question), a toast names what changed with Undo, which puts back the version
    * from before it (Kirsten Nantz's guided setup feedback, 2026-11-05: what an Apply changed was not visible, and a question deleted by mistake had no way back).
    */
-  const [notice, setNotice] = useState<{ n: number; title: string; before: Activity } | null>(null)
+  const [notice, setNotice] = useState<{ n: number; title: string; before: Activity; /** The question to put keyboard focus on after Undo (the one deleted or duplicated). */ focusId?: string } | null>(null)
   const announceChange = (before: Activity) => {
     const title = changeHeadline(before, latestActivity.current)
     if (title) setNotice((n) => ({ n: (n?.n ?? 0) + 1, title, before }))
@@ -949,13 +949,22 @@ export default function App() {
     viewDispatch(action)
     const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
     const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
-    window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before })) : announceChange(before)), 50)
+    window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before, focusId: action.id })) : announceChange(before)), 50)
   }
   const undoNotice = () => {
     if (!notice || notice.before.id !== latestActivity.current.id) return
     dispatch({ type: 'RESTORE_ACTIVITY', activity: notice.before })
     setEdited(new Set())
+    const focusId = notice.focusId
     setNotice(null)
+    // The toast that held Undo is gone, so keyboard focus would fall to the page: put it on the question the undo brought back (its first control), else on the canvas (auto-save handoff, 2026-12-08).
+    window.setTimeout(() => {
+      const card = focusId ? document.getElementById(`question-${focusId}`) : null
+      // A button first: the drag handle comes earlier in the card, and Space on it would start a drag.
+      const target = card?.querySelector<HTMLElement>('button') ?? card?.querySelector<HTMLElement>('[href], input, textarea, select, [tabindex]:not([tabindex="-1"])') ?? scroller.current
+      target?.focus({ preventScroll: true })
+      if (card && focusId) scrollTo(focusId, false)
+    }, 50)
   }
   /** Puts back the version before a request: the activity as the message saved it (the version it replaces stays in Undo). */
   const restoreVersion = (messageId: string) => {
@@ -1787,7 +1796,7 @@ export default function App() {
 
             {/* The canvas column. */}
             <div className="flex min-w-0 flex-1 flex-col">
-            <div ref={scroller} className="min-h-0 min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
+            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none" onClick={() => select(null)}>
               <div className="min-w-[420px] px-8 pt-16">
                 <Canvas
                   activity={view}

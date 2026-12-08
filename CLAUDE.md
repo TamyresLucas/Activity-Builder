@@ -8,7 +8,7 @@ Activity Builder: authoring tool for AI-moderated research activities. Derived f
 ## Architecture
 Core files (the rest is in `docs/architecture/`, read the file for the area you are about to change, not all of them):
 - `src/types.ts` — `Activity`, `Question`. `QuestionKind` mirrors the design system's `QuestionType` (`open-end | select-one | select-multiple | ranking | rating`) so DS icons and nav items map 1:1.
-- `src/state/activityReducer.ts` — single reducer for every edit (UI **and** AI). Undo snapshots (max 10) for delete/move/change-kind. `useActivity` autosaves to localStorage (`activity-builder:activity:v1`).
+- `src/state/activityReducer.ts` — single reducer for every edit (UI **and** AI). Undo snapshots (max 10) for delete/move/change-kind. `useActivity` autosaves to localStorage (`activity-builder:activities:v3`).
 
 | Area | Read first |
 |---|---|
