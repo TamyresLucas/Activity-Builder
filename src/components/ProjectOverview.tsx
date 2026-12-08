@@ -91,6 +91,9 @@ import { fitName, NAME_LENGTH } from '../types'
 import { STUDY_STATUS_LABELS, canSetComplete } from '../studyStatus'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
+/** The Status column is hidden for now (Tamy, 2026-12-08); set to true to show it again. Its Tag, tooltip and the More menu's Set as Complete are kept. */
+const SHOW_STATUS_COLUMN = false
+
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
 
 /** The project every sample AI interview belongs to, and the one the Overview opens on. */
@@ -232,14 +235,14 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
                   On a card too narrow for even that, the table scrolls sideways as before. */}
               <div className="overflow-x-auto">
-                <Table className="min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0">
+                <Table className={`${SHOW_STATUS_COLUMN ? 'min-w-211' : 'min-w-183'} table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
                         turns accent-foreground on hover (Tamy, 2026-12-01). Its caret shows only once it is clicked, so only the column the studies are sorted by
                         shows one (Tamy, 2026-12-01). */}
                     <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden">
                       <TableHead>Study Name</TableHead>
-                      <TableHead className="w-28">Status</TableHead>
+                      {SHOW_STATUS_COLUMN && <TableHead className="w-28">Status</TableHead>}
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Updated</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
@@ -267,7 +270,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell className="text-surface-foreground">
                           <TruncatedName name={a.name} />
                         </TableCell>
-                        <TableCell><StudyStatusTag study={a} /></TableCell>
+                        {SHOW_STATUS_COLUMN && <TableCell><StudyStatusTag study={a} /></TableCell>}
                         <TableCell><Tag variant="default">{MODE_LABELS[a.method]}</Tag></TableCell>
                         {/* Updated, was Recent (Tamy, 2026-12-04): the date of the last edit, with its time under it. */}
                         <TableCell className="whitespace-nowrap">
@@ -302,7 +305,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                     ))}
                     {interviews.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-secondary-muted-foreground">No studies yet.</TableCell>
+                        <TableCell colSpan={SHOW_STATUS_COLUMN ? 8 : 7} className="text-secondary-muted-foreground">No studies yet.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
