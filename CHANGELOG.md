@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-09
+- Claude doc updated, synced from Braintrust: objective-coverage (objectives read broadly; warm-up and closing questions not flagged) and improve-content (researcher's guidance for the AI moderator reviewed, new guidance and guidance_reason reply fields), both saved by Tamy on 2026-12-08; text copies already matched, saved-on lines and Flow rows updated.
+
 ## 2026-12-08
 - **Deployed** deploy-2026-12-08-7: 5cf9c12 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The builder's chat history keeps the New study chat's review of the researcher's questions (the count, each question's change and the closing line) as it was shown, instead of ending that reply with "Is there anything else I should know…?".
