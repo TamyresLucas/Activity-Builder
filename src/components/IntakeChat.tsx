@@ -48,7 +48,7 @@ import { DEFAULT_OPTIONS, LANGUAGES } from '../options'
 import { MIN_OBJECTIVES, type ResearchMethod, type Stimulus, type SuggestedChange } from '../types'
 import { AiDisclaimer } from './AiDisclaimer'
 import { OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
-import { READ_CONFIRM } from '../intake/agent'
+import { isReadCheck } from '../intake/agent'
 import { OpeningMessage } from './OpeningMessage'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
@@ -606,8 +606,8 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   // The plan shows the goal, objectives and audience only (Jilleun, Zolin and Amy, 2026-11-17): the questions are drafted when the researcher says they are ready.
   // While "Build with improvements / Build it as written" waits, the plan shows beside the review, with no questions and no button (Tamy, 2026-11-17): one of the two answers builds it.
   // Never an empty panel: only cards with content are shown (Tamy, 2026-11-27), so with none (the goal held back again while the chat asks about the focus) the panel waits too.
-  // Until the researcher confirms the reading of what they shared ("Did I get that right?"), the plan waits (Tamy, 2026-12-08: "until user confirms, it's only when Study plan should be displayed").
-  const confirming = !!proposal?.clarifications?.some((c) => c.question === READ_CONFIRM)
+  // Until the researcher confirms the reading of what they shared ("Did I get that right? Is there anything else…"), the plan waits (Tamy, 2026-12-08: "until user confirms, it's only when Study plan should be displayed").
+  const confirming = !!proposal?.clarifications?.some((c) => isReadCheck(c.question))
   // The first time, the plan also waits while the chat asks a pick question that settles the research goal (its focus or the decision it serves), so its steps show complete only once
   // the goal follows best practice; a goal that already does gets no such question, and the plan opens right after the confirmation (Tamy, 2026-12-08: "just display the steps complete
   // after AI has asked the relevant pick questions", "just about the goal"). Once shown, it stays while later questions are asked.

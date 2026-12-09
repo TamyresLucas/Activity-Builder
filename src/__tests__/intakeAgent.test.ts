@@ -651,6 +651,12 @@ describe('an attached file that is not a question list (Tamy, 2026-11-23)', () =
     const fromGuide = await runIntakeAgent(turnWith(guide), [], scripted(call('update_plan', { ...PLAN, question_list: true }), say('Here is the plan.')))
     expect(hasOwnQuestions(fromGuide.proposal)).toBe(true)
   })
+  it('ends its read-back with "Did I get that right? Is there anything else you\'d like to share?", whatever question the assistant writes (Tamy, 2026-12-09)', async () => {
+    const { READ_ASK } = await import('../intake/agent')
+    const turn = await runIntakeAgent(turnWith(brief), [], scripted(call('update_plan', { ...PLAN, question_list: false }), call('ask_researcher', { question: 'Did I read that right?', about: 'other' }), say('Thanks for sharing that. I see that you want to choose brands. Here is what I took from it.')))
+    expect(turn.proposal.clarifications?.map((c) => c.question)).toEqual([READ_ASK])
+    expect(turn.pending?.clarification.question).toBe(READ_ASK)
+  })
   it('tells a guide from research questions by rules', () => {
     expect(isQuestionList(brief)).toBe(false)
     expect(isQuestionList(guide)).toBe(true)
@@ -819,11 +825,15 @@ describe('when the chat offers picks (Tamy, 2026-12-08)', () => {
     expect(runAgentTool({ draft: emptyDraft(), ask: null, asked: 0, firstRead: true }, 'ask_researcher', audience).state.ask?.choices).toBeUndefined()
   })
 
-  it('ends the first reply to a file with "Did I get that right?" and nothing else asked', async () => {
-    const { runAgentTool, READ_CONFIRM } = await import('../intake/agent')
+  it('ends the first reply to a file with "Did I get that right? Is there anything else you\'d like to share?" and nothing else asked', async () => {
+    const { runAgentTool, READ_ASK, isReadCheck } = await import('../intake/agent')
     const { emptyDraft } = await import('../intake/system')
     const r = runAgentTool({ draft: emptyDraft(), ask: null, asked: 0, firstRead: true }, 'ask_researcher', { question: 'What will you decide?', about: 'purpose', choices: [{ label: 'A' }, { label: 'B' }] })
-    expect(r.state.ask).toEqual({ question: READ_CONFIRM })
+    expect(r.state.ask).toEqual({ question: READ_ASK })
+    expect(READ_ASK).toBe("Did I get that right? Is there anything else you'd like to share?")
+    // Chats saved before 2026-12-09 asked the first sentence alone.
+    expect(isReadCheck('Did I get that right?')).toBe(true)
+    expect(isReadCheck('What will you decide?')).toBe(false)
     expect(r.state.asked).toBe(0)
     expect(r.state.purposeAsked).toBeUndefined()
   })
@@ -831,7 +841,9 @@ describe('when the chat offers picks (Tamy, 2026-12-08)', () => {
   it('reads a bare confirmation, and not a confirmation with more to say', async () => {
     const { onlyConfirms } = await import('../ai/intakeAgent')
     for (const t of ['yes', 'Yes, that\'s right!', 'looks good', 'Correct', 'yep, all good', 'you got it right']) expect(onlyConfirms(t), t).toBe(true)
-    for (const t of ['yes, but the audience is only Mexico City', 'no', 'The goal is wrong']) expect(onlyConfirms(t), t).toBe(false)
+    // It also answers "Is there anything else you'd like to share?" (Tamy, 2026-12-09).
+    for (const t of ['Yes, nothing else', 'yes, that\'s all', 'That\'s all', 'nothing else', 'yes no thanks', 'Yes, no, that\'s it. Thanks!', 'correct, I don\'t have anything else to add', 'Nothing to add']) expect(onlyConfirms(t), t).toBe(true)
+    for (const t of ['yes, but the audience is only Mexico City', 'no', 'The goal is wrong', 'yes, and also ask about pricing', 'no, the goal is wrong', 'nothing else, but drop question 3', '']) expect(onlyConfirms(t), t).toBe(false)
   })
 })
 

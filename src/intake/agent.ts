@@ -225,6 +225,16 @@ export const offersPicks = (about: unknown, state: Pick<AgentState, 'firstRead' 
  * confirmation and then if user confirm but does not reply anything else, AI asks for picks"). */
 export const READ_CONFIRM = 'Did I get that right?'
 
+/** Asked with `READ_CONFIRM`, so the researcher can add what the read missed before anything else is asked (Tamy, 2026-12-09: "After it asks if it got it right, the following sentence
+ * should be a question about if user want to share anything else"). */
+export const READ_MORE = "Is there anything else you'd like to share?"
+
+/** The whole question the first reply to a file or pasted text ends with. */
+export const READ_ASK = `${READ_CONFIRM} ${READ_MORE}`
+
+/** The chat's question is the read check (chats saved before 2026-12-09 asked `READ_CONFIRM` alone). */
+export const isReadCheck = (question: string | undefined): boolean => !!question?.startsWith(READ_CONFIRM)
+
 /** The researcher asks for ideas or says they don't know ("not sure", "any ideas?", "what would you suggest?"). */
 export const asksForIdeas = (text: string): boolean =>
   /\b(?:not sure|unsure|no idea|(?:don'?t|do not) know|any ideas|ideas\?|suggest(?:ions?)?\b|options|help me (?:choose|decide|pick)|what would you (?:pick|choose|recommend|suggest)|you (?:pick|choose|decide))/i.test(text)
@@ -420,8 +430,8 @@ export function runAgentTool(state: AgentState, name: string, args: Record<strin
       return done({ ...state, draft: { ...d, questions: d.questions.filter((_, i) => !drop.has(i)) } })
     }
     case 'ask_researcher': {
-      // The first reply to what they shared asks only whether it was read right, with no picks and not counted as a question about the plan.
-      if (state.firstRead) return done({ ...state, ask: { question: READ_CONFIRM } })
+      // The first reply to what they shared asks only whether it was read right and whether they have more to share, with no picks and not counted as a question about the plan.
+      if (state.firstRead) return done({ ...state, ask: { question: READ_ASK } })
       const question = str(args.question)
       if (!question) return refuse('the question is empty')
       // Never asked who to interview once the plan has an audience (Tamy, 2026-11-27: it wrote the audience, then asked "Which employees should take part?"). The assistant says what it
