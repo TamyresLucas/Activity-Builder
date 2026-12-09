@@ -48,6 +48,7 @@ All skills come from the shared plugins repo [Discuss-AI-DesignOps](https://gith
 | `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
 | `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
+| `/ds-publish-claude-design [version]` | Republish the Claude Design system from a release; runs at the end of `/ds-adopt`. |
 | `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
 | `/prompts-in-braintrust` | Change a prompt's text, rule or model directly in Braintrust (show the saved text, edit, save a new version, verify). No commit or deploy. |
 | `/dev-handoff-doc <sub-feature> [--qa]` | Write or update a feature's engineer handoff as a sub-tab in the Claude doc [AI guided setup: Design handoff](https://claude.ai/artifact/Q9MSs1dwnpN7qAcP7eWiA1) (links the PMs' Confluence PRD, never edits it), or run design QA on it. |

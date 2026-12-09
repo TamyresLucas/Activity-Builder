@@ -13,6 +13,7 @@ Skills run when you explicitly ask in chat ("adopt it", "deploy", "make that cha
 | `/ds-try-local` | Preview an unreleased design-system branch here, then restore. |
 | `/ds-status` | See open PRs, published vs installed version, and the last deploy; says the next action. |
 | `/ds-adopt [version] [--no-deploy]` | After the release PR is merged: wait for the package, install, fix breakage, verify, commit, push, deploy. |
+| `/ds-publish-claude-design [version]` | Republish the Claude Design system from a release; runs at the end of `/ds-adopt`. |
 | `/deploy-app` | Test, build, commit, push and deploy to Vercel production. |
 | `/prompts-in-braintrust` | Change a prompt's text, rule or model directly in Braintrust (show the saved text, edit, save a new version, verify). No commit or deploy. |
 

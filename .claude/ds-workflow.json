@@ -10,5 +10,6 @@
   "changelog": "CHANGELOG.md",
   "autoMergeLowRisk": true,
   "autoFollowThrough": true,
-  "notes": "docs/skill-notes.md#design-system"
+  "notes": "docs/skill-notes.md#design-system",
+  "claudeDesign": { "slug": "cc70356d-b14c-4c52-87c4-2f558916659c", "namespace": "DiscussDs", "slackChannel": null }
 }
