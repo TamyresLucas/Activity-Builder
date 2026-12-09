@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-09
+- Recorded in the decisions log that the Study Plan panel is out of scope: the design handoff now describes plan cards in the chat replies and the build buttons above the chat box (Build study, or Build as written and Improve study), with a wireframe; the POC is unchanged.
 - Recorded Zolin's sign-off on the design handoff in the decisions log: his open questions take design's recommendations, including the four calls on open-ended types, the guidance label, the goal's placement and concurrent edits.
 - The chat's read-back of a file or pasted text now ends "Did I get that right? Is there anything else you'd like to share?", and a reply like "yes, nothing else" or "that's all" counts as a plain confirmation. Claude doc updated.
 - Claude doc updated, synced from Braintrust: objective-coverage (objectives read broadly; warm-up and closing questions not flagged) and improve-content (researcher's guidance for the AI moderator reviewed, new guidance and guidance_reason reply fields), both saved by Tamy on 2026-12-08; text copies already matched, saved-on lines and Flow rows updated.
