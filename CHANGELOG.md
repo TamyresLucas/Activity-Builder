@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-09
+- Recorded that only people with access to the design-system repository change the Claude Design system: it is read-only there and shared view-only with PMs.
 - Published the design system to Claude Design as "Discuss Design System" (139 real components, tokens, 67 live previews) and recorded its artifact in `.claude/ds-workflow.json`, so `/ds-adopt` republishes it each release. Claude doc needs update.
 - Recorded in the decisions log that the Study Plan panel is out of scope: the design handoff now describes plan cards in the chat replies and the build buttons above the chat box (Build study, or Build as written and Improve study), with a wireframe; the POC is unchanged.
 - Recorded Zolin's sign-off on the design handoff in the decisions log: his open questions take design's recommendations, including the four calls on open-ended types, the guidance label, the goal's placement and concurrent edits.
