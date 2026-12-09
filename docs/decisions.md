@@ -5,6 +5,15 @@ Why things are the way they are, newest first. One entry per decision: date, who
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-16 are in [decisions-archive-2.md](decisions-archive-2.md), and from 2026-11-13 and earlier in [decisions-archive.md](decisions-archive.md).
 
 ## 2026-12-09
+- **Zolin's sign-off on the design handoff (Tamy, 2026-12-09: "he told me to consider he is signing off", sign-off covers "everything, design decides"):**
+  - **What he agreed:** Zolin, the PM, agrees the design-led acceptance criteria on every tab of the handoff doc, and design's recommendation on every open question he owned.
+  - **How each answer was chosen:** the tab's own recommendation first; where there was none, the PRD; where the PRD said nothing, what the POC does.
+  - **Four calls Tamy made:**
+    - The PRD's separate Video response and Audio response types replace the POC's single Open end type. This is a POC follow-up.
+    - The label stays "Guidance for AI moderator", a recorded PRD difference: the PRD says "Context for AI".
+    - The goal stays on the Summary tab and the introduction on the Welcome card, a recorded PRD difference: the PRD puts both on the canvas.
+    - Concurrent edits keep every committed edit, as PRD requirement 17 says, not "last save wins".
+  - **What is still open:** the design and engineering questions. A tab is Ready for dev only when none of those are left on it.
 - **The read-back also asks whether there's anything else (Tamy, 2026-12-09: "After it asks if it got it right, the following sentence should be a question about if user want to share anything else"):** the first reply to a file or pasted text ends "Did I get that right? Is there anything else you'd like to share?" so the researcher can add what the file missed before the picks start. "Yes, nothing else" and "that's all" confirm; a bare "no" doesn't (it could answer either question).
 
 ## 2026-12-08
