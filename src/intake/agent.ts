@@ -1,7 +1,7 @@
 import { Type, type FunctionDeclaration } from '@google/genai'
 import type { Clarification, IntakeMode, ProposedQuestion } from '../ai/intake'
 import { METHODS } from '../methods'
-import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, asked, fitName, studyDetailLines, type QuestionKind, type StudyDetails } from '../types'
+import { MAX_OBJECTIVE_LENGTH, MAX_OBJECTIVES, MIN_OBJECTIVES, fitName, studyDetailLines, type QuestionKind, type StudyDetails } from '../types'
 import { kindOf, withoutAnswers, type Draft } from './system'
 import { blankQuestion, seedActivityFor } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
@@ -338,8 +338,8 @@ export function wordingNotes(draft: Draft): string[] {
  * closed-ended (Lev, 2026-11-17: with 17 open-ended questions from his file, every edit was refused and the assistant called it a platform limit).
  */
 function overLimit(before: Draft['questions'], after: Draft['questions']): string | null {
-  const was = asked(before)
-  const now = asked(after)
+  const was = before
+  const now = after
   if (now.length > MAX_QUESTIONS && now.length > was.length) return `an AI interview has at most ${MAX_QUESTIONS} questions in all; this is a platform limit`
   return null
 }
@@ -349,7 +349,7 @@ function overLimit(before: Draft['questions'], after: Draft['questions']): strin
  * review, 2026-11-19: refusing it was redone 3 times, once for a change that lowered the count).
  */
 function openNote(after: Draft['questions']): string | null {
-  const open = asked(after).filter((q) => q.kind === 'open-end').length
+  const open = after.filter((q) => q.kind === 'open-end').length
   return open > MAX_OPEN_QUESTIONS ? `the plan now has ${open} open-ended questions: more than ${MAX_OPEN_QUESTIONS} is not recommended (it tires respondents and answers get shorter), though it is not a platform limit. Say so to the researcher once, and offer to convert or merge some.` : null
 }
 

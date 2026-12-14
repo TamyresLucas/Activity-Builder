@@ -1,6 +1,6 @@
 import { contentKey } from './builtContent'
 import { estimateMinutes } from './methods'
-import { asked, type Activity, type Question } from './types'
+import { type Activity, type Question } from './types'
 
 /** A study's status (Tamy, 2026-12-14: only Draft, Published and Complete; "Ready for launch" is gone). */
 export type StudyStatus = 'draft' | 'published' | 'complete'
@@ -20,7 +20,7 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   const out: string[] = []
   if (!a.name.trim()) out.push('Add a study name')
   if (!a.goal.trim()) out.push('Add a research goal')
-  const questions = asked(a.questions)
+  const { questions } = a
   if (!questions.length) out.push('Add a question')
   if (a.questions.some((q) => !q.text.trim())) out.push('Fill in every question')
   if (questions.some((q) => isChoice(q) && (q.options.some((o) => !o.trim()) || q.options.length < 2))) out.push('Fill in every choice (at least 2 per question)')

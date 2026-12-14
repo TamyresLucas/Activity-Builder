@@ -509,8 +509,6 @@ function ratingFor(text: string, scale?: { max: number; lowLabel?: string; highL
 export function toQuestions(proposed: ProposedQuestion[], goal: string, method: ResearchMethod, mode: IntakeMode, learningObjectives: { id: string }[] = []): Question[] {
   return proposed.map((q): Question => {
     const blank = blankQuestion(q.kind)
-    // A description is text to read: no context for the moderator, no follow-ups, nothing inferred about how it is answered.
-    if (q.kind === 'description') return { ...blank, text: q.text, label: q.label?.trim() || labelFrom(q.text), followUps: 0, ...(q.byAssistant ? { inferred: ['text'] } : {}) }
     const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
     const stated = new Set(q.stated ?? [])
     const label = q.label?.trim() || labelFrom(q.text)

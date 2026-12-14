@@ -19,7 +19,7 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   kind,
   text: '',
   label: '',
-  options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' || kind === 'description' || isUploadKind(kind) ? [] : ['', ''],
+  options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' || isUploadKind(kind) ? [] : ['', ''],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
   minutes: 2,
   followUps: kind === 'open-end' || kind === 'screen-recording' ? DEFAULT_FOLLOW_UPS : 0,

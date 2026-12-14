@@ -202,7 +202,7 @@ export default function App() {
     if (!theirs.length || aiFailingNow()) return null
     // How the questions fit what the researcher told the chat is checked too (Tamy, 2026-11-17): the coverage check names topics no question covers (with a question to add) and questions
     // that serve none of them. It runs beside the wording review; when it fails, the review shows without it.
-    const asked = created.questions.filter((q) => q.kind !== 'description')
+    const asked = created.questions
     const [out, coverage] = await Promise.all([
       // One "busy" or rate-limited answer would drop the whole review (live test, 2026-11-28: a 503 "busy" left the old mode question), so it is asked once more after a short wait.
       improveContent(created, { record: [], silent: [], suggest: theirs }).catch(async (err) => {
@@ -961,8 +961,7 @@ export default function App() {
     const before = latestActivity.current
     const n = before.questions.findIndex((q) => q.id === action.id) + 1
     viewDispatch(action)
-    const what = before.questions[n - 1]?.kind === 'description' ? 'Description' : `Question ${n}`
-    const title = n ? `${what} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
+    const title = n ? `Question ${n} ${action.type === 'DELETE_QUESTION' ? 'deleted' : 'duplicated'}` : null
     window.setTimeout(() => (title ? setNotice((x) => ({ n: (x?.n ?? 0) + 1, title, before, after: latestActivity.current, focusId: action.id })) : announceChange(before)), 50)
   }
   // Reloading or closing the page while a field is open: the field is committed first (leaving it is what saves it) and the study saved at once, so what was typed is not lost
@@ -1109,7 +1108,7 @@ export default function App() {
   }
 
   const addQuestion = (index?: number, kind?: QuestionKind) => {
-    // An AI interview is a conversation, so a new question starts open-ended (it was a checkbox question, which opened with blank options and their errors). A description is added the same way.
+    // An AI interview is a conversation, so a new question starts open-ended (it was a checkbox question, which opened with blank options and their errors).
     const question = blankQuestion(kind ?? METHODS[latestActivity.current.method].kinds[0])
     dispatch({ type: 'ADD_QUESTION', question, index })
     setFresh(question.id)
@@ -1209,7 +1208,7 @@ export default function App() {
     // The link to the site or prototype the research method tests goes with the screen-recording questions.
     const url = intake.link?.url ?? intake.proposal.details?.links?.[0] ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
-    // The images and videos attached in the chat that no question shows yet go on Description elements of their own (Tamy, 2026-12-04).
+    // The images and videos attached in the chat that no question shows yet each get an open-end question of their own (Tamy, 2026-12-14; they went on Description elements, now gone).
     created = withStimuli(created, intake.stimuli)
     const who = improveWho(created, intake.proposal, said, intake.mode, fromTemplate)
     // Improve my questions on, after a review: the researcher's own content gets the changes the review showed, and only those (Tamy, 2026-12-08: the build had asked again and changed

@@ -48,11 +48,11 @@ describe('stimuli attached in the New study chat', () => {
     expect(JSON.stringify(vi.mocked(askJson).mock.calls[0][1])).toContain('Stimuli to show respondents')
   })
 
-  it('that no question shows go on a Description element of their own before the questions, with no quality error', () => {
+  it('that no question shows go on an open-end question of their own before the questions, Inferred, with no quality error', () => {
     const q = { ...seedActivity().questions[0], stimulus: A }
     const built = withStimuli(blank({ questions: [q] }), [A, B])
-    expect(built.questions.map((x) => [x.kind, x.stimulus?.name])).toEqual([['description', 'ad.mp4'], [q.kind, 'concept-a.png']])
-    expect(built.questions[0].label).toBe('ad')
+    expect(built.questions.map((x) => [x.kind, x.stimulus?.name])).toEqual([['open-end', 'ad.mp4'], [q.kind, 'concept-a.png']])
+    expect(built.questions[0]).toMatchObject({ label: 'ad', text: "What's your first impression of this video?", inferred: ['text', 'label', 'aiContext'] })
     expect(evaluate(built).findings.filter((f) => f.target === built.questions[0].id && f.severity === 'blocking')).toEqual([])
     // One activity for both sides: seedActivity stamps its chat with the clock, so two builds a millisecond apart differ (flaky, 2026-12-07).
     const onlyShown = blank({ questions: [q] })

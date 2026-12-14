@@ -37,6 +37,12 @@ function restoreStimulus(q: Question): Question {
   return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
+/**
+ * A Description item from a study saved before descriptions were removed (Tamy, 2026-12-14) becomes an open-end question with the same text and stimulus, so nothing is lost; the
+ * quality check flags it if it doesn't read as a question.
+ */
+const withoutDescription = (q: Question): Question => ((q.kind as string) === 'description' ? { ...q, kind: 'open-end' } : q)
+
 /** The Decision Drivers sample saved before Auto improved its question 8 gets that improvement (and its Inferred tag), as long as the question is still the researcher's original. */
 function withSampleImprovement(a: Activity): Activity {
   if (a.id !== 'ai-interview' || a.improvements) return a
@@ -71,7 +77,7 @@ export function restore(saved: Activity): Activity {
     // A sample imported from a file (Subscriber Study) says so on a saved copy too, with what the AI wrote because the file did not have it.
     ...(seeded?.importedFrom && (!saved.importedFrom || refreshed) ? { importedFrom: seeded.importedFrom, ...(refreshed ? { inferred: seeded.inferred } : {}) } : {}),
     ...(own && (!saved.creationChat?.length || reconstructed) ? { creationChat: own } : reconstructed ? { creationChat: undefined } : {}),
-    questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES }))),
+    questions: current.questions.map((q) => restoreStimulus(withoutUnverifiedReview(withoutDescription({ ...q, minutes: q.minutes ?? DEFAULT_QUESTION_MINUTES })))),
     goodbye: saved.goodbye ?? seed.goodbye,
     method: saved.method ?? seed.method,
     // A study saved with a consent form file asks for consent once that is a setting (Tamy, 2026-12-01).

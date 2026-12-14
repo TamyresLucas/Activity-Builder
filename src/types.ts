@@ -12,8 +12,6 @@ export type QuestionKind =
   | 'upload-video'
   | 'upload-photo'
   | 'upload-document'
-  /** Not a question: text respondents read (instructions, a scenario, a concept), with nothing to answer, so it has no data collection settings (Tamy, 2026-11-16, to migrate existing studies). */
-  | 'description'
 
 export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
@@ -25,13 +23,8 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'upload-video': 'Video',
   'upload-photo': 'Photo',
   'upload-document': 'PDF, PPTX, or DOCX',
-  description: 'Description',
 }
 
-/** A description is read, not answered: it collects no data, so no follow-ups, Context for AI, learning objective, link or answer settings, and the question checks skip it. */
-export const isDescription = (q: { kind: QuestionKind }) => q.kind === 'description'
-/** The items that ask something (every item but descriptions). */
-export const asked = <T extends { kind: QuestionKind }>(questions: T[]): T[] => questions.filter((q) => !isDescription(q))
 
 /** How the activity is run; its name titles the summary card. */
 export type ResearchMethod = 'ai-interview' | 'live-interview' | 'self-paced'
@@ -430,8 +423,8 @@ export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinu
 export const UPLOAD_KINDS: QuestionKind[] = ['upload-video', 'upload-photo', 'upload-document']
 export const isUploadKind = (kind: QuestionKind) => UPLOAD_KINDS.includes(kind)
 
-/** The design system's question-type icon for a kind: every kind has its own, a video file, an image and a document file for the three uploads. A description has none in the design system (QuestionTypeMenu draws a Phosphor icon), so it maps to open-end only as a fallback. */
-export const iconType = (kind: QuestionKind): QuestionType => (kind === 'description' ? 'open-end' : kind)
+/** The design system's question-type icon for a kind: every kind has its own, a video file, an image and a document file for the three uploads. */
+export const iconType = (kind: QuestionKind): QuestionType => kind
 
 /**
  * Study details the questions depend on, as the setup assistant writes them (Zolin's item 3, built by Tamy's go-ahead on 2026-11-16): before, they sat in the research goal's last sentence and were

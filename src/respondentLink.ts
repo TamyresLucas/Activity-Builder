@@ -23,7 +23,6 @@ export type RespondentQuestionKind =
   | 'upload-video'
   | 'upload-photo'
   | 'upload-document'
-  | 'description'
 
 export interface RespondentQuestion {
   id: string

@@ -1,4 +1,4 @@
-import { RESEARCH_METHOD_LABELS, asked, isDescription, type Activity, type QuestionKind, type ResearchMethod } from './types'
+import { RESEARCH_METHOD_LABELS, type Activity, type QuestionKind, type ResearchMethod } from './types'
 
 /** What a research method supports and how its questions look. The only place that knows about methods. */
 export interface MethodConfig {
@@ -28,7 +28,7 @@ export interface MethodConfig {
 
 export const METHODS: Record<ResearchMethod, MethodConfig> = {
   'ai-interview': {
-    kinds: ['open-end', 'screen-recording', 'rating', 'select-multiple', 'select-one', 'description'],
+    kinds: ['open-end', 'screen-recording', 'rating', 'select-multiple', 'select-one'],
     labels: { 'open-end': 'Open end', 'screen-recording': 'Screen recording', rating: 'Rate', 'select-multiple': 'Select multiple', 'select-one': 'Select one' },
     responseField: false,
     followUpKinds: ['open-end', 'screen-recording'],
@@ -60,7 +60,7 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
 export const DEFAULT_QUESTION_MINUTES = 2
 
 /** The types the builder's question type menu offers: Description is hidden there (Tamy, 2026-12-14), though the AI and existing studies can still use it. */
-export const builderKinds = (method: ResearchMethod): QuestionKind[] => METHODS[method].kinds.filter((k) => k !== 'description')
+export const builderKinds = (method: ResearchMethod): QuestionKind[] => METHODS[method].kinds
 
 export const isKindAvailable = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].kinds.includes(kind)
 /** Shortest possible message when the question's type isn't offered by the method; undefined when it is fine. */
@@ -96,13 +96,10 @@ export const targetCount = (minutes: number) => Math.max(1, Math.min(MAX_TARGET_
  * The fewest minutes an AI Interview takes whatever the probes: 1.5 minutes per open-ended question (the probes of a typical answer included), a closed question at its own allowance, and the
  * intro and outro. Unrounded.
  */
-/** About how long reading a description takes. */
-const SECONDS_PER_DESCRIPTION = 15
-
 export function minimumMinutes(activity: Pick<Activity, 'questions' | 'method'>): number {
-  const questions = asked(activity.questions)
+  const { questions } = activity
   const open = questions.filter((q) => q.kind === 'open-end' || q.kind === 'screen-recording').length
-  return open * MINUTES_PER_QUESTION + ((questions.length - open) * SECONDS_PER_CLOSED) / 60 + ((activity.questions.length - questions.length) * SECONDS_PER_DESCRIPTION) / 60 + INTRO_OUTRO_MINUTES
+  return open * MINUTES_PER_QUESTION + ((questions.length - open) * SECONDS_PER_CLOSED) / 60 + INTRO_OUTRO_MINUTES
 }
 
 /**
@@ -114,8 +111,6 @@ export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' 
   const config = METHODS[method]
   if (config.perQuestionTime) return Math.max(1, Math.round(questions.reduce((sum, q) => sum + q.minutes, activity.welcomeMinutes + activity.goodbyeMinutes)))
   const seconds = questions.reduce((sum, q) => {
-    // A description is read, not answered.
-    if (isDescription(q)) return sum + SECONDS_PER_DESCRIPTION
     // Only an answer given live takes the open allowance. An upload (video, photo, document) is a file the respondent already has, not a recording made in the moment, so it counts as a closed question, like a single choice.
     const open = q.kind === 'open-end' || q.kind === 'screen-recording'
     return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)

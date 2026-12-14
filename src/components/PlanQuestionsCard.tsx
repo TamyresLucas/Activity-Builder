@@ -3,7 +3,7 @@ import { FEATURES } from '../features'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import type { ProposedQuestion } from '../ai/intake'
 import { answersOf } from '../intake/agent'
-import { QUESTION_KIND_LABELS, asked, type QuestionKind } from '../types'
+import { QUESTION_KIND_LABELS, type QuestionKind } from '../types'
 
 /**
  * One question as the Study Plan shows it: a row with its type (a dropdown to change it, as on the builder's card) and, beside it, the Inferred tag when the AI wrote it (Tamy, 2026-11-12); then
@@ -60,8 +60,7 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
  * The questions are always shown, with no button to hide them (Tamy, 2026-11-06; they were behind "Show the questions" since 2026-11-05) and a line saying they are edited in the builder.
  */
 export function PlanQuestionsCard({ title, questions, badge, questionBadge, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The types a question can take in this data collection mode. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
-  // A description is not a question: it is listed, but not counted (Tamy, 2026-11-16).
-  const counted = asked(questions)
+  const counted = questions
   const openEnds = counted.filter((q) => q.kind === 'open-end').length
   return (
     <section aria-label="Questions" className="flex flex-col rounded-2xl border border-border bg-surface">

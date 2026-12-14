@@ -81,7 +81,7 @@ export async function populateFromType(
   const objectives = objectivesOf(activity)
   const type = researchTypeInfo(activity.researchType ?? 'unknown')
   // A description is not written from a template: only the researcher's own text is one.
-  const kinds: QuestionKind[] = METHODS[activity.method].kinds.filter((k) => k !== 'description')
+  const kinds: QuestionKind[] = METHODS[activity.method].kinds
   const link = (i: number) => (objectives.length ? objectives[i % objectives.length].id : undefined)
   const build = (text: string, i: number, over: Partial<Question> = {}): Question => ({
     ...blankQuestion('open-end'),
@@ -258,13 +258,25 @@ export const proposedFrom = (q: Question, objectiveIds: string[] = []): Proposed
 })
 
 /**
- * The stimuli the researcher attached in the chat that no question shows yet, each on a Description element of its own before the first question, so none is lost (Tamy, 2026-12-04). The
- * question writer places them where it can (`populateFromType`); this is for the rest, and for questions the researcher brought, which it does not write.
+ * The stimuli the researcher attached in the chat that no question shows yet, each on an open-end question of its own before the first question, so none is lost (Tamy, 2026-12-04; an
+ * open-end question since descriptions were removed, Tamy 2026-12-14). Its wording is the AI's (Inferred), for the researcher to review. The question writer places stimuli where it can
+ * (`populateFromType`); this is for the rest, and for questions the researcher brought, which it does not write.
  */
 export function withStimuli(activity: Activity, stimuli: Stimulus[] = []): Activity {
   const placed = new Set(activity.questions.flatMap((q) => (q.stimulus ? [q.stimulus.name] : [])))
   const left = stimuli.filter((s) => !placed.has(s.name))
   if (!left.length) return activity
-  const shown = left.map((stimulus): Question => ({ ...blankQuestion('description'), id: newId(), label: stimulus.name.replace(/\.[^.]+$/, ''), stimulus, inferred: ['label'] }))
+  const shown = left.map((stimulus): Question => {
+    const kind = stimulus.kind === 'video' ? 'video' : 'image'
+    return {
+      ...blankQuestion('open-end'),
+      id: newId(),
+      text: `What's your first impression of this ${kind}?`,
+      label: stimulus.name.replace(/\.[^.]+$/, ''),
+      aiContext: `Understand what stands out first in the ${kind} and why it appeals or not.`,
+      stimulus,
+      inferred: ['text', 'label', 'aiContext'],
+    }
+  })
   return { ...activity, questions: [...shown, ...activity.questions] }
 }

@@ -15,7 +15,7 @@ import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
-import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, isDescription, type Question, type QuestionKind } from '../types'
+import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, type Question, type QuestionKind } from '../types'
 import { METHODS, builderKinds, hasFollowUps } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
@@ -124,7 +124,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         active={active}
         titleEditing={openTitle && active}
         hovered={hovered && !overlay}
-        titlePlaceholder={isDescription(question) ? 'Type the text respondents read' : 'Type your question'}
+        titlePlaceholder="Type your question"
         titlePlaceholderTone="muted"
         note={
           // The notes and the Quality check bar are no longer on the card: they are only in the Optimize tab (Tamy, 2026-11-06).
@@ -158,8 +158,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                         dispatch({ type: 'DELETE_QUESTION', id: question.id })
                         if (active) onSelect(null)
                       }
-                      const what = question.kind === 'description' ? 'description' : 'question'
-                      confirmDelete({ title: `Delete ${what} ${index + 1}?`, body: <>The {what} and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
+                      confirmDelete({ title: `Delete question ${index + 1}?`, body: <>The question and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
                     }}
                   >
                     <Trash size={16} aria-hidden />

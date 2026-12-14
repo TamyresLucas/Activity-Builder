@@ -4,8 +4,8 @@ import { planForAgent, runAgentTool, type AgentState } from '../intake/agent'
 import { emptyDraft } from '../intake/system'
 import { blankQuestion, seedActivityFor } from '../data/seed'
 import { evaluate } from '../quality/evaluate'
-import { estimateMinutes } from '../methods'
-import { asked, studyDetailLines } from '../types'
+import { studyDetailLines, type Question } from '../types'
+import { restore } from '../state/useActivity'
 
 // Tamy, 2026-11-16: Zolin's items 3 and 4 (study details in their own fields, a URL on screen recording questions), 3- or 5-point scales only, and the Description element.
 const start = (): AgentState => ({ draft: emptyDraft(), ask: null, asked: 0 })
@@ -85,29 +85,14 @@ describe('a link on a screen recording question', () => {
   })
 })
 
-describe('the Description element', () => {
-  const study = () => {
+describe('a Description element saved before descriptions were removed (Tamy, 2026-12-14)', () => {
+  it('opens as an open-end question with the same text and stimulus', () => {
     const base = seedActivityFor('ai-interview')
-    const description = { ...blankQuestion('description'), text: 'You will now see a new snack concept. Read it carefully before the next question.' }
-    return { ...base, questions: [description, ...base.questions], dismissed: [] }
-  }
-
-  it('starts with no answer options or follow-ups', () => {
-    expect(blankQuestion('description')).toMatchObject({ options: [], followUps: 0 })
-  })
-
-  it('is not read by the question checks and is not counted as a question', () => {
-    const a = study()
-    expect(evaluate(a).findings.some((f) => f.target === a.questions[0].id)).toBe(false)
-    expect(asked(a.questions)).toHaveLength(a.questions.length - 1)
-  })
-
-  it('adds only reading time to the interview length', () => {
-    const a = study()
-    const without = { ...a, questions: a.questions.slice(1) }
-    const added = estimateMinutes(a) - estimateMinutes(without)
-    expect(added).toBeGreaterThanOrEqual(0)
-    expect(added).toBeLessThanOrEqual(1)
+    const stimulus = { name: 'concept.png', size: '1 KB', kind: 'image' as const, caption: 'Look at this concept' }
+    const old = { ...blankQuestion('open-end'), kind: 'description', text: 'You will now see a new snack concept.', stimulus } as unknown as Question
+    const restored = restore({ ...base, questions: [old, ...base.questions] })
+    expect(restored.questions[0]).toMatchObject({ kind: 'open-end', text: 'You will now see a new snack concept.', stimulus: { name: 'concept.png' } })
+    expect(restored.questions).toHaveLength(base.questions.length + 1)
   })
 })
 
