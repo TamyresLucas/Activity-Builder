@@ -694,7 +694,7 @@ function StudyMoreMenu({
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
         {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Disabled, with what's missing, until it can be published. */}
-        {(study.status === 'draft' || study.draftVersion !== null) && (
+        {study.status === 'draft' && (
           <>
             <DropdownMenuItem
               icon={<PaperPlaneTilt aria-hidden />}
@@ -702,7 +702,7 @@ function StudyMoreMenu({
               description={study.canPublish ? undefined : `To publish it: ${study.draftReasons.join('; ')}`}
               onSelect={onPublish}
             >
-              {study.draftVersion !== null ? `Publish version ${study.draftVersion}` : 'Publish study'}
+              Publish study
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
@@ -744,25 +744,11 @@ function StudyMoreMenu({
 
 /**
  * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Complete
- * in its success variant (Tamy, 2026-12-14). A Draft's tooltip says what keeps it from being published; a published study with unpublished changes says which draft version it has under its tag.
+ * in its success variant (Tamy, 2026-12-14). A Draft's tooltip says what keeps it from being published. A published study that is edited shows as a Draft (Tamy, 2026-12-14).
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
   if (study.status === 'complete') return <Tag variant="success">{STUDY_STATUS_LABELS.complete}</Tag>
-  if (study.status === 'published') {
-    const tag = <Tag variant="neutral">{STUDY_STATUS_LABELS.published}</Tag>
-    if (study.draftVersion === null) return tag
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="flex flex-col items-start gap-0.5">
-            {tag}
-            <span className="text-body-small text-secondary-muted-foreground whitespace-nowrap">Draft v{study.draftVersion}</span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-64">Respondents get the published version until you publish version {study.draftVersion}.</TooltipContent>
-      </Tooltip>
-    )
-  }
+  if (study.status === 'published') return <Tag variant="neutral">{STUDY_STATUS_LABELS.published}</Tag>
   const tag = <Tag variant="secondary">{STUDY_STATUS_LABELS.draft}</Tag>
   if (!study.draftReasons.length) return tag
   return (

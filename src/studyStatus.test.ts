@@ -50,10 +50,10 @@ describe('studyStatus', () => {
   })
 })
 
-describe('a published study that changes', () => {
-  it('stays Published with a draft version 2 that can be published', () => {
+describe('a published study that is edited', () => {
+  it('becomes a Draft, version 2, that can be published', () => {
     const a = { ...publish(filled()), welcome: 'A new welcome' }
-    expect(studyStatus(a)).toBe('published')
+    expect(studyStatus(a)).toBe('draft')
     expect(draftVersion(a)).toBe(2)
     expect(canPublish(a)).toBe(true)
   })
@@ -66,6 +66,7 @@ describe('a published study that changes', () => {
   it('has no draft version once the edit is undone', () => {
     const a = publish(filled())
     expect(draftVersion({ ...a, welcome: a.welcome })).toBeNull()
+    expect(studyStatus({ ...a, welcome: a.welcome })).toBe('published')
   })
   it('cannot publish a draft version that breaks a requirement', () => {
     expect(canPublish({ ...publish(filled()), goal: '' })).toBe(false)

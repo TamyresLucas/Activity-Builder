@@ -28,10 +28,13 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   return out
 }
 
-/** Complete once the researcher set it so (Set as Complete; Set as Draft undoes it); Published once a version of it was published; a Draft until then. */
-export function studyStatus(a: Pick<Activity, 'completedAt' | 'published'>): StudyStatus {
+/**
+ * Complete once the researcher set it so (Set as Complete; Set as Draft undoes it); Published while the study is exactly the version last published; a Draft otherwise, including a
+ * published study that was edited since (Tamy, 2026-12-14): its draft version is what Publish publishes.
+ */
+export function studyStatus(a: Activity): StudyStatus {
   if (a.completedAt) return 'complete'
-  return a.published ? 'published' : 'draft'
+  return a.published && draftVersion(a) === null ? 'published' : 'draft'
 }
 
 /**
