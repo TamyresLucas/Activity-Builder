@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- The builder's question type menu no longer offers Description; a question that already is one keeps it.
 - The status is now called Complete (was Completed); the Overview's More menu says Set as Complete, and a Complete study can go back to a Draft with Set as Draft.
 - The Status column shows Completed as a green (success) badge and Published as a purple badge.
 - **Deployed** deploy-2026-12-14: ffa7529 to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag

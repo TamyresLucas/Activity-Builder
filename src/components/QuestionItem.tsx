@@ -16,7 +16,7 @@ import { TranslateNotice } from './TranslateNotice'
 import { QuestionBody } from './questions/QuestionBody'
 import { Stimulus } from './questions/Stimulus'
 import { MAX_CAPTION_LENGTH, MAX_CHOICES, MAX_QUESTION_LENGTH, MIN_QUESTION_LENGTH, QUESTION_KIND_LABELS, RECOMMENDED_QUESTION_LENGTH, isDescription, type Question, type QuestionKind } from '../types'
-import { METHODS, hasFollowUps, isKindAvailable } from '../methods'
+import { METHODS, builderKinds, hasFollowUps } from '../methods'
 import type { ActivityAction } from '../state/activityReducer'
 import type { ResearchMethod } from '../types'
 
@@ -185,7 +185,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
             {/* The type, readable without opening the question's settings (feedback, 2026-11-05), and changed from here with its down chevron (Tamy, 2026-11-12; it only informed since 2026-11-06). */}
             <QuestionTypeMenu
               kind={question.kind}
-              kinds={isKindAvailable(method, question.kind) ? METHODS[method].kinds : [question.kind, ...METHODS[method].kinds]}
+              kinds={builderKinds(method).includes(question.kind) ? builderKinds(method) : [question.kind, ...builderKinds(method)]}
               label={kindLabel}
               name={`Question ${index + 1} type`}
               onChange={locked ? undefined : (kind) => dispatch({ type: 'CHANGE_KIND', id: question.id, kind })}

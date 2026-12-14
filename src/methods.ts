@@ -59,6 +59,9 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
 
 export const DEFAULT_QUESTION_MINUTES = 2
 
+/** The types the builder's question type menu offers: Description is hidden there (Tamy, 2026-12-14), though the AI and existing studies can still use it. */
+export const builderKinds = (method: ResearchMethod): QuestionKind[] => METHODS[method].kinds.filter((k) => k !== 'description')
+
 export const isKindAvailable = (method: ResearchMethod, kind: QuestionKind) => METHODS[method].kinds.includes(kind)
 /** Shortest possible message when the question's type isn't offered by the method; undefined when it is fine. */
 export const questionError = (method: ResearchMethod, kind: QuestionKind): string | undefined =>
