@@ -728,13 +728,13 @@ function StudyMoreMenu({
 }
 
 /**
- * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its success variant and Completed in its
- * neutral variant. A Draft's tooltip says what keeps it from being published; a published study with unpublished changes says which draft version it has under its tag.
+ * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Completed
+ * in its success variant (Tamy, 2026-12-14). A Draft's tooltip says what keeps it from being published; a published study with unpublished changes says which draft version it has under its tag.
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  if (study.status === 'completed') return <Tag variant="neutral">{STUDY_STATUS_LABELS.completed}</Tag>
+  if (study.status === 'completed') return <Tag variant="success">{STUDY_STATUS_LABELS.completed}</Tag>
   if (study.status === 'published') {
-    const tag = <Tag variant="success">{STUDY_STATUS_LABELS.published}</Tag>
+    const tag = <Tag variant="neutral">{STUDY_STATUS_LABELS.published}</Tag>
     if (study.draftVersion === null) return tag
     return (
       <Tooltip>

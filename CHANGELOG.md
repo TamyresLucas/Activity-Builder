@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- The Status column shows Completed as a green (success) badge and Published as a purple badge.
 - **Deployed** deploy-2026-12-14: ffa7529 to https://activity-builder-blush.vercel.app, 13 commits since the last deploy tag
 - Studies are now Draft, Published or Completed (no more Ready): Publish sits right of Preview in the top bar and in a Draft's More menu on the Overview, the Status column shows again, and editing a published study creates a draft version ("Draft v2") that can be published.
 - The respondent link now carries the interview's estimated time, which the Respondent Experience shows on its landing page.
