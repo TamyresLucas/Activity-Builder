@@ -57,6 +57,8 @@ export interface RespondentActivity {
   goodbye: string
   redirectUrl: string
   collectInterest: boolean
+  /** Minutes the interview is expected to take, as Activity Builder estimates it: shown on the landing page instead of a question count. */
+  estimatedMinutes?: number
   options: {
     randomizeOrder: boolean
     computer: boolean
@@ -81,6 +83,8 @@ export interface BuilderActivityLike {
   goodbye: string
   redirectUrl: string
   collectInterest: boolean
+  /** Activity Builder's estimate (`estimateMinutes`), passed in by the caller. */
+  estimatedMinutes?: number
   consentForm?: { name: string }
   options: { randomizeOrder: boolean; computer: boolean; mobile: boolean; requireConsent: boolean }
   questions: {
@@ -115,6 +119,7 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
     goodbye: a.goodbye,
     redirectUrl: a.redirectUrl,
     collectInterest: a.collectInterest,
+    ...(a.estimatedMinutes ? { estimatedMinutes: a.estimatedMinutes } : {}),
     options: {
       randomizeOrder: a.options.randomizeOrder,
       computer: a.options.computer,
