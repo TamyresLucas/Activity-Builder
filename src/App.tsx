@@ -83,6 +83,7 @@ import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
+import { PublishDialog } from './components/PublishDialog'
 import { blankQuestion, newId } from './data/seed'
 import { outOfSync, translateActivity, type TranslateScope } from './ai/translate'
 import { translateErrorMessage } from './translate/engine'
@@ -374,6 +375,8 @@ export default function App() {
   }, [])
   const scroller = useRef<HTMLDivElement>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  /** The study waiting for the researcher to confirm Publish (Tamy, 2026-12-14), from the top bar or the Overview. */
+  const [publishing, setPublishing] = useState<string | null>(null)
   // First release: the Preview button stays but shows nothing yet. Flip to `setPreviewOpen(true)` to turn it on.
   const showPreview = () => {}
   // The "New activity" start screen shows instead of the activity until another activity is picked. The app opens on it (Tamy, 2026-11-12: "have the app's first screen be new study").
@@ -1709,7 +1712,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={publishActivity} onDuplicate={duplicateActivity} onDelete={(id) => {
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={setPublishing} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
               deleteActivity(id)
             }} />
@@ -1735,7 +1738,7 @@ export default function App() {
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
-            onPublish={() => publishActivity(activity.id)}
+            onPublish={() => setPublishing(activity.id)}
             stage={stage}
             onStageChange={changeStage}
           />
@@ -1921,6 +1924,14 @@ export default function App() {
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
+        <PublishDialog
+          study={activities.find((a) => a.id === publishing) ?? null}
+          onCancel={() => setPublishing(null)}
+          onPublish={() => {
+            if (publishing) publishActivity(publishing)
+            setPublishing(null)
+          }}
+        />
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (

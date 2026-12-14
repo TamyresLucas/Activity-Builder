@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- Publishing a study, from the top bar or the Overview's More menu, now asks for confirmation first.
 - The builder's top bar shows the study's status badge (Draft, Published or Complete) between its name and the switch-study button.
 - A disabled Publish study in the Overview's More menu shows what's missing in an info icon's tooltip instead of under its label.
 - **Deployed** deploy-2026-12-14-3: 87cdeed to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
