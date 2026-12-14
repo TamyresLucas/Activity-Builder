@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- **Deployed** deploy-2026-12-14-3: 87cdeed to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - The Overview's End Date column shows the study's end date and time, and stays blank when it has none (was "Open Ended").
 - A published study that is edited now shows as Draft until it is published again (no "Draft v2" line under its status).
 - **Deployed** deploy-2026-12-14-2: 167fe2b to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
