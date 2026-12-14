@@ -97,6 +97,12 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           <span className="shrink-0 text-muted-foreground">/</span>
           {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
           <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
+          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. */}
+          {!creating && (
+            <span className="shrink-0">
+              <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
+            </span>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch study">
@@ -117,12 +123,6 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* The study's status, right of its name (Tamy, 2026-12-14), as in the Overview's Status column. */}
-          {!creating && (
-            <span className="shrink-0">
-              <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
-            </span>
-          )}
         </nav>
       </div>
 
