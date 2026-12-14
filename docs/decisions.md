@@ -7,6 +7,8 @@ Decisions about how the work is done and recorded (prompt edits in Braintrust, t
 ## 2026-12-14
 - **The respondent experience is its own app for now (Tamy, 2026-12-14: "for now these will be in separate repos, but in the future we will consolidate in one"):** `~/Respondent Experience` (Vite, React, the design system, the same Braintrust server code). First version: AI interviews only, as a text chat; the moderator asks each question as written and writes only follow-ups (prompt `respondent-moderator`, rules when no model answers).
   - **The study travels in the link (Tamy's pick over a shared backend):** activities live in this browser's storage, so Copy Link puts the study, reduced to what respondents and the moderator need, compressed in the link's hash (`src/respondentLink.ts`, identical in both repos until they merge). Stimuli over 150,000 characters or session-only are left out; answers stay in the respondent's browser.
+  - **The moderator runs on Braintrust (Tamy, 2026-12-14: "Yes, connect it"):** `respondent-moderator` saved in this app's Braintrust project on gpt-6.1-terra, low reasoning, created by the Respondent Experience's own script; the key is copied to that repo's `.env.local`.
+  - **AI moderator and AI assistant are two roles (Tamy, 2026-12-14: "two different roles even though they might have overlapping prompts"):** the rule is in [ai-pipeline.md](architecture/ai-pipeline.md).
   - **Desktop and mobile preview (Tamy, 2026-12-14):** Launch's Preview opens the respondent app in a preview with Desktop and Mobile tabs; nothing answered there is saved.
 
 ## 2026-12-09
