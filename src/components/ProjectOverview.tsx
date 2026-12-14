@@ -280,7 +280,10 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell className="whitespace-nowrap">
                           <TableCellTwoLines primary={shortDate(a.updatedAt)} secondary={shortTime(a.updatedAt)} />
                         </TableCell>
-                        <TableCell className="whitespace-nowrap italic text-secondary-muted-foreground">Open Ended</TableCell>
+                        {/* The study's end date, with its time under it, as Updated; blank when it has none (Tamy, 2026-12-14: was "Open Ended"). */}
+                        <TableCell className="whitespace-nowrap">
+                          {a.endDate && <TableCellTwoLines primary={shortDate(a.endDate)} secondary={shortTime(a.endDate)} />}
+                        </TableCell>
                         <TableCell>{responseCounts(a).incomplete}</TableCell>
                         <TableCell>{responseCounts(a).complete}</TableCell>
                         {/* Pinned to the right edge of the scrolling table, so the buttons show on hover however narrow the card (Tamy, 2026-12-07), as the design system's

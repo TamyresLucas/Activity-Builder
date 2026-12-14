@@ -175,6 +175,8 @@ export interface ActivityListItem {
   draftVersion: number | null
   /** Publish is offered for it (`canPublish`). */
   canPublish: boolean
+  /** When it closes (ISO), or '' for no end date: the Overview's End Date column. */
+  endDate: string
 }
 
 export function useActivity() {
@@ -373,7 +375,7 @@ export function useActivity() {
   }, [])
 
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
-  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a), draftVersion: draftVersion(a), canPublish: canPublish(a) }))
+  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a), draftVersion: draftVersion(a), canPublish: canPublish(a), endDate: a.options.endDate ?? '' }))
   /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
   const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, title: creationChatTitle(a), creationChat: a.creationChat }))
 
