@@ -3,7 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
-- Recorded that the AI assistant (this app's prompts, for researchers) and the Respondent Experience's AI moderator (for respondents, now saved in the same Braintrust project as `respondent-moderator`) are separate roles with separate prompts. Claude doc needs update.
+- Recorded that the AI moderator's prompt is documented in the respondent experience Claude doc (Deliverables > AI moderator prompt), not in this app's prompts doc.
+- Recorded that the AI assistant (this app's prompts, for researchers) and the Respondent Experience's AI moderator (for respondents, now saved in the same Braintrust project as `respondent-moderator`) are separate roles with separate prompts.
 - Launch's Copy Link now copies a link to the new Respondent Experience app (its own repo for now) that carries the study itself, and a new Preview button opens that app with Desktop and Mobile views; the address is `VITE_RESPONDENT_URL` (the local dev server when unset in development; without it a production build shows Copy Link as "not part of this prototype").
 
 ## 2026-12-09
