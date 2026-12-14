@@ -173,14 +173,14 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
 
 /**
  * The top bar's Publish (Tamy, 2026-12-14). It publishes a Draft, or a published study's draft version (`draftVersion`). Otherwise it is disabled, and its tooltip says why: what
- * still keeps the study from being published, that the published version has no changes yet, or that the study is completed.
+ * still keeps the study from being published, that the published version has no changes yet, or that the study is complete.
  */
 export function PublishButton({ activity, onPublish }: { activity: Activity; onPublish: () => void }) {
   const next = draftVersion(activity)
   const reasons = draftReasons(activity)
   const enabled = canPublish(activity)
   const tip = activity.completedAt
-    ? 'This study is completed, so it can’t be published again.'
+    ? 'This study is complete, so it can’t be published. Set it as Draft from the Overview to change it.'
     : activity.published && next === null
       ? `Version ${activity.published.version} is published. Your next edit starts a draft version you can publish.`
       : reasons.length

@@ -168,7 +168,7 @@ export interface ActivityListItem {
   projectName: string
   /** Last edit, for the project Overview's Asynchronous Studies list (newest first). */
   updatedAt: string
-  /** Draft, Published or Completed (`studyStatus`), and what keeps it from being published. */
+  /** Draft, Published or Complete (`studyStatus`), and what keeps it from being published. */
   status: StudyStatus
   draftReasons: string[]
   /** The draft version a published study's edits made (`draftVersion`), or null. */
@@ -315,6 +315,9 @@ export function useActivity() {
     if (target && canPublish(target)) updateStudy(id, { published: publishRecord(target) })
   }, [updateStudy])
 
+  /** Moves a Complete study back to a Draft from the Overview's More menu (Set as Draft, Tamy 2026-12-14): neither complete nor published any more. */
+  const draftActivity = useCallback((id: string) => updateStudy(id, { completedAt: undefined, published: undefined }), [updateStudy])
+
   /** Sets a study as complete from the Overview's More menu (Tamy, 2026-12-04). */
   const completeActivity = useCallback((id: string) => updateStudy(id, { completedAt: new Date().toISOString() }), [updateStudy])
 
@@ -383,6 +386,7 @@ export function useActivity() {
     storeActivity,
     renameActivity,
     completeActivity,
+    draftActivity,
     publishActivity,
     duplicateActivity,
     deleteActivity,

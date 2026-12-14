@@ -152,7 +152,7 @@ const ASK_AI_WIDTH_KEY = 'activity-builder:ask-ai-width'
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, publishActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit, saveFailed, saveNow } = useActivity()
+  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, draftActivity, publishActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit, saveFailed, saveNow } = useActivity()
   const lastBeforeRef = useRef(lastBeforeChange)
   lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
@@ -1709,7 +1709,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onPublish={publishActivity} onDuplicate={duplicateActivity} onDelete={(id) => {
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={publishActivity} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
               deleteActivity(id)
             }} />

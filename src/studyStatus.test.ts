@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedActivityFor } from './data/seed'
-import { canPublish, canSetComplete, draftReasons, draftVersion, publishRecord, studyStatus } from './studyStatus'
+import { canPublish, canSetComplete, canSetDraft, draftReasons, draftVersion, publishRecord, studyStatus } from './studyStatus'
 import type { Activity } from './types'
 
 const filled = (): Activity => {
@@ -45,8 +45,8 @@ describe('studyStatus', () => {
     expect(canPublish(a)).toBe(false)
   })
   it('is Completed once set, whatever else', () => {
-    expect(studyStatus({ ...publish({ ...filled(), goal: '' }), completedAt: '2026-12-04T00:00:00Z' })).toBe('completed')
-    expect(studyStatus({ ...filled(), completedAt: '2026-12-04T00:00:00Z' })).toBe('completed')
+    expect(studyStatus({ ...publish({ ...filled(), goal: '' }), completedAt: '2026-12-04T00:00:00Z' })).toBe('complete')
+    expect(studyStatus({ ...filled(), completedAt: '2026-12-04T00:00:00Z' })).toBe('complete')
   })
 })
 
@@ -82,6 +82,19 @@ describe('setting a study as completed', () => {
     expect(canSetComplete('draft', 3)).toBe(true)
   })
   it('is not offered again for a Completed study', () => {
-    expect(canSetComplete('completed', 5)).toBe(false)
+    expect(canSetComplete('complete', 5)).toBe(false)
+  })
+})
+
+describe('setting a Complete study as Draft', () => {
+  it('is offered only for a Complete study', () => {
+    expect(canSetDraft('complete')).toBe(true)
+    expect(canSetDraft('published')).toBe(false)
+    expect(canSetDraft('draft')).toBe(false)
+  })
+  it('makes it a Draft that can be published again', () => {
+    const back = { ...publish(filled()), completedAt: undefined, published: undefined }
+    expect(studyStatus(back)).toBe('draft')
+    expect(canPublish(back)).toBe(true)
   })
 })

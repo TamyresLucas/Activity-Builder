@@ -2,10 +2,10 @@ import { contentKey } from './builtContent'
 import { estimateMinutes } from './methods'
 import { asked, type Activity, type Question } from './types'
 
-/** A study's status (Tamy, 2026-12-14: only Draft, Published and Completed; "Ready for launch" is gone). */
-export type StudyStatus = 'draft' | 'published' | 'completed'
+/** A study's status (Tamy, 2026-12-14: only Draft, Published and Complete; "Ready for launch" is gone). */
+export type StudyStatus = 'draft' | 'published' | 'complete'
 
-export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = { draft: 'Draft', published: 'Published', completed: 'Completed' }
+export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = { draft: 'Draft', published: 'Published', complete: 'Complete' }
 
 /** The shortest study that can be published, in minutes of the Summary's expected completion time (`estimateMinutes`). */
 export const READY_MIN_MINUTES = 5
@@ -28,9 +28,9 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   return out
 }
 
-/** Completed once the researcher set it so; Published once a version of it was published; a Draft until then. */
+/** Complete once the researcher set it so (Set as Complete; Set as Draft undoes it); Published once a version of it was published; a Draft until then. */
 export function studyStatus(a: Pick<Activity, 'completedAt' | 'published'>): StudyStatus {
-  if (a.completedAt) return 'completed'
+  if (a.completedAt) return 'complete'
   return a.published ? 'published' : 'draft'
 }
 
@@ -53,5 +53,10 @@ export const publishRecord = (a: Activity, at = new Date().toISOString()): NonNu
   content: contentKey(a),
 })
 
-/** A study can be set as completed once at least one respondent finished it (the Overview's Complete count), and not again (Tamy, 2026-12-04). */
-export const canSetComplete = (status: StudyStatus, completes: number) => status !== 'completed' && completes >= 1
+/**
+ * Set as Draft moves a Complete study back to a Draft (Tamy, 2026-12-14): it is no longer complete or published, so it must be published again for respondents.
+ */
+export const canSetDraft = (status: StudyStatus) => status === 'complete'
+
+/** A study can be set as complete once at least one respondent finished it (the Overview's Complete count), and not again (Tamy, 2026-12-04). */
+export const canSetComplete = (status: StudyStatus, completes: number) => status !== 'complete' && completes >= 1

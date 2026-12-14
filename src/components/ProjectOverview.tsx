@@ -76,6 +76,7 @@ import {
   Newspaper,
   PaperPlaneTilt,
   PencilSimple,
+  PencilSimpleLine,
   SidebarSimple,
   SmileyMeh,
   Sliders,
@@ -89,7 +90,7 @@ import avatarUrl from '../assets/avatar.png'
 import { SlidePanel } from './SlidePanel'
 import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
-import { STUDY_STATUS_LABELS, canSetComplete } from '../studyStatus'
+import { STUDY_STATUS_LABELS, canSetComplete, canSetDraft } from '../studyStatus'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -117,6 +118,8 @@ interface Props {
   onRename: (id: string, name: string) => void
   /** The More menu's Set study as completed, Duplicate study and Delete study (Tamy, 2026-12-04). */
   onComplete: (id: string) => void
+  /** The More menu's Set as Draft, for a Complete study (Tamy, 2026-12-14). */
+  onSetDraft: (id: string) => void
   /** The More menu's Publish study, for a Draft or a published study's draft version (Tamy, 2026-12-14). */
   onPublish: (id: string) => void
   onDuplicate: (id: string) => void
@@ -136,7 +139,7 @@ type CountColumn = 'incomplete' | 'complete'
 const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
 const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
-export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onPublish, onDuplicate, onDelete }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -242,7 +245,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         shows one (Tamy, 2026-12-01). */}
                     <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden">
                       <TableHead>Study Name</TableHead>
-                      {/* Shown again (Tamy, 2026-12-14): Draft, Published or Completed. */}
+                      {/* Shown again (Tamy, 2026-12-14): Draft, Published or Complete. */}
                       <TableHead className="w-28">Status</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Updated</TableHead>
@@ -297,6 +300,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                               onCopyLink={() => copyLink(a.id)}
                               canComplete={canSetComplete(a.status, responseCounts(a).complete)}
                               onComplete={() => onComplete(a.id)}
+                              canSetDraft={canSetDraft(a.status)}
+                              onSetDraft={() => onSetDraft(a.id)}
                               onPublish={() => onPublish(a.id)}
                               onDuplicate={() => onDuplicate(a.id)}
                               onDelete={() => setDeleting({ id: a.id, name: a.name })}
@@ -647,6 +652,8 @@ function StudyMoreMenu({
   onCopyLink,
   onRename,
   onComplete,
+  canSetDraft,
+  onSetDraft,
   onPublish,
   onDuplicate,
   onDelete,
@@ -657,6 +664,8 @@ function StudyMoreMenu({
   onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
+  canSetDraft: boolean
+  onSetDraft: () => void
   onPublish: () => void
   onDuplicate: () => void
   onDelete: () => void
@@ -713,7 +722,13 @@ function StudyMoreMenu({
         <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate study</DropdownMenuItem>
         {canComplete && (
           <DropdownMenuItem icon={<Check aria-hidden />} onSelect={onComplete}>
-            Set study as completed
+            Set as Complete
+          </DropdownMenuItem>
+        )}
+        {/* A Complete study can go back to a Draft (Tamy, 2026-12-14). */}
+        {canSetDraft && (
+          <DropdownMenuItem icon={<PencilSimpleLine aria-hidden />} onSelect={onSetDraft}>
+            Set as Draft
           </DropdownMenuItem>
         )}
         {canDelete && (
@@ -728,11 +743,11 @@ function StudyMoreMenu({
 }
 
 /**
- * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Completed
+ * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Complete
  * in its success variant (Tamy, 2026-12-14). A Draft's tooltip says what keeps it from being published; a published study with unpublished changes says which draft version it has under its tag.
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  if (study.status === 'completed') return <Tag variant="success">{STUDY_STATUS_LABELS.completed}</Tag>
+  if (study.status === 'complete') return <Tag variant="success">{STUDY_STATUS_LABELS.complete}</Tag>
   if (study.status === 'published') {
     const tag = <Tag variant="neutral">{STUDY_STATUS_LABELS.published}</Tag>
     if (study.draftVersion === null) return tag
