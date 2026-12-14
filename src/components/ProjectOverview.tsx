@@ -70,6 +70,7 @@ import {
   GearSix,
   House,
   Images,
+  Info,
   Lightbulb,
   LinkSimple,
   Monitor,
@@ -699,13 +700,29 @@ function StudyMoreMenu({
         {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Disabled, with what's missing, until it can be published. */}
         {study.status === 'draft' && (
           <>
-            <DropdownMenuItem
-              icon={<PaperPlaneTilt aria-hidden />}
-              disabled={!study.canPublish}
-              description={study.canPublish ? undefined : `To publish it: ${study.draftReasons.join('; ')}`}
-              onSelect={onPublish}
-            >
-              Publish study
+            <DropdownMenuItem icon={<PaperPlaneTilt aria-hidden />} disabled={!study.canPublish} onSelect={onPublish}>
+              <span className="flex items-center gap-1.5">
+                Publish study
+                {/* Disabled, what's missing is in an info icon's tooltip rather than under the label (Tamy, 2026-12-14). The item takes no pointer events while disabled, so the icon
+                    turns them back on for its tooltip. */}
+                {!study.canPublish && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="pointer-events-auto inline-flex text-secondary-muted-foreground" aria-label="Why you can’t publish it yet">
+                        <Info size={16} aria-hidden />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-64">
+                      <p className="font-semibold">To publish it:</p>
+                      <ul className="list-disc pl-4">
+                        {study.draftReasons.map((r) => (
+                          <li key={r}>{r}</li>
+                        ))}
+                      </ul>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
