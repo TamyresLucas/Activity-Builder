@@ -1,19 +1,20 @@
+import { contentKey } from './builtContent'
 import { estimateMinutes } from './methods'
 import { asked, type Activity, type Question } from './types'
 
-/** A study's status on the project Overview (Tamy, 2026-12-04). */
-export type StudyStatus = 'draft' | 'ready' | 'complete'
+/** A study's status (Tamy, 2026-12-14: only Draft, Published and Completed; "Ready for launch" is gone). */
+export type StudyStatus = 'draft' | 'published' | 'completed'
 
-export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = { draft: 'Draft', ready: 'Ready', complete: 'Complete' }
+export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = { draft: 'Draft', published: 'Published', completed: 'Completed' }
 
-/** The shortest study that can be Ready, in minutes of the Summary's expected completion time (`estimateMinutes`). */
+/** The shortest study that can be published, in minutes of the Summary's expected completion time (`estimateMinutes`). */
 export const READY_MIN_MINUTES = 5
 
 const isChoice = (q: Pick<Question, 'kind'>) => q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
 
 /**
- * What still keeps a study a Draft, in the researcher's words; empty when it is Ready. Ready means: the mandatory fields are filled (the study name and research goal, the two Create from
- * scratch requires), it has at least one question, no question is empty, no choice question has an empty choice or fewer than 2 choices, and it lasts at least 5 minutes.
+ * What still keeps a study from being published, in the researcher's words; empty when it can be. It needs: the mandatory fields filled (the study name and research goal, the two
+ * Create from scratch requires), at least one question, no empty question, no choice question with an empty choice or fewer than 2 choices, and at least 5 minutes.
  */
 export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): string[] {
   const out: string[] = []
@@ -27,11 +28,30 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   return out
 }
 
-/** Complete once the researcher set it so; otherwise Ready while every requirement is met, and back to Draft as soon as an edit breaks one. */
-export function studyStatus(a: Parameters<typeof draftReasons>[0] & Pick<Activity, 'completedAt'>): StudyStatus {
-  if (a.completedAt) return 'complete'
-  return draftReasons(a).length ? 'draft' : 'ready'
+/** Completed once the researcher set it so; Published once a version of it was published; a Draft until then. */
+export function studyStatus(a: Pick<Activity, 'completedAt' | 'published'>): StudyStatus {
+  if (a.completedAt) return 'completed'
+  return a.published ? 'published' : 'draft'
 }
 
-/** A study can be set as complete once at least one respondent finished it (the Overview's Complete count), and not again (Tamy, 2026-12-04). */
-export const canSetComplete = (status: StudyStatus, completes: number) => status !== 'complete' && completes >= 1
+/**
+ * The version a published study's edits make (Tamy, 2026-12-14): a published study that changes keeps its published version for respondents and gets a new draft version inside it,
+ * which the researcher can publish. Its number, or null while the study is exactly what was published (or was never published, or is completed).
+ */
+export function draftVersion(a: Activity): number | null {
+  if (!a.published || a.completedAt) return null
+  return contentKey(a) === a.published.content ? null : a.published.version + 1
+}
+
+/** Publish is offered for a Draft study and for a published one with a draft version, once nothing keeps it from being published. */
+export const canPublish = (a: Activity): boolean => !a.completedAt && (!a.published || draftVersion(a) !== null) && draftReasons(a).length === 0
+
+/** What publishing a study records: the content respondents now get and its version number (1, then one more each time). */
+export const publishRecord = (a: Activity, at = new Date().toISOString()): NonNullable<Activity['published']> => ({
+  at,
+  version: (a.published?.version ?? 0) + 1,
+  content: contentKey(a),
+})
+
+/** A study can be set as completed once at least one respondent finished it (the Overview's Complete count), and not again (Tamy, 2026-12-04). */
+export const canSetComplete = (status: StudyStatus, completes: number) => status !== 'completed' && completes >= 1

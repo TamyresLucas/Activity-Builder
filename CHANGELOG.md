@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- Studies are now Draft, Published or Completed (no more Ready): Publish sits right of Preview in the top bar and in a Draft's More menu on the Overview, the Status column shows again, and editing a published study creates a draft version ("Draft v2") that can be published.
 - The respondent link now carries the interview's estimated time, which the Respondent Experience shows on its landing page.
 - Recorded that the AI moderator's prompt is documented in the respondent experience Claude doc (Deliverables > AI moderator prompt), not in this app's prompts doc.
 - Recorded that the AI assistant (this app's prompts, for researchers) and the Respondent Experience's AI moderator (for respondents, now saved in the same Braintrust project as `respondent-moderator`) are separate roles with separate prompts.

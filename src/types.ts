@@ -293,8 +293,13 @@ export function canRemove(a: { learningObjectives?: LearningObjective[] }, quest
 export interface Activity {
   id: string
   name: string
-  /** When the researcher set the study as complete from the Overview's More menu (`studyStatus`); unset while it is a Draft or Ready. */
+  /** When the researcher set the study as completed from the Overview's More menu (`studyStatus`); unset while it is a Draft or Published. */
   completedAt?: string
+  /**
+   * The version last published (Publish in the top bar or the Overview's More menu, Tamy 2026-12-14): when, its number, and its content (`contentKey`). Unset while the study is a Draft
+   * that was never published. Edits after it make a draft version (`draftVersion`) that respondents don't get until it is published.
+   */
+  published?: { at: string; version: number; content: string }
   projectName: string
   /** Header of the welcome card; `welcome` is its paragraph. */
   options: ActivityOptions

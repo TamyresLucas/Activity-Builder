@@ -2,7 +2,7 @@ import { withBackground } from '../background'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor } from '../data/seed'
-import { draftReasons, studyStatus, type StudyStatus } from '../studyStatus'
+import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES, METHODS } from '../methods'
@@ -168,9 +168,13 @@ export interface ActivityListItem {
   projectName: string
   /** Last edit, for the project Overview's Asynchronous Studies list (newest first). */
   updatedAt: string
-  /** Draft, Ready or Complete (`studyStatus`), and what keeps a Draft from being Ready. */
+  /** Draft, Published or Completed (`studyStatus`), and what keeps it from being published. */
   status: StudyStatus
   draftReasons: string[]
+  /** The draft version a published study's edits made (`draftVersion`), or null. */
+  draftVersion: number | null
+  /** Publish is offered for it (`canPublish`). */
+  canPublish: boolean
 }
 
 export function useActivity() {
@@ -302,18 +306,27 @@ export function useActivity() {
   /** Renames a study, open or not (the Overview's studies table, Tamy 2026-11-28). */
   const renameActivity = useCallback((id: string, name: string) => updateStudy(id, { name }), [updateStudy])
 
+  /**
+   * Publishes a study, open or not (Publish in the top bar or the Overview's More menu, Tamy 2026-12-14): a Draft becomes Published as version 1; a published study's draft version
+   * becomes its published version.
+   */
+  const publishActivity = useCallback((id: string) => {
+    const target = id === current.current.id ? current.current : othersNow.current[id]
+    if (target && canPublish(target)) updateStudy(id, { published: publishRecord(target) })
+  }, [updateStudy])
+
   /** Sets a study as complete from the Overview's More menu (Tamy, 2026-12-04). */
   const completeActivity = useCallback((id: string) => updateStudy(id, { completedAt: new Date().toISOString() }), [updateStudy])
 
   /**
-   * Duplicates a study from the Overview's More menu (Tamy, 2026-12-04): a copy named "Copy of …", listed right after it, not opened. It starts again as a Draft or Ready (never Complete),
+   * Duplicates a study from the Overview's More menu (Tamy, 2026-12-04): a copy named "Copy of …", listed right after it, not opened. It starts again as a Draft (never Published or Completed),
    * without the original's chat.
    */
   const duplicateActivity = useCallback((id: string) => {
     const source = id === current.current.id ? current.current : othersNow.current[id]
     if (!source) return
     const now = new Date().toISOString()
-    const copy: Activity = { ...structuredClone(source), id: `activity-${newId()}`, name: fitName(`Copy of ${source.name}`) || source.name, completedAt: undefined, creationChat: undefined, updatedAt: now }
+    const copy: Activity = { ...structuredClone(source), id: `activity-${newId()}`, name: fitName(`Copy of ${source.name}`) || source.name, completedAt: undefined, published: undefined, creationChat: undefined, updatedAt: now }
     const all = { ...othersNow.current, [copy.id]: copy }
     othersNow.current = all
     setOthers(all)
@@ -357,7 +370,7 @@ export function useActivity() {
   }, [])
 
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
-  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a) }))
+  const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a), draftVersion: draftVersion(a), canPublish: canPublish(a) }))
   /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
   const chatSources: ChatSource[] = everyActivity.map((a) => ({ id: a.id, title: creationChatTitle(a), creationChat: a.creationChat }))
 
@@ -370,6 +383,7 @@ export function useActivity() {
     storeActivity,
     renameActivity,
     completeActivity,
+    publishActivity,
     duplicateActivity,
     deleteActivity,
     canUndo: state.past.length > 0,

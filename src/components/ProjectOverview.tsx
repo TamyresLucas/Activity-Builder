@@ -74,6 +74,7 @@ import {
   LinkSimple,
   Monitor,
   Newspaper,
+  PaperPlaneTilt,
   PencilSimple,
   SidebarSimple,
   SmileyMeh,
@@ -91,9 +92,6 @@ import { fitName, NAME_LENGTH } from '../types'
 import { STUDY_STATUS_LABELS, canSetComplete } from '../studyStatus'
 
 /** The Mode column's words for each data collection mode (live interviews are not listed here). */
-/** The Status column is hidden for now (Tamy, 2026-12-08); set to true to show it again. Its Tag, tooltip and the More menu's Set as Complete are kept. */
-const SHOW_STATUS_COLUMN = false
-
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
 
 /** The project every sample AI interview belongs to, and the one the Overview opens on. */
@@ -119,6 +117,8 @@ interface Props {
   onRename: (id: string, name: string) => void
   /** The More menu's Set study as completed, Duplicate study and Delete study (Tamy, 2026-12-04). */
   onComplete: (id: string) => void
+  /** The More menu's Publish study, for a Draft or a published study's draft version (Tamy, 2026-12-14). */
+  onPublish: (id: string) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
 }
@@ -136,7 +136,7 @@ type CountColumn = 'incomplete' | 'complete'
 const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
 const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
-export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onDuplicate, onDelete }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onPublish, onDuplicate, onDelete }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -235,14 +235,15 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
                   On a card too narrow for even that, the table scrolls sideways as before. */}
               <div className="overflow-x-auto">
-                <Table className={`${SHOW_STATUS_COLUMN ? 'min-w-211' : 'min-w-183'} table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
+                <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
                         turns accent-foreground on hover (Tamy, 2026-12-01). Its caret shows only once it is clicked, so only the column the studies are sorted by
                         shows one (Tamy, 2026-12-01). */}
                     <TableRow className="hover:bg-transparent [&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden">
                       <TableHead>Study Name</TableHead>
-                      {SHOW_STATUS_COLUMN && <TableHead className="w-28">Status</TableHead>}
+                      {/* Shown again (Tamy, 2026-12-14): Draft, Published or Completed. */}
+                      <TableHead className="w-28">Status</TableHead>
                       <TableHead className="w-28">Mode</TableHead>
                       <TableHead className="w-28">Updated</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
@@ -270,7 +271,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell className="text-surface-foreground">
                           <TruncatedName name={a.name} />
                         </TableCell>
-                        {SHOW_STATUS_COLUMN && <TableCell><StudyStatusTag study={a} /></TableCell>}
+                        <TableCell><StudyStatusTag study={a} /></TableCell>
                         <TableCell><Tag variant="default">{MODE_LABELS[a.method]}</Tag></TableCell>
                         {/* Updated, was Recent (Tamy, 2026-12-04): the date of the last edit, with its time under it. */}
                         <TableCell className="whitespace-nowrap">
@@ -296,6 +297,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                               onCopyLink={() => copyLink(a.id)}
                               canComplete={canSetComplete(a.status, responseCounts(a).complete)}
                               onComplete={() => onComplete(a.id)}
+                              onPublish={() => onPublish(a.id)}
                               onDuplicate={() => onDuplicate(a.id)}
                               onDelete={() => setDeleting({ id: a.id, name: a.name })}
                             />
@@ -305,7 +307,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                     ))}
                     {interviews.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={SHOW_STATUS_COLUMN ? 8 : 7} className="text-secondary-muted-foreground">No studies yet.</TableCell>
+                        <TableCell colSpan={8} className="text-secondary-muted-foreground">No studies yet.</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -645,6 +647,7 @@ function StudyMoreMenu({
   onCopyLink,
   onRename,
   onComplete,
+  onPublish,
   onDuplicate,
   onDelete,
 }: {
@@ -654,6 +657,7 @@ function StudyMoreMenu({
   onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
+  onPublish: () => void
   onDuplicate: () => void
   onDelete: () => void
 }) {
@@ -680,6 +684,20 @@ function StudyMoreMenu({
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+        {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Disabled, with what's missing, until it can be published. */}
+        {(study.status === 'draft' || study.draftVersion !== null) && (
+          <>
+            <DropdownMenuItem
+              icon={<PaperPlaneTilt aria-hidden />}
+              disabled={!study.canPublish}
+              description={study.canPublish ? undefined : `To publish it: ${study.draftReasons.join('; ')}`}
+              onSelect={onPublish}
+            >
+              {study.draftVersion !== null ? `Publish version ${study.draftVersion}` : 'Publish study'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem icon={<Eye aria-hidden />}>Preview study</DropdownMenuItem>
         <DropdownMenuItem icon={<LinkSimple aria-hidden />} onSelect={onCopyLink}>Copy respondent link</DropdownMenuItem>
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
@@ -710,12 +728,26 @@ function StudyMoreMenu({
 }
 
 /**
- * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-04): a Draft in its oat (`secondary`) variant, Ready in its warning variant and Complete in its
- * success variant (Tamy, 2026-12-04). A Draft's tooltip says what keeps it from being Ready.
+ * A study's status in the Status column, in the Mode column's Tag (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its success variant and Completed in its
+ * neutral variant. A Draft's tooltip says what keeps it from being published; a published study with unpublished changes says which draft version it has under its tag.
  */
 function StudyStatusTag({ study }: { study: ActivityListItem }) {
-  if (study.status === 'complete') return <Tag variant="success">{STUDY_STATUS_LABELS.complete}</Tag>
-  if (study.status === 'ready') return <Tag variant="warning">{STUDY_STATUS_LABELS.ready}</Tag>
+  if (study.status === 'completed') return <Tag variant="neutral">{STUDY_STATUS_LABELS.completed}</Tag>
+  if (study.status === 'published') {
+    const tag = <Tag variant="success">{STUDY_STATUS_LABELS.published}</Tag>
+    if (study.draftVersion === null) return tag
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="flex flex-col items-start gap-0.5">
+            {tag}
+            <span className="text-body-small text-secondary-muted-foreground whitespace-nowrap">Draft v{study.draftVersion}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64">Respondents get the published version until you publish version {study.draftVersion}.</TooltipContent>
+      </Tooltip>
+    )
+  }
   const tag = <Tag variant="secondary">{STUDY_STATUS_LABELS.draft}</Tag>
   if (!study.draftReasons.length) return tag
   return (
@@ -724,7 +756,7 @@ function StudyStatusTag({ study }: { study: ActivityListItem }) {
         <span className="inline-flex">{tag}</span>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
-        <p className="font-semibold">To make it Ready:</p>
+        <p className="font-semibold">To publish it:</p>
         <ul className="list-disc pl-4">
           {study.draftReasons.map((r) => (
             <li key={r}>{r}</li>

@@ -1,49 +1,87 @@
 import { describe, expect, it } from 'vitest'
 import { seedActivityFor } from './data/seed'
-import { canSetComplete, draftReasons, studyStatus } from './studyStatus'
+import { canPublish, canSetComplete, draftReasons, draftVersion, publishRecord, studyStatus } from './studyStatus'
 import type { Activity } from './types'
 
-const ready = (): Activity => {
+const filled = (): Activity => {
   const a = seedActivityFor('ai-interview')
-  // Only filled questions with filled choices, so the sample is Ready.
-  return { ...a, name: 'Checkout study', goal: 'Learn why people leave at checkout', questions: a.questions.filter((q) => q.text.trim() && q.options.every((o) => o.trim())) }
+  // Only filled questions with filled choices, so the sample can be published.
+  return { ...a, name: 'Checkout study', goal: 'Learn why people leave at checkout', questions: a.questions.filter((q) => q.text.trim() && q.options.every((o) => o.trim())), published: undefined, completedAt: undefined }
 }
+const publish = (a: Activity): Activity => ({ ...a, published: publishRecord(a, '2026-12-14T00:00:00Z') })
 
-describe('studyStatus', () => {
-  it('is Ready when every requirement is met', () => {
-    expect(draftReasons(ready())).toEqual([])
-    expect(studyStatus(ready())).toBe('ready')
+describe('what keeps a study from being published', () => {
+  it('is nothing when every requirement is met', () => {
+    expect(draftReasons(filled())).toEqual([])
   })
-  it('goes back to Draft when the goal is cleared', () => {
-    expect(studyStatus({ ...ready(), goal: ' ' })).toBe('draft')
-  })
-  it('is a Draft with an empty question', () => {
-    const a = ready()
-    expect(studyStatus({ ...a, questions: [...a.questions, { ...a.questions[0], id: 'x', text: '' }] })).toBe('draft')
-  })
-  it('is a Draft with an empty choice or a single choice', () => {
-    const a = ready()
+  it('is an empty goal, question or choice', () => {
+    const a = filled()
+    expect(draftReasons({ ...a, goal: ' ' })).toContain('Add a research goal')
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...a.questions[0], id: 'x', text: '' }] })).toContain('Fill in every question')
     const base = { ...a.questions[0], id: 'c', kind: 'select-one' as const, text: 'Pick one' }
-    expect(studyStatus({ ...a, questions: [...a.questions, { ...base, options: ['Yes', ''] }] })).toBe('draft')
-    expect(studyStatus({ ...a, questions: [...a.questions, { ...base, options: ['Yes'] }] })).toBe('draft')
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes', ''] }] })).toContain('Fill in every choice (at least 2 per question)')
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes'] }] })).toContain('Fill in every choice (at least 2 per question)')
   })
-  it('is a Draft when shorter than 5 minutes or with no question', () => {
-    const a = ready()
+  it('is a study shorter than 5 minutes or with no question', () => {
+    const a = filled()
     expect(draftReasons({ ...a, questions: [] })).toContain('Add a question')
     expect(draftReasons({ ...a, questions: [{ ...a.questions[0], kind: 'select-one', options: ['A', 'B'], followUps: 0 }] })).toContain('Make the study at least 5 minutes long')
   })
-  it('is Complete once set, whatever else', () => {
-    expect(studyStatus({ ...ready(), goal: '', completedAt: '2026-12-04T00:00:00Z' })).toBe('complete')
+})
+
+describe('studyStatus', () => {
+  it('is a Draft until published, even when it could be published', () => {
+    expect(studyStatus(filled())).toBe('draft')
+    expect(canPublish(filled())).toBe(true)
+  })
+  it('cannot be published while something is missing', () => {
+    expect(canPublish({ ...filled(), goal: '' })).toBe(false)
+  })
+  it('is Published once published, as version 1', () => {
+    const a = publish(filled())
+    expect(studyStatus(a)).toBe('published')
+    expect(a.published?.version).toBe(1)
+    expect(draftVersion(a)).toBeNull()
+    expect(canPublish(a)).toBe(false)
+  })
+  it('is Completed once set, whatever else', () => {
+    expect(studyStatus({ ...publish({ ...filled(), goal: '' }), completedAt: '2026-12-04T00:00:00Z' })).toBe('completed')
+    expect(studyStatus({ ...filled(), completedAt: '2026-12-04T00:00:00Z' })).toBe('completed')
   })
 })
 
-describe('setting a study as complete', () => {
-  it('is offered once at least one respondent finished it, Draft or Ready', () => {
-    expect(canSetComplete('ready', 0)).toBe(false)
-    expect(canSetComplete('ready', 1)).toBe(true)
+describe('a published study that changes', () => {
+  it('stays Published with a draft version 2 that can be published', () => {
+    const a = { ...publish(filled()), welcome: 'A new welcome' }
+    expect(studyStatus(a)).toBe('published')
+    expect(draftVersion(a)).toBe(2)
+    expect(canPublish(a)).toBe(true)
+  })
+  it('publishes the draft as version 2, and has no draft version until the next edit', () => {
+    const v2 = publish({ ...publish(filled()), welcome: 'A new welcome' })
+    expect(v2.published?.version).toBe(2)
+    expect(draftVersion(v2)).toBeNull()
+    expect(draftVersion({ ...v2, goodbye: 'Bye' })).toBe(3)
+  })
+  it('has no draft version once the edit is undone', () => {
+    const a = publish(filled())
+    expect(draftVersion({ ...a, welcome: a.welcome })).toBeNull()
+  })
+  it('cannot publish a draft version that breaks a requirement', () => {
+    expect(canPublish({ ...publish(filled()), goal: '' })).toBe(false)
+  })
+  it('has no draft version once completed', () => {
+    expect(draftVersion({ ...publish(filled()), welcome: 'x', completedAt: '2026-12-14T00:00:00Z' })).toBeNull()
+  })
+})
+
+describe('setting a study as completed', () => {
+  it('is offered once at least one respondent finished it', () => {
+    expect(canSetComplete('published', 0)).toBe(false)
+    expect(canSetComplete('published', 1)).toBe(true)
     expect(canSetComplete('draft', 3)).toBe(true)
   })
-  it('is not offered again for a Complete study', () => {
-    expect(canSetComplete('complete', 5)).toBe(false)
+  it('is not offered again for a Completed study', () => {
+    expect(canSetComplete('completed', 5)).toBe(false)
   })
 })

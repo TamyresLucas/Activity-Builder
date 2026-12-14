@@ -13,9 +13,10 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
+import { canPublish, draftReasons, draftVersion } from '../studyStatus'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 interface Props {
@@ -38,6 +39,8 @@ interface Props {
   onBack?: () => void
   onExport: () => void
   onPreview: () => void
+  /** Publishes the open study (Tamy, 2026-12-14): its Draft, or a published study's draft version. */
+  onPublish: () => void
   /** The stage showing: Design builds the activity; Launch is an empty page (out of scope for this project). */
   stage: Stage
   onStageChange: (stage: Stage) => void
@@ -53,7 +56,7 @@ export const SAVE_FAILED = 'This browser refused to store your last change (its 
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, stage, onStageChange, saveFailed }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
   const [, tick] = useState(0)
 
   // Keep "Edited x min ago" fresh.
@@ -146,11 +149,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
+          {/* Preview is outline and Publish, on its right, the primary action (Tamy, 2026-12-14). */}
           {stage !== 'launch' && (
-            <Button aria-label="Preview" onClick={onPreview}>
+            <Button variant="outline" aria-label="Preview" onClick={onPreview}>
               <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
             </Button>
           )}
+          {stage !== 'launch' && <PublishButton activity={activity} onPublish={onPublish} />}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
@@ -163,5 +168,49 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       )}
 
     </header>
+  )
+}
+
+/**
+ * The top bar's Publish (Tamy, 2026-12-14). It publishes a Draft, or a published study's draft version (`draftVersion`). Otherwise it is disabled, and its tooltip says why: what
+ * still keeps the study from being published, that the published version has no changes yet, or that the study is completed.
+ */
+export function PublishButton({ activity, onPublish }: { activity: Activity; onPublish: () => void }) {
+  const next = draftVersion(activity)
+  const reasons = draftReasons(activity)
+  const enabled = canPublish(activity)
+  const tip = activity.completedAt
+    ? 'This study is completed, so it can’t be published again.'
+    : activity.published && next === null
+      ? `Version ${activity.published.version} is published. Your next edit starts a draft version you can publish.`
+      : reasons.length
+        ? null
+        : next !== null
+          ? `Publish version ${next}: respondents get your changes from now on.`
+          : 'Publish the study so respondents can take it.'
+  const button = (
+    <Button aria-label="Publish" disabled={!enabled} onClick={onPublish}>
+      <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden min-[800px]:inline">Publish</span>
+    </Button>
+  )
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* A disabled button gets no hover, so the span carries the tooltip. */}
+        <span className="inline-flex" tabIndex={enabled ? undefined : 0}>{button}</span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64">
+        {tip ?? (
+          <>
+            <p className="font-semibold">To publish it:</p>
+            <ul className="list-disc pl-4">
+              {reasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </TooltipContent>
+    </Tooltip>
   )
 }
