@@ -1776,7 +1776,7 @@ export default function App() {
               />
             )
           ) : stage === 'launch' ? (
-            <LaunchPanel studyId={activity.id} />
+            <LaunchPanel activity={activity} />
           ) : (
           <div className="relative flex min-h-0 flex-1">
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden. */}

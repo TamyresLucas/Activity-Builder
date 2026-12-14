@@ -4,6 +4,11 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-17 and 2026-11-16 are in [decisions-archive-2.md](decisions-archive-2.md), and from 2026-11-13 and earlier in [decisions-archive.md](decisions-archive.md).
 
+## 2026-12-14
+- **The respondent experience is its own app for now (Tamy, 2026-12-14: "for now these will be in separate repos, but in the future we will consolidate in one"):** `~/Respondent Experience` (Vite, React, the design system, the same Braintrust server code). First version: AI interviews only, as a text chat; the moderator asks each question as written and writes only follow-ups (prompt `respondent-moderator`, rules when no model answers).
+  - **The study travels in the link (Tamy's pick over a shared backend):** activities live in this browser's storage, so Copy Link puts the study, reduced to what respondents and the moderator need, compressed in the link's hash (`src/respondentLink.ts`, identical in both repos until they merge). Stimuli over 150,000 characters or session-only are left out; answers stay in the respondent's browser.
+  - **Desktop and mobile preview (Tamy, 2026-12-14):** Launch's Preview opens the respondent app in a preview with Desktop and Mobile tabs; nothing answered there is saved.
+
 ## 2026-12-09
 - **The design system goes to Claude Design for PMs (Tamy, 2026-12-09):** PMs prototype on brand in Claude Design, with no install. The design system is published as the Claude artifact "Discuss Design System" (https://claude.ai/artifact/SFCtocpuq8rJTVGGLCZLPd), a Design System synced from code (`editing: "code"`), with the real components on `window.DiscussDs`, not look-alikes.
   - **All components** (139 exports, parts included), Tamy's pick over a core subset.

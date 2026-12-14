@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-14
+- Launch's Copy Link now copies a link to the new Respondent Experience app (its own repo for now) that carries the study itself, and a new Preview button opens that app with Desktop and Mobile views; the address is `VITE_RESPONDENT_URL` (the local dev server when unset in development; without it a production build shows Copy Link as "not part of this prototype").
+
 ## 2026-12-09
 - A test now fails any Cancel button that isn't a ghost button; the rule is also in the design system's Button guidelines and its Claude Design README.
 - Recorded that only people with access to the design-system repository change the Claude Design system: it is read-only there and shared view-only with PMs.
