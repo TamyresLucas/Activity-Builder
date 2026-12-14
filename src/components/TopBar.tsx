@@ -16,7 +16,8 @@ import {
 import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
-import { canPublish, draftReasons, draftVersion } from '../studyStatus'
+import { canPublish, draftReasons, draftVersion, studyStatus } from '../studyStatus'
+import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 interface Props {
@@ -116,6 +117,12 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          {/* The study's status, right of its name (Tamy, 2026-12-14), as in the Overview's Status column. */}
+          {!creating && (
+            <span className="shrink-0">
+              <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
+            </span>
+          )}
         </nav>
       </div>
 
