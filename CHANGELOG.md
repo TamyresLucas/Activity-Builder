@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- **Deployed** deploy-2026-12-15: 6810c3e to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Editing a Complete study (in the builder, by hand or through the AI) moves it back to a Draft, unpublished, as Set as Draft does; undoing the edit brings back the Complete study.
 
 ## 2026-12-14
