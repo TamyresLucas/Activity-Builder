@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- Editing a Complete study (in the builder, by hand or through the AI) moves it back to a Draft, unpublished, as Set as Draft does; undoing the edit brings back the Complete study.
 - First release (branch first-release): the New study chat has no Study Plan panel; the plan's cards show in the AI's replies, Build study sits above the chat box, and Improve my questions sits to its right once the researcher's own questions are checked (it builds with the improvements). The builder has no Review study button or stepper: the researcher replies "review", the recommendations come as one numbered chat reply, and they answer "all", numbers, "all except N" or "none". Main keeps the panel and the stepper (flags `studyPlanPanel`, `reviewStepper`). Handoff doc updated; Claude doc needs update (the chat assistant can now be sent the open review as context).
 
 ## 2026-12-14
