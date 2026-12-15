@@ -12,8 +12,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@discuss-ds/ui':
-        specifier: ^0.51.0
-        version: 0.51.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.56.1
+        version: 0.56.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -105,11 +105,14 @@ packages:
   '@discuss-ds/tokens@0.4.0':
     resolution: {integrity: sha512-7TxhQ824n43CucDt0+XOghDfyyArQ6rvJgz0SnW/FQHb2blm0VBY4C3DQ2Lu374gK7vK2d2MOgO8OIWgo0wlTg==}
 
-  '@discuss-ds/ui@0.51.0':
-    resolution: {integrity: sha512-AQvV64bNfHHQZlwFJYd48WEmiXQ23ubqtQQK7OV/aALiPCEfnSsLpEbsdG2ynRB33UFLsGC9V584Si7qSXR73g==}
+  '@discuss-ds/tokens@0.5.0':
+    resolution: {integrity: sha512-HFZB1H2m079A/Sw/yC5VYMOKBZbT9kmQjaSfKHG9UfMhY36Aj2Dnl4fJOfVRrlpURkPfAlamrxtqLk/XnTywZQ==}
+
+  '@discuss-ds/ui@0.56.1':
+    resolution: {integrity: sha512-nUfOFyEl2bjyZmT3nOXnz0il+r64zgNUec2x5d0UscQcyEUw1llNHSsdeqaEC/6p82aQmWIYajlCxl7BlgLY2g==}
     peerDependencies:
-      react: ^19.0.0
-      react-dom: ^19.0.0
+      react: ^18.3.0 || ^19.0.0
+      react-dom: ^18.3.0 || ^19.0.0
 
   '@dnd-kit/accessibility@3.1.1':
     resolution: {integrity: sha512-2P+YgaXF+gRsIihwwY1gCsQSYnu9Zyj2py8kY5fFvUM1qm2WA2u639R6YNVfU4GWr+ZM5mqEsfHZZLoRONbemw==}
@@ -2544,9 +2547,11 @@ snapshots:
 
   '@discuss-ds/tokens@0.4.0': {}
 
-  '@discuss-ds/ui@0.51.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/tokens@0.5.0': {}
+
+  '@discuss-ds/ui@0.56.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@discuss-ds/tokens': 0.4.0
+      '@discuss-ds/tokens': 0.5.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-table': 9.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-virtual': 3.14.26(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
