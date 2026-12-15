@@ -553,6 +553,9 @@ const GOAL_ASIDE = /^(?:please\s+)?(?:(?:use|using|read|see|check|based\s+on)\b[
 const LIST_LEAD = /\s*(?:here\s+(?:are|is)|these\s+are|below\s+are|see|and)?\s*(?:my|the|our|some|a\s+few)?\s*(?:draft\s+|rough\s+)?(?:questions?|question\s+list|list(?:\s+of\s+questions)?)(?:\s+(?:are|is|below)|\s+(?:I|we)(?:\s+(?:had|have|was|were|am|are))?\s+(?:in\s+mind|thinking\s+of|thinking\s+about|would\s+ask|want\s+to\s+ask))?\s*:\s*$/i
 
 export function goalWithoutAsides(fullText: string): string {
+  // Written under its label ("Goal: …"): the label goes, and so does every other labelled field after it on the line (`BRIEF_LABEL`).
+  const labelled = fullText.trim().match(/^(?:research\s+)?goals?\s*[:\-–]\s*(\S[\s\S]*)$/i)
+  if (labelled) return upToNextLabel(labelled[1]).replace(LIST_LEAD, '').trim()
   const stripped = fullText.replace(LIST_LEAD, '').trim()
   const text = stripped.split(/\s+/).length >= 4 ? stripped : fullText
   const sentences = text.match(/[^.?!]+[.?!]*\s*/g) ?? [text]
@@ -918,13 +921,28 @@ export function replyFor(draft: Draft, ask: Ask | null, note?: string): Proposal
  * The research goal and audience a message or file states under an explicit label, word for word ("Research goal" on its own line with the paragraph under it, or "Audience: …" on one line),
  * so they are kept as written (Tamy, 2026-11-13: a detailed brief built as written came out with its goal and audience slightly reworded). Empty when there is no such label.
  */
+/**
+ * A brief's own labels ("Goal:", "Audience:", "Objectives:", "My questions:"…): where one starts, the field before it ends. A brief typed as one paragraph puts them all on one line
+ * (Tamy, 2026-12-15: "Goal: … Audience: … Objectives: … My questions: 1. …" made the whole message the research goal).
+ */
+const BRIEF_LABEL = /(?:^|[\s.;])((?:research\s+)?goals?|purpose|(?:target\s+)?audience(?:\s+profile)?|respondents?|participants?|(?:learning\s+)?objectives?|topics?|(?:(?:my|the|our)\s+)?(?:draft\s+)?questions?|discussion\s+guide|background(?:\s+context)?|context|study\s+name|welcome(?:\s+message)?|goodbye(?:\s+message)?)\s*:/i
+
+/** The text up to the next brief label on the same line, without a trailing list lead-in. */
+const upToNextLabel = (value: string): string => {
+  const at = value.slice(1).search(BRIEF_LABEL)
+  return (at < 0 ? value : value.slice(0, at + 1)).trim()
+}
+
 export function statedBrief(text: string): { goal: string; audience: string } {
   const lines = text.split(/\r?\n/)
   const section = (label: RegExp) => {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       const inline = line.match(new RegExp(`^(?:${label.source})\\s*[:\\-–]\\s*(\\S.*)$`, 'i'))
-      if (inline) return inline[1].trim()
+      if (inline) return upToNextLabel(inline[1])
+      // After another labelled field on the same line ("Goal: … Audience: …"): only after a sentence ends, and only with a colon.
+      const later = line.match(new RegExp(`[.;]\\s+(?:${label.source})\\s*:\\s*(\\S.*)$`, 'i'))
+      if (later && BRIEF_LABEL.test(line.slice(0, 40))) return upToNextLabel(later[1])
       if (!new RegExp(`^(?:${label.source})\\s*:?$`, 'i').test(line)) continue
       const body: string[] = []
       for (let j = i + 1; j < lines.length; j++) {
