@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- The respondent link says whether the interview records video, so the respondent's device check shows the camera only then.
 - Removed the Description element: it is no longer a question type, in the editor, on the canvas or among the chat's tools; a Description in a saved study opens as an open-end question with the same text and stimulus, and an image or video attached in the chat that no question shows gets an open-end question of its own ("What's your first impression of this image?"), tagged Inferred. Claude doc needs update.
 - Publishing a study, from the top bar or the Overview's More menu, now asks for confirmation first.
 - The builder's top bar shows the study's status badge (Draft, Published or Complete) between its name and the switch-study button.

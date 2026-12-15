@@ -65,6 +65,8 @@ export interface RespondentActivity {
     requireConsent: boolean
     /** The consent form's file name; the file itself is not in the link. */
     consentFormName?: string
+    /** The interview records the respondent on video (the study's Record video setting): the device check then shows the camera too. */
+    recordVideo?: boolean
   }
   questions: RespondentQuestion[]
 }
@@ -85,7 +87,7 @@ export interface BuilderActivityLike {
   /** Activity Builder's estimate (`estimateMinutes`), passed in by the caller. */
   estimatedMinutes?: number
   consentForm?: { name: string }
-  options: { randomizeOrder: boolean; computer: boolean; mobile: boolean; requireConsent: boolean }
+  options: { randomizeOrder: boolean; computer: boolean; mobile: boolean; requireConsent: boolean; recordVideo?: boolean }
   questions: {
     id: string
     kind: RespondentQuestionKind
@@ -125,6 +127,7 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
       mobile: a.options.mobile,
       requireConsent: a.options.requireConsent,
       ...(a.options.requireConsent && a.consentForm ? { consentFormName: a.consentForm.name } : {}),
+      ...(a.options.recordVideo ? { recordVideo: true } : {}),
     },
     questions: a.questions.map((q) => {
       const objective = objectives.find((o) => o.id === q.objectiveId)?.text

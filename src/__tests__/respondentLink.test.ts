@@ -9,4 +9,10 @@ describe('respondent link', () => {
     expect(r.questions.map((q) => q.id)).toEqual(activity.questions.map((q) => q.id))
     expect(await decodeActivity(await encodeActivity(r))).toEqual(r)
   })
+
+  it('says whether the interview records video, so the device check shows the camera', () => {
+    const activity = seedActivity()
+    expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: true } }).options.recordVideo).toBe(true)
+    expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: false } }).options).not.toHaveProperty('recordVideo')
+  })
 })
