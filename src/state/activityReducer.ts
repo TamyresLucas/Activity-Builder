@@ -1,4 +1,5 @@
 import { inferBackground } from '../background'
+import { contentKey } from '../builtContent'
 import { blankQuestion, newId } from '../data/seed'
 import { hasFollowUps, METHODS } from '../methods'
 import { allFindings } from '../quality/evaluate'
@@ -204,7 +205,21 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
   }
 }
 
+/**
+ * Editing a Complete study moves it back to a Draft (Tamy, 2026-12-15), as Set as Draft does: no longer complete or published, so it must be published again. Only a change to what
+ * the researcher can edit (`contentKey`) counts, not notes or reviews the app writes; undoing the edit brings back the Complete study as it was.
+ */
+const reopenIfEdited = (before: Activity, after: Activity): Activity =>
+  before.completedAt && contentKey(after) !== contentKey(before) ? { ...after, completedAt: undefined, published: undefined } : after
+
 export function activityReducer(state: ActivityState, action: ActivityAction): ActivityState {
+  const result = reduce(state, action)
+  if (result === state || action.type === 'UNDO' || action.type === 'LOAD_ACTIVITY') return result
+  const activity = reopenIfEdited(state.activity, result.activity)
+  return activity === result.activity ? result : { ...result, activity }
+}
+
+function reduce(state: ActivityState, action: ActivityAction): ActivityState {
   if (action.type === 'UNDO') {
     const previous = state.past[state.past.length - 1]
     return previous ? { activity: previous, past: state.past.slice(0, -1) } : state

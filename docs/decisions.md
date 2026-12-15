@@ -4,6 +4,9 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-20 to 2026-11-16 are in [decisions-archive-2.md](decisions-archive-2.md), and from 2026-11-13 and earlier in [decisions-archive.md](decisions-archive.md).
 
+## 2026-12-15
+- **Editing a Complete study makes it a Draft (Tamy, 2026-12-15: "If I edit a complete study, it goes back to draft", on main and first-release):** any change to what the researcher can edit (`contentKey`), by hand or by the AI, does what Set as Draft does (no longer complete or published), in `activityReducer`; notes and reviews the app writes don't count. Undo brings back the Complete study, as undoing an edit to a Published study removes its draft version.
+
 ## 2026-12-14
 - **The Respondent Experience is hosted on Vercel (Tamy, 2026-12-14: "Yes, host it"):** project `respondent-experience` in the same team, at https://respondent-experience.vercel.app, deployed with the CLI from `~/Respondent Experience` (no GitHub remote yet, so pushes deploy nothing). Its production has the same `BRAINTRUST_API_KEY`; Activity Builder's production sets `VITE_RESPONDENT_URL` to it, so Preview and Copy Link work live.
 - **Preview opens the Respondent Experience in a new tab (Tamy, 2026-12-14: "when I click preview, I want to see the respondent experience in a new tab"):** the top bar's Preview and the Overview row's Preview open the study's respondent link with `&preview=1`, as the Launch tab's already did, instead of showing nothing. Where no Respondent Experience is set (`VITE_RESPONDENT_URL` unset in a production build), they still do nothing. `PreviewDialog` stays in the code, unused.

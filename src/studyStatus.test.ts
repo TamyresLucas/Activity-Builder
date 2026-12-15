@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { activityReducer } from './state/activityReducer'
 import { seedActivityFor } from './data/seed'
 import { canPublish, canSetComplete, canSetDraft, draftReasons, draftVersion, publishRecord, studyStatus } from './studyStatus'
 import type { Activity } from './types'
@@ -97,5 +98,19 @@ describe('setting a Complete study as Draft', () => {
     const back = { ...publish(filled()), completedAt: undefined, published: undefined }
     expect(studyStatus(back)).toBe('draft')
     expect(canPublish(back)).toBe(true)
+  })
+})
+
+describe('editing a Complete study (Tamy, 2026-12-15)', () => {
+  const complete = (): Activity => ({ ...publish(filled()), completedAt: '2026-12-15T00:00:00Z' })
+  it('moves it back to a Draft, unpublished, as Set as Draft does', () => {
+    const { activity } = activityReducer({ activity: complete(), past: [] }, { type: 'UPDATE_META', updates: { goal: 'Learn why people leave at payment' } })
+    expect(studyStatus(activity)).toBe('draft')
+    expect(activity.completedAt).toBeUndefined()
+    expect(activity.published).toBeUndefined()
+  })
+  it('does not count notes and reviews the app writes', () => {
+    const { activity } = activityReducer({ activity: complete(), past: [] }, { type: 'UPDATE_META', updates: { chatReview: undefined, coverageFailedKey: 'x' } })
+    expect(studyStatus(activity)).toBe('complete')
   })
 })
