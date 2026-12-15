@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- Collapsing the project navigation on the Overview leaves the builder's rail in its place: the same items as icons with their labels; Respondents, Interview Prep and Insights open the navigation again.
 - A brief typed as one paragraph with labels ("Goal: … Audience: … Objectives: … My questions: …") no longer puts the whole message in the research goal: the goal and the audience each stop where the next label starts, and the "Goal:" label itself is left out.
 - Adopted @discuss-ds/ui 0.51.0 to 0.56.1: the selected option in dropdowns and the rating scale's selected point look like a selection, disabled outline and ghost buttons and disabled inline fields read clearly instead of fading, text inside cards uses the regular text colour, chat choice lists drop the line under the last option, and the chat send button stays round.
 - Editing a Complete study (in the builder, by hand or through the AI) moves it back to a Draft, unpublished, as Set as Draft does; undoing the edit brings back the Complete study.

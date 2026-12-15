@@ -200,6 +200,18 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       <div className="flex min-h-0 flex-1">
       {/* Slides in and out like the builder's panels (`SlidePanel`, Tamy 2026-11-26); hidden below md, where the page has no room for it. */}
       <div className="hidden md:flex">
+      {/* Collapsed, the project navigation stays as a rail, the builder's left rail (Tamy, 2026-12-15: "it should look like the same component we have for the secondary nav bar"): the same
+          items as icons with their labels; a click opens the navigation again, as a rail item opens the builder's panel. */}
+      {!sidebarOpen && (
+        <NavRail aria-label="Project" className="bg-surface">
+          <NavRailItem icon={<House weight="fill" />} label="Overview" selected />
+          <NavRailItem icon={<CalendarBlank />} label="Calendar" />
+          <NavRailItem icon={<Users />} label="Respondents" onClick={() => setSidebarOpen(true)} />
+          <NavRailItem icon={<ClipboardText />} label="Interview Prep" onClick={() => setSidebarOpen(true)} />
+          <NavRailItem icon={<Lightbulb />} label="Insights" onClick={() => setSidebarOpen(true)} />
+          <NavRailItem icon={<Sliders />} label="Settings" />
+        </NavRail>
+      )}
       <SlidePanel open={sidebarOpen} side="left" width="240px">
       {/* No header of its own: the top bar above holds the project name and the collapse button (Tamy, 2026-12-01; header optional since @discuss-ds/ui 0.51.0). */}
       <ProjectSidebar aria-label="Project" label="Project">
