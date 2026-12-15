@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- **Deployed** deploy-2026-12-15-5: 0e6a525 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Collapsing and expanding the Overview's project navigation is one smooth motion: the column narrows to the rail's width (or widens back) while the full navigation and the rail cross-fade, instead of the rail popping in while the navigation slid away.
 - **Deployed** deploy-2026-12-15-4: 9ce3846 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Collapsing the project navigation on the Overview leaves the builder's rail in its place: the same items as icons with their labels; Respondents, Interview Prep and Insights open the navigation again.
