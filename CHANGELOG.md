@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- **Deployed** deploy-2026-12-15-6: 2291c29 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Overview's project navigation shows its light oat tint: the app now uses @discuss-ds/tokens 0.5.0 (was 0.4.0), which defines the oat overlay the design system's ProjectSidebar uses; before, the tint was missing and the sidebar was plain white.
 - **Deployed** deploy-2026-12-15-5: 0e6a525 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Collapsing and expanding the Overview's project navigation is one smooth motion: the column narrows to the rail's width (or widens back) while the full navigation and the rail cross-fade, instead of the rail popping in while the navigation slid away.
