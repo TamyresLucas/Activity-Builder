@@ -19,7 +19,6 @@ export interface OfflineCall {
 const KINDS: { kind: QuestionKind; words: string }[] = [
   { kind: 'select-multiple', words: 'multiple[- ]choice|multi[- ]select|select[- ]multiple|select all that apply|checkbox(?:es)?|multi[- ]choice' },
   { kind: 'select-one', words: 'single[- ]choice|single[- ]select|select[- ]one|one[- ]choice|choice|multiple[- ]choice single' },
-  { kind: 'ranking', words: 'ranking|rank(?:ed)?|rank[- ]order' },
   { kind: 'rating', words: 'rating(?: scale)?|scale|likert|stars?' },
   { kind: 'open-end', words: 'open[- ]ended|open[- ]end|open|free[- ]text|text' },
 ]

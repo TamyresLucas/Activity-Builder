@@ -15,7 +15,7 @@ import { CHECK_PLATFORM_TOOL } from '../ai/platformFacts'
 
 /** The question types an AI interview has. */
 export const AGENT_KINDS = METHODS['ai-interview'].kinds as QuestionKind[]
-const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple']
 export const MAX_OPEN_QUESTIONS = 15
 export const MAX_QUESTIONS = 40
 /** The clarifying questions about the focus, the purpose and the audience (the product rule of 2026-11-02). */
@@ -281,7 +281,7 @@ function detailsFrom(args: Record<string, unknown>, base: StudyDetails | undefin
 }
 /** The question is the researcher's own (not one the assistant wrote) and the plan is locked: it takes details only. */
 const lockedQuestion = (state: AgentState, q: Draft['questions'][number]) => !!state.locked && !q.byAssistant
-const SAME_CHOICE = (a: QuestionKind, b: QuestionKind) => a === b || (a !== 'ranking' && b !== 'ranking' && CHOICE_KINDS.includes(a) && CHOICE_KINDS.includes(b))
+const SAME_CHOICE = (a: QuestionKind, b: QuestionKind) => a === b || (CHOICE_KINDS.includes(a) && CHOICE_KINDS.includes(b))
 const isKind = (v: unknown): v is QuestionKind => typeof v === 'string' && AGENT_KINDS.includes(v as QuestionKind)
 
 function questionFrom(raw: Record<string, unknown>, base?: Draft['questions'][number]): Draft['questions'][number] | string {

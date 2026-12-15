@@ -299,7 +299,6 @@ function statedKind(text: string): QuestionKind | undefined {
   if (/single|radio|select one|choose one|^sc$|^ss$/.test(label)) return 'select-one'
   if (/\bnps\b|rating|scale|likert/.test(label)) return 'rating'
   if (/open|^oe$|verbatim/.test(label)) return 'open-end'
-  if (/rank/.test(label)) return 'ranking'
   return undefined
 }
 
@@ -314,7 +313,7 @@ export function kindOf(text: string, options: string[]): QuestionKind {
   // A type the document states in brackets wins ("[single select]", "[multi select]", "[rating]", "[NPS]", "[open end]"): research documents label their questions this way (Megan, 2026-11-18).
   const labelled = statedKind(text)
   if (labelled) return labelled
-  if (/\brank\b|\bin order of\b|\border\b.*\b(?:importance|preference)\b/i.test(text)) return 'ranking'
+  // A question asking to rank its options is asked as a choice (ranking is out of scope, Tamy 2026-12-14): it falls through to the rules below.
   // Answers listed under the question with words, not numbers ("Very fresh", "Somewhat fresh"), make it a choice question even when it is worded like a rating: the labels would be lost
   // on a rating (Megan's usability test, 2026-11-18). Numbered answers ("1 - Not at all … 5 - Extremely") and a scale the text states are a rating.
   const worded = options.length >= 2 && !scaleStated(text) && !options.every((o) => /^\s*\d{1,2}\b/.test(o))
@@ -371,7 +370,7 @@ export function withoutAnswers(text: string, kind: QuestionKind): string {
   const after = answersTail(text)
   if (!after) return text
   if (kind === 'rating') return scaleStated(after.tail) ? after.stem : text
-  return (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking') && inlineOptions(after.tail).length ? after.stem : text
+  return (kind === 'select-one' || kind === 'select-multiple') && inlineOptions(after.tail).length ? after.stem : text
 }
 
 function toQuestion(raw: RawQuestion): ProposedQuestion {
@@ -381,7 +380,7 @@ function toQuestion(raw: RawQuestion): ProposedQuestion {
   const tail = after ? after.tail.replace(/^\s*\[([^\]]{2,40})\]\s*/, (label, inner: string) => (statedKind(label) || /matrix|grid/i.test(inner) ? '' : label)) : ''
   const listed = !raw.options.length && after ? inlineOptions(tail) : []
   const kind = kindOf(raw.text, listed.length ? listed : raw.options)
-  const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
+  const choice = kind === 'select-one' || kind === 'select-multiple'
   const scaleTail = kind === 'rating' && after ? scaleStated(after.tail) : undefined
   // A rating with its points listed under it as words ("Strongly agree" … "Strongly disagree"): the first and last are its ends, in the order written.
   const words = kind === 'rating' && (raw.options.length === 3 || raw.options.length === 5) && raw.options.every((o) => !/^\d+$/.test(o)) ? raw.options : undefined
@@ -657,7 +656,7 @@ export interface Ask {
   questions?: number[]
 }
 
-const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple']
 const needsScale = (q: ProposedQuestion) => q.kind === 'rating' && !q.scale
 const needsOptions = (q: ProposedQuestion) => CHOICE_KINDS.includes(q.kind) && (q.options?.filter((o) => o.trim()).length ?? 0) < 2
 

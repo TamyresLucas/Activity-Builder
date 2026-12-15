@@ -39,9 +39,10 @@ function restoreStimulus(q: Question): Question {
 
 /**
  * A Description item from a study saved before descriptions were removed (Tamy, 2026-12-14) becomes an open-end question with the same text and stimulus, so nothing is lost; the
- * quality check flags it if it doesn't read as a question.
+ * quality check flags it if it doesn't read as a question. A ranking question, out of scope since 2026-12-14 (Tamy), becomes Select multiple with the same options.
  */
-const withoutDescription = (q: Question): Question => ((q.kind as string) === 'description' ? { ...q, kind: 'open-end' } : q)
+const withoutDescription = (q: Question): Question =>
+  (q.kind as string) === 'description' ? { ...q, kind: 'open-end' } : (q.kind as string) === 'ranking' ? { ...q, kind: 'select-multiple' } : q
 
 /** The Decision Drivers sample saved before Auto improved its question 8 gets that improvement (and its Inferred tag), as long as the question is still the researcher's original. */
 function withSampleImprovement(a: Activity): Activity {

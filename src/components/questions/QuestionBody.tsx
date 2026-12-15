@@ -3,7 +3,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, 
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RankList, RatingScale, DiffText } from '@discuss-ds/ui'
+import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RatingScale, DiffText } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
@@ -25,7 +25,6 @@ interface Props {
 
 /** Renders the respondent-facing answer area for each question kind. */
 export function QuestionBody({ question, method, onChange, preview, locked, proposedOptions }: Props) {
-  const [ranking, setRanking] = useState<string[] | null>(null)
   const proofread = useProofread()
   const { kind, options } = question
   // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
@@ -78,9 +77,9 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
     )
   }
 
-  // Choice and ranking questions on the canvas: quiet rows (radio/checkbox indicator, or handle and position for ranking)
+  // Choice questions on the canvas: quiet rows (radio/checkbox indicator)
   // that become the editor on hover.
-  if (!preview && (kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking')) {
+  if (!preview && (kind === 'select-one' || kind === 'select-multiple')) {
     if (locked) {
       return (
         <div className="flex flex-col gap-2">
@@ -104,17 +103,6 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
     return <EditableOptions kind={kind} options={options} onChange={(next) => onChange({ options: next })} markFor={markFor} proposed={proposedOptions ? listRows(options, proposedOptions) : undefined} />
   }
 
-  if (kind === 'ranking') {
-    // Preview-only reordering: the author's option order is not changed by dragging.
-    const order = ranking ?? options.map((_, i) => String(i))
-    return (
-      <RankList
-        items={order.map((id) => ({ id, label: options[Number(id)] }))}
-        onItemsChange={(items) => setRanking(items.map((x) => x.id))}
-      />
-    )
-  }
-
   if (kind === 'select-multiple') {
     return (
       <div className="flex flex-col gap-2">
@@ -134,7 +122,7 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
   )
 }
 
-const OPTION_KIND = { ranking: 'rank', 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
+const OPTION_KIND = { 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
 
 interface OptionRowProps {
   id: string
@@ -151,7 +139,7 @@ interface OptionRowProps {
   onMarkDismiss?: ComponentProps<typeof QuestionOptionEditor>['onMarkDismiss']
 }
 
-/** One answer option of a choice or ranking question, reorderable by its grip with the mouse or the keyboard. */
+/** One answer option of a choice question, reorderable by its grip with the mouse or the keyboard. */
 function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled, marks, onMarkApply, onMarkDismiss }: OptionRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
@@ -215,7 +203,7 @@ let nextOptionId = 0
 const newOptionId = () => `option-${nextOptionId++}`
 
 /**
- * The editable option rows of a choice or ranking question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
+ * The editable option rows of a choice question: drag a row by its grip to reorder, or focus the grip and use the arrow keys.
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
 function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps>; proposed?: ListRow[] }) {

@@ -133,7 +133,7 @@ export function proofreadItems(activity: Activity): ProofreadItem[] {
   ]
   for (const q of activity.questions) {
     items.push({ key: `q:${q.id}`, text: q.text }, { key: `c:${q.id}`, text: q.aiContext })
-    if (q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking') q.options.forEach((o, i) => items.push({ key: `o:${q.id}:${i}`, text: o }))
+    if (q.kind === 'select-one' || q.kind === 'select-multiple') q.options.forEach((o, i) => items.push({ key: `o:${q.id}:${i}`, text: o }))
   }
   return items.filter((i) => i.text.trim())
 }

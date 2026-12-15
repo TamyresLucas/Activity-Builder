@@ -199,10 +199,10 @@ const selfPacedBase = (): Activity => ({
     q({ id: 's4', kind: 'upload-video', text: 'Show us how you unpack and store your delivery.', label: 'Unboxing video' }),
     q({
       id: 's5',
-      kind: 'ranking',
-      text: 'Rank these by how much they matter to you when choosing a meal kit.',
+      kind: 'select-multiple',
+      text: 'Which of these matter to you when choosing a meal kit?',
       label: 'Meal kit priorities',
-      options: ['Price', 'Recipe variety', 'Ingredient quality', 'Prep time'],
+      options: ['Price', 'Recipe variety', 'Ingredient quality', 'Prep time', 'None of these'],
     }),
     q({ id: 's6', kind: 'upload-document', text: 'Upload your weekly meal plan, if you keep one.', label: 'Meal plan' }),
   ],

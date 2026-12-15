@@ -1520,7 +1520,7 @@ export default function App() {
 
   const createRecommendation = (messageId: string, item: Extract<ChatBlock, { type: 'recommendations' }>['items'][number], index?: number) => {
     const question = blankQuestion(item.kind)
-    const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple' || item.kind === 'ranking'
+    const needsOptions = item.kind === 'select-one' || item.kind === 'select-multiple'
     // A question the AI wrote is Inferred end to end, and its moderator context is always filled.
     dispatch({
       type: 'ADD_QUESTION',

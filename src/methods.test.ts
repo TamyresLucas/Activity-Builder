@@ -5,8 +5,8 @@ import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError 
 describe('data collection modes', () => {
   it('offers different question types per method', () => {
     expect(isKindAvailable('ai-interview', 'screen-recording')).toBe(true)
-    expect(isKindAvailable('ai-interview', 'ranking')).toBe(false)
-    expect(isKindAvailable('self-paced', 'ranking')).toBe(true)
+    expect(isKindAvailable('ai-interview', 'upload-photo')).toBe(false)
+    expect(isKindAvailable('self-paced', 'upload-photo')).toBe(true)
     expect(isKindAvailable('self-paced', 'screen-recording')).toBe(false)
     expect(isKindAvailable('self-paced', 'upload-video')).toBe(true)
     expect(isKindAvailable('ai-interview', 'upload-photo')).toBe(false)
@@ -69,7 +69,7 @@ describe('data collection modes', () => {
 
   it('flags a question whose type the method does not offer, in as few words as possible', () => {
     expect(questionError('self-paced', 'screen-recording')).toBe('Not available in Self-paced study')
-    expect(questionError('ai-interview', 'ranking')).toBe('Not available in AI interview')
+    expect(questionError('ai-interview', 'upload-photo')).toBe('Not available in AI interview')
     expect(questionError('ai-interview', 'open-end')).toBeUndefined()
   })
 

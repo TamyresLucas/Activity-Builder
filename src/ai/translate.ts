@@ -1,7 +1,7 @@
 import { translateTexts } from '../translate/engine'
 import type { Activity, QuestionTranslation, Translation } from '../types'
 
-const CHOICE_KINDS = ['select-one', 'select-multiple', 'ranking']
+const CHOICE_KINDS = ['select-one', 'select-multiple']
 
 /** What is sent to the AI: only the text that is new or has changed since it was last translated. */
 export interface Payload {

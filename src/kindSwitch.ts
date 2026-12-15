@@ -2,7 +2,7 @@ import type { Question, QuestionKind } from './types'
 
 /** The scale sizes a rating question can have (as in its settings and the intake tools). */
 export const RATING_SIZES = [3, 5]
-const CHOICE: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+const CHOICE: QuestionKind[] = ['select-one', 'select-multiple']
 
 /**
  * What a question keeps when its type changes between the closed-ended types (Megan's usability test, 2026-11-18, and the 2026-11-20 huddle: switching a rating to a single choice left

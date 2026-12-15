@@ -17,7 +17,6 @@ export type RespondentQuestionKind =
   | 'open-end'
   | 'select-one'
   | 'select-multiple'
-  | 'ranking'
   | 'rating'
   | 'screen-recording'
   | 'upload-video'

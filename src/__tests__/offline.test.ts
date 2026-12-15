@@ -27,7 +27,7 @@ describe('commands the assistant reads without AI', () => {
   it('rewords a question, changes its type, its options and its follow-ups', () => {
     expect(run('change question 1 to How did you first hear about us')).toEqual([{ name: 'update_question', args: { number: 1, text: 'How did you first hear about us?' } }])
     expect(run('make question 2 an open question')).toEqual([{ name: 'change_question_type', args: { number: 2, kind: 'open-end' } }])
-    expect(run('change question 3 to a ranking question')).toEqual([{ name: 'change_question_type', args: { number: 3, kind: 'ranking' } }])
+    expect(run('change question 3 to a rating question')).toEqual([{ name: 'change_question_type', args: { number: 3, kind: 'rating' } }])
     expect(run('set the options of question 4 to red, green and blue')).toEqual([{ name: 'update_question', args: { number: 4, options: ['red', 'green', 'blue'] } }])
     expect(run('set the follow-ups of question 1 to 3')).toEqual([{ name: 'update_question', args: { number: 1, follow_ups: 3 } }])
     expect(run('ask up to 2 follow-ups on question 6')).toEqual([{ name: 'update_question', args: { number: 6, follow_ups: 2 } }])

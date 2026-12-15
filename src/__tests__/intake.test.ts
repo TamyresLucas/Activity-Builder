@@ -13,7 +13,7 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
   settings: {},
   questions: [
     { text: 'Why did you subscribe?', kind: 'open-end', label: 'Why subscribe', context: 'Listen for the trigger.', followUps: 3, stated: ['aiContext'] },
-    { text: 'Rank these.', kind: 'ranking', options: ['A', 'B'] },
+    { text: 'Share a photo of your fridge.', kind: 'upload-photo' },
   ],
   ...over,
 })

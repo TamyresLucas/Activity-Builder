@@ -64,7 +64,7 @@ describe('errors', () => {
     expect(none(seedActivity(), 'ERR-1')).toBe(true)
   })
   it('ERR-K a question type the method does not offer', () => {
-    expect(has(withQuestions({ kind: 'ranking', options: ['a', 'b'] }), 'ERR-K')).toBe(true)
+    expect(has(withQuestions({ kind: 'upload-photo' }), 'ERR-K')).toBe(true)
     expect(none(withQuestions({ kind: 'rating' }), 'ERR-K')).toBe(true)
   })
   it('ERR-2 empty question text', () => {

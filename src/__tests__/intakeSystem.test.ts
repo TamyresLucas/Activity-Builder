@@ -61,7 +61,8 @@ describe('readMessage (the first message)', () => {
 
 describe('question rules', () => {
   it('types a question from its wording and what is listed under it', () => {
-    expect(kindOf('Rank these features by importance', [])).toBe('ranking')
+    // Ranking is out of scope (Tamy, 2026-12-14): asked as an open question when nothing is listed under it.
+    expect(kindOf('Rank these features by importance', [])).toBe('open-end')
     expect(kindOf('How likely are you to recommend us?', [])).toBe('rating')
     expect(kindOf('Rate our delivery from 1 to 5', [])).toBe('rating')
     expect(kindOf('Select all that apply', ['A', 'B'])).toBe('select-multiple')

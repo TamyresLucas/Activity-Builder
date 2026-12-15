@@ -36,7 +36,7 @@ const emptyText: Rule = ({ activity }) =>
 
 const filled = (options: string[]) => options.filter((o) => o.trim())
 
-/** ERR-3: fewer than 2 non-blank options on a select or ranking question. */
+/** ERR-3: fewer than 2 non-blank options on a select question. */
 const tooFewOptions: Rule = ({ activity }) =>
   activity.questions
     .filter((q) => isChoice(q) && filled(q.options).length < 2)

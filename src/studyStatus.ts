@@ -10,7 +10,7 @@ export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = { draft: 'Draft'
 /** The shortest study that can be published, in minutes of the Summary's expected completion time (`estimateMinutes`). */
 export const READY_MIN_MINUTES = 5
 
-const isChoice = (q: Pick<Question, 'kind'>) => q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
+const isChoice = (q: Pick<Question, 'kind'>) => q.kind === 'select-one' || q.kind === 'select-multiple'
 
 /**
  * What still keeps a study from being published, in the researcher's words; empty when it can be. It needs: the mandatory fields filled (the study name and research goal, the two

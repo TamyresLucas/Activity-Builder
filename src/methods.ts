@@ -46,8 +46,8 @@ export const METHODS: Record<ResearchMethod, MethodConfig> = {
     options: { interviewer: false, recordVideo: false, devices: false, oneAtATime: false, randomizeOrder: false, activityLabel: false },
   },
   'self-paced': {
-    kinds: ['open-end', 'upload-video', 'upload-photo', 'upload-document', 'select-multiple', 'select-one', 'rating', 'ranking'],
-    labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select multiple', 'select-one': 'Select one', ranking: 'Rank' },
+    kinds: ['open-end', 'upload-video', 'upload-photo', 'upload-document', 'select-multiple', 'select-one', 'rating'],
+    labels: { 'open-end': 'Text', rating: 'Rate', 'select-multiple': 'Select multiple', 'select-one': 'Select one' },
     responseField: true,
     followUpKinds: [],
     aiModerator: false,

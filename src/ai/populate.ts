@@ -133,7 +133,7 @@ export async function populateFromType(
       const text = typeof q.text === 'string' ? tidy(q.text) : ''
       const kind = kinds.includes(q.kind as QuestionKind) ? (q.kind as QuestionKind) : 'open-end'
       if (text.length < MIN_QUESTION_LENGTH || text.length > MAX_QUESTION_LENGTH) return []
-      const choice = kind === 'select-one' || kind === 'select-multiple' || kind === 'ranking'
+      const choice = kind === 'select-one' || kind === 'select-multiple'
       const options = Array.isArray(q.options) ? [...new Set(withoutOtherSpecify(q.options.filter((o): o is string => typeof o === 'string').map((o) => tidy(o)).filter(Boolean)))].slice(0, MAX_CHOICES) : []
       if (choice && options.length < 2) return []
       const n = typeof q.objective === 'number' ? Math.round(q.objective) - 1 : -1

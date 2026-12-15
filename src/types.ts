@@ -1,12 +1,11 @@
 import type { QuestionType } from '@discuss-ds/ui'
 import type { ResearchTypeId } from './researchTypes'
 
-/** Matches the design system's QuestionType so icons/nav items map 1:1. */
+/** Matches the design system's QuestionType so icons/nav items map 1:1. Ranking is out of scope (Tamy, 2026-12-14), so it isn't one. */
 export type QuestionKind =
   | 'open-end'
   | 'select-one'
   | 'select-multiple'
-  | 'ranking'
   | 'rating'
   | 'screen-recording'
   | 'upload-video'
@@ -17,7 +16,6 @@ export const QUESTION_KIND_LABELS: Record<QuestionKind, string> = {
   'open-end': 'Open end',
   'select-one': 'Select one',
   'select-multiple': 'Select multiple',
-  ranking: 'Ranking',
   rating: 'Rating scale',
   'screen-recording': 'Screen recording',
   'upload-video': 'Video',
@@ -51,7 +49,7 @@ export interface Question {
   text: string
   /** Internal label, not seen by respondents. */
   label: string
-  /** Choices for select-one / select-multiple / ranking. */
+  /** Choices for select-one / select-multiple. */
   options: string[]
   rating: RatingConfig
   /** Live interview: minutes allotted to this question. */
@@ -411,7 +409,7 @@ export function fitName(name: string): string {
 }
 /** Most answer choices a question can have. */
 export const MAX_CHOICES = 20
-/** A choice or ranking question needs at least this many options to pick from. */
+/** A choice question needs at least this many options to pick from. */
 export const MIN_CHOICES = 2
 
 /** The longest video a respondent may upload, in minutes: the choices, and the one used until the researcher picks another. */

@@ -126,4 +126,4 @@ export function finding({ about, impact, summary, ...spec }: Spec): Finding {
 /** The numbered position of a question among all of them, for messages. */
 export const numberOf = (questions: Question[], q: Question) => questions.indexOf(q) + 1
 
-export const isChoice = (q: Question) => q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
+export const isChoice = (q: Question) => q.kind === 'select-one' || q.kind === 'select-multiple'

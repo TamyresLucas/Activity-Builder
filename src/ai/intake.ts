@@ -207,7 +207,7 @@ function normalizeSettings(raw: unknown): ProposedSettings {
   return out
 }
 
-const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple', 'ranking']
+const CHOICE_KINDS: QuestionKind[] = ['select-one', 'select-multiple']
 
 /** Everything the researcher has given the AI so far (messages, and the text of attached files), to check the AI's answers against. */
 export interface IntakeSource {
@@ -509,7 +509,7 @@ function ratingFor(text: string, scale?: { max: number; lowLabel?: string; highL
 export function toQuestions(proposed: ProposedQuestion[], goal: string, method: ResearchMethod, mode: IntakeMode, learningObjectives: { id: string }[] = []): Question[] {
   return proposed.map((q): Question => {
     const blank = blankQuestion(q.kind)
-    const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple' || q.kind === 'ranking'
+    const needsOptions = q.kind === 'select-one' || q.kind === 'select-multiple'
     const stated = new Set(q.stated ?? [])
     const label = q.label?.trim() || labelFrom(q.text)
     // The context for the AI moderator is always filled; it is Inferred unless the researcher wrote it themselves.
