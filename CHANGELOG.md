@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- **Deployed** deploy-2026-12-14-5: 9283f91 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The live app's Preview and Copy Link point at the Respondent Experience, now hosted at https://respondent-experience.vercel.app (Vercel project respondent-experience, deployed from the local repo).
 - Preview, in the builder's top bar and on a study's row in the Overview, opens the study in the Respondent Experience in a new tab, with its Desktop and Mobile views (like the Launch tab's Preview). Claude doc needs update.
 - **Deployed** deploy-2026-12-14-4: f3e0a5b to https://activity-builder-blush.vercel.app, 8 commits since the last deploy tag
