@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- Adopted @discuss-ds/ui 0.51.0 to 0.56.1: the selected option in dropdowns and the rating scale's selected point look like a selection, disabled outline and ghost buttons and disabled inline fields read clearly instead of fading, text inside cards uses the regular text colour, chat choice lists drop the line under the last option, and the chat send button stays round.
 - **Deployed** deploy-2026-12-15: 6810c3e to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Editing a Complete study (in the builder, by hand or through the AI) moves it back to a Draft, unpublished, as Set as Draft does; undoing the edit brings back the Complete study.
 
