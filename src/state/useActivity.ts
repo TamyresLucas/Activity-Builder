@@ -381,6 +381,9 @@ export function useActivity() {
     window.location.reload()
   }, [])
 
+  /** A study as saved, by id (the Overview's Preview opens it in the Respondent Experience). */
+  const activityById = useCallback((id: string): Activity | undefined => (id === current.current.id ? current.current : othersNow.current[id]), [])
+
   const everyActivity = order.map((id) => (id === state.activity.id ? state.activity : others[id]))
   const activities: ActivityListItem[] = everyActivity.map((a) => ({ id: a.id, name: a.name, method: a.method, goal: a.goal, projectName: a.projectName, updatedAt: a.updatedAt, status: studyStatus(a), draftReasons: draftReasons(a), draftVersion: draftVersion(a), canPublish: canPublish(a), endDate: a.options.endDate ?? '' }))
   /** Every activity's chat title and the conversation that led to it: the shared chat lists them all. */
@@ -389,6 +392,7 @@ export function useActivity() {
   return {
     activity: state.activity,
     activities,
+    activityById,
     chatSources,
     switchTo,
     addActivity,

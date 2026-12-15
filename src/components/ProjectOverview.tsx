@@ -108,6 +108,8 @@ export const SAMPLE_PROJECTS = [OVERVIEW_PROJECT, 'Checkout redesign', 'Brand pe
 export const projectsOf = (activities: Pick<ActivityListItem, 'projectName'>[]): string[] => [...new Set([...SAMPLE_PROJECTS, ...activities.map((a) => a.projectName)])]
 
 interface Props {
+  /** Opens a study in the Respondent Experience, in a new tab. */
+  onPreview: (id: string) => void
   /** The AI interviews listed under Asynchronous Studies (the project's, newest first, are picked here). */
   activities: ActivityListItem[]
   /** The project showing (its breadcrumb no longer switches project: Tamy, 2026-12-04). */
@@ -141,7 +143,7 @@ type CountColumn = 'incomplete' | 'complete'
 const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
 const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
-export function ProjectOverview({ activities, project, onNewInterview, onEdit, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -294,8 +296,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
                               They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-                            {/* Preview, like the builder's Preview button, which shows nothing in the first release (Tamy, 2026-11-28). */}
-                            <RowButton tip="Preview" label={`Preview ${a.name}`}><Eye aria-hidden /></RowButton>
+                            {/* Preview, like the builder's: the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14). */}
+                            <RowButton tip="Preview" label={`Preview ${a.name}`} onClick={() => onPreview(a.id)}><Eye aria-hidden /></RowButton>
                             {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the placeholder link and says so in a toast (`copyLink`). */}
                             <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`} onClick={() => copyLink(a.id)}><LinkSimple aria-hidden /></RowButton>
                             <StudyMoreMenu

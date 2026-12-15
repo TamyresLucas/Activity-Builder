@@ -83,6 +83,7 @@ import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
+import { openRespondentPreview } from './respondentPreview'
 import { PublishDialog } from './components/PublishDialog'
 import { blankQuestion, newId } from './data/seed'
 import { outOfSync, translateActivity, type TranslateScope } from './ai/translate'
@@ -153,7 +154,7 @@ const ASK_AI_WIDTH_KEY = 'activity-builder:ask-ai-width'
 
 export default function App() {
   useWidePopups()
-  const { activity, activities, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, draftActivity, publishActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit, saveFailed, saveNow } = useActivity()
+  const { activity, activities, activityById, chatSources, switchTo, addActivity, storeActivity, renameActivity, completeActivity, draftActivity, publishActivity, duplicateActivity, deleteActivity, lastBeforeChange, dispatch: dispatchEdit, saveFailed, saveNow } = useActivity()
   const lastBeforeRef = useRef(lastBeforeChange)
   lastBeforeRef.current = lastBeforeChange
   // The texts the researcher edited since the last quality check: the highlights on them are gone until the check runs again and finds something in the new version.
@@ -377,8 +378,8 @@ export default function App() {
   const [previewOpen, setPreviewOpen] = useState(false)
   /** The study waiting for the researcher to confirm Publish (Tamy, 2026-12-14), from the top bar or the Overview. */
   const [publishing, setPublishing] = useState<string | null>(null)
-  // First release: the Preview button stays but shows nothing yet. Flip to `setPreviewOpen(true)` to turn it on.
-  const showPreview = () => {}
+  // Preview opens the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14: "when I click preview, I want to see the respondent experience in a new tab").
+  const showPreview = () => openRespondentPreview(view)
   // The "New activity" start screen shows instead of the activity until another activity is picked. The app opens on it (Tamy, 2026-11-12: "have the app's first screen be new study").
   const [creating, setCreating] = useState(true)
   // The project's Overview page comes first (Tamy, 2026-11-26): New AI Interview leads to the New study screen, Edit opens an interview, the top bar's "Back to project" returns here.
@@ -1711,7 +1712,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={setPublishing} onDuplicate={duplicateActivity} onDelete={(id) => {
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={setPublishing} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
               deleteActivity(id)
             }} />

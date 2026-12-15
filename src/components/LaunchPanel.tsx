@@ -2,11 +2,7 @@ import { useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { Check, Copy, Eye } from '@phosphor-icons/react'
 import type { Activity } from '../types'
-import { respondentLink, toRespondentActivity } from '../respondentLink'
-import { estimateMinutes } from '../methods'
-
-/** Where the Respondent Experience runs (its own repo for now, Tamy 2026-12-14): `VITE_RESPONDENT_URL`, or its dev server locally. Unset in a production build means there is none yet. */
-const RESPONDENT_URL: string = import.meta.env.VITE_RESPONDENT_URL || (import.meta.env.DEV ? 'http://localhost:5174' : '')
+import { RESPONDENT_URL, openRespondentPreview, studyLink } from '../respondentPreview'
 
 /** A button for a part of the platform this prototype does not have: shown as it is today, saying so on hover. */
 function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
@@ -30,19 +26,13 @@ function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
 export function LaunchPanel({ activity }: { activity: Activity }) {
   const [copied, setCopied] = useState(false)
   const copy = () =>
-    void respondentLink(RESPONDENT_URL, toRespondentActivity({ ...activity, estimatedMinutes: estimateMinutes(activity) }))
+    void studyLink(activity)
       .then((link) => navigator.clipboard?.writeText(link))
       .then(() => {
         setCopied(true)
         window.setTimeout(() => setCopied(false), 2000)
       }, () => undefined)
-  // Opens the Respondent Experience in its preview, with Desktop and Mobile views (Tamy, 2026-12-14). Opened before the link is ready so the browser allows the new tab.
-  const preview = () => {
-    const tab = window.open('', '_blank')
-    void respondentLink(RESPONDENT_URL, toRespondentActivity({ ...activity, estimatedMinutes: estimateMinutes(activity) })).then((link) => {
-      if (tab) tab.location.href = `${link}&preview=1`
-    })
-  }
+  const preview = () => openRespondentPreview(activity)
   return (
     <main className="min-h-0 flex-1 overflow-y-auto" aria-label="Launch">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-12">

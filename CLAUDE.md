@@ -33,7 +33,7 @@ Core files (the rest is in `docs/architecture/`, read the file for the area you 
 - Don't `scrollIntoView` (it scrolls ancestors); scroll the container (see `scrollTo` in `App.tsx`).
 
 ## Out of scope (intentionally)
-Blocks, logic/branching, diagram, blueprint, print, pagination. (Preview is enabled: the header button opens `PreviewDialog`.)
+Blocks, logic/branching, diagram, blueprint, print, pagination. (Preview opens the study in the Respondent Experience, in a new tab: `src/respondentPreview.ts`.)
 
 ## Shipping policy
 Full rules in [docs/shipping.md](docs/shipping.md); read it before committing or deploying. In short: one request = one batch; commit every verified request locally and run `.claude/scripts/deploy-backlog.sh`; deploy only on a trigger (user says ship/deploy, the work is big or old, it touches a risky path, or the user is wrapping up); never deploy when the user said to hold, when something failed or wasn't verified, or for a risky design-system change. Always say plainly what was and wasn't shipped.
