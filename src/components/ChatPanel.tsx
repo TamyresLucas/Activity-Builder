@@ -41,6 +41,7 @@ import { AiDisclaimer } from './AiDisclaimer'
 import { useEditLast } from './EditLastMessage'
 import { actionFirst } from '../actionFirst'
 import { FEATURES } from '../features'
+import { reviewFindings, reviewListText } from '../reviewInChat'
 
 
 export type ChatLayout = 'floating' | 'sidebar' | 'full'
@@ -334,7 +335,8 @@ function Blocks({
       <>
         {errors.length > 0 && <Blocks message={{ ...message, blocks: errors }} busy={busy} onSelectQuestion={onSelectQuestion} onApply={onApply} />}
         {/* While it waits for answers the review is in the chat box (ChatInput's choices, as in the setup); once answered, the message shows what was chosen. */}
-        {message.resolved && <ReviewStepper message={message} busy={busy} />}
+        {/* Without the review UI (first release; Tamy, 2026-12-15), the findings are a numbered list in the reply, answered by typing (`src/reviewInChat.ts`). */}
+        {!FEATURES.reviewStepper ? <ChatMarkdown text={reviewListText(reviewFindings(message))} /> : message.resolved && <ReviewStepper message={message} busy={busy} />}
       </>
     )
   }
@@ -600,7 +602,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
         <div className="flex flex-col gap-1">
         {/* Review study above the chat box (Tamy, 2026-12-01; it was in the header from 2026-11-25), hidden in review mode, while a review or the suggested improvements wait for
             answers in the box (Tamy, 2026-12-01), and disabled while the AI is answering. The default size, as the Outline's Add Question button. */}
-        {onReviewStudy && !openReview && !reviewingSuggestions && !reviewAsked && (
+        {FEATURES.reviewStepper && onReviewStudy && !openReview && !reviewingSuggestions && !reviewAsked && (
           <div className="mb-2 flex">
             <Button
               variant="outline"
@@ -631,7 +633,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           attachments={file ? <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} /> : undefined}
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
           choices={
-            openReview ? (
+            openReview && FEATURES.reviewStepper ? (
               <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} />
             ) : reviewingSuggestions ? (
               <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />

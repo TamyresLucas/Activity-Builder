@@ -8,7 +8,9 @@ import { researchTypeInfo } from './researchTypes'
 // With the quality check off (`FEATURES.qualityCheck`, 2026-11-13), the review is asked for in the chat.
 export const FIRST_CHECK = FEATURES.qualityCheck
   ? 'Click Run quality check whenever you want me to review it against your research goal and audience profile.'
-  : 'Ask me to review your questions whenever you want: I’ll check them against how an AI interview works and go through what I find one at a time.'
+  : FEATURES.reviewStepper
+    ? 'Ask me to review your questions whenever you want: I’ll check them against how an AI interview works and go through what I find one at a time.'
+    : 'Reply “review” whenever you want me to check your questions against how an AI interview works: I’ll list what I find, and you tell me which to apply.'
 
 /**
  * What the AI says once the researcher lands in the builder: what it created from the first input. In Auto mode it also says what it filled in (the goal and audience it wrote,

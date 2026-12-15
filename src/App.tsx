@@ -26,6 +26,7 @@ import { statedMinutes } from './intake/length'
 import { composeReply, improveWho } from './intake/improvePlan'
 import { contentKey, untouchedSinceBuild } from './builtContent'
 import { reviseReviewStep, type ReviewStep } from './ai/reviseStep'
+import { readReviewReply, reviewContext, reviewDoneText, reviewFindings } from './reviewInChat'
 import { findLink, needsLink, withLink } from './intake/needs'
 import { chosenIds } from './intake/improvements'
 import { applyAndRecord, applyChange, applySuggestions, carryReviewed } from './suggestions'
@@ -1641,6 +1642,21 @@ export default function App() {
           onSend={(typed, file, step) => {
             const text = quotedMessage(latestActivity.current, quotes, typed)
             clearQuotes()
+            // Without the review UI (first release; Tamy, 2026-12-15), a message sent while a review waits answers it: "all", numbers, "all except N" or "none" (read by rules) apply
+            // exactly those, as the stepper's Apply did, and close it; anything else goes to the assistant with the open recommendations beside it, and the review keeps waiting.
+            const waiting = !FEATURES.reviewStepper && !file && chat.status === 'idle' ? [...chat.messages].reverse().find(isOpenReview) : undefined
+            if (waiting) {
+              const findings = reviewFindings(waiting)
+              const read = readReviewReply(typed, findings)
+              if (!read) return void chat.send(text, missing, null, { context: reviewContext(findings) })
+              return void chat
+                .act(typed.trim(), async () => {
+                  for (const [id, value] of Object.entries(read.answers)) answerReviewStep(waiting.id, id, value)
+                  return reviewDoneText(read.choice, findings.length)
+                })
+                // Closed once the reply shows: the rewrites the AI makes are then sent as one approved request, as when the stepper closed.
+                .then(() => resolveReview(waiting.id, read.answers))
+            }
             // Sent while a review step shows: a reply to that step, which the AI rewrites to follow it; the review stays open (Tamy, 2026-12-04).
             const reviewed = step && !file ? reviewStepFor(chat.messages.find((m) => m.id === step.messageId), step.stepId, latestActivity.current) : null
             if (step && reviewed && chat.status === 'idle')
@@ -1695,7 +1711,7 @@ export default function App() {
           starters={starters}
           // With suggested improvements waiting, Review study goes through them first, in review mode (Tamy, 2026-12-01); the full review runs when none wait.
           // Hidden on a study the AI built from the New study chat until the researcher changes something in it (Tamy, 2026-12-04); suggested improvements waiting still show it.
-          onReviewStudy={(activity.questions.length && !untouchedSinceBuild(activity)) || activity.suggestedChanges?.length ? () => (activity.suggestedChanges?.length ? setReviewingSuggestions(true) : void chat.runReview(latestActivity.current, 'Review my study')) : undefined}
+          onReviewStudy={(activity.questions.length && !untouchedSinceBuild(activity)) || activity.suggestedChanges?.length ? () => (activity.suggestedChanges?.length && FEATURES.reviewStepper ? setReviewingSuggestions(true) : void chat.runReview(latestActivity.current, 'Review my study')) : undefined}
           onEditLast={(text) => void chat.editLast(text, missing)}
         />
   )

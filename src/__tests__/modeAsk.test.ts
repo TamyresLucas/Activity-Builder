@@ -117,10 +117,10 @@ describe('the review of what they brought has one next step (Tamy, 2026-11-28)',
 })
 
 describe('the review could not be made (Tamy, 2026-11-28)', () => {
-  it('says what the Improve my questions switch does instead of asking the old question', async () => {
+  it('says what Improve my questions and Build study do instead of asking the old question', async () => {
     const { REVIEW_UNAVAILABLE } = await import('../intake/modeAsk')
     expect(REVIEW_UNAVAILABLE).toContain('Improve my questions')
-    expect(REVIEW_UNAVAILABLE).toContain('Then click Build study.')
+    expect(REVIEW_UNAVAILABLE).toContain('or Build study to keep them as written.')
     expect(REVIEW_UNAVAILABLE).not.toMatch(/\?/)
   })
 })

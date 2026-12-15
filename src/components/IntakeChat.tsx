@@ -49,6 +49,7 @@ import { MIN_OBJECTIVES, type ResearchMethod, type Stimulus, type SuggestedChang
 import { AiDisclaimer } from './AiDisclaimer'
 import { OPENING_DELAY_MS, OPENING_PLACEHOLDER } from '../intake/opening'
 import { isReadCheck } from '../intake/agent'
+import { replyPlanCards } from '../intake/replyCards'
 import { OpeningMessage } from './OpeningMessage'
 import { useEditLast } from './EditLastMessage'
 import { BuildSteps } from './BuildSteps'
@@ -748,6 +749,15 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             ) : proposal && method && !building && status === 'idle' && !nothingToConfirm && !settings ? (
               <SettingsChoices key={`${method}-${listMethods}`} method={method} proposal={proposal} mode={mode} ranking={typeRanking} list={listMethods} typed={typed} onTyped={() => setTyped(null)} onAnswer={onAnswerSetting} onPartial={(values) => setPartial((p) => ({ method, values: { ...(p?.method === method ? p.values : {}), ...values } }))} onConfirm={(confirmed) => setCollected({ method, settings: confirmed })} />
             ) : undefined
+  /**
+   * Without the Study Plan panel (first release, `FEATURES.studyPlanPanel` off; Tamy, 2026-12-15): Build study sits above the chat box from the moment the panel would have shown, and does
+   * what the panel's Build study did. While the review of the questions they brought waits (where the panel showed the Improve my questions switch), Build study builds them as written and
+   * an Improve my questions button on its right builds with the review's changes, as the switch on and Build study did.
+   */
+  const buildAbove = modeAsk && !working ? () => onAnswerMode?.('as-written', BUILD_IT_AS_IS) : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined
+  const showBuildAbove = !FEATURES.studyPlanPanel && showBrief && !!proposal && (!!buildAbove || !!modeAsk || !sawModeAsk)
+  const planDone = cards.goal && cards.audience && cards.objectives
+  const cardsByReply = FEATURES.studyPlanPanel ? null : replyPlanCards(messages)
   const planShownWidth = () => document.querySelector<HTMLElement>('aside[aria-label="Study plan"]')?.offsetWidth ?? MIN_PLAN_WIDTH
   return (
     <main ref={mainRef} className="relative flex min-h-0 flex-1 pb-4 pl-6 pr-4">
@@ -828,6 +838,17 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                   </>
                 ) : (
                   (m.proposal?.intro ?? m.text) && <ChatMarkdown text={((t) => (showsBriefCards(m.proposal, mode) ? withoutCardBullets(t) : t))(composeReply(m.proposal?.intro ?? m.text, m.improvedNote))} />
+                )}
+                {/* Without the Study Plan panel, each part of the plan this reply wrote or changed shows as a read-only card under its text (first release; Tamy, 2026-12-15). Not where
+                    the rules flow already shows all three below. */}
+                {m.proposal && !showsBriefCards(m.proposal, mode) && cardsByReply?.get(m.id)?.map((key) =>
+                  key === 'goal' ? (
+                    <BriefCard key={key} title="Research goal" support={BRIEF_SUPPORT.goal}>{m.proposal!.goal}</BriefCard>
+                  ) : key === 'audience' ? (
+                    <AudienceTopicCard key={key} text={m.proposal!.audience} selection={m.proposal!.audienceSelection} />
+                  ) : (
+                    <ObjectivesTopicCard key={key} objectives={m.proposal!.objectives} />
+                  ),
                 )}
                 {/* The message ends with the question it asks, unless the reply already says it. While its choices are open above the input, the card's title asks it, so the message
                     doesn't say it twice (Tamy, 2026-11-30, UX writing review; it showed in both from 2026-11-13); once answered the card goes and the message keeps the question. */}
@@ -926,6 +947,21 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
             </StatusTag>
           </button>
         )}
+        {showBuildAbove && (
+          // Above the chat box, as Review study is in the builder's chat (Tamy, 2026-12-15): Build study, outline until the plan is complete; with the review of their questions waiting,
+          // Improve my questions on its right, the primary action. Both wait while the chat works.
+          <div className="mb-2 flex gap-2">
+            <Button variant={planDone && !modeAsk ? 'default' : 'outline'} disabled={!buildAbove || building} onClick={buildAbove}>
+              Build study
+            </Button>
+            {!!modeAsk && (
+              <Button disabled={working || building} onClick={() => onAnswerMode?.('review', IMPROVE_IT)}>
+                Improve my questions
+              </Button>
+            )}
+          </div>
+        )}
+        <span className="sr-only" aria-live="polite">{showBuildAbove && modeAsk ? 'Improve my questions is available' : ''}</span>
         <ChatInput
           value={draft}
           onValueChange={setDraft}
@@ -954,7 +990,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
         </div>
       </div>
       </div>
-      {showBrief && proposal && (
+      {FEATURES.studyPlanPanel && showBrief && proposal && (
         // The divider between the chat and the plan: drag it, or focus it and use the arrow keys, to make the chat wider or narrower. Its line sits right against the chat's scrollbar (Tamy, 2026-11-18).
         <div
           role="separator"
@@ -986,7 +1022,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
           onSubmit={attach}
         />
       )}
-      {showBrief && proposal && <div className="contents"><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
+      {FEATURES.studyPlanPanel && showBrief && proposal && <div className="contents"><AskAiContext.Provider value={{ ids: commentFor ? [commentFor.quote.key] : [], toggle: toggleAsk }}><StudyPlanPanel proposal={proposal} cards={cards} working={working} onBuild={modeAsk && !working ? buildBrought : readyToBuild && !sawModeAsk && !working ? draftNow : !sawModeAsk && !modeAsk && !working && !buildWhenReady ? buildEarly : undefined} showBuild={!!modeAsk || !sawModeAsk} improve={modeAsk ? { on: improveOn, onChange: setImproveOn } : undefined} building={building} width={planWidth} /></AskAiContext.Provider></div>}
     </main>
   )
 }

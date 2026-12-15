@@ -14,8 +14,12 @@
  * - `chatUndo`: the builder chat can't take back a change (Zolin, 2026-11-17: undo needs saved versions of the study, which the first release won't have). Asked to undo, it says so and offers
  *   to make the change back by hand; the chat no longer says "You can undo it", its messages have no Restore this version, and the New study chat has no Ask again (Tamy, 2026-11-17).
  * - `outlineSearch`: the Outline has no search bar (Tamy, 2026-12-04: "hide search bar"); the filter stays for when it comes back.
+ * - `studyPlanPanel` (branch first-release; Tamy, 2026-12-15): no Study Plan beside the New study chat. Each part of the plan shows as a read-only card in the reply that writes it
+ *   (`replyPlanCards`), and Build study, with Improve my questions on its right where the panel's switch showed, sits above the chat box.
+ * - `reviewStepper` (branch first-release; Tamy, 2026-12-15): no step-by-step review UI in the builder chat. Review study answers with a numbered list of recommendations, and the
+ *   researcher replies in the chat to apply all, some or none (`src/reviewInChat.ts`).
  */
-export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean; objectiveChecks: boolean; outlineSearch: boolean } = {
+export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objectivesPicker: boolean; askObjectives: boolean; builderInferredTags: boolean; chatUndo: boolean; otherLanguages: boolean; objectiveChecks: boolean; outlineSearch: boolean; studyPlanPanel: boolean; reviewStepper: boolean } = {
   researchMethod: false,
   qualityCheck: false,
   objectivesPicker: false,
@@ -25,9 +29,11 @@ export const FEATURES: { researchMethod: boolean; qualityCheck: boolean; objecti
   otherLanguages: false,
   objectiveChecks: false,
   outlineSearch: false,
+  studyPlanPanel: false,
+  reviewStepper: false,
 }
 
 /** For tests of the switched-off parts: turns every one back on (call in `beforeAll`), and `restoreFeatures` puts the prototype's values back. */
 const SHIPPED = { ...FEATURES }
-export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true, objectiveChecks: true, outlineSearch: true })
+export const enableAllFeatures = () => Object.assign(FEATURES, { researchMethod: true, qualityCheck: true, objectivesPicker: true, askObjectives: true, builderInferredTags: true, chatUndo: true, otherLanguages: true, objectiveChecks: true, outlineSearch: true, studyPlanPanel: true, reviewStepper: true })
 export const restoreFeatures = () => Object.assign(FEATURES, SHIPPED)

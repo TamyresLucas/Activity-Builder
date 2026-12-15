@@ -371,7 +371,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
     setMessages((m) => [...m, { id: `${Date.now()}-${m.length}`, role, text, at: new Date(), ...(logId ? { logId } : {}) }])
 
   const send = useCallback(
-    async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null, opts: { statusText?: string } = {}) => {
+    async (text: string, missing: MissingInputs = 'manual', file: IntakeFile | null = null, opts: { statusText?: string; /** For the model only, after the request (not shown): what the request answers, such as the review's open recommendations. */ context?: string } = {}) => {
       const prompt = text.trim()
       if ((!prompt && !file) || status !== 'idle') return
       const sentId = `${Date.now()}-sent`
@@ -390,7 +390,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         history.current.push({
           role: 'user',
           parts: [
-            { text: `Current study:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}\n\n${MISSING_RULES[missing]}` },
+            { text: `Current study:\n${serializeForChat(activityRef.current, translatedRef.current?.getView(), translatedRef.current?.name)}\n\nRequest: ${prompt || '(no text, only a file)'}${opts.context ? `\n\n${opts.context}` : ''}\n\n${MISSING_RULES[missing]}` },
             ...(file?.inline ? [{ inlineData: file.inline }, { text: `\n\n(The attached file is "${file.name}".)` }] : []),
             ...(file && !file.text && !file.inline ? [{ text: `\n\n(A file named "${file.name}" is attached, but its content can't be read.)` }] : []),
           ],
@@ -651,7 +651,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         // With the stepper (2026-11-13) one line says what is in it; the stepper asks about each one.
         if (!FEATURES.qualityCheck && (briefItems.length || studyItems.length || review.issues.length || review.recommendations.length))
           parts.push(
-            `${andList([briefItems.length && `something to improve in your ${andList(briefItems.map((b) => briefStepName(b.field)))}`, studyItems.length && `${studyItems.length === 1 ? 'a note' : `${studyItems.length} notes`} on the study as a whole`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter((x): x is string => !!x)).replace(/^./, (c) => `I found ${c}`)}. Let’s go through them one at a time.`,
+            `${andList([briefItems.length && `something to improve in your ${andList(briefItems.map((b) => briefStepName(b.field)))}`, studyItems.length && `${studyItems.length === 1 ? 'a note' : `${studyItems.length} notes`} on the study as a whole`, review.issues.length && `${review.issues.length === 1 ? 'one thing' : `${review.issues.length} things`} that may not work well in an AI interview`, review.recommendations.length && `${review.recommendations.length === 1 ? 'a question' : `${review.recommendations.length} questions`} to add for learning objectives no question covers yet`].filter((x): x is string => !!x)).replace(/^./, (c) => `I found ${c}`)}${FEATURES.reviewStepper ? '. Let’s go through them one at a time.' : ':'}`,
           )
         const blocks: ChatBlock[] = []
         if (!FEATURES.qualityCheck && briefItems.length) blocks.push({ type: 'brief', items: briefItems })
@@ -682,7 +682,7 @@ export function useGeminiChat(activity: Activity, dispatch: (a: ActivityAction) 
         const issues = FEATURES.qualityCheck ? [] : [...builtInIssues(created, []), ...missingContextIssues(created)].sort((a, b) => a.number - b.number)
         if (issues.length) {
           add({
-            text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview. Let’s go through them one at a time.`,
+            text: `The AI is busy right now, so I checked your questions with the built-in checks. I found ${issues.length === 1 ? 'one thing' : `${issues.length} things`} that may not work well in an AI interview.${FEATURES.reviewStepper ? ' Let’s go through them one at a time.' : ''}`,
             blocks: [{ type: 'issues', items: issues.map((i) => ({ number: i.number, kind: created.questions[i.number - 1].kind, text: created.questions[i.number - 1].text, tone: 'quality' as const, note: i.note, suggestion: 'suggestion' in i ? i.suggestion : undefined, options: 'options' in i ? (i.options as string[] | undefined) : undefined, remove: 'remove' in i ? (i.remove as boolean | undefined) : undefined, split: 'split' in i ? (i.split as { first: string; second: string } | undefined) : undefined, convert: 'convert' in i ? (i.convert as { to: 'select-one' | 'select-multiple'; text: string; options: string[] } | undefined) : undefined, followUps: 'followUps' in i ? (i.followUps as number | undefined) : undefined, context: 'context' in i ? i.context : undefined })) }],
           })
         } else {

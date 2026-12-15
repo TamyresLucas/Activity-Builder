@@ -124,7 +124,7 @@ describe('the cut for a stated length is a section of the review (Tamy, 2026-11-
     expect(lines).toEqual(['Question 4: “What is your role?”', 'Question 9: “Anything else?”'])
     const text = improvementsPreview([], 11, { missing: [], offTopic: [], cut })
     expect(text).toContain('Remove 2 questions to fit a 5-minute interview')
-    expect(text).toContain('Keep Improve my questions on to make these changes')
+    expect(text).toContain('Click Improve my questions to make these changes')
   })
 })
 

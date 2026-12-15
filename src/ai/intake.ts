@@ -356,7 +356,7 @@ function normalize(raw: Partial<Proposal> & { questions?: Partial<ProposedQuesti
   }
   // Say how many questions were found, so the researcher can see they were all picked up.
   const found = proposal.questions.length
-  if (found && !proposal.clarifications.length) proposal.intro = `From your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, the audience and the topics to cover. They’re in the Study Plan on the right.`
+  if (found && !proposal.clarifications.length) proposal.intro = `From your ${found === 1 ? 'question' : `${found} questions`}, I drafted the research goal, the audience and the topics to cover. ${FEATURES.studyPlanPanel ? 'They’re in the Study Plan on the right.' : 'They’re below.'}`
   return proposal
 }
 

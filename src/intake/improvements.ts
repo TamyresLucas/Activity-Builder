@@ -1,6 +1,7 @@
 import { statesAsWritten } from './asWritten'
 import { probeNote } from '../suggestions'
 import type { SuggestedChange } from '../types'
+import { FEATURES } from '../features'
 
 /** What the researcher decided about the suggested improvements before the study is built. */
 export type ImprovementChoice = { kind: 'asWritten' } | { kind: 'all' } | { kind: 'some'; numbers: number[] }
@@ -351,7 +352,14 @@ export const PREVIEW_NONE = 'I checked your questions against what you told me a
 
 /** The line after the review: what each button does; both build the study (Tamy, 2026-11-17). */
 export const previewClose = (anything: boolean) =>
-  anything ? 'Keep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.' : 'Turn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.'
+  // Without the Study Plan panel, Improve my questions is a button beside Build study, not a switch (first release; Tamy, 2026-12-15).
+  !FEATURES.studyPlanPanel
+    ? anything
+      ? 'Click Improve my questions to make these changes, or Build study to keep your wording.'
+      : 'Click Build study to keep them exactly as written, or Improve my questions so I can fill in anything missing.'
+    : anything
+      ? 'Keep Improve my questions on to make these changes, or turn it off to keep your wording. Then click Build study.'
+      : 'Turn off Improve my questions to keep them exactly as written, or leave it on so I can fill in anything missing. Then click Build study.'
 
 /** The list as plain text (copied, and read by the assistant as the conversation), or as markdown with bold headings for the saved conversation. Empty when no model answered. */
 export function improvementsPreview(changes: SuggestedChange[] | null, total = 0, fit?: PlanFit, markdown = false): string {

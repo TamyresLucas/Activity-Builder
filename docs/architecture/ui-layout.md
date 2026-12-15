@@ -62,3 +62,5 @@ When a screenshot or design from another product is given as a reference (or any
 5. **A recipe or snowflake** that stays in the app (product-specific, one use) says why in its doc comment, so `/ds-triage` can read it.
 
 A `PreToolUse` hook (`.claude/hooks/ds-primitives-first.mjs`, in `.claude/settings.json`) reminds Claude of this when it creates a new `.tsx` file under `src/` or writes a hand-styled `<button>`, `<input>`, `<select>` or `<textarea>`. It adds context only: it never blocks the edit.
+
+**First release** (branch `first-release`: no Study Plan panel, no Review study button, review in the chat): see [first-release.md](first-release.md).

@@ -1,6 +1,7 @@
 import type { IntakeFile, IntakeMode } from '../ai/intake'
 import { statesAsWritten } from './asWritten'
 import { readMessage } from './system'
+import { FEATURES } from '../features'
 
 /** The two answers to the review of what the researcher brought; both build the study (Tamy, 2026-11-17: "Build with improvements", not "Improve it"). */
 export const IMPROVE_IT = 'Build with improvements'
@@ -10,7 +11,10 @@ export const BUILD_IT_AS_IS = 'Build it as written'
 export const MODE_QUESTION = 'Should I build your study with improvements (fixing the wording and filling in what’s missing), or build it as written?'
 /** What the chat says when the review of their questions could not be made (no model answered, even after a retry): the Improve my questions switch beside Build study is the choice
  *  (Tamy, 2026-11-28), so it says what each position does instead of asking the old question. */
-export const REVIEW_UNAVAILABLE = 'I couldn’t check your questions just now. Keep Improve my questions on and I’ll fix the wording and fill in what’s missing as I build, or turn it off to keep them as written. Then click Build study.'
+export const REVIEW_UNAVAILABLE = FEATURES.studyPlanPanel
+  ? 'I couldn’t check your questions just now. Keep Improve my questions on and I’ll fix the wording and fill in what’s missing as I build, or turn it off to keep them as written. Then click Build study.'
+  : // Improve my questions is a button beside Build study without the Study Plan panel (first release; Tamy, 2026-12-15).
+    'I couldn’t check your questions just now. Click Improve my questions and I’ll fix the wording and fill in what’s missing as I build, or Build study to keep them as written.'
 
 /**
  * The first message brought content to build from (a list of questions in the text, or a file) and did not already say how to treat it. Only then is the researcher asked whether to improve it or

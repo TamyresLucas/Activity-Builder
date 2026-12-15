@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-15
+- First release (branch first-release): the New study chat has no Study Plan panel; the plan's cards show in the AI's replies, Build study sits above the chat box, and Improve my questions sits to its right once the researcher's own questions are checked (it builds with the improvements). The builder has no Review study button or stepper: the researcher replies "review", the recommendations come as one numbered chat reply, and they answer "all", numbers, "all except N" or "none". Main keeps the panel and the stepper (flags `studyPlanPanel`, `reviewStepper`). Handoff doc updated; Claude doc needs update (the chat assistant can now be sent the open review as context).
+
 ## 2026-12-14
 - **Deployed** deploy-2026-12-14-5: 9283f91 to https://activity-builder-blush.vercel.app, 1 commit since the last deploy tag
 - The live app's Preview and Copy Link point at the Respondent Experience, now hosted at https://respondent-experience.vercel.app (Vercel project respondent-experience, deployed from the local repo).
