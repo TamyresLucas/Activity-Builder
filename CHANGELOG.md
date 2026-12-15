@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-14
+- **Deployed** deploy-2026-12-14-4: f3e0a5b to https://activity-builder-blush.vercel.app, 8 commits since the last deploy tag
 - Removed the Ranking question type (out of scope): Self-paced studies no longer offer it in the type menus or the chat's tools; a ranking question in a saved study opens as Select multiple with the same options, and the Self-paced sample's ranking question is now a pick-many one. Claude doc needs update.
 - The respondent link says whether the interview records video, so the respondent's device check shows the camera only then.
 - Removed the Description element: it is no longer a question type, in the editor, on the canvas or among the chat's tools; a Description in a saved study opens as an open-end question with the same text and stimulus, and an image or video attached in the chat that no question shows gets an open-end question of its own ("What's your first impression of this image?"), tagged Inferred. Claude doc needs update.
