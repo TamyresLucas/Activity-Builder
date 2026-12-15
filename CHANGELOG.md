@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-15
+- The Overview's project navigation shows its light oat tint: the app now uses @discuss-ds/tokens 0.5.0 (was 0.4.0), which defines the oat overlay the design system's ProjectSidebar uses; before, the tint was missing and the sidebar was plain white.
 - Collapsing and expanding the Overview's project navigation is one smooth motion: the column narrows to the rail's width (or widens back) while the full navigation and the rail cross-fade, instead of the rail popping in while the navigation slid away.
 - Collapsing the project navigation on the Overview leaves the builder's rail in its place: the same items as icons with their labels; Respondents, Interview Prep and Insights open the navigation again.
 - A brief typed as one paragraph with labels ("Goal: … Audience: … Objectives: … My questions: …") no longer puts the whole message in the research goal: the goal and the audience each stop where the next label starts, and the "Goal:" label itself is left out.

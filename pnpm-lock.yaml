@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@discuss-ds/tokens':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.5.0
+        version: 0.5.0
       '@discuss-ds/ui':
         specifier: ^0.56.1
         version: 0.56.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -101,9 +101,6 @@ packages:
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
-
-  '@discuss-ds/tokens@0.4.0':
-    resolution: {integrity: sha512-7TxhQ824n43CucDt0+XOghDfyyArQ6rvJgz0SnW/FQHb2blm0VBY4C3DQ2Lu374gK7vK2d2MOgO8OIWgo0wlTg==}
 
   '@discuss-ds/tokens@0.5.0':
     resolution: {integrity: sha512-HFZB1H2m079A/Sw/yC5VYMOKBZbT9kmQjaSfKHG9UfMhY36Aj2Dnl4fJOfVRrlpURkPfAlamrxtqLk/XnTywZQ==}
@@ -2544,8 +2541,6 @@ packages:
 snapshots:
 
   '@date-fns/tz@1.5.0': {}
-
-  '@discuss-ds/tokens@0.4.0': {}
 
   '@discuss-ds/tokens@0.5.0': {}
 
