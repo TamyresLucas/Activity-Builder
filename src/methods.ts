@@ -1,4 +1,4 @@
-import { RESEARCH_METHOD_LABELS, type Activity, type QuestionKind, type ResearchMethod } from './types'
+import { RESEARCH_METHOD_LABELS, type Activity, type Question, type QuestionKind, type ResearchMethod } from './types'
 
 /** What a research method supports and how its questions look. The only place that knows about methods. */
 export interface MethodConfig {
@@ -106,6 +106,9 @@ export function minimumMinutes(activity: Pick<Activity, 'questions' | 'method'>)
  * The expected completion time in minutes, the larger of two estimates so it errs on the long side: every probe asked at the full allowance for each answer, and 1.5 minutes per open-ended
  * question (decided 2026-11-02). Live interviews instead add up the time allotted to the welcome, each question and the goodbye.
  */
+/** How many questions respondents are asked after a screen task: "Were you able to finish?" and the ease question, each on unless switched off. */
+export const afterTaskQuestions = (q: Pick<Question, 'kind' | 'askSuccess' | 'askEase'>) => (q.kind === 'screen-recording' ? Number(q.askSuccess !== false) + Number(q.askEase !== false) : 0)
+
 export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): number {
   const { questions, method } = activity
   const config = METHODS[method]
@@ -113,7 +116,9 @@ export function estimateMinutes(activity: Pick<Activity, 'questions' | 'method' 
   const seconds = questions.reduce((sum, q) => {
     // Only an answer given live takes the open allowance. An upload (video, photo, document) is a file the respondent already has, not a recording made in the moment, so it counts as a closed question, like a single choice.
     const open = q.kind === 'open-end' || q.kind === 'screen-recording'
-    return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
+    // A screen task takes its time limit when that is longer than an answer, plus the questions asked after it (Tamy, 2026-12-17), each like a closed question.
+    const task = q.kind === 'screen-recording' ? Math.max(0, (q.taskMinutes ?? 0) * 60 - SECONDS_PER_OPEN_ANSWER) + afterTaskQuestions(q) * SECONDS_PER_CLOSED : 0
+    return sum + (open ? SECONDS_PER_OPEN_ANSWER : SECONDS_PER_CLOSED) + task + (hasFollowUps(method, q.kind) ? q.followUps * SECONDS_PER_PROBE : 0)
   }, 0)
   const probed = seconds / 60 + INTRO_OUTRO_MINUTES
   // The 1.5 minutes per open-ended question is an AI Interview figure: a self-paced study has no moderator to talk with.

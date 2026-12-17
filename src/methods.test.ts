@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivityFor } from './data/seed'
-import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
+import { METHODS, afterTaskQuestions, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
+import { toRespondentActivity } from './respondentLink'
 
 describe('data collection modes', () => {
   it('offers different question types per method', () => {
@@ -77,5 +78,24 @@ describe('data collection modes', () => {
     expect(METHODS['ai-interview'].options).toMatchObject({ interviewer: true, recordVideo: true, devices: true, oneAtATime: false, activityLabel: false })
     expect(METHODS['self-paced'].options).toMatchObject({ interviewer: false, recordVideo: false, oneAtATime: true, randomizeOrder: true, activityLabel: false })
     expect(Object.values(METHODS['live-interview'].options).some(Boolean)).toBe(false)
+  })
+})
+
+describe('screen recording task settings (Tamy, 2026-12-17)', () => {
+  const task = (extra: object) => ({ ...seedActivityFor('ai-interview'), questions: [{ ...blankQuestion('screen-recording'), followUps: 0, ...extra }] })
+  it('counts the time limit and the questions asked after the task', () => {
+    const plain = estimateMinutes(task({ askSuccess: false, askEase: false }))
+    expect(estimateMinutes(task({ askSuccess: false, askEase: false, taskMinutes: 10 }))).toBeGreaterThanOrEqual(plain + 8)
+    expect(afterTaskQuestions({ kind: 'screen-recording' })).toBe(2)
+    expect(afterTaskQuestions({ kind: 'screen-recording', askEase: false })).toBe(1)
+    expect(afterTaskQuestions({ kind: 'open-end' })).toBe(0)
+  })
+  it('puts them in the respondent link, only for a screen recording task and only when set', () => {
+    const a = { ...task({ doneWhen: ' two dinners are in the basket ', taskMinutes: 5, askEase: false }), consentForm: undefined }
+    const [q] = toRespondentActivity(a as never).questions
+    expect(q).toMatchObject({ doneWhen: 'two dinners are in the basket', taskMinutes: 5, askEase: false })
+    expect(q).not.toHaveProperty('askSuccess')
+    const [open] = toRespondentActivity({ ...a, questions: [{ ...a.questions[0], kind: 'open-end' }] } as never).questions
+    expect(open).not.toHaveProperty('doneWhen')
   })
 })

@@ -40,6 +40,14 @@ export interface RespondentQuestion {
   /** Screen recording: the link respondents are given. */
   url?: string
   videoMinutes?: number
+  /** Screen recording: what finishing looks like, shown to respondents with the task. */
+  doneWhen?: string
+  /** Screen recording: the time the task should take at most, in minutes. */
+  taskMinutes?: number
+  /** Screen recording: false when the researcher switched off "Were you able to finish the task?" after it. */
+  askSuccess?: boolean
+  /** Screen recording: false when the researcher switched off the ease question after it. */
+  askEase?: boolean
 }
 
 export interface RespondentActivity {
@@ -100,6 +108,10 @@ export interface BuilderActivityLike {
     randomizeChoices?: boolean
     url?: string
     videoMinutes?: number
+    doneWhen?: string
+    taskMinutes?: number
+    askSuccess?: boolean
+    askEase?: boolean
   }[]
 }
 
@@ -144,6 +156,10 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
         ...(q.randomizeChoices ? { randomizeChoices: true } : {}),
         ...(q.url ? { url: q.url } : {}),
         ...(q.videoMinutes ? { videoMinutes: q.videoMinutes } : {}),
+        ...(q.kind === 'screen-recording' && q.doneWhen?.trim() ? { doneWhen: q.doneWhen.trim() } : {}),
+        ...(q.kind === 'screen-recording' && q.taskMinutes ? { taskMinutes: q.taskMinutes } : {}),
+        ...(q.kind === 'screen-recording' && q.askSuccess === false ? { askSuccess: false } : {}),
+        ...(q.kind === 'screen-recording' && q.askEase === false ? { askEase: false } : {}),
       }
     }),
   }

@@ -103,6 +103,14 @@ export interface Question {
   randomizeChoices?: boolean
   /** Video upload only: the longest video respondents may send, in minutes (one of `VIDEO_LENGTHS`); unset means `DEFAULT_VIDEO_MINUTES`. */
   videoMinutes?: number
+  /** Screen recording only: what finishing the task looks like ("two dinners are in the basket"), shown to respondents as "Stop when …" (Tamy, 2026-12-17: a task must say when to stop). */
+  doneWhen?: string
+  /** Screen recording only: the time the task should take at most, in minutes (one of `TASK_MINUTES`); unset means no limit. Respondents see the time left. */
+  taskMinutes?: number
+  /** Screen recording only: after the task, respondents are asked "Were you able to finish the task?" (Yes, Partly, No). On unless set to false. */
+  askSuccess?: boolean
+  /** Screen recording only: after the task, respondents are asked how easy it was (the Single Ease Question, 1 to 7). On unless set to false. */
+  askEase?: boolean
 }
 
 /** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
@@ -415,6 +423,9 @@ export const MIN_CHOICES = 2
 /** The longest video a respondent may upload, in minutes: the choices, and the one used until the researcher picks another. */
 export const VIDEO_LENGTHS = [1, 2, 3, 5, 10]
 export const DEFAULT_VIDEO_MINUTES = 3
+/** The time limits a screen recording task can have, in minutes (Tamy, 2026-12-17, from the research-tool comparison). */
+export const TASK_MINUTES = [2, 3, 5, 10, 15]
+
 export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinutes ?? DEFAULT_VIDEO_MINUTES
 
 /** Question types where the respondent uploads a file. */

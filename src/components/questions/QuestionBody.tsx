@@ -35,9 +35,15 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
   if (kind === 'screen-recording') {
     // With no link and no answer field there is nothing to show: render nothing, as an open end does, so the card's gap is not doubled (Tamy, 2026-11-25).
     const answerField = preview || METHODS[method].responseField
-    if (!question.url && !answerField) return null
+    // What the task's settings add for respondents (Tamy, 2026-12-17): when to stop, the time limit, and the questions asked after it.
+    const after = [question.askSuccess !== false && 'whether they finished', question.askEase !== false && 'how easy it was'].filter(Boolean).join(' and ')
+    const stop = question.doneWhen?.trim() ? `Stop when ${question.doneWhen.trim().replace(/[.!]+$/, '')}.` : ''
+    const limit = question.taskMinutes ? `Up to ${question.taskMinutes} minutes.` : ''
+    const notes = [stop, limit, after && `Then asks ${after}.`].filter(Boolean).join(' ')
+    if (!question.url && !answerField && !notes) return null
     return (
       <div className="flex flex-col items-start gap-4">
+        {notes && <p className="text-body-small text-secondary-muted-foreground">{notes}</p>}
         {question.url && <CopyLinkButton url={question.url} />}
         {answerField && (
           <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />

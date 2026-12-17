@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-17
+- A screen recording question can say when respondents should stop and set a time limit (2 to 15 minutes), and asks afterwards whether they finished and how easy it was (each can be switched off); the card shows these settings, the time estimate counts them, and the respondent link carries them.
+
 ## 2026-12-15
 - **Deployed** deploy-2026-12-15-6: 2291c29 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Overview's project navigation shows its light oat tint: the app now uses @discuss-ds/tokens 0.5.0 (was 0.4.0), which defines the oat overlay the design system's ProjectSidebar uses; before, the tint was missing and the sidebar was plain white.
