@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- The usability test sample is now a standard AI interview, "Home Coffee Habits", in place of "Usability test: no follow-ups": one question of every AI interview type except screen recording (open end, select one, select multiple, rating), an image stimulus of a coffee subscription concept on one question, no follow-ups, video recorded, ready to publish.
 - Activity Builder has a product discovery doc with the researcher journey and the add-a-stimulus flow (upload, or a YouTube link); docs/decisions.md points to it. Claude doc needs update.
 - **Deployed** deploy-2026-12-18-12: bdb5433 to https://activity-builder-blush.vercel.app, 1 commits since the last deploy tag
 - The respondent link carries a smaller copy of an image too big for it, so respondents see the stimulus instead of its file name (big GIFs and videos are still left out).

@@ -254,23 +254,54 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
  * (and how they look on the cards and in the Summary) can be seen. Only problems a researcher can still cause in the editor: a choice question
  * can't go below 2 or above 20 options, a rating has a 3 or 5 point scale and only open questions have probes. Not one of the per-method samples.
  */
+/** The usability test study's image stimulus: a coffee subscription concept, drawn as an SVG so the respondent link carries it whole. */
+const COFFEE_CONCEPT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><rect width="960" height="600" fill="#f6efe6"/><rect x="60" y="60" width="840" height="480" rx="32" fill="#ffffff" stroke="#e2d4c3" stroke-width="2"/><circle cx="250" cy="300" r="140" fill="#6b4226"/><circle cx="250" cy="300" r="104" fill="#8a5a3b"/><path d="M215 250c-20 40 20 60 0 100M285 250c-20 40 20 60 0 100" stroke="#f6efe6" stroke-width="10" fill="none" stroke-linecap="round"/><text x="450" y="200" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#3b2416">Fresh Roast Club</text><text x="450" y="260" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#5c4636">Beans roasted to order and delivered</text><text x="450" y="296" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#5c4636">within 3 days of roasting.</text><text x="450" y="360" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#3b2416">• Pick your roast and grind</text><text x="450" y="396" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#3b2416">• Skip or pause any month</text><rect x="450" y="430" width="300" height="64" rx="32" fill="#6b4226"/><text x="600" y="472" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">$18 a bag</text></svg>`
+
+const USABILITY_US = addInferredProfile('Adults in the United States who drink coffee at home at least three times a week.')
+
 /**
- * The study for next week's usability tests (Zolin and Tamy, 2026-12-18): the Decision Drivers sample with no follow-ups on any question, so the interview moves
- * at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
+ * The study for next week's usability tests (Zolin and Tamy, 2026-12-18), a standard AI interview (Tamy, 2026-12-18): every question type an AI interview has
+ * except screen recording (open end, select one, select multiple, rating), and one question shows an image stimulus. No follow-ups on any question, so the
+ * interview moves at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
  */
 export const usabilitySeedActivity = (): Activity => {
-  const a = aiInterviewActivity()
-  return {
-    ...a,
-    id: 'ai-interview-usability',
-    name: 'Usability test: no follow-ups',
-    creationChat: undefined,
-    improvements: undefined,
-    options: { ...a.options, recordVideo: true },
-    // No follow-ups, so the welcome doesn't promise them.
-    welcome: a.welcome.replace(/ You answer out loud, and the moderator may ask follow-up questions\./, ' You answer out loud.'),
-    questions: a.questions.map((x) => ({ ...x, followUps: 0, inferred: x.inferred?.filter((f) => f !== 'followUps') })),
+  const selection = selectionOf([USABILITY_US.id])
+  const base: Activity = {
+    ...aiInterviewBase(),
+    id: 'ai-interview-coffee',
+    name: 'Home Coffee Habits',
+    projectName: 'Meal kit retention',
+    researchType: 'unknown',
+    welcomeMinutes: 2,
+    goodbyeMinutes: 1,
+    options: { ...DEFAULT_OPTIONS, recordVideo: true },
+    welcomeTitle: 'Welcome',
+    welcome:
+      'Thank you for joining! An AI moderator will ask you a few questions about how you make and buy coffee at home, and show you an idea for a new coffee subscription. It takes about 5 minutes. You answer out loud.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
+    goodbyeTitle: 'Thank you',
+    goodbye: 'Thank you for taking part! Your answers will help shape a new coffee subscription.\n\nWe really appreciate your time.',
+    goal: 'Understand how people make and buy coffee at home, and how they react to a coffee subscription that delivers freshly roasted beans.',
+    audience: ['United States', 'Adult', 'Drinks coffee at home'],
+    audienceSelection: selection,
+    audienceDescription: audienceTextFor(selection),
+    questions: [
+      q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 0, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
+      q({ id: 'c1', kind: 'select-one', text: 'Where do you drink coffee most often?', label: 'Main place', followUps: 0, options: ['At home', 'At work', 'At a coffee shop', 'On the go'] }),
+      q({ id: 'c2', kind: 'rating', text: 'How satisfied are you with the coffee you make at home?', label: 'Home satisfaction', followUps: 0, rating: { max: 5, lowLabel: 'Not at all satisfied', highLabel: 'Very satisfied' } }),
+      q({ id: 'c3', kind: 'select-multiple', text: 'Which of these matter to you when you buy coffee beans?', label: 'Buying factors', followUps: 0, options: ['Price', 'Flavour', 'Freshness', 'Ethical sourcing', 'Brand', 'None of these'] }),
+      q({
+        id: 'c4',
+        kind: 'open-end',
+        text: 'What is your first reaction to this coffee subscription?',
+        label: 'Concept reaction',
+        followUps: 0,
+        aiContext: 'Listen for what appeals to them, what puts them off and whether the price feels fair.',
+        stimulus: { name: 'Fresh Roast Club concept.svg', size: '2KB', kind: 'image', url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(COFFEE_CONCEPT_SVG)}`, caption: 'Look at this idea for a coffee subscription' },
+      }),
+      q({ id: 'c5', kind: 'open-end', text: 'What would make you more likely to try a service like this?', label: 'Reasons to try', followUps: 0, aiContext: 'Find what would get them to try it, such as a lower price, a trial or more choice.' }),
+    ],
   }
+  return withObjectives(base, ['Understand how people make and drink coffee at home.', 'Learn what matters to them when they buy coffee beans.', 'See how they react to a fresh-roast coffee subscription.'], [1, 1, 1, 2, 3, 3])
 }
 
 /** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload discussion guide"). */

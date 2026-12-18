@@ -119,6 +119,8 @@ function load(): Store {
       const saved = JSON.parse(raw) as { currentId?: string; activities?: Activity[] }
       for (const a of saved.activities ?? []) {
         if (a.method && a.method !== 'ai-interview') continue
+        // The usability test study used to be a no-follow-ups copy of Decision Drivers (replaced 2026-12-18 by Home Coffee Habits).
+        if (a.id === 'ai-interview-usability') continue
         activities[a.id] = restore(a)
         if (!order.includes(a.id)) order.push(a.id)
       }
