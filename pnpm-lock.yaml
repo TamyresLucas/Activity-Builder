@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@discuss-ds/tokens':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.6.0
+        version: 0.6.0
       '@discuss-ds/ui':
-        specifier: ^0.56.1
-        version: 0.56.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.59.0
+        version: 0.59.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -102,11 +102,11 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@discuss-ds/tokens@0.5.0':
-    resolution: {integrity: sha512-HFZB1H2m079A/Sw/yC5VYMOKBZbT9kmQjaSfKHG9UfMhY36Aj2Dnl4fJOfVRrlpURkPfAlamrxtqLk/XnTywZQ==}
+  '@discuss-ds/tokens@0.6.0':
+    resolution: {integrity: sha512-wQAQfxhqk7coj2ebbhxPINZWCTRSNkoRimsawvbW5MEExtMJUAJUEMxjSmozDAENn+x2EMtDZdgkYykGIZGoBg==}
 
-  '@discuss-ds/ui@0.56.1':
-    resolution: {integrity: sha512-nUfOFyEl2bjyZmT3nOXnz0il+r64zgNUec2x5d0UscQcyEUw1llNHSsdeqaEC/6p82aQmWIYajlCxl7BlgLY2g==}
+  '@discuss-ds/ui@0.59.0':
+    resolution: {integrity: sha512-n9b6nSaVZL/tx74cGXToQH2+dkWdRaGtCoABtjFDF89vJun1NOT5AwX47/m3IG5m90rbviWYhgDGu+XvPU55JQ==}
     peerDependencies:
       react: ^18.3.0 || ^19.0.0
       react-dom: ^18.3.0 || ^19.0.0
@@ -2424,6 +2424,12 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
+  vaul@1.1.2:
+    resolution: {integrity: sha512-ZFkClGpWyI2WUQjdLJ/BaGuV6AVQiJ3uELGk3OYtP+B6yCO7Cmn9vPFXVJkRaGkOJu3m8bQMgtyzNHixULceQA==}
+    peerDependencies:
+      react: ^16.8 || ^17.0 || ^18.0 || ^19.0.0 || ^19.0.0-rc
+      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0.0 || ^19.0.0-rc
+
   vfile-message@4.0.4:
     resolution: {integrity: sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg==}
 
@@ -2542,11 +2548,11 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@discuss-ds/tokens@0.5.0': {}
+  '@discuss-ds/tokens@0.6.0': {}
 
-  '@discuss-ds/ui@0.56.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/ui@0.59.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@discuss-ds/tokens': 0.5.0
+      '@discuss-ds/tokens': 0.6.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-table': 9.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-virtual': 3.14.26(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -2559,6 +2565,7 @@ snapshots:
       react-hook-form: 7.89.0(@types/react@19.3.0)(react@19.3.0)
       react-markdown: 10.1.0(@types/react@19.3.0)(react@19.3.0)
       tailwind-merge: 2.6.1
+      vaul: 1.1.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
@@ -4888,6 +4895,15 @@ snapshots:
   use-sync-external-store@1.7.0(react@19.3.0):
     dependencies:
       react: 19.3.0
+
+  vaul@1.1.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+    dependencies:
+      '@radix-ui/react-dialog': 1.1.23(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
 
   vfile-message@4.0.4:
     dependencies:
