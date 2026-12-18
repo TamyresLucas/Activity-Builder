@@ -31,7 +31,8 @@ describe('the sample studies', () => {
     for (const a of seedActivities()) expect(evaluate(a).errors).toBe(0)
     expect(rules(seedActivityFor('self-paced'))).toEqual([])
     expect(rules(seedActivityFor('live-interview'))).toEqual([]) // 26 minutes, under the recommended 30
-    expect(rules(seedActivity())).toEqual([])
+    // Decision Drivers has every question type (Tamy, 2026-12-18): no research type suits a screen recording next to the others, so that one question is warned about.
+    expect(rules(seedActivity())).toEqual(['QLT-RT'])
   })
 })
 

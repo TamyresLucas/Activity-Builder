@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { interpretRequest } from '../ai/offline'
 import { seedActivity } from '../data/seed'
 
-const activity = seedActivity() // 8 questions
+const activity = seedActivity() // 11 questions
 const raw = (text: string) => interpretRequest(text, activity)
 const run = (text: string) => raw(text).map(({ name, args }) => ({ name, args }))
 
@@ -17,10 +17,10 @@ describe('commands the assistant reads without AI', () => {
 
   it('deletes and moves questions, by number or by first and last', () => {
     expect(run('delete question 3')).toEqual([{ name: 'delete_question', args: { number: 3 } }])
-    expect(run('remove the last question')).toEqual([{ name: 'delete_question', args: { number: 8 } }])
+    expect(run('remove the last question')).toEqual([{ name: 'delete_question', args: { number: 11 } }])
     expect(run('move question 2 to position 5')).toEqual([{ name: 'move_question', args: { number: 2, to: 5 } }])
     expect(run('move question 4 up')).toEqual([{ name: 'move_question', args: { number: 4, to: 3 } }])
-    expect(run('move question 1 to the end')).toEqual([{ name: 'move_question', args: { number: 1, to: 8 } }])
+    expect(run('move question 1 to the end')).toEqual([{ name: 'move_question', args: { number: 1, to: 11 } }])
     expect(run('delete question 40')).toEqual([])
   })
 
@@ -60,7 +60,7 @@ describe('commands the assistant reads without AI', () => {
 
   it('duplicates a question', () => {
     expect(run('duplicate question 2')).toEqual([{ name: 'duplicate_question', args: { number: 2 } }])
-    expect(run('copy the last question')).toEqual([{ name: 'duplicate_question', args: { number: 8 } }])
+    expect(run('copy the last question')).toEqual([{ name: 'duplicate_question', args: { number: 11 } }])
     expect(run('duplicate the third question')).toEqual([{ name: 'duplicate_question', args: { number: 3 } }])
   })
 

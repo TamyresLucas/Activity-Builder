@@ -82,6 +82,7 @@ const aiInterviewBase = (): Activity => ({
       text: 'Which factor mattered most when you signed up?',
       label: 'Sign-up driver',
       options: ['Price', 'Recipe variety', 'Ingredient quality', 'Convenience'],
+      stimulus: { name: 'Sign-up offer.svg', size: '2KB', kind: 'image', url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SIGNUP_OFFER_SVG)}`, caption: 'Here is the sign-up page' },
     }),
     q({
       id: 'q3',
@@ -118,8 +119,38 @@ const aiInterviewBase = (): Activity => ({
       label: 'Competitor consideration',
       aiContext: 'Learn which competitors they weighed and why.',
     }),
+    // Every question type an AI interview has, an image and a video stimulus, and an open end with the back camera (Tamy, 2026-12-18).
+    q({
+      id: 'q8',
+      kind: 'open-end',
+      text: 'What is your reaction to this ad for our service?',
+      label: 'Ad reaction',
+      aiContext: 'Learn what in the ad would make them sign up, and what feels off or untrue.',
+      stimulus: { name: 'Meal kit ad.webm', size: '237KB', kind: 'video', url: sampleUrl('/samples/meal-kit-ad.webm'), caption: 'Watch this short ad' },
+    }),
+    q({
+      id: 'q9',
+      kind: 'screen-recording',
+      text: 'Choose your recipes for next week on our website.',
+      label: 'Choosing recipes',
+      url: 'https://www.example.com/menu',
+    }),
+    q({
+      id: 'q10',
+      kind: 'open-end',
+      text: 'Show me where you keep your meal kit ingredients when a box arrives.',
+      label: 'Storing the box',
+      aiContext: 'See how the box fits their kitchen, and what gets wasted or forgotten.',
+      cameraFlip: true,
+    }),
   ],
 })
+
+/** A file served with the app (in `public/`), as a full address, so the Respondent Experience (another site) can load it. */
+const sampleUrl = (path: string) => `${typeof location === 'undefined' ? 'https://activity-builder-blush.vercel.app' : location.origin}${path}`
+
+/** Decision Drivers' image stimulus: the sign-up offer, drawn as an SVG so the respondent link carries it whole. */
+const SIGNUP_OFFER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><rect width="960" height="600" fill="#eef3ec"/><rect x="60" y="60" width="840" height="480" rx="32" fill="#ffffff" stroke="#cfdccb" stroke-width="2"/><text x="480" y="150" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#24442b" text-anchor="middle">Meal Kit Co.</text><text x="480" y="200" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#4a5d4d" text-anchor="middle">Choose your plan</text><g font-family="Helvetica, Arial, sans-serif" text-anchor="middle"><rect x="110" y="240" width="220" height="230" rx="20" fill="#f6f9f5" stroke="#cfdccb" stroke-width="2"/><text x="220" y="295" font-size="28" font-weight="700" fill="#24442b">2 people</text><text x="220" y="345" font-size="22" fill="#4a5d4d">3 recipes a week</text><text x="220" y="420" font-size="32" font-weight="700" fill="#2f6b3a">$9.99/serving</text><rect x="370" y="225" width="220" height="260" rx="20" fill="#2f6b3a"/><text x="480" y="265" font-size="18" font-weight="700" fill="#f2b134">MOST POPULAR</text><text x="480" y="310" font-size="28" font-weight="700" fill="#ffffff">4 people</text><text x="480" y="360" font-size="22" fill="#e3eee1">3 recipes a week</text><text x="480" y="435" font-size="32" font-weight="700" fill="#ffffff">$8.49/serving</text><rect x="630" y="240" width="220" height="230" rx="20" fill="#f6f9f5" stroke="#cfdccb" stroke-width="2"/><text x="740" y="295" font-size="28" font-weight="700" fill="#24442b">Family</text><text x="740" y="345" font-size="22" fill="#4a5d4d">5 recipes a week</text><text x="740" y="420" font-size="32" font-weight="700" fill="#2f6b3a">$7.99/serving</text></g><text x="480" y="520" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#4a5d4d" text-anchor="middle">50% off your first box · Skip or cancel anytime</text></svg>`
 
 
 /**
@@ -145,7 +176,7 @@ const autoModeCreationChat = (a: Activity): CreationMessage[] => {
 }
 
 const aiInterviewActivity = (): Activity => {
-  const a = withObjectives(aiInterviewBase(), ['Understand what led subscribers to sign up and what mattered most to them.', 'Identify what keeps them subscribed today.', 'Learn what makes them consider cancelling or switching to a competitor.'], [1, 1, 1, 2, 2, 2, 3, 3])
+  const a = withObjectives(aiInterviewBase(), ['Understand what led subscribers to sign up and what mattered most to them.', 'Identify what keeps them subscribed today.', 'Learn what makes them consider cancelling or switching to a competitor.'], [1, 1, 1, 2, 2, 2, 3, 3, 1, 2, 2])
   // What the AI inferred instead of asking, still tagged Inferred: the goal and audience it wrote, and each question's label, type, follow-ups and Context for AI.
   const inferred = a.questions.map((x) => ({ ...x, inferred: x.aiContext ? (['label', 'kind', 'followUps', 'aiContext'] as const).slice() : (['label', 'kind', 'followUps'] as const).slice() }))
   // Auto mode improved question 8, which opened with a yes/no verb: its Inferred tag opens the researcher's original and why it changed, with a way back.

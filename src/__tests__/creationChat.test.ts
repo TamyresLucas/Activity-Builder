@@ -68,13 +68,13 @@ describe('the conversation that led to a study', () => {
     for (const q of drivers.questions) expect(chat[1].text).toContain(drivers.improvements?.[`q:${q.id}:text`]?.original ?? q.text)
     expect(chat[1].text).toMatch(/instead of switching to a competitor/)
     // The reply says how the AI read them, in the chat voice, then the last question; no method or settings asked, no "Thanks".
-    expect(chat[2].text).toMatch(/^I’ve read your 8 questions\./)
+    expect(chat[2].text).toMatch(/^I’ve read your 11 questions\./)
     expect(chat[2].text).toContain('Is there anything else I should know, like the brand or the context?')
     expect(chat.map((m) => m.text)).not.toContain('AI interview')
     expect(chat.map((m) => m.text).join('\n')).not.toMatch(/confirm the settings|^Thanks/m)
     expect(chat[3].text).toBe('Build study')
     // On landing in the builder, the AI says what it created from the first input and what it filled in.
-    expect(chat[4].text).toContain('I’ve created your Decision Drivers study from your message, with 8 questions.')
+    expect(chat[4].text).toContain('I’ve created your Decision Drivers study from your message, with 11 questions.')
     expect(chat[4].text).toMatch(/research goal and the audience profile, written from what you gave me/)
     expect(chat[4].text).not.toContain('Translate from')
     expect(chat[4].text).toContain('Recording: audio and video, from your project’s settings.')
