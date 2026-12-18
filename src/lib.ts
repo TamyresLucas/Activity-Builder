@@ -49,6 +49,39 @@ async function shrinkImage(dataUrl: string): Promise<string> {
 }
 
 /**
+ * A smaller copy of an image that fits in `maxChars` as a data URL, for the respondent link (Tamy, 2026-12-18: "image still not
+ * rendering"): the largest side and JPEG quality, tried from best to smallest, that fit. Undefined when even the smallest doesn't
+ * fit or the image can't be decoded.
+ */
+export async function imageForLink(dataUrl: string, maxChars: number): Promise<string | undefined> {
+  if (dataUrl.length <= maxChars) return dataUrl
+  try {
+    const img = new Image()
+    img.src = dataUrl
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    for (const side of [1280, 1024, 800, 640, 480]) {
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight))
+      canvas.width = Math.round(img.naturalWidth * scale)
+      canvas.height = Math.round(img.naturalHeight * scale)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return undefined
+      // A white backdrop: a transparent PNG would turn black as a JPEG.
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      for (const quality of [0.8, 0.65, 0.5]) {
+        const out = canvas.toDataURL('image/jpeg', quality)
+        if (out.length <= maxChars) return out
+      }
+    }
+  } catch {
+    // Can't be decoded: left out, as before.
+  }
+  return undefined
+}
+
+/**
  * Turns an uploaded file into a question stimulus. Images are kept as a (possibly resized) data URL so they survive a
  * reload; videos are too big for localStorage, so they play from an object URL that lasts for this session only.
  */

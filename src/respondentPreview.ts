@@ -1,12 +1,26 @@
 import type { Activity } from './types'
 import { MAX_STIMULUS_CHARS, respondentLink, toRespondentActivity } from './respondentLink'
 import { estimateMinutes } from './methods'
+import { imageForLink } from './lib'
 
 /** Where the Respondent Experience runs (its own repo for now, Tamy 2026-12-14): `VITE_RESPONDENT_URL`, or its dev server locally. Unset in a production build means there is none yet. */
 export const RESPONDENT_URL: string = import.meta.env.VITE_RESPONDENT_URL || (import.meta.env.DEV ? 'http://localhost:5174' : '')
 
-/** This study's link to the Respondent Experience. */
-export const studyLink = (activity: Activity) => respondentLink(RESPONDENT_URL, toRespondentActivity({ ...activity, estimatedMinutes: estimateMinutes(activity) }))
+/**
+ * This study's link to the Respondent Experience. An image too big for the link goes in as a smaller copy that fits (Tamy,
+ * 2026-12-18), so respondents see it; a GIF keeps its animation only at full size, so a big one is still left out, as are videos.
+ */
+export async function studyLink(activity: Activity): Promise<string> {
+  const questions = await Promise.all(
+    activity.questions.map(async (q) => {
+      const url = q.stimulus?.url
+      if (!q.stimulus || q.stimulus.kind !== 'image' || !url || url.length <= MAX_STIMULUS_CHARS || url.startsWith('data:image/gif')) return q
+      const small = await imageForLink(url, MAX_STIMULUS_CHARS)
+      return small ? { ...q, stimulus: { ...q.stimulus, url: small } } : q
+    }),
+  )
+  return respondentLink(RESPONDENT_URL, toRespondentActivity({ ...activity, questions, estimatedMinutes: estimateMinutes(activity) }))
+}
 
 /**
  * Opens the study in the Respondent Experience's preview, with Desktop and Mobile views, in a new tab (Tamy, 2026-12-14: the top bar's Preview and the Launch tab's).
