@@ -16,7 +16,7 @@ import {
 import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import type { ActivityListItem } from '../state/useActivity'
-import { canPublish, draftReasons, draftVersion, studyStatus } from '../studyStatus'
+import { draftReasons, draftVersion, studyStatus } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
@@ -179,45 +179,19 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
 }
 
 /**
- * The top bar's Publish (Tamy, 2026-12-14). It publishes a Draft, or a published study's draft version (`draftVersion`). Otherwise it is disabled, and its tooltip says why: what
- * still keeps the study from being published, that the published version has no changes yet, or that the study is complete.
+ * The top bar's Publish (Tamy, 2026-12-14). It publishes a Draft, or a published study's draft version (`draftVersion`). It is never disabled (Tamy, 2026-12-18): when the study
+ * can't be published, clicking it shows an error notification saying why (`publishBlocked`, in App), so its tooltip only says what publishing does.
  */
 export function PublishButton({ activity, onPublish }: { activity: Activity; onPublish: () => void }) {
   const next = draftVersion(activity)
-  const reasons = draftReasons(activity)
-  const enabled = canPublish(activity)
-  const tip = activity.completedAt
-    ? 'This study is complete, so it can’t be published. Set it as Draft from the Overview to change it.'
-    : activity.published && next === null
-      ? `Version ${activity.published.version} is published. Your next edit starts a draft version you can publish.`
-      : reasons.length
-        ? null
-        : next !== null
-          ? `Publish version ${next}: respondents get your changes from now on.`
-          : 'Publish the study so respondents can take it.'
-  const button = (
-    <Button aria-label="Publish" disabled={!enabled} onClick={onPublish}>
-      <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden min-[800px]:inline">Publish</span>
-    </Button>
-  )
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {/* A disabled button gets no hover, so the span carries the tooltip. */}
-        <span className="inline-flex" tabIndex={enabled ? undefined : 0}>{button}</span>
+        <Button aria-label="Publish" onClick={onPublish}>
+          <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden min-[800px]:inline">Publish</span>
+        </Button>
       </TooltipTrigger>
-      <TooltipContent className="max-w-64">
-        {tip ?? (
-          <>
-            <p className="font-semibold">To publish it:</p>
-            <ul className="list-disc pl-4">
-              {reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          </>
-        )}
-      </TooltipContent>
+      <TooltipContent className="max-w-64">{next !== null ? `Publish version ${next}: respondents get your changes from now on.` : 'Publish the study so respondents can take it.'}</TooltipContent>
     </Tooltip>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { activityReducer } from './state/activityReducer'
 import { seedActivityFor } from './data/seed'
-import { canPublish, canSetComplete, canSetDraft, draftReasons, draftVersion, publishRecord, studyStatus } from './studyStatus'
+import { canPublish, canSetComplete, canSetDraft, draftReasons, draftVersion, publishBlocked, publishRecord, studyStatus } from './studyStatus'
 import type { Activity } from './types'
 
 const filled = (): Activity => {
@@ -112,5 +112,19 @@ describe('editing a Complete study (Tamy, 2026-12-15)', () => {
   it('does not count notes and reviews the app writes', () => {
     const { activity } = activityReducer({ activity: complete(), past: [] }, { type: 'UPDATE_META', updates: { chatReview: undefined, coverageFailedKey: 'x' } })
     expect(studyStatus(activity)).toBe('complete')
+  })
+})
+
+describe('why Publish can’t publish (the error notification, Tamy 2026-12-18)', () => {
+  it('is nothing when the study can be published', () => {
+    expect(publishBlocked(filled())).toBeNull()
+  })
+  it('lists what is missing', () => {
+    expect(publishBlocked({ ...filled(), goal: '' })).toMatchObject({ title: 'We couldn’t publish your study', reasons: ['Add a research goal'] })
+  })
+  it('says a published study has nothing new, and a complete one must go back to Draft', () => {
+    const p = publish(filled())
+    expect(publishBlocked(p)?.title).toBe('Nothing new to publish')
+    expect(publishBlocked({ ...p, completedAt: '2026-12-15T00:00:00Z' })?.title).toBe('This study is complete, so it can’t be published')
   })
 })

@@ -545,6 +545,8 @@ export function buildActivity(proposal: Proposal, method: ResearchMethod, projec
   const inferredOptions: (keyof ActivityOptions)[] = []
   for (const [key, setting] of Object.entries(proposal.settings) as [keyof ProposedSettings, ProposedSetting<unknown>][]) {
     if (!applies[key]) continue
+    // Every study is created with video recording on (Tamy, 2026-12-18): only a researcher who asked for audio only turns it off, never the AI's guess.
+    if (key === 'recordVideo' && setting.value === false && !setting.stated) continue
     ;(options as unknown as Record<string, unknown>)[key] = setting.value
     if (!setting.stated && mode === 'review') inferredOptions.push(key)
   }

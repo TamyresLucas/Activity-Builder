@@ -617,6 +617,7 @@ export interface MethodSettings {
   limit: { cap: number; min: number; max: number; perLanguage?: boolean } | null
   /** An end date this many days from now; null for none. */
   days: number | null
+  /** On for every method (Tamy, 2026-12-18: every study is created with video recording on); the researcher can turn it off in the settings. */
   video: boolean
   randomize: boolean
   devices: 'both' | 'computer' | 'mobile'
@@ -630,7 +631,7 @@ export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettin
   // `devices` follows the type's device column: any -> both, mobile only -> mobile, desktop only -> computer.
   'concept-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // a narrative runs in order
   'message-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' },
-  'naming-testing': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // the name is shown alone first, then the product: in order
+  'naming-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // the name is shown alone first, then the product: in order
   'ad-testing': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // unaided recall comes before specifics
   'packaging-testing': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'mobile' },
   'unboxing': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'mobile' }, // the respondent opens the product on camera
@@ -644,17 +645,17 @@ export const METHOD_SETTINGS: Partial<Record<BuiltInResearchTypeId, MethodSettin
   'onboarding-first-use': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // setup and first use in order
   'consumer-empathy': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' },
   'jobs-to-be-done': { ...lim(20, 15, 25), video: true, randomize: false, devices: 'both' }, // chronological storytelling: questions in order
-  'churn-exit-interviews': { ...OPEN, video: false, randomize: false, devices: 'both' }, // always on, no cap
-  'customer-satisfaction': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // the overall rating comes first, before the reasons
+  'churn-exit-interviews': { ...OPEN, video: true, randomize: false, devices: 'both' }, // always on, no cap
+  'customer-satisfaction': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // the overall rating comes first, before the reasons
   // The nine added 2026-11-10 (user): limits and video are a proposal, to confirm with the product owner against the matrices.
   'brand-perception': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'both' }, // unaided associations before comparisons
-  'pricing-value': { ...lim(40, 30, 60), video: false, randomize: false, devices: 'both' }, // expectations before the price is judged
+  'pricing-value': { ...lim(40, 30, 60), video: true, randomize: false, devices: 'both' }, // expectations before the price is judged
   'diary-study': { ...lim(15, 10, 25), video: true, randomize: false, devices: 'mobile' }, // one entry per interview, on the phone
   'customer-journey': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // the journey in order
-  'win-loss': { ...lim(15, 10, 25), video: false, randomize: false, devices: 'both' },
-  'employee-experience': { ...OPEN, video: false, randomize: false, devices: 'both' }, // sensitive and internal: no video, no cap
+  'win-loss': { ...lim(15, 10, 25), video: true, randomize: false, devices: 'both' },
+  'employee-experience': { ...OPEN, video: true, randomize: false, devices: 'both' }, // sensitive and internal: no cap
   'usage-attitudes': { ...lim(30, 20, 50), video: true, randomize: false, devices: 'both' },
-  'card-sorting': { ...lim(20, 15, 30), video: false, randomize: false, devices: 'both' },
+  'card-sorting': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' },
   'co-creation': { ...lim(20, 15, 30), video: true, randomize: false, devices: 'both' }, // needs before ideas
 }
 

@@ -85,6 +85,7 @@ import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
 import { openRespondentPreview } from './respondentPreview'
 import { PublishDialog } from './components/PublishDialog'
+import { draftVersion, publishBlocked } from './studyStatus'
 import { blankQuestion, newId } from './data/seed'
 import { outOfSync, translateActivity, type TranslateScope } from './ai/translate'
 import { translateErrorMessage } from './translate/engine'
@@ -378,6 +379,19 @@ export default function App() {
   const [previewOpen, setPreviewOpen] = useState(false)
   /** The study waiting for the researcher to confirm Publish (Tamy, 2026-12-14), from the top bar or the Overview. */
   const [publishing, setPublishing] = useState<string | null>(null)
+  /**
+   * The notification Publish shows (Tamy, 2026-12-18): success once a study is published, or an error saying why it couldn't be, since Publish is never disabled. `n` remounts the
+   * toast so a second click restarts it.
+   */
+  const [publishNote, setPublishNote] = useState<{ n: number; variant: 'success' | 'destructive'; title: string; description?: string; reasons?: string[] } | null>(null)
+  /** Publish, from the top bar or the Overview's More menu: asks to confirm when the study can be published, else says why it can't. */
+  const requestPublish = (id: string) => {
+    const target = activityById(id)
+    if (!target) return
+    const blocked = publishBlocked(target)
+    if (blocked) setPublishNote((p) => ({ n: (p?.n ?? 0) + 1, variant: 'destructive', ...blocked }))
+    else setPublishing(id)
+  }
   // Preview opens the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14: "when I click preview, I want to see the respondent experience in a new tab").
   const showPreview = () => openRespondentPreview(view)
   // The "New activity" start screen shows instead of the activity until another activity is picked. The app opens on it (Tamy, 2026-11-12: "have the app's first screen be new study").
@@ -1712,7 +1726,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={setPublishing} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onDuplicate={duplicateActivity} onDelete={(id) => {
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
               deleteActivity(id)
             }} />
@@ -1738,7 +1752,7 @@ export default function App() {
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
-            onPublish={() => setPublishing(activity.id)}
+            onPublish={() => requestPublish(activity.id)}
             stage={stage}
             onStageChange={changeStage}
           />
@@ -1928,7 +1942,18 @@ export default function App() {
           study={activities.find((a) => a.id === publishing) ?? null}
           onCancel={() => setPublishing(null)}
           onPublish={() => {
-            if (publishing) publishActivity(publishing)
+            const target = publishing ? activityById(publishing) : undefined
+            if (publishing && target) {
+              const next = draftVersion(target)
+              publishActivity(publishing)
+              const name = target.name.trim() || 'Your study'
+              setPublishNote((p) => ({
+                n: (p?.n ?? 0) + 1,
+                variant: 'success',
+                title: next !== null ? `Version ${next} of “${name}” is published` : `“${name}” is published`,
+                description: next !== null ? 'Respondents get your changes from now on.' : 'Respondents with its link can take it.',
+              }))
+            }
             setPublishing(null)
           }}
         />
@@ -1995,6 +2020,31 @@ export default function App() {
                     Open
                   </Button>
                 </ToastAction>
+              ) : undefined
+            }
+          />
+        )}
+        {/* Publish's result, a toast in the bottom-right corner like the background build's (Tamy, 2026-12-18): success closes by itself, an error stays longer to be read. */}
+        {publishNote && (
+          <Toast
+            key={publishNote.n}
+            open
+            duration={publishNote.variant === 'success' ? 5000 : 10000}
+            onOpenChange={(open) => !open && setPublishNote(null)}
+            variant={publishNote.variant}
+            title={publishNote.title}
+            description={
+              publishNote.description || publishNote.reasons?.length ? (
+                <>
+                  {publishNote.description}
+                  {!!publishNote.reasons?.length && (
+                    <ul className="list-disc pl-4">
+                      {publishNote.reasons.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               ) : undefined
             }
           />

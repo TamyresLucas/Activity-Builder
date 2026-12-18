@@ -70,7 +70,6 @@ import {
   GearSix,
   House,
   Images,
-  Info,
   Lightbulb,
   LinkSimple,
   Monitor,
@@ -719,32 +718,12 @@ function StudyMoreMenu({
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
-        {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Disabled, with what's missing, until it can be published. */}
+        {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Never disabled (Tamy, 2026-12-18): when something keeps the
+            study from being published, choosing it shows an error notification saying what (App's `requestPublish`). */}
         {study.status === 'draft' && (
           <>
-            <DropdownMenuItem icon={<PaperPlaneTilt aria-hidden />} disabled={!study.canPublish} onSelect={onPublish}>
-              <span className="flex items-center gap-1.5">
-                Publish study
-                {/* Disabled, what's missing is in an info icon's tooltip rather than under the label (Tamy, 2026-12-14). The item takes no pointer events while disabled, so the icon
-                    turns them back on for its tooltip. */}
-                {!study.canPublish && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="pointer-events-auto inline-flex text-secondary-muted-foreground" aria-label="Why you can’t publish it yet">
-                        <Info size={16} aria-hidden />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-64">
-                      <p className="font-semibold">To publish it:</p>
-                      <ul className="list-disc pl-4">
-                        {study.draftReasons.map((r) => (
-                          <li key={r}>{r}</li>
-                        ))}
-                      </ul>
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-              </span>
+            <DropdownMenuItem icon={<PaperPlaneTilt aria-hidden />} onSelect={onPublish}>
+              Publish study
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>

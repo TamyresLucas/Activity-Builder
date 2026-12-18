@@ -561,7 +561,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       method: method!,
       settings: {
         language: proposal.settings.language?.value ?? DEFAULT_OPTIONS.language,
-        ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.value ?? DEFAULT_OPTIONS.recordVideo } : {}),
+        ...(METHODS[method!].options.recordVideo ? { recordVideo: proposal.settings.recordVideo?.stated ? proposal.settings.recordVideo.value : DEFAULT_OPTIONS.recordVideo } : {}),
       },
     })
   })

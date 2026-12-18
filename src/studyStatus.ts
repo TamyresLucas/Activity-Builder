@@ -49,6 +49,17 @@ export function draftVersion(a: Activity): number | null {
 /** Publish is offered for a Draft study and for a published one with a draft version, once nothing keeps it from being published. */
 export const canPublish = (a: Activity): boolean => !a.completedAt && (!a.published || draftVersion(a) !== null) && draftReasons(a).length === 0
 
+/**
+ * Why Publish can't publish a study, for the error notification Publish shows instead of being disabled (Tamy, 2026-12-18); null when it can. `title` says what happened, `reasons` what
+ * still keeps it from being published (`draftReasons`), when that is the cause.
+ */
+export function publishBlocked(a: Activity): { title: string; description?: string; reasons: string[] } | null {
+  if (canPublish(a)) return null
+  if (a.completedAt) return { title: 'This study is complete, so it can’t be published', description: 'Set it as Draft from the Overview to change it.', reasons: [] }
+  if (a.published && draftVersion(a) === null) return { title: 'Nothing new to publish', description: `Version ${a.published.version} is already published. Edit the study to start a draft version you can publish.`, reasons: [] }
+  return { title: 'We couldn’t publish your study', description: 'To publish it:', reasons: draftReasons(a) }
+}
+
 /** What publishing a study records: the content respondents now get and its version number (1, then one more each time). */
 export const publishRecord = (a: Activity, at = new Date().toISOString()): NonNullable<Activity['published']> => ({
   at,

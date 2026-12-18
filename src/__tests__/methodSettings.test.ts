@@ -14,9 +14,9 @@ describe('the settings a research method starts with (Master Configuration Matri
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, randomizeOrder: true, computer: false }, undefined, 'jobs-to-be-done', 'ai-interview')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 20, endDate: '', recordVideo: true, randomizeOrder: false, computer: true, mobile: true })
   })
-  it('Churn / Exit: no end date and no limit, audio only', () => {
-    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, limitRespondents: true, endDate: '2030-01-01T00:00:00.000Z', recordVideo: true }, undefined, 'churn-exit-interviews', 'ai-interview')
-    expect(o).toMatchObject({ limitRespondents: false, endDate: '', recordVideo: false, computer: true, mobile: true })
+  it('Churn / Exit: no end date and no limit, video on like every method', () => {
+    const o = applyMethodSettings({ ...DEFAULT_OPTIONS, limitRespondents: true, endDate: '2030-01-01T00:00:00.000Z', recordVideo: false }, undefined, 'churn-exit-interviews', 'ai-interview')
+    expect(o).toMatchObject({ limitRespondents: false, endDate: '', recordVideo: true, computer: true, mobile: true })
   })
   it('the devices follow each type’s device column, in the type and in its settings', () => {
     const mobile = ['packaging-testing', 'unboxing', 'ethnography-shop-along', 'in-home-usage-testing']
@@ -51,18 +51,25 @@ describe('the settings a research method starts with (Master Configuration Matri
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'concept-testing', 'self-paced')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 40, recordVideo: false, computer: true, mobile: true })
   })
-  it('Naming Testing is audio only and Churn / Exit never ends', () => {
-    expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'naming-testing', 'ai-interview')).toMatchObject({ recordVideo: false, respondentLimit: 40 })
-    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'churn-exit-interviews', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
+  it('every method starts with video recording on (Tamy, 2026-12-18), and Churn / Exit never ends', () => {
+    for (const [id, preset] of Object.entries(METHOD_SETTINGS)) expect(preset?.video, id).toBe(true)
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false }, undefined, 'naming-testing', 'ai-interview')).toMatchObject({ recordVideo: true, respondentLimit: 40 })
+    expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'churn-exit-interviews', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: true })
   })
   it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
     // The research method is off in the prototype (`FEATURES.researchMethod`): on here, as the method's settings only apply with it.
     enableAllFeatures()
     onTestFinished(() => { restoreFeatures() })
     const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews' }, 'as-written')
-    expect(built.options).toMatchObject({ recordVideo: false, limitRespondents: false })
-    const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: true }, 'as-written')
-    expect(own.options.recordVideo).toBe(true)
+    expect(built.options).toMatchObject({ recordVideo: true, limitRespondents: false })
+    const own = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews', recordVideo: false }, 'as-written')
+    expect(own.options.recordVideo).toBe(false)
+  })
+  it('records video unless the researcher asked for audio only: the AI’s guess of audio only is ignored (Tamy, 2026-12-18)', () => {
+    const guessed = buildActivity(proposal({ settings: { recordVideo: { value: false, stated: false } } }), 'ai-interview', 'P', undefined, 'review')
+    expect(guessed.options.recordVideo).toBe(true)
+    const asked = buildActivity(proposal({ settings: { recordVideo: { value: false, stated: true } } }), 'ai-interview', 'P', undefined, 'review')
+    expect(asked.options.recordVideo).toBe(false)
   })
   it('the intake never asks about video: the method sets it, and Custom takes the project’s', () => {
     expect(setsVideo('churn-exit-interviews', 'ai-interview')).toBe(true)
@@ -78,8 +85,8 @@ describe('settings that no longer suit the assigned method', () => {
     return { ...a, options: applyMethodSettings(a.options, undefined, 'churn-exit-interviews', 'ai-interview') }
   }
   const change = (a: ReturnType<typeof churn>, options: Partial<typeof DEFAULT_OPTIONS>) => activityReducer({ activity: a, past: [] }, { type: 'UPDATE_META', updates: { options: { ...a.options, ...options } } }).activity
-  it('turns on video for a churn study and the method becomes Custom', () => {
-    const a = change(churn(), { recordVideo: true })
+  it('turns off video for a churn study and the method becomes Custom', () => {
+    const a = change(churn(), { recordVideo: false })
     expect(a.researchType).toBe('unknown')
     expect(a.inferredResearchType).toBeUndefined()
   })
@@ -90,7 +97,7 @@ describe('settings that no longer suit the assigned method', () => {
   })
   it('keeps the method when the change is to something the method does not set (the language)', () => {
     const a = churn()
-    expect(change({ ...a, options: { ...a.options, recordVideo: true } }, { translateTo: 'none' }).researchType).toBe('churn-exit-interviews')
+    expect(change({ ...a, options: { ...a.options, recordVideo: false } }, { translateTo: 'none' }).researchType).toBe('churn-exit-interviews')
   })
   it('keeps the method when the change still suits it (a limit inside the recommended range), and when it comes with a new method', () => {
     const a = { ...seedActivity(), audienceSelection: undefined, method: 'ai-interview' as const, researchType: 'jobs-to-be-done' as const }

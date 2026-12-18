@@ -4,6 +4,10 @@ Why things are the way they are, newest first. One entry per decision: date, who
 
 Decisions about how the work is done and recorded (prompt edits in Braintrust, the Claude doc, the changelog and doc size limits) are in [decisions-process.md](decisions-process.md). Decisions from 2026-11-20 to 2026-11-16 are in [decisions-archive-2.md](decisions-archive-2.md), and from 2026-11-13 and earlier in [decisions-archive.md](decisions-archive.md).
 
+## 2026-12-18
+- **Every study is created with video recording on (Tamy, 2026-12-18):** the research-method presets that turned it off (Naming Testing, Churn / Exit, Customer Satisfaction, Pricing, Win-Loss, Employee Experience, Card Sorting) now record video, and the AI's guess of "audio only" is ignored. Only a researcher who asks for audio only, or turns it off in Settings, gets it.
+- **Publish is never disabled (Tamy, 2026-12-18):** a disabled button hid why a study couldn't be published behind a tooltip. Publish now always responds: an error notification says why it can't publish (what is missing, nothing new since the published version, or the study is complete), and a success notification confirms a publish.
+
 ## 2026-12-15
 - **Editing a Complete study makes it a Draft (Tamy, 2026-12-15: "If I edit a complete study, it goes back to draft", on main and first-release):** any change to what the researcher can edit (`contentKey`), by hand or by the AI, does what Set as Draft does (no longer complete or published), in `activityReducer`; notes and reviews the app writes don't count. Undo brings back the Complete study, as undoing an edit to a Published study removes its draft version.
 
