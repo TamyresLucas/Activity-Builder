@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- Screen recording questions are simpler: the question text is the task, an instructions paragraph under it (pre-filled, editable like the welcome message) replaces the Task title field, and Stop when, Time limit, the after-task questions, Follow-ups and Stimulus are gone. Claude doc needs update (follow-up kinds no longer include screen recording).
 - **Deployed** deploy-2026-12-18: 39c657c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 
 ## 2026-12-17

@@ -27,7 +27,6 @@ import {
   MAX_CONTEXT_LENGTH,
   MAX_FOLLOW_UPS,
   MAX_LABEL_LENGTH,
-  TASK_MINUTES,
   VIDEO_LENGTHS,
   videoMinutesOf,
   type LearningObjective,
@@ -121,58 +120,6 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
               onChange={(e) => onChange({ url: e.target.value.trim() || undefined })}
             />
           )}
-          {/* A task says when to stop, can have a time limit, and is followed by a success and an ease question (Tamy, 2026-12-17, from the research-tool comparison). */}
-          {question.kind === 'screen-recording' && (
-            <>
-              <Input
-                label="Task title (Optional)"
-                description="A short task respondents see as the heading. The question text shows under it, and the moderator reads it out."
-                placeholder="Pick two dinners on the site"
-                maxLength={80}
-                value={question.taskTitle ?? ''}
-                onChange={(e) => onChange({ taskTitle: e.target.value || undefined })}
-              />
-              <Input
-                label="Stop when (Optional)"
-                description="What finishing looks like. Respondents see “Stop when …” with the task."
-                placeholder="two dinners are in the basket"
-                maxLength={200}
-                value={question.doneWhen ?? ''}
-                onChange={(e) => onChange({ doneWhen: e.target.value || undefined })}
-              />
-              <Field label="Time limit">
-                {(control) => (
-                  <Select value={String(question.taskMinutes ?? 0)} onValueChange={(v) => onChange({ taskMinutes: Number(v) || undefined })}>
-                    <SelectTrigger {...control} aria-label="Time limit">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="0">No limit</SelectItem>
-                      {TASK_MINUTES.map((n) => (
-                        <SelectItem key={n} value={String(n)}>
-                          {n} minutes
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </Field>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-3">
-                  <span id={`task-success-${question.id}`} className="text-sm font-medium text-surface-foreground">Ask if they finished</span>
-                  <Switch aria-labelledby={`task-success-${question.id}`} checked={question.askSuccess !== false} onCheckedChange={(on) => onChange({ askSuccess: on ? undefined : false })} />
-                </div>
-                <p className="text-ui-caption text-secondary-muted-foreground">After the task: “Were you able to finish the task?” Yes, Partly or No.</p>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-3">
-                  <span id={`task-ease-${question.id}`} className="text-sm font-medium text-surface-foreground">Ask how easy it was</span>
-                  <Switch aria-labelledby={`task-ease-${question.id}`} checked={question.askEase !== false} onCheckedChange={(on) => onChange({ askEase: on ? undefined : false })} />
-                </div>
-                <p className="text-ui-caption text-secondary-muted-foreground">After the task: “Overall, how difficult or easy was this task to complete?” on a 7-point scale.</p>
-              </div>
-            </>
-          )}
           {/* A video upload: the longest video respondents may send. */}
           {question.kind === 'upload-video' && (
             <Field label="Maximum video length">
@@ -263,10 +210,13 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         </section>
         )}
 
-        <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
-          <StimulusSection key={question.id} stimulus={question.stimulus} onChange={(stimulus) => onChange({ stimulus })} />
-        </section>
+        {/* No stimulus on a screen recording task: the site is the material (Tamy, 2026-12-18). */}
+        {question.kind !== 'screen-recording' && (
+          <section className="flex flex-col gap-4">
+            <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
+            <StimulusSection key={question.id} stimulus={question.stimulus} onChange={(stimulus) => onChange({ stimulus })} />
+          </section>
+        )}
       </div>
     </aside>
   )

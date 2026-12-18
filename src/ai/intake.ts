@@ -407,7 +407,7 @@ export async function proposeActivity(message: string, file: IntakeFile | null, 
 /** What the AI moderator is told when nothing better exists: what to listen for, and to probe when the answer lacks it. */
 export const defaultContext = () => 'Listen for the main reason and a concrete example; if the answer is vague or lacks either, probe for it.'
 
-const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFAULT_FOLLOW_UPS, 'screen-recording': DEFAULT_FOLLOW_UPS }
+const DEFAULT_PROBES: Partial<Record<QuestionKind, number>> = { 'open-end': DEFAULT_FOLLOW_UPS }
 
 /** The research method the AI named, else the one rules read from the brief's words; undefined when neither is sure. */
 export const researchTypeOf = (proposal: Pick<Proposal, 'name' | 'goal' | 'questions' | 'researchType'>): ResearchTypeId | undefined =>

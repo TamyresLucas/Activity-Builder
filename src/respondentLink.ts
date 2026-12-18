@@ -8,6 +8,8 @@
  * so it never reaches a server log.
  */
 
+import { taskInstructions } from './types'
+
 export const LINK_VERSION = 1
 
 /** A stimulus larger than this (a data URL, in characters) is left out of the link, caption kept: a link several megabytes long cannot be sent by email. */
@@ -40,16 +42,8 @@ export interface RespondentQuestion {
   /** Screen recording: the link respondents are given. */
   url?: string
   videoMinutes?: number
-  /** Screen recording: the short task respondents see as the heading. */
-  taskTitle?: string
-  /** Screen recording: what finishing looks like, shown to respondents with the task. */
-  doneWhen?: string
-  /** Screen recording: the time the task should take at most, in minutes. */
-  taskMinutes?: number
-  /** Screen recording: false when the researcher switched off "Were you able to finish the task?" after it. */
-  askSuccess?: boolean
-  /** Screen recording: false when the researcher switched off the ease question after it. */
-  askEase?: boolean
+  /** Screen recording: the instructions under the task. */
+  instructions?: string
 }
 
 export interface RespondentActivity {
@@ -110,11 +104,7 @@ export interface BuilderActivityLike {
     randomizeChoices?: boolean
     url?: string
     videoMinutes?: number
-    taskTitle?: string
-    doneWhen?: string
-    taskMinutes?: number
-    askSuccess?: boolean
-    askEase?: boolean
+    instructions?: string
   }[]
 }
 
@@ -152,18 +142,14 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
         text: q.text,
         options: q.options,
         rating: q.rating,
-        followUps: q.followUps,
+        followUps: q.kind === 'screen-recording' ? 0 : q.followUps,
         aiContext: q.aiContext,
         ...(objective ? { objective } : {}),
         ...(q.stimulus ? { stimulus: { kind: q.stimulus.kind, name: q.stimulus.name, ...(keepUrl ? { url: q.stimulus.url } : {}), ...(q.stimulus.caption ? { caption: q.stimulus.caption } : {}) } } : {}),
         ...(q.randomizeChoices ? { randomizeChoices: true } : {}),
         ...(q.url ? { url: q.url } : {}),
         ...(q.videoMinutes ? { videoMinutes: q.videoMinutes } : {}),
-        ...(q.kind === 'screen-recording' && q.taskTitle?.trim() ? { taskTitle: q.taskTitle.trim() } : {}),
-        ...(q.kind === 'screen-recording' && q.doneWhen?.trim() ? { doneWhen: q.doneWhen.trim() } : {}),
-        ...(q.kind === 'screen-recording' && q.taskMinutes ? { taskMinutes: q.taskMinutes } : {}),
-        ...(q.kind === 'screen-recording' && q.askSuccess === false ? { askSuccess: false } : {}),
-        ...(q.kind === 'screen-recording' && q.askEase === false ? { askEase: false } : {}),
+        ...(q.kind === 'screen-recording' && taskInstructions(q).trim() ? { instructions: taskInstructions(q).trim() } : {}),
       }
     }),
   }

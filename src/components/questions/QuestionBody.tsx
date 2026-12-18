@@ -8,7 +8,7 @@ import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react
 import { METHODS } from '../../methods'
 import { markProps, useProofread } from '../../proofread'
 import { listRows, type ListRow } from '../../wordDiff'
-import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, type Question, type QuestionKind, type ResearchMethod } from '../../types'
+import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, taskInstructions, type Question, type QuestionKind, type ResearchMethod } from '../../types'
 
 interface Props {
   question: Question
@@ -35,16 +35,20 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
   if (kind === 'screen-recording') {
     // With no link and no answer field there is nothing to show: render nothing, as an open end does, so the card's gap is not doubled (Tamy, 2026-11-25).
     const answerField = preview || METHODS[method].responseField
-    // What the task's settings add for respondents (Tamy, 2026-12-17): when to stop, the time limit, and the questions asked after it.
-    const after = [question.askSuccess !== false && 'whether they finished', question.askEase !== false && 'how easy it was'].filter(Boolean).join(' and ')
-    const title = question.taskTitle?.trim() ? `Shown as “${question.taskTitle.trim()}”.` : ''
-    const stop = question.doneWhen?.trim() ? `Stop when ${question.doneWhen.trim().replace(/[.!]+$/, '')}.` : ''
-    const limit = question.taskMinutes ? `Up to ${question.taskMinutes} minutes.` : ''
-    const notes = [title, stop, limit, after && `Then asks ${after}.`].filter(Boolean).join(' ')
-    if (!question.url && !answerField && !notes) return null
     return (
       <div className="flex flex-col items-start gap-4">
-        {notes && <p className="text-body-small text-secondary-muted-foreground">{notes}</p>}
+        {/* The instructions under the task, the same inline paragraph editor as the welcome message (Tamy, 2026-12-18). */}
+        <InlineEdit
+          multiline
+          className="-mx-3 w-[calc(100%+1.5rem)]"
+          aria-label="Task instructions"
+          value={taskInstructions(question)}
+          placeholder="Instructions for the task"
+          maxLength={500}
+          disabled={preview}
+          onValueChange={(instructions) => onChange({ instructions })}
+          {...markProps(proofread, `i:${question.id}`, taskInstructions(question), (instructions) => onChange({ instructions }), !locked)}
+        />
         {question.url && <CopyLinkButton url={question.url} />}
         {answerField && (
           <OpenEndAnswer readOnly={!preview} tabIndex={preview ? undefined : -1} placeholder="Write your answer" maxLength={2000} />

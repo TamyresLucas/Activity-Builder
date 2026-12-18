@@ -103,16 +103,8 @@ export interface Question {
   randomizeChoices?: boolean
   /** Video upload only: the longest video respondents may send, in minutes (one of `VIDEO_LENGTHS`); unset means `DEFAULT_VIDEO_MINUTES`. */
   videoMinutes?: number
-  /** Screen recording only: a short task shown to respondents as the heading ("Pick two dinners on the site"), with the question text under it as what the moderator says (Tamy, 2026-12-17: the task read too heavy). */
-  taskTitle?: string
-  /** Screen recording only: what finishing the task looks like ("two dinners are in the basket"), shown to respondents as "Stop when …" (Tamy, 2026-12-17: a task must say when to stop). */
-  doneWhen?: string
-  /** Screen recording only: the time the task should take at most, in minutes (one of `TASK_MINUTES`); unset means no limit. Respondents see the time left. */
-  taskMinutes?: number
-  /** Screen recording only: after the task, respondents are asked "Were you able to finish the task?" (Yes, Partly, No). On unless set to false. */
-  askSuccess?: boolean
-  /** Screen recording only: after the task, respondents are asked how easy it was (the Single Ease Question, 1 to 7). On unless set to false. */
-  askEase?: boolean
+  /** Screen recording only: the instructions under the task (the question text is the short task), a paragraph like the welcome message's. Unset means `DEFAULT_TASK_INSTRUCTIONS`; an empty string means none (Tamy, 2026-12-18). */
+  instructions?: string
 }
 
 /** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
@@ -399,7 +391,7 @@ export const MAX_CAPTION_LENGTH = 2000
 export const MAX_LABEL_LENGTH = 100
 export const MAX_CONTEXT_LENGTH = 2000
 export const MAX_FOLLOW_UPS = 5
-/** Probes a new open-ended or screen-recording question starts with, in the blank card and in the creation chat. */
+/** Probes a new open-ended question starts with, in the blank card and in the creation chat. */
 export const DEFAULT_FOLLOW_UPS = 2
 /** The welcome screen may be up to 2,000 characters and the exit (goodbye) message up to 800 (Tamy and Zolin, 2026-11-05; they were 4,000 from 2026-11-04, and 500 and 800 before). */
 export const MAX_INTRODUCTION_LENGTH = 2000
@@ -426,7 +418,12 @@ export const MIN_CHOICES = 2
 export const VIDEO_LENGTHS = [1, 2, 3, 5, 10]
 export const DEFAULT_VIDEO_MINUTES = 3
 /** The time limits a screen recording task can have, in minutes (Tamy, 2026-12-17, from the research-tool comparison). */
-export const TASK_MINUTES = [2, 3, 5, 10, 15]
+/** What a new screen recording task tells respondents under the task, until the researcher rewrites it. */
+export const DEFAULT_TASK_INSTRUCTIONS = 'Go through it as you normally would, and talk through what you look at and what you think as you go. There are no right or wrong answers: we are testing the site, not you.'
+
+/** A screen recording task's instructions: its own, else the default. */
+export const taskInstructions = (q: { instructions?: string }): string => q.instructions ?? DEFAULT_TASK_INSTRUCTIONS
+
 
 export const videoMinutesOf = (q: Pick<Question, 'videoMinutes'>) => q.videoMinutes ?? DEFAULT_VIDEO_MINUTES
 

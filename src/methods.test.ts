@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivityFor } from './data/seed'
-import { METHODS, afterTaskQuestions, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
+import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
 import { toRespondentActivity } from './respondentLink'
+import { DEFAULT_TASK_INSTRUCTIONS } from './types'
 
 describe('data collection modes', () => {
   it('offers different question types per method', () => {
@@ -81,22 +82,17 @@ describe('data collection modes', () => {
   })
 })
 
-describe('screen recording task settings (Tamy, 2026-12-17)', () => {
-  const task = (extra: object) => ({ ...seedActivityFor('ai-interview'), questions: [{ ...blankQuestion('screen-recording'), followUps: 0, ...extra }] })
-  it('counts the time limit and the questions asked after the task', () => {
-    const plain = estimateMinutes(task({ askSuccess: false, askEase: false }))
-    expect(estimateMinutes(task({ askSuccess: false, askEase: false, taskMinutes: 10 }))).toBeGreaterThanOrEqual(plain + 8)
-    expect(afterTaskQuestions({ kind: 'screen-recording' })).toBe(2)
-    expect(afterTaskQuestions({ kind: 'screen-recording', askEase: false })).toBe(1)
-    expect(afterTaskQuestions({ kind: 'open-end' })).toBe(0)
+describe('screen recording task (Tamy, 2026-12-18)', () => {
+  const task = (extra: object) => ({ ...seedActivityFor('ai-interview'), questions: [{ ...blankQuestion('screen-recording'), followUps: 2, ...extra }] })
+  it('sends its instructions (the default when unset, none when cleared) and no follow-ups', () => {
+    const [q] = toRespondentActivity({ ...task({ instructions: ' Go through it. ' }), consentForm: undefined } as never).questions
+    expect(q).toMatchObject({ instructions: 'Go through it.', followUps: 0 })
+    expect(toRespondentActivity(task({}) as never).questions[0].instructions).toBe(DEFAULT_TASK_INSTRUCTIONS)
+    expect(toRespondentActivity(task({ instructions: '' }) as never).questions[0]).not.toHaveProperty('instructions')
+    const [open] = toRespondentActivity({ ...task({ instructions: 'x' }), questions: [{ ...task({ instructions: 'x' }).questions[0], kind: 'open-end' }] } as never).questions
+    expect(open).not.toHaveProperty('instructions')
   })
-  it('puts them in the respondent link, only for a screen recording task and only when set', () => {
-    const a = { ...task({ taskTitle: ' Pick two dinners ', doneWhen: ' two dinners are in the basket ', taskMinutes: 5, askEase: false }), consentForm: undefined }
-    const [q] = toRespondentActivity(a as never).questions
-    expect(q).toMatchObject({ taskTitle: 'Pick two dinners', doneWhen: 'two dinners are in the basket', taskMinutes: 5, askEase: false })
-    expect(q).not.toHaveProperty('askSuccess')
-    const [open] = toRespondentActivity({ ...a, questions: [{ ...a.questions[0], kind: 'open-end' }] } as never).questions
-    expect(open).not.toHaveProperty('doneWhen')
-    expect(open).not.toHaveProperty('taskTitle')
+  it('has no follow-ups in an AI interview', () => {
+    expect(hasFollowUps('ai-interview', 'screen-recording')).toBe(false)
   })
 })

@@ -53,20 +53,6 @@ describe('the type of an imported question', () => {
 describe('changing a closed question to one the AI moderator probes (Tamy, 2026-11-25)', () => {
   it('starts it with the default 2 follow-ups', () => {
     const choice = { ...blankQuestion('select-multiple'), id: 's', text: 'Which keep you subscribed?', options: ['A', 'B'], followUps: 0 }
-    expect(change(choice, 'screen-recording').followUps).toBe(2)
-  })
-  it('keeps the follow-ups a probed question already had', () => {
-    const open = { ...blankQuestion('open-end'), id: 'o', text: 'Why did you stay?', options: [], followUps: 3 }
-    expect(change(open, 'screen-recording').followUps).toBe(3)
-  })
-})
-
-describe('saved screen recordings with no follow-ups (Tamy, 2026-11-25)', () => {
-  it('get the default 2; other questions are left as they are', async () => {
-    const { withScreenRecordingFollowUps } = await import('../state/useActivity')
-    const screen = { ...blankQuestion('screen-recording'), id: 'sr', text: 'Show me how you reorder', followUps: 0 }
-    const choice = { ...blankQuestion('select-one'), id: 'c', text: 'Which one?', options: ['A', 'B'], followUps: 0 }
-    const out = withScreenRecordingFollowUps({ ...seedActivity(), questions: [screen, choice] })
-    expect(out.questions.map((q) => q.followUps)).toEqual([2, 0])
+    expect(change(choice, 'open-end').followUps).toBe(2)
   })
 })

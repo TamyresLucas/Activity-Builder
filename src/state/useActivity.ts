@@ -5,12 +5,12 @@ import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor
 import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
-import { DEFAULT_QUESTION_MINUTES, METHODS } from '../methods'
+import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
 import { isResearchTypeId } from '../researchTypes'
 import { creationChatTitle, withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
-import { DEFAULT_FOLLOW_UPS, fitName, type Activity, type Question, type Stimulus } from '../types'
+import { fitName, type Activity, type Question, type Stimulus } from '../types'
 
 /** v1 held a single activity; v2 holds one activity per research method. */
 const LEGACY_KEY = 'activity-builder:activity:v1'
@@ -109,14 +109,6 @@ interface Store {
 const allSeeds = () => [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview').map((a) => withCreationChat(withBackground(a)))
 const SEED_IDS = allSeeds().map((a) => a.id)
 
-const SCREEN_FOLLOW_UPS_KEY = 'activity-builder:migrated:screen-recording-follow-ups'
-
-/** Screen recordings with no follow-ups get the default (`DEFAULT_FOLLOW_UPS`), in a study with an AI moderator. */
-export function withScreenRecordingFollowUps(a: Activity): Activity {
-  if (!METHODS[a.method]?.aiModerator || !a.questions.some((q) => q.kind === 'screen-recording' && !q.followUps)) return a
-  return { ...a, questions: a.questions.map((q) => (q.kind === 'screen-recording' && !q.followUps ? { ...q, followUps: DEFAULT_FOLLOW_UPS } : q)) }
-}
-
 function load(): Store {
   const activities: Record<string, Activity> = Object.fromEntries(allSeeds().map((a) => [a.id, a]))
   let currentId = SEED_IDS[0]
@@ -131,11 +123,6 @@ function load(): Store {
         if (!order.includes(a.id)) order.push(a.id)
       }
       if (saved.currentId && saved.currentId in activities) currentId = saved.currentId
-      // Once (Tamy, 2026-11-25): screen recordings saved with no follow-ups, from before a type change gave them the default 2, get 2. A 0 set afterwards is kept.
-      if (!localStorage.getItem(SCREEN_FOLLOW_UPS_KEY)) {
-        for (const id of Object.keys(activities)) activities[id] = withScreenRecordingFollowUps(activities[id])
-        localStorage.setItem(SCREEN_FOLLOW_UPS_KEY, '1')
-      }
     } else {
       const legacy = localStorage.getItem(LEGACY_KEY)
       if (legacy) {

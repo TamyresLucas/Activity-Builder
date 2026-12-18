@@ -172,7 +172,8 @@ const badProbes: Rule = ({ activity, config }) => {
           about: String(q.followUps),
         }),
       ]
-    if (q.followUps > 0 && !hasFollowUps(activity.method, q.kind))
+    // A screen recording's follow-ups are not used (Tamy, 2026-12-18: no follow-ups on a task), so a saved number is ignored, not an error.
+    if (q.followUps > 0 && !hasFollowUps(activity.method, q.kind) && q.kind !== 'screen-recording')
       return [
         finding({
           rule: 'ERR-8',

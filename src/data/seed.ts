@@ -22,7 +22,7 @@ export const blankQuestion = (kind: Question['kind'] = 'open-end'): Question => 
   options: kind === 'open-end' || kind === 'rating' || kind === 'screen-recording' || isUploadKind(kind) ? [] : ['', ''],
   rating: { max: 5, lowLabel: 'Not likely', highLabel: 'Very likely' },
   minutes: 2,
-  followUps: kind === 'open-end' || kind === 'screen-recording' ? DEFAULT_FOLLOW_UPS : 0,
+  followUps: kind === 'open-end' ? DEFAULT_FOLLOW_UPS : 0,
   aiContext: '',
 })
 
