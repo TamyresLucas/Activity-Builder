@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-18
+- **Deployed** deploy-2026-12-18: 39c657c to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
+
 ## 2026-12-17
 - Screen recording questions take an optional Task title, a short task respondents see as the heading, with the question text under it as what the moderator says.
 - **Deployed** deploy-2026-12-17: ca224d8 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
