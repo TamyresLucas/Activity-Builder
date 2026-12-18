@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-14: ac1fb18 to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
 - The Decision Drivers sample has every AI interview question type: three new questions, an ad reaction with an 8-second sample video, a screen recording task (choose next week's recipes on the website) and an open end with the back camera on (show where the ingredients go); its sign-up question shows an image of the plans page. A Decision Drivers saved before this comes back as the sample. Its screen recording question gets the one Quality check warning a study with every type can't avoid.
 - The project navigation card no longer shows a "Project" label above its items (screen readers still name it Project).
 - The project navigation has its own Collapse / Expand control at the top of the card, and collapsed it opens over the page while the mouse is on it; the top bar's show/hide navigation button is gone.
