@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-7: 79fe136 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.59.0 to 0.60.0 (tokens 0.7.0): selected table rows use one colour everywhere, and row hover is the lighter orchid again.
 - **Deployed** deploy-2026-12-18-6: 1146aaa to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Preview shows every stimulus: images too big for the respondent link and videos are handed straight to the preview tab, which used to show only the file name.
