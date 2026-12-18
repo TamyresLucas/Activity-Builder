@@ -1,7 +1,7 @@
 import { RECOMMENDED_MAX_MINUTES, RECOMMENDED_MAX_OPEN_ENDED, hasFollowUps, estimateMinutes } from '../../methods'
 import { coverageKey, messagesKey, wordingKey } from '../../ai/wording'
 import { repeatedQuestionIds } from './errors'
-import { missingWelcomeItems } from '../welcome'
+import { missingWelcomeInstructions, missingWelcomeItems } from '../welcome'
 import { welcomeWithBasics } from '../../messages'
 import { isDemographic } from '../demographics'
 import { PRACTICE_TITLES, briefKey, localBriefNotes } from '../brief'
@@ -336,6 +336,30 @@ const welcomeBasics: Rule = ({ activity }) => {
   ]
 }
 
+/**
+ * ERR-20: the welcome leaves out an instruction respondents must follow to take part safely and be heard: a quiet, private place, not while driving, their microphone (and camera),
+ * a stable connection (design review, 2026-12-18). Blocking: the study cannot be published without them. Apply adds the missing ones as bullets under "Before you start:".
+ */
+const welcomeInstructions: Rule = ({ activity }) => {
+  const missing = missingWelcomeInstructions(activity)
+  if (!missing.length) return []
+  const value = welcomeWithBasics(activity, missing)
+  const video = activity.options?.recordVideo
+  const short = missing.map((m) => (m.id === 'devices' && !video ? 'microphone' : (m.short ?? m.label)))
+  return [
+    finding({
+      rule: 'ERR-20',
+      category: 'error',
+      target: 'welcome',
+      part: 'body',
+      headline: `Add to the welcome: ${short.join(', ')}.`,
+      suggestion: value ? { field: 'welcome', value, label: 'Add the instructions' } : undefined,
+      fix: 'welcome',
+      about: missing.map((m) => m.id).join(','),
+    }),
+  ]
+}
+
 /** The AI's recommendations for the welcome and goodbye headers and paragraphs: wording that suits the research goal and audience (low impact). They stand while the text and goal are as the AI saw them. */
 const aiMessageNotes: Rule = ({ activity }) => {
   const review = activity.messageReview
@@ -409,5 +433,5 @@ const audienceMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'QLT-AUD', category: 'quality', impact: 'medium', target: 'audience', headline: 'Choose who this study is for: all the audience profiles of the project, or one. The AI uses it to check that your questions suit them.', fix: 'audience', about: '' })]
 
-export const qualityRules: Rule[] = [tooLong, kindNotSuited, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, objectiveWording, outOfScope, welcomeBasics, aiMessageNotes, audienceMissing, briefNotes]
+export const qualityRules: Rule[] = [tooLong, kindNotSuited, needsComputer, yesNo, manyOpenEnded, longSpoken, longRead, aiNote, reviewNote, aiOptionNotes, aiContextNote, overlappingQuestion, sameTopic, noSingleFocus, noObjectives, objectiveWithoutQuestion, questionsToCombine, objectiveToSplit, objectiveWording, outOfScope, welcomeBasics, welcomeInstructions, aiMessageNotes, audienceMissing, briefNotes]
 

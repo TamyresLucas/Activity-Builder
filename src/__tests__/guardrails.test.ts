@@ -6,7 +6,7 @@ import { structureSentence, welcomeMessage } from '../messages'
 import { evaluate } from '../quality/evaluate'
 import { missingWelcomeItems } from '../quality/welcome'
 import { activityReducer } from '../state/activityReducer'
-import type { Activity, Question } from '../types'
+import { WRITTEN_WELCOME_LENGTH, type Activity, type Question } from '../types'
 
 const q = (kind: Question['kind'], id: string, text: string, over: Partial<Question> = {}): Question => ({ ...blankQuestion(kind), id, text, ...over })
 const study = (): Activity => ({
@@ -208,6 +208,6 @@ describe('respondents are told how the interview is structured', () => {
     expect(structureSentence(closedFirst)).toBe('We start with quick questions, then go deeper.')
     expect(structureSentence({ ...a, questions: a.questions.filter((x) => x.kind === 'open-end') })).toBe('We take the topics one at a time.')
     expect(structureSentence({ ...a, questions: a.questions.slice(0, 2) })).toBeUndefined()
-    expect(welcomeMessage(a).body.length).toBeLessThanOrEqual(500)
+    expect(welcomeMessage(a).body.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
   })
 })

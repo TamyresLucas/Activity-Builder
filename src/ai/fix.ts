@@ -10,7 +10,7 @@ import { rejectGoalRewrite } from './brief'
 import { AUDIENCE_LENGTH } from '../quality/brief'
 import { contextFor } from '../intake/templates'
 import { defaultScale } from '../intake/system'
-import { missingWelcomeItems } from '../quality/welcome'
+import { missingWelcomeAll } from '../quality/welcome'
 import { splitTwoQuestions } from '../quality/rules/local'
 import { withoutOtherSpecify } from '../quality/rules/errors'
 import { RECOMMENDED_MAX_MINUTES, estimateMinutes, hasFollowUps } from '../methods'
@@ -47,7 +47,7 @@ export type FixResult =
 const issuesOf = (findings: Finding[]) => findings.map((f, i) => `${i + 1}. ${[f.summary, f.headline, f.detail].filter(Boolean).join(' ')}`).join('\n')
 
 const SYSTEM = `You are a senior market research methodologist and copy editor. The researcher clicked a button asking you to resolve the messages listed for one part of their study (a question, its answer options, its Context for AI, a welcome or goodbye message, or the research goal).
-Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number. What you write is read by respondents as it is: it must be grammatically correct, free of typos and stray spaces, and within the character limit of the part you are given (count the characters; shorten rather than go over).
+Rewrite that part so that EVERY listed message is resolved. Keep its meaning and the researcher's voice and language, make it suit the research goal and audience profile, and follow market research best practice for respondent engagement. The welcome follows this order, in short, plain sentences: what the study is about, that an AI moderator asks the questions and that they answer out loud and may get follow-up questions, and how long it takes ("It takes up to N minutes"); then the line "Before you start:" followed by the instructions respondents must follow, each on its own line starting with "• " as a short imperative (Find a quiet, private place where you can talk freely. / Don't take part while driving. / Allow your microphone and camera when your browser asks (only the microphone when the study records audio only). / Use a stable internet connection.); then that taking part is voluntary, that their answers stay confidential and that it is recorded. These bullet lines are the only formatting a welcome may have, and every rewrite of a welcome keeps them (adding any that are missing) and keeps them as bullets. Change only what the messages call for. Never invent facts: no company or brand names, contact details, incentives or numbers beyond the facts you are given (when a placeholder such as [brand] needs a real name you do not have, reword so no name is needed). Never leave a placeholder, an "Other, please specify" option or skip-logic wording ("if you answered yes…", "skip to…") in the text. Do not refer to other questions by number. What you write is read by respondents as it is: it must be grammatically correct, free of typos and stray spaces, and within the character limit of the part you are given (count the characters; shorten rather than go over).
 Reply with JSON only, in the shape asked for below.`
 
 const asText = (v: unknown) => (typeof v === 'string' && tidy(v) ? tidy(v) : undefined)
@@ -208,7 +208,7 @@ export function fallbackFix(activity: Activity, findings: Finding[]): FixResult 
   }
   // The welcome message lacks some basics: the standard sentences for each, in the words of the study, added to the researcher's own text.
   if (f0.rule === 'QLT-WEL' && findings.length === 1) {
-    const missing = missingWelcomeItems(activity)
+    const missing = missingWelcomeAll(activity)
     const value = welcomeWithBasics(activity, missing)
     if (value) return { kind: 'meta', field: 'welcome', value }
   }

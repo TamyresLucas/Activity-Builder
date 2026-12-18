@@ -1,8 +1,8 @@
 import type { Activity } from './types'
 import { METHODS } from './methods'
 import { tidy } from './suggestionText'
-import { welcomeFacts } from './quality/welcome'
-import { MAX_EXIT_LENGTH, WRITTEN_WELCOME_LENGTH } from './types'
+import { WELCOME_REQUIREMENTS, welcomeFacts, type WelcomeRequirement } from './quality/welcome'
+import { MAX_EXIT_LENGTH, MAX_INTRODUCTION_LENGTH, WRITTEN_WELCOME_LENGTH } from './types'
 import { researchTypeInfo, type ResearchTypeId } from './researchTypes'
 
 /**
@@ -125,7 +125,7 @@ const TYPE_COPY: Partial<Record<ResearchTypeId, { doing: string; screen?: string
 const typeCopy = (a: Activity) => (a.method === 'ai-interview' && a.researchType ? TYPE_COPY[a.researchType] : undefined)
 
 /**
- * What gives way, in order, when a welcome would pass the 500 characters: a shorter topic, the "no right or wrong answers" sentence, why they were invited, the camera hint, how the interview is structured, and last what they will do.
+ * What gives way, in order, when a welcome would pass `WRITTEN_WELCOME_LENGTH`: a shorter topic, the "no right or wrong answers" sentence, why they were invited, the camera hint, how the interview is structured, and last what they will do.
  * How it is structured is one of the basics the welcome check asks for, so it stays longer than the sentences that check does not ask for (live test, 2026-11-10: the template's own welcome failed it).
  * A step marked `whole` is tried only when the whole topic fits it: the invitation sentence goes before the topic is cut short, since a topic cut in the middle ("…are with the new campus") says something else.
  */
@@ -144,19 +144,63 @@ const FITS: { topic: number; wrong: boolean; structure: boolean; camera: boolean
   { topic: 60, wrong: false, structure: false, camera: false, why: false, doing: false },
 ]
 
+/** The heading of the instructions list in a welcome. */
+export const INSTRUCTIONS_HEADING = 'Before you start:'
+/** A bullet line of the welcome ("• Find a quiet, private place."). Respondents see these lines as a list. */
+export const BULLET = /^\s*[•\-*]\s+/
+
+/** The bullet for each instruction respondents must follow, in this study's words. */
+export function instructionBullet(a: Activity, id: string): string | undefined {
+  switch (id) {
+    case 'place':
+      return 'Find a quiet, private place where you can talk freely.'
+    case 'driving':
+      return "Don't take part while driving."
+    case 'devices':
+      return a.options?.recordVideo ? 'Allow your microphone and camera when your browser asks.' : 'Allow your microphone when your browser asks.'
+    case 'connection':
+      return 'Use a stable internet connection.'
+    default:
+      return undefined
+  }
+}
+
+/** The instructions that apply to this study, as the "Before you start:" list. */
+export function instructionsBlock(a: Activity, ids?: string[]): string {
+  const bullets = WELCOME_REQUIREMENTS.filter((r) => r.mandatory && r.applies(a) && (!ids || ids.includes(r.id))).map((r) => instructionBullet(a, r.id)).filter(Boolean)
+  return bullets.length ? `${INSTRUCTIONS_HEADING}\n${bullets.map((b) => `• ${b}`).join('\n')}` : ''
+}
+
+/** The text with the instruction bullets added: after its last bullet when it has a list, else as a "Before you start:" list at the end. */
+export function withInstructions(a: Activity, text: string, missing: { id: string }[]): string {
+  const bullets = missing.map((m) => instructionBullet(a, m.id)).filter(Boolean).map((b) => `• ${b}`)
+  if (!bullets.length) return text
+  const lines = text.trim().split('\n')
+  const last = lines.map((l) => BULLET.test(l)).lastIndexOf(true)
+  if (last >= 0) return [...lines.slice(0, last + 1), ...bullets, ...lines.slice(last + 1)].join('\n')
+  return `${text.trim()}\n\n${INSTRUCTIONS_HEADING}\n${bullets.join('\n')}`.trim()
+}
+
 /**
- * The welcome with the missing basics included, never over the 500 characters: the AI's rewrite when it fits, else the researcher's own text with the standard sentence for each missing basic added,
- * else (the two together are too long) the template welcome, which has every basic and always fits. Undefined only when nothing is missing.
+ * The welcome with what is missing included: the AI's rewrite when it fits and leaves nothing out, else the researcher's own text with the standard sentence for each missing basic added
+ * and each missing instruction added as a bullet, else (the two together are too long) the template welcome, which has everything. Undefined only when nothing is missing.
  */
-export function welcomeWithBasics(a: Activity, missing: { id: string }[], rewrite?: string): string | undefined {
+export function welcomeWithBasics(a: Activity, missing: Pick<WelcomeRequirement, 'id' | 'mandatory'>[], rewrite?: string): string | undefined {
   if (!missing.length) return undefined
-  const fits = (text: string | undefined) => (text && tidy(text).length > 0 && tidy(text).length <= WRITTEN_WELCOME_LENGTH ? tidy(text) : undefined)
-  const sentences = missing.map((m) => welcomeSentence(a, m.id))
-  const appended = sentences.every(Boolean) ? `${(a.welcome ?? '').trim()}\n\n${sentences.join(' ')}` : undefined
+  const own = (a.welcome ?? '').trim()
+  const limit = Math.max(WRITTEN_WELCOME_LENGTH, Math.min(MAX_INTRODUCTION_LENGTH, own.length + 400))
+  const fits = (text: string | undefined) => (text && tidy(text).length > 0 && tidy(text).length <= limit ? tidy(text) : undefined)
+  const basics = missing.filter((m) => !m.mandatory)
+  const sentences = basics.map((m) => welcomeSentence(a, m.id))
+  const instructions = missing.filter((m) => m.mandatory)
+  const appended = !own ? undefined : sentences.every(Boolean) ? withInstructions(a, sentences.length ? `${own}\n\n${sentences.join(' ')}` : own, instructions) : undefined
   return fits(rewrite) ?? fits(appended) ?? fits(welcomeMessage(a).body)
 }
 
-/** The welcome: what it is about, what they will do in this kind of study, how long it takes, who asks, why they were invited, voluntary, confidential, recorded. Never over 500 characters. */
+/**
+ * The welcome: what it is about, who asks and how (out loud, with follow-ups), how long it takes, what they will do in this kind of study, then the "Before you start:" instructions as bullets
+ * (a quiet place, not while driving, microphone and camera, connection), then why they were invited, voluntary, confidential, recorded. Never over `WRITTEN_WELCOME_LENGTH`.
+ */
 export function welcomeMessage(a: Activity): Message {
   const f = welcomeFacts(a)
   const copy = typeCopy(a)
@@ -171,6 +215,9 @@ export function welcomeMessage(a: Activity): Message {
   const device = type?.device === 'mobile' ? 'Please join on your phone.' : type?.device === 'desktop' ? 'Please join on a computer.' : ''
   const camera = type?.features.includes('camera-flip') && f.recorded && f.video ? 'You may be asked to turn your camera around to show us something.' : ''
   const structure = structureSentence(a)
+  // How an AI interview goes, for people taking one for the first time, and what they must do before they start (design review, 2026-12-18).
+  const aloud = f.aiModerator ? 'You answer out loud, and the moderator may ask follow-up questions.' : ''
+  const instructions = instructionsBlock(a)
   const assemble = (use: (typeof FITS)[number]) => {
     const topic = trimAt(fullTopic, use.topic)
     const about = topic ? ` about ${topic}` : ''
@@ -180,7 +227,7 @@ export function welcomeMessage(a: Activity): Message {
         : a.method === 'self-paced'
           ? `Thank you for joining! It takes ${length} to answer ${f.questions ? `${f.questions} ${plural(f.questions, 'question', 'questions')}` : 'a few questions'}${about}.`
           : `Thank you for joining! An AI moderator will ask you ${plural(f.questions, 'a question', 'a few questions')}${about}. It takes ${length}.`
-    const first = [intro, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : []), ...(use.structure && structure ? [structure] : [])].filter(Boolean).join(' ')
+    const first = [intro, aloud, ...(use.doing && doing ? [doing] : []), device, ...(use.camera && camera ? [camera] : []), ...(use.structure && structure ? [structure] : [])].filter(Boolean).join(' ')
     const second = [
       use.why && why ? `You were invited because you ${why}.` : '',
       `Taking part is voluntary: you can skip any question or stop at any time.${use.wrong ? ' There are no right or wrong answers, so share what you really think.' : ''}`,
@@ -188,7 +235,7 @@ export function welcomeMessage(a: Activity): Message {
     ]
       .filter(Boolean)
       .join(' ')
-    return `${first}\n\n${second}`
+    return [first, instructions, second].filter(Boolean).join('\n\n')
   }
   const fits = FITS.filter((use) => !use.whole || fullTopic.length <= use.topic)
   const body = fits.map(assemble).find((b) => b.length <= WRITTEN_WELCOME_LENGTH) ?? assemble(FITS[FITS.length - 1])
@@ -233,6 +280,8 @@ export const welcomeSentence = (a: Activity, item: string): string | undefined =
       return `This ${a.method === 'live-interview' ? 'session' : 'conversation'} is recorded ${f.video ? 'on video' : '(audio only)'} for this research only.`
     case 'ai':
       return 'An AI moderator will ask you the questions.'
+    case 'aloud':
+      return 'You answer out loud, and the AI moderator may ask follow-up questions.'
     case 'structure':
       return structureSentence(a)
     default:

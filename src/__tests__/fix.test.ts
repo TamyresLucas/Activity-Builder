@@ -128,7 +128,7 @@ describe('when no AI model can answer', () => {
     expect((context as { value: string }).value).toContain('Listen for the specifics they name') // written from how the question is asked (“What made you…”)
     expect(await fixWithAI(a, findingsOf(a, 'c1', 'ERR-5'))).toEqual({ kind: 'question-options', questionId: 'c1', value: ['Price', 'Taste'] })
     const bare = { ...a, welcome: 'Hi', goodbye: 'Bye' }
-    const welcome = allFindings(bare).find((f) => f.target === 'welcome' && f.part !== 'title')
+    const welcome = allFindings(bare).find((f) => f.rule === 'QLT-WEL')
     expect(welcome).toBeDefined()
     out()
     expect(await fixWithAI(bare, [welcome!])).toMatchObject({ kind: 'meta', field: 'welcome', value: expect.stringContaining('It takes up to') })

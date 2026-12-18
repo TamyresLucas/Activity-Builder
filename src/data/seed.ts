@@ -50,7 +50,7 @@ const aiInterviewBase = (): Activity => ({
   collectInterest: false,
   welcomeTitle: 'Welcome',
   welcome:
-    'Thank you for joining! An AI moderator will ask you a few questions about why you subscribe to a meal kit service and what keeps you subscribed. It takes up to 10 minutes. We start with open questions, then get more specific. The conversation is recorded for this research only, and your answers stay confidential.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think.',
+    'Thank you for joining! An AI moderator will ask you a few questions about why you subscribe to a meal kit service and what keeps you subscribed. It takes up to 10 minutes. You answer out loud, and the moderator may ask follow-up questions. We start with open questions, then get more specific.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
   goodbyeTitle: 'Thank you',
   goodbye:
     'Thank you for taking part! Your answers will help us make our meal kits better.\n\nWe really appreciate your time.',
@@ -175,7 +175,7 @@ const selfPacedBase = (): Activity => ({
   redirectUrl: '',
   collectInterest: false,
   welcomeTitle: 'Welcome',
-  welcome: 'Thanks for taking a few minutes to tell us about your weeknight dinners and how meal kits fit in.\n\nYour answers are confidential and only used for this research. Taking part is voluntary: you can skip any question or stop at any time.',
+  welcome: 'Thanks for taking a few minutes to tell us about your weeknight dinners and how meal kits fit in.\n\nYour answers are confidential and only used for this research. Taking part is voluntary: you can skip any question or stop at any time.\n\nBefore you start:\n• Don’t take part while driving.',
   goodbyeTitle: 'Thank you',
   goodbye: 'Thank you for your answers! They help us make our meal kits better.',
   goal: 'Learn how subscribers plan, cook and share weeknight dinners, and where meal kits fit in.',
@@ -220,7 +220,7 @@ const liveInterviewBase = (): Activity => ({
   collectInterest: false,
   welcomeTitle: 'Welcome',
   welcome:
-    'Thank you for taking the time to join us today.\n\nThe purpose of this session, which takes about 30 minutes, is to understand why people stay with or leave a meal kit.\n\nWith your permission, we would like to record this session; the recording is confidential and only used for this research. Taking part is voluntary, so you can skip any question or stop at any time. Is that okay with you?',
+    'Thank you for taking the time to join us today.\n\nThe purpose of this session, which takes about 30 minutes, is to understand why people stay with or leave a meal kit.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nWith your permission, we would like to record this session; the recording is confidential and only used for this research. Taking part is voluntary, so you can skip any question or stop at any time. Is that okay with you?',
   goodbyeTitle: 'Thank you',
   goodbye: 'Thank you for your time. We will send your thank-you gift within a week.',
   goal: 'Understand in depth why subscribers stay or cancel, in a moderated conversation.',

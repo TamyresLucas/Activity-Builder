@@ -6,7 +6,7 @@ import { buildActivity, defaultContext, type Proposal } from '../ai/intake'
 import type { Activity, Question } from '../types'
 import { messagesKey } from '../ai/wording'
 import { allFindings, evaluate, activityFindings, worstOf } from './evaluate'
-import { missingWelcomeItems } from './welcome'
+import { missingWelcomeInstructions, missingWelcomeItems } from './welcome'
 import { BAND_MESSAGES, DEDUCTION, ERROR_DEDUCTION, MAX_DEDUCTION_PER_TARGET, bandOf } from './score'
 
 /** The AI interview sample with `q` as its only question (and the context filled so it is otherwise clean). */
@@ -426,18 +426,37 @@ describe('the welcome message basics', () => {
   const missing = (a: Activity) => missingWelcomeItems(a).map((m) => m.id)
 
   it('asks an AI interview for what it is about, the time, privacy, that it is voluntary, the AI and the recording', () => {
-    expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'structure', 'ai'])
+    expect(missing(withWelcome('Thanks for joining the study!'))).toEqual(['topic', 'time', 'confidentiality', 'voluntary', 'recording', 'structure', 'ai', 'aloud'])
     expect(missing(base)).toEqual([])
   })
   it('only asks for what applies to the method (no AI or recording for a self-paced study)', () => {
     const self = seedActivityFor('self-paced')
     expect(missingWelcomeItems({ ...self, welcome: 'Hi there, thanks for joining.' }).map((m) => m.id)).toEqual(['topic', 'time', 'confidentiality', 'voluntary'])
   })
+  it('ERR-20 blocks a welcome without the instructions respondents must follow, and Apply adds them as bullets', () => {
+    const a = withWelcome('Thanks for joining the study!')
+    const f = evaluate(a).findings.find((x) => x.rule === 'ERR-20')
+    expect(f).toMatchObject({ severity: 'blocking', target: 'welcome', headline: 'Add to the welcome: a quiet, private place, not while driving, microphone and camera, a stable connection.' })
+    expect(f?.suggestion?.value).toBe(
+      "Thanks for joining the study!\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don't take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.",
+    )
+    // A list the researcher started gets the missing bullets after its last one.
+    const started = withWelcome('Hi!\n\nBefore you start:\n- Find a quiet place.\n- Use a stable connection.\n\nThanks!')
+    expect(evaluate(started).findings.find((x) => x.rule === 'ERR-20')?.suggestion?.value).toBe(
+      "Hi!\n\nBefore you start:\n- Find a quiet place.\n- Use a stable connection.\n• Don't take part while driving.\n• Allow your microphone and camera when your browser asks.\n\nThanks!",
+    )
+    // Audio only asks for the microphone; a self-paced study only for not driving.
+    expect(missingWelcomeInstructions(withWelcome('Find a quiet place. Do not drive. Allow your microphone. Use a good connection.', { options: { ...base.options, recordVideo: false } }))).toEqual([])
+    expect(missingWelcomeInstructions({ ...seedActivityFor('self-paced'), welcome: 'Hi there.' }).map((m) => m.id)).toEqual(['driving'])
+    // An empty welcome gives none of them.
+    expect(evaluate(withWelcome('')).findings.some((x) => x.rule === 'ERR-20')).toBe(true)
+    expect(evaluate(base).findings.some((x) => x.rule === 'ERR-20')).toBe(false)
+  })
   it('QLT-WEL lists what is missing, is medium from three missing and offers the AI rewrite when it is for this text', () => {
     const a = withWelcome('Thanks for joining the study!')
     const f = evaluate(a).findings.find((x) => x.rule === 'QLT-WEL')
     expect(f).toMatchObject({ impact: 'medium', target: 'welcome', part: 'body', summary: 'Add the basics respondents expect before they start.' })
-    expect(f?.headline).toBe('Tell them what the study is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded, how the interview is structured and that an AI moderator runs it.')
+    expect(f?.headline).toBe('Tell them what the study is about, how long it takes, how answers are kept private and used, that taking part is voluntary, that the session is recorded, how the interview is structured, that an AI moderator runs it and that they answer out loud and may get follow-up questions.')
     expect(f?.detail).toBeUndefined()
     expect(f?.suggestion).toBeUndefined()
     const reviewed: Activity = { ...a, messageReview: { key: messagesKey(a), welcome: { note: 'Added the basics.', suggestion: 'Thanks for joining! In about 10 minutes an AI moderator will ask about meal kits…' } } }
@@ -455,7 +474,7 @@ describe('severity: Blocking, Warning, Advisory', () => {
     expect(f.find((x) => x.rule === 'ERR-2')?.severity).toBe('warning')
     const issues = allFindings(issuesSeedActivity())
     for (const x of issues) {
-      if (x.category === 'error') expect(x.severity).toBe(x.rule === 'ERR-7' ? 'blocking' : 'warning')
+      if (x.category === 'error') expect(x.severity).toBe(x.rule === 'ERR-7' || x.rule === 'ERR-20' ? 'blocking' : 'warning')
       else expect(x.severity).toBe(x.impact === 'high' || x.impact === 'medium' ? 'warning' : 'advisory')
     }
     expect(issues.some((x) => x.severity === 'warning')).toBe(true)

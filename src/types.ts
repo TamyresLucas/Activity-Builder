@@ -396,8 +396,11 @@ export const DEFAULT_FOLLOW_UPS = 2
 /** The welcome screen may be up to 2,000 characters and the exit (goodbye) message up to 800 (Tamy and Zolin, 2026-11-05; they were 4,000 from 2026-11-04, and 500 and 800 before). */
 export const MAX_INTRODUCTION_LENGTH = 2000
 export const MAX_EXIT_LENGTH = 800
-/** The length the welcome the app writes itself stays within: a spoken introduction is short, whatever the limit the researcher may type up to. */
-export const WRITTEN_WELCOME_LENGTH = 500
+/**
+ * The length the welcome the app writes itself stays within, whatever the limit the researcher may type up to. 900 since the "Before you start:" instructions joined it
+ * (design review, 2026-12-18); 500 before.
+ */
+export const WRITTEN_WELCOME_LENGTH = 900
 /** The activity's name: 3 to 50 characters (spaces at the ends don't count). */
 export const NAME_LENGTH = { min: 3, max: 50 }
 /** A name as it may be saved: spaces tidied and, when too long, cut at a word. Empty when it is then too short (the caller keeps the name it had). */

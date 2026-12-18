@@ -126,7 +126,7 @@ describe('the messages follow the research method', () => {
     expect(welcomeMessage(video(true)).body).toContain('turn your camera around')
     expect(welcomeMessage(video(false)).body).not.toContain('turn your camera around')
   })
-  it('gives way when the welcome would pass 500 characters: what they will do and the essentials stay', () => {
+  it('gives way when the welcome would pass its length limit: what they will do and the essentials stay', () => {
     const long = { goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.` }
     const body = welcomeMessage(typed('concept-testing', { ...long, options: { ...base.options, recordVideo: true } })).body
     expect(body.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
@@ -141,7 +141,7 @@ describe('the messages follow the research method', () => {
     expect(goodbyeMessage(typed('concept-testing')).body).toContain('We really appreciate your reactions to the ideas and your time.')
     expect(goodbyeMessage(typed(undefined)).body).toContain('We really appreciate your time.')
   })
-  it('stays within the 500 characters of a welcome message for every method, even with a long goal and audience', () => {
+  it('stays within the length limit of a welcome message for every method, even with a long goal and audience', () => {
     const long = {
       goal: `Understand ${'why people choose between several meal kit services in their weekly routine '.repeat(2)}so that we can improve it.`,
       audienceDescription: 'Adults who have subscribed to a meal kit service for more than three months and who cook at home several times every single week.',
@@ -153,6 +153,10 @@ describe('the messages follow the research method', () => {
       // The essentials survive whatever is dropped to fit.
       expect(body, t.id).toContain('Taking part is voluntary')
       expect(body, t.id).toContain('confidential')
+      // So do the instructions they must follow, as bullets.
+      expect(body, t.id).toContain('Before you start:\n• Find a quiet, private place')
+      expect(body, t.id).toContain("• Don't take part while driving.")
+      expect(body, t.id).toContain('• Allow your microphone and camera when your browser asks.')
     }
   })
 })

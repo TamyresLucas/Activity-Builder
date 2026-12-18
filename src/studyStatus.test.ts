@@ -26,6 +26,7 @@ describe('what keeps a study from being published', () => {
   it('is a study shorter than 5 minutes or with no question', () => {
     const a = filled()
     expect(draftReasons({ ...a, questions: [] })).toContain('Add a question')
+    expect(draftReasons({ ...a, welcome: 'Thanks for joining!' })).toContain('Add the “Before you start” instructions to the welcome')
     expect(draftReasons({ ...a, questions: [{ ...a.questions[0], kind: 'select-one', options: ['A', 'B'], followUps: 0 }] })).toContain('Make the study at least 5 minutes long')
   })
 })
@@ -53,7 +54,7 @@ describe('studyStatus', () => {
 
 describe('a published study that is edited', () => {
   it('becomes a Draft, version 2, that can be published', () => {
-    const a = { ...publish(filled()), welcome: 'A new welcome' }
+    const a = { ...publish(filled()), welcome: `A new welcome.\n\n${filled().welcome}` }
     expect(studyStatus(a)).toBe('draft')
     expect(draftVersion(a)).toBe(2)
     expect(canPublish(a)).toBe(true)

@@ -9,7 +9,7 @@ import { chooseResearchType } from '../intake/researchType'
 import { settingsSteps } from '../intake/steps'
 import { RESEARCH_TYPES, TYPE_TEMPLATES, addCustomResearchType, allResearchTypes, applyDevices, detectResearchType, deviceReason, fitsMode, isResearchTypeId, rankResearchTypes, researchTypeChoices, researchTypeInfo, researchTypeSummary, type ResearchTypeInfo } from '../researchTypes'
 import { activityReducer, type ActivityAction, type ActivityState } from '../state/activityReducer'
-import type { Activity } from '../types'
+import { WRITTEN_WELCOME_LENGTH, type Activity } from '../types'
 import { FEATURES, enableAllFeatures, restoreFeatures } from '../features'
 
 // These tests cover the parts switched off in the prototype (2026-11-13): they run with them on, so the behaviour is kept for when they come back.
@@ -398,7 +398,7 @@ describe('the welcome and goodbye of a new study', () => {
     const a = buildActivity(noQuestions({ researchType: 'concept-testing' }), 'ai-interview', 'P')
     expect(a.welcome).toContain('You will see a few ideas')
     expect(a.goodbye).toContain('your reactions to the ideas')
-    expect(a.welcome.length).toBeLessThanOrEqual(500)
+    expect(a.welcome.length).toBeLessThanOrEqual(WRITTEN_WELCOME_LENGTH)
   })
   it('name the device when the method restricts it', () => {
     const a = buildActivity(noQuestions({ researchType: 'test-mobile' }), 'ai-interview', 'P')

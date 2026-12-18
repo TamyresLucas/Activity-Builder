@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-09",
+  "syncedAt": "2026-12-18",
   "prompts": {
     "answer-options": "9641c8aa1fa5",
     "background-context-write": "eb2090cf36df",
@@ -8,8 +8,8 @@
     "chat-assistant": "5a9e8b2314f1",
     "chat-quality-review": "84c28c217008",
     "document-read": "0de3a5d429ca",
-    "fix": "e207b435aeb7",
-    "improve-content": "09e5b4ab1143",
+    "fix": "db0e82f11afa",
+    "improve-content": "8d2fa8bc4fd0",
     "improve-repair": "0c324c2bab29",
     "intake-agent": "500dd8f87310",
     "intake-clarify": "ca283a488431",
@@ -27,7 +27,7 @@
     "shorten-interview": "2175dffe0d26",
     "study-naming": "610ca15fbef1",
     "translation-fallback": "e738579a4477",
-    "welcome-goodbye-review": "c70358cc8bc0",
+    "welcome-goodbye-review": "20d7edc28f5f",
     "wording-review": "43ab812fc6f5"
   }
 }

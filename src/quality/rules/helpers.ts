@@ -71,6 +71,7 @@ const SUMMARIES: Record<string, string> = {
   'ERR-9': 'Unsupported option.',
   'ERR-12': 'Over the question limit.',
   'ERR-19': 'Message too long.',
+  'ERR-20': 'Add the instructions respondents must follow.',
   'ERR-K': 'Question type not available.',
   'CNT-6': 'Remove scripted transition.',
   'QLT-4': 'Shorten the interview.',

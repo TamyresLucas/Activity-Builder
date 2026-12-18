@@ -13,7 +13,7 @@ import { coverageKey } from './wording'
  * The built-in checks whose fix is mechanical, so a study the AI built or improved ("Improve it") lands in the builder with nothing to fix (Tamy, 2026-11-10). No model is asked: the AI reads
  * before landing were stopped on 2026-11-02 to keep creation at a few calls. What needs judgment (the type a method excludes, a question the researcher wrote that repeats another) is left to them.
  */
-const TIDY_RULES = new Set(['ERR-5', 'ERR-6', 'ERR-8', 'ERR-9', 'ERR-16', 'CNT-6', 'QLT-4', 'QLT-DEV', 'QLT-L1', 'QLT-L3', 'QLT-L4', 'QLT-OBJSPLIT', 'QLT-WEL'])
+const TIDY_RULES = new Set(['ERR-5', 'ERR-6', 'ERR-8', 'ERR-9', 'ERR-16', 'CNT-6', 'QLT-4', 'QLT-DEV', 'QLT-L1', 'QLT-L3', 'QLT-L4', 'QLT-OBJSPLIT', 'QLT-WEL', 'ERR-20'])
 const PASSES = 3
 
 const run = (activity: Activity, actions: ActivityAction[]): Activity => {
@@ -116,7 +116,7 @@ function fixFor(activity: Activity, f: Finding): ActivityAction[] | null {
     return written ? actionsFor(activity, { kind: 'objectives', objectives: written.objectives, links: written.links }) : null
   }
   // A welcome the researcher wrote is theirs: the build never swaps it for the standard sentences (Tamy, 2026-12-08: Lev's welcome was replaced at Build); the quality check still notes what it lacks.
-  if (f.rule === 'QLT-WEL' && !activity.inferred?.includes('welcome')) return null
+  if ((f.rule === 'QLT-WEL' || f.rule === 'ERR-20') && !activity.inferred?.includes('welcome')) return null
   // The welcome basics and the interview's length have a rules fix of their own (the standard sentences; lower probe depth on the later questions).
   const result = f.rule === 'QLT-WEL' || f.rule === 'QLT-4' ? fallbackFix(activity, [f]) : fixByRules(activity, [f])
   return result ? actionsFor(activity, result) : null

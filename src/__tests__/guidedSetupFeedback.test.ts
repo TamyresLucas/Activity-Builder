@@ -60,7 +60,7 @@ const activity = (questions: Activity['questions']): Activity =>
     audienceDescription: 'Adults in the United States who take music lessons now or took them in the last two years.',
     learningObjectives: [],
     questions,
-    welcome: 'Welcome',
+    welcome: "Welcome\n\nBefore you start:\n• Find a quiet, private place.\n• Don't take part while driving.\n• Allow your microphone and camera.\n• Use a stable internet connection.",
     goodbye: 'Thank you',
     options: { language: 'en' },
   }) as unknown as Activity

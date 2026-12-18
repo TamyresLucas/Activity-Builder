@@ -1,5 +1,6 @@
 import { contentKey } from './builtContent'
 import { estimateMinutes } from './methods'
+import { missingWelcomeInstructions } from './quality/welcome'
 import { type Activity, type Question } from './types'
 
 /** A study's status (Tamy, 2026-12-14: only Draft, Published and Complete; "Ready for launch" is gone). */
@@ -14,9 +15,10 @@ const isChoice = (q: Pick<Question, 'kind'>) => q.kind === 'select-one' || q.kin
 
 /**
  * What still keeps a study from being published, in the researcher's words; empty when it can be. It needs: the mandatory fields filled (the study name and research goal, the two
- * Create from scratch requires), at least one question, no empty question, no choice question with an empty choice or fewer than 2 choices, and at least 5 minutes.
+ * Create from scratch requires), at least one question, no empty question, no choice question with an empty choice or fewer than 2 choices, at least 5 minutes, and a welcome
+ * that gives the instructions respondents must follow (ERR-20: a quiet place, not while driving, microphone and camera, connection; design review, 2026-12-18).
  */
-export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes'>): string[] {
+export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes' | 'welcome' | 'welcomeTitle' | 'options'>): string[] {
   const out: string[] = []
   if (!a.name.trim()) out.push('Add a study name')
   if (!a.goal.trim()) out.push('Add a research goal')
@@ -25,6 +27,7 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   if (a.questions.some((q) => !q.text.trim())) out.push('Fill in every question')
   if (questions.some((q) => isChoice(q) && (q.options.some((o) => !o.trim()) || q.options.length < 2))) out.push('Fill in every choice (at least 2 per question)')
   if (estimateMinutes(a) < READY_MIN_MINUTES) out.push(`Make the study at least ${READY_MIN_MINUTES} minutes long`)
+  if (missingWelcomeInstructions(a as Activity).length) out.push('Add the “Before you start” instructions to the welcome')
   return out
 }
 
