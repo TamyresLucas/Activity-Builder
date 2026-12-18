@@ -18,10 +18,17 @@ describe('what keeps a study from being published', () => {
   it('is an empty goal, question or choice', () => {
     const a = filled()
     expect(draftReasons({ ...a, goal: ' ' })).toContain('Add a research goal')
-    expect(draftReasons({ ...a, questions: [...a.questions, { ...a.questions[0], id: 'x', text: '' }] })).toContain('Fill in every question')
+    const n = a.questions.length + 1
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...a.questions[0], id: 'x', text: '' }] })).toContain(`Fill in or remove question ${n}`)
     const base = { ...a.questions[0], id: 'c', kind: 'select-one' as const, text: 'Pick one' }
-    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes', ''] }] })).toContain('Fill in every choice (at least 2 per question)')
-    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes'] }] })).toContain('Fill in every choice (at least 2 per question)')
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes', ''] }] })).toContain(`Fill in or remove option 2 from question ${n}`)
+    expect(draftReasons({ ...a, questions: [...a.questions, { ...base, options: ['Yes'] }] })).toContain(`Add at least 2 options to question ${n}`)
+  })
+  it('names each question missing its Guidance for AI moderator, where the question shows it', () => {
+    const a = filled()
+    const open = a.questions.findIndex((q) => q.kind === 'open-end')
+    const questions = a.questions.map((q, i) => (i === open ? { ...q, aiContext: ' ' } : q))
+    expect(draftReasons({ ...a, questions })).toContain(`Add guidance for the AI moderator to question ${open + 1}`)
   })
   it('is a study shorter than 5 minutes or with no question', () => {
     const a = filled()

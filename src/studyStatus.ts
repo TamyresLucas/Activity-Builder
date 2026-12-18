@@ -1,5 +1,5 @@
 import { contentKey } from './builtContent'
-import { estimateMinutes } from './methods'
+import { estimateMinutes, hasFollowUps, METHODS } from './methods'
 import { missingWelcomeInstructions } from './quality/welcome'
 import { type Activity, type Question } from './types'
 
@@ -15,7 +15,8 @@ const isChoice = (q: Pick<Question, 'kind'>) => q.kind === 'select-one' || q.kin
 
 /**
  * What still keeps a study from being published, in the researcher's words; empty when it can be. It needs: the mandatory fields filled (the study name and research goal, the two
- * Create from scratch requires), at least one question, no empty question, no choice question with an empty choice or fewer than 2 choices, at least 5 minutes, and a welcome
+ * Create from scratch requires), at least one question, no empty question, no choice question with an empty choice or fewer than 2 choices, Guidance for AI moderator on every
+ * question that shows it, at least 5 minutes, and a welcome
  * that gives the instructions respondents must follow (ERR-20: a quiet place, not while driving, microphone and camera, connection; design review, 2026-12-18).
  */
 export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | 'method' | 'welcomeMinutes' | 'goodbyeMinutes' | 'welcome' | 'welcomeTitle' | 'options'>): string[] {
@@ -24,8 +25,19 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
   if (!a.goal.trim()) out.push('Add a research goal')
   const { questions } = a
   if (!questions.length) out.push('Add a question')
-  if (a.questions.some((q) => !q.text.trim())) out.push('Fill in every question')
-  if (questions.some((q) => isChoice(q) && (q.options.some((o) => !o.trim()) || q.options.length < 2))) out.push('Fill in every choice (at least 2 per question)')
+  // One line per field, naming the question and option (Tamy, 2026-12-18: "Fill in or remove question 2", "Fill in or remove option 1 from question 3").
+  questions.forEach((q, i) => {
+    const n = i + 1
+    if (!q.text.trim()) out.push(`Fill in or remove question ${n}`)
+    if (isChoice(q)) {
+      q.options.forEach((o, j) => {
+        if (!o.trim()) out.push(`Fill in or remove option ${j + 1} from question ${n}`)
+      })
+      if (q.options.length < 2) out.push(`Add at least 2 options to question ${n}`)
+    }
+    // Guidance for AI moderator is mandatory wherever the question panel shows it (Tamy, 2026-12-18).
+    if (METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && !q.aiContext.trim()) out.push(`Add guidance for the AI moderator to question ${n}`)
+  })
   if (estimateMinutes(a) < READY_MIN_MINUTES) out.push(`Make the study at least ${READY_MIN_MINUTES} minutes long`)
   if (missingWelcomeInstructions(a as Activity).length) out.push('Add the “Before you start” instructions to the welcome')
   return out

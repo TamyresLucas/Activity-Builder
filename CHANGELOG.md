@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- Publish's error names each field to fix: "Fill in or remove question 2", "Fill in or remove option 1 from question 3", "Add at least 2 options to question 3", and "Add guidance for the AI moderator to question 1", now mandatory wherever the question shows it. The Draft tag's reasons use the same lines.
 - **Deployed** deploy-2026-12-18-8: 150791a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The welcome tells respondents how an AI interview works (they answer out loud, the moderator may follow up) and gives a "Before you start:" bullet list of what they must do (quiet, private place; not while driving; microphone and camera; stable connection); a study can't be published until its welcome has them, and Apply adds the missing ones. The AI's welcome writing, review and Fix follow the same standard: prompts welcome-goodbye-review, improve-content and fix edited in Braintrust (models unchanged); Claude doc updated.
 - **Deployed** deploy-2026-12-18-7: 79fe136 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
