@@ -1,4 +1,5 @@
 import { contentKey } from './builtContent'
+import { isDeadVideo } from './youtube'
 import { estimateMinutes, hasFollowUps, METHODS } from './methods'
 import { missingWelcomeInstructions } from './quality/welcome'
 import { type Activity, type Question } from './types'
@@ -35,6 +36,11 @@ export function draftReasons(a: Pick<Activity, 'name' | 'goal' | 'questions' | '
       })
       if (q.options.length < 2) out.push(`Add at least 2 options to question ${n}`)
     }
+    // A stimulus respondents can't see blocks Publish (Tamy, 2026-12-18): an uploaded video whose file didn't outlive the session, or a YouTube video
+    // removed or made private since it was added.
+    const st = q.stimulus
+    if (st?.youtube && isDeadVideo(st.youtube.id)) out.push(`Replace or remove the video in question ${n}: it no longer plays on YouTube`)
+    else if (st && !st.youtube && !st.url) out.push(`Add the ${st.kind} to question ${n} again, or remove it`)
     // Guidance for AI moderator is mandatory wherever the question panel shows it (Tamy, 2026-12-18).
     if (METHODS[a.method].aiModerator && hasFollowUps(a.method, q.kind) && !q.aiContext.trim()) out.push(`Add guidance for the AI moderator to question ${n}`)
   })

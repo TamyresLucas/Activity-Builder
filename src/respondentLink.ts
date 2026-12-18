@@ -37,7 +37,7 @@ export interface RespondentQuestion {
   aiContext: string
   /** The learning objective this question serves, as text. */
   objective?: string
-  stimulus?: { kind: 'image' | 'video'; name: string; url?: string; caption?: string }
+  stimulus?: { kind: 'image' | 'video'; name: string; url?: string; caption?: string; youtube?: { id: string; start?: number } }
   randomizeChoices?: boolean
   /** Open-ended: on a phone the respondent may switch to the back camera (the builder's setting, only where the study records video and allows phones). */
   cameraFlip?: boolean
@@ -105,7 +105,7 @@ export interface BuilderActivityLike {
     followUps: number
     aiContext: string
     objectiveId?: string
-    stimulus?: { kind: 'image' | 'video'; name: string; url?: string; caption?: string }
+    stimulus?: { kind: 'image' | 'video'; name: string; url?: string; caption?: string; youtube?: { id: string; start?: number } }
     randomizeChoices?: boolean
     cameraFlip?: boolean
     url?: string
@@ -152,7 +152,7 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
         followUps: q.kind === 'screen-recording' ? 0 : q.followUps,
         aiContext: q.aiContext,
         ...(objective ? { objective } : {}),
-        ...(q.stimulus ? { stimulus: { kind: q.stimulus.kind, name: q.stimulus.name, ...(keepUrl ? { url: q.stimulus.url } : {}), ...(q.stimulus.caption ? { caption: q.stimulus.caption } : {}) } } : {}),
+        ...(q.stimulus ? { stimulus: { kind: q.stimulus.kind, name: q.stimulus.name, ...(keepUrl ? { url: q.stimulus.url } : {}), ...(q.stimulus.caption ? { caption: q.stimulus.caption } : {}), ...(q.stimulus.youtube ? { youtube: { id: q.stimulus.youtube.id, ...(q.stimulus.youtube.start ? { start: q.stimulus.youtube.start } : {}) } } : {}) } } : {}),
         ...(q.randomizeChoices ? { randomizeChoices: true } : {}),
         ...(q.cameraFlip && q.kind === 'open-end' && a.options.mobile && a.options.recordVideo ? { cameraFlip: true } : {}),
         ...(q.url ? { url: q.url } : {}),

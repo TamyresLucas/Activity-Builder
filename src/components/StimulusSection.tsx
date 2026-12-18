@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileUploadItem, FileUploadZone } from '@discuss-ds/ui'
-import { Image } from '@phosphor-icons/react'
+import { Button, FileUploadItem, FileUploadZone, ToastInline } from '@discuss-ds/ui'
+import { Image, YoutubeLogo } from '@phosphor-icons/react'
 import { formatBytes, readStimulus } from '../lib'
 import { Stimulus } from './questions/Stimulus'
 import type { Stimulus as StimulusData } from '../types'
+import { YouTubeDialog } from './YouTubeDialog'
+
+/** The competitors' limit for an image or GIF (Outset's 20 MB; Tamy, 2026-12-18: "use same limit as competitors"). */
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif']
 
 /** Prototype timing: the upload "takes" 3 s, shows as complete for 1 s, then becomes the media preview. */
 const UPLOAD_MS = 3000
@@ -28,6 +33,8 @@ interface Props {
  */
 export function StimulusSection({ stimulus, onChange }: Props) {
   const [upload, setUpload] = useState<Upload | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const [linking, setLinking] = useState(false)
   const timers = useRef<number[]>([])
 
   const cancel = () => {
@@ -42,6 +49,16 @@ export function StimulusSection({ stimulus, onChange }: Props) {
 
   const start = (file: File) => {
     cancel()
+    // Images and GIFs only: a video is a YouTube link (Tamy, 2026-12-18).
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setRefused(file.type.startsWith('video/') ? `${file.name} is a video. Add videos as a YouTube link.` : `${file.name} isn’t a PNG, JPEG or GIF.`)
+      return
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setRefused(`${file.name} is ${formatBytes(file.size)}. Images and GIFs can be up to 20 MB.`)
+      return
+    }
+    setRefused(null)
     const loaded = readStimulus(file)
     const info = { name: file.name, size: formatBytes(file.size) }
     setUpload({ ...info, progress: 0, phase: 'uploading' })
@@ -83,14 +100,33 @@ export function StimulusSection({ stimulus, onChange }: Props) {
     )
   }
   return (
-    <FileUploadZone
-      title="Upload an image or a video"
-      // Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type.
-      // GIF and more video formats added at the design review (2026-12-18).
-      hint="MP4, MOV, WebM, PNG, JPEG and GIF. Respondents see it with this question, open-ended or closed."
-      icon={<Image size={24} aria-hidden />}
-      accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/gif"
-      onFiles={([file]) => file && start(file)}
-    />
+    <div className="flex flex-col gap-2">
+      <FileUploadZone
+        title="Upload an image or GIF"
+        // Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type.
+        hint="PNG, JPEG or GIF, up to 20 MB. Respondents see it with this question, open-ended or closed."
+        icon={<Image size={24} aria-hidden />}
+        accept={IMAGE_TYPES.join(',')}
+        onFiles={([file]) => file && start(file)}
+      />
+      {/* Beside the zone, not inside it: the zone is a label, and a button in it would take every click on the zone. */}
+      <Button variant="ghost" size="sm" className="self-start" onClick={() => setLinking(true)}>
+        <YoutubeLogo size={16} aria-hidden />
+        Add a YouTube link
+      </Button>
+      {refused && (
+        <ToastInline variant="destructive" role="alert" onClose={() => setRefused(null)} closeLabel="Dismiss">
+          {refused}
+        </ToastInline>
+      )}
+      <YouTubeDialog
+        open={linking}
+        onOpenChange={setLinking}
+        onAdd={(next) => {
+          setRefused(null)
+          onChange(next)
+        }}
+      />
+    </div>
   )
 }

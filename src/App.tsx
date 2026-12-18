@@ -4,7 +4,7 @@ import { useWidePopups } from './components/useWidePopups'
 import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
@@ -92,6 +92,7 @@ import { translateErrorMessage } from './translate/engine'
 import { TranslationSyncContext, scopeId, type TranslationSync } from './translationSync'
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
+import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -385,9 +386,11 @@ export default function App() {
    */
   const [publishNote, setPublishNote] = useState<{ n: number; variant: 'success' | 'destructive'; title: string; description?: string; reasons?: string[] } | null>(null)
   /** Publish, from the top bar or the Overview's More menu: asks to confirm when the study can be published, else says why it can't. */
-  const requestPublish = (id: string) => {
+  const requestPublish = async (id: string) => {
     const target = activityById(id)
     if (!target) return
+    // A YouTube video can be removed or made private at any time, so Publish checks them again first (Tamy, 2026-12-18).
+    await checkVideos(youtubeIds(target))
     const blocked = publishBlocked(target)
     if (blocked) setPublishNote((p) => ({ n: (p?.n ?? 0) + 1, variant: 'destructive', ...blocked }))
     else setPublishing(id)
@@ -439,6 +442,29 @@ export default function App() {
     if (viewLanguage && !availableLanguages(activity.options).includes(viewLanguage)) setViewLanguage(null)
   }, [activity.options, viewLanguage])
   const view = useMemo(() => translatedView(activity, viewLanguage), [activity, viewLanguage])
+  // Videos that no longer play re-render the study, so its status and Publish's reasons follow.
+  useSyncExternalStore(subscribeDeadVideos, deadVideosVersion)
+  // Opening a study checks its YouTube videos, and tells the researcher which questions' videos no longer play (Tamy, 2026-12-18: notify, and block Publish until fixed).
+  useEffect(() => {
+    const ids = youtubeIds(activity)
+    if (!ids.length) return
+    let live = true
+    void checkVideos(ids).then((gone) => {
+      if (!live || !gone.length) return
+      const numbers = activity.questions.flatMap((q, i) => (q.stimulus?.youtube && gone.includes(q.stimulus.youtube.id) ? [i + 1] : []))
+      setPublishNote((p) => ({
+        n: (p?.n ?? 0) + 1,
+        variant: 'destructive',
+        title: numbers.length === 1 ? `The video in question ${numbers[0]} of “${activity.name}” no longer plays` : `Videos in questions ${numbers.join(', ')} of “${activity.name}” no longer play`,
+        description: 'They were removed or made private on YouTube. Replace or remove them to publish the study; respondents skip those questions until then.',
+      }))
+    })
+    return () => {
+      live = false
+    }
+    // Checked once per study opened, not on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.id])
   // Edits made in a translated view go to the translation; structure and settings are shared with the written language.
   const viewDispatch = useCallback(
     (action: ActivityAction) => routeAction(activity, viewLanguage, action).forEach(dispatch),
@@ -2072,3 +2098,6 @@ function NoticeTimer({ onDone, ms = 8000 }: { onDone: () => void; ms?: number })
   }, [])
   return null
 }
+
+/** The YouTube videos a study's questions show. */
+const youtubeIds = (a: Activity): string[] => a.questions.flatMap((q) => (q.stimulus?.youtube ? [q.stimulus.youtube.id] : []))

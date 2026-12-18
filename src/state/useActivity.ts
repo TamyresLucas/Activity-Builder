@@ -34,7 +34,7 @@ function restoreStimulus(q: Question): Question {
   if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
   const kind = s.kind ?? (/\.(mp4|mov|webm)$/i.test(s.name) ? 'video' : 'image')
   const url = s.url?.startsWith('blob:') ? undefined : s.url
-  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, caption: s.caption ?? DEFAULT_CAPTION[kind] } }
+  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, ...(s.youtube?.id ? { youtube: s.youtube } : {}), caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
 /**

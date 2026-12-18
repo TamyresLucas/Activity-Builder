@@ -109,12 +109,16 @@ export interface Question {
   cameraFlip?: boolean
 }
 
-/** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
+/**
+ * An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (an uploaded video, from before YouTube
+ * links). A YouTube video (Tamy, 2026-12-18) has `youtube`; its `name` is the video's title, `size` its length ('' when unknown) and `url` its thumbnail.
+ */
 export interface Stimulus {
   name: string
   size: string
   kind: 'image' | 'video'
   url?: string
+  youtube?: { id: string; start?: number; seconds?: number }
   /** What the AI moderator says when it shows the stimulus. */
   caption?: string
 }

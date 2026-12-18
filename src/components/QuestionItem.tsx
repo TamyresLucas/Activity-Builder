@@ -240,7 +240,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         )}
         {question.stimulus && METHODS[method].aiModerator && (
           <StimulusCard
-            thumbnail={question.stimulus.kind === 'image' ? question.stimulus.url : undefined}
+            thumbnail={question.stimulus.kind === 'image' || question.stimulus.youtube ? question.stimulus.url : undefined}
             thumbnailAlt={question.stimulus.name}
             icon={question.stimulus.kind === 'video' ? <VideoCamera size={24} aria-hidden /> : undefined}
             caption={question.stimulus.caption}
