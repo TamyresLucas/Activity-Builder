@@ -77,7 +77,6 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   PencilSimpleLine,
-  SidebarSimple,
   SmileyMeh,
   Sliders,
   Tag as TagIcon,
@@ -194,13 +193,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       </NavRail>
       {/* Right of the organization rail (its "D" sits level with the bar, Tamy 2026-12-01): the top bar, then the project navigation and the page under it. */}
       <div className="flex min-w-0 flex-1 flex-col">
-      <OverviewTopBar project={project} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+      <OverviewTopBar project={project} />
       <div className="flex min-h-0 flex-1">
       {/* Hidden below md, where the page has no room for it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
-          column that turned into a rail): expanded, a card of rows; collapsed (the top bar's button), a card of icon squares with tooltips that opens over the page
-          while the mouse is on it. No header of its own: the top bar above holds the project name and the collapse button. */}
+          column that turned into a rail): expanded, a card of rows; collapsed, a card of icon squares with tooltips that opens over the page while the mouse is on it.
+          Its own Collapse / Expand control is at its top (Tamy, 2026-12-18: the top bar's toggle went). */}
       <div className="hidden shrink-0 items-start py-6 pl-4 md:flex">
-        <ProjectSidebar aria-label="Project" label="Project" variant="floating" collapsed={!sidebarOpen}>
+        <ProjectSidebar aria-label="Project" label="Project" variant="floating" collapsed={!sidebarOpen} onCollapsedChange={(collapsed) => setSidebarOpen(!collapsed)}>
           <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
           <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
           <SidebarNavItem icon={<Users />} label="Respondents" expandable />
@@ -476,21 +475,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
 /**
  * The Overview's top bar, the builder's (`TopBar`) for the project page (Tamy, 2026-12-01): right of the organization rail, level with its 64px header, with a border below
- * and 12px sides, over the project navigation and the page. At the left, the button that hides and shows the project navigation (the builder's panel toggle and icon), then the project, the page the researcher is on.
+ * and 12px sides, over the project navigation and the page. It names the project, the page the researcher is on (the navigation's collapse control is in the navigation itself).
  */
-function OverviewTopBar({ project, sidebarOpen, onToggleSidebar }: { project: string; sidebarOpen: boolean; onToggleSidebar: () => void }) {
-  const label = sidebarOpen ? 'Hide navigation' : 'Show navigation'
+function OverviewTopBar({ project }: { project: string }) {
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          {/* Hidden below md, where the navigation is not shown. */}
-          <Button className="hidden shrink-0 md:inline-flex" variant="ghost" size="icon" aria-label={label} aria-pressed={sidebarOpen} onClick={onToggleSidebar}>
-            <SidebarSimple size={20} aria-hidden />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
       {/* Projects / the project (the menu to switch project was removed, Tamy, 2026-12-04), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
           the page, in bold. "Projects" hovers like the builder's project crumb, with "Back to projects" at once (Tamy, 2026-12-01); this prototype has no projects page, so a click
           goes nowhere. */}
