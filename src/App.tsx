@@ -1924,6 +1924,7 @@ export default function App() {
                 onChange={(updates) => viewDispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
                 objectives={objectivesOf(activity)}
+                video={{ records: !!activity.options.recordVideo, phones: !!activity.options.mobile }}
                 onConfirmInferred={(field) => confirmInferred(selected, field)}
                 onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
                 onClose={() => select(null)}

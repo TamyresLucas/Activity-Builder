@@ -15,4 +15,15 @@ describe('respondent link', () => {
     expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: true } }).options.recordVideo).toBe(true)
     expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: false } }).options.recordVideo).toBe(false)
   })
+
+  it('lets an open-ended question flip the camera only where the study records video and allows phones', () => {
+    const activity = seedActivity()
+    const open = activity.questions.find((q) => q.kind === 'open-end')!
+    const questions = activity.questions.map((q) => (q.id === open.id ? { ...q, cameraFlip: true } : q))
+    const flips = (options: Partial<typeof activity.options>) =>
+      toRespondentActivity({ ...activity, questions, options: { ...activity.options, ...options } }).questions.find((q) => q.id === open.id)?.cameraFlip
+    expect(flips({ recordVideo: true, mobile: true })).toBe(true)
+    expect(flips({ recordVideo: false, mobile: true })).toBeUndefined()
+    expect(flips({ recordVideo: true, mobile: false })).toBeUndefined()
+  })
 })

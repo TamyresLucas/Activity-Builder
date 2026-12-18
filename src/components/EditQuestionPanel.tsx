@@ -44,6 +44,8 @@ interface Props {
   onChangeKind: (kind: QuestionKind) => void
   /** The study's learning objectives: the question can be linked to the one it serves. */
   objectives?: LearningObjective[]
+  /** The study records video and allows phones: the camera flip setting can be switched on (otherwise it shows, disabled, with why). */
+  video?: { records: boolean; phones: boolean }
   /** The researcher answered a setting the AI inferred: a thumbs up, or a thumbs down with what they want instead. */
   onConfirmInferred?: (field: QuestionField) => void
   onRejectInferred?: (field: QuestionField, wanted: string) => void
@@ -55,7 +57,7 @@ interface Props {
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, objectives = [], onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
@@ -149,6 +151,32 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
               <p className="text-ui-caption text-secondary-muted-foreground">Each respondent sees the options in a different order.</p>
             </div>
           )}
+          {/* Camera flip (Zolin and Tamy, 2026-12-18): a setting on an open-ended question, not a question type. Disabled, not hidden, with why, when the study
+              doesn't record video or doesn't allow phones, so researchers learn it exists. */}
+          {question.kind === 'open-end' && config.aiModerator && video && (() => {
+            const why = !video.records ? 'Available when the study records video (Record video, in the study settings).' : !video.phones ? 'Available when respondents can use a phone (Devices: Mobile, in the study settings).' : undefined
+            const control = (
+              <Switch aria-labelledby={`flip-${question.id}`} disabled={!!why} checked={!why && !!question.cameraFlip} onCheckedChange={(on) => onChange({ cameraFlip: on || undefined })} />
+            )
+            return (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-3">
+                  <span id={`flip-${question.id}`} className="text-sm font-medium text-surface-foreground">Let respondents flip the camera</span>
+                  {why ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span tabIndex={0}>{control}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>{why}</TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    control
+                  )}
+                </div>
+                <p className="text-ui-caption text-secondary-muted-foreground">On a phone, respondents can switch to the back camera to show you something.</p>
+              </div>
+            )
+          })()}
           {question.kind === 'rating' && (
             <Select
               value={String(question.rating.max)}

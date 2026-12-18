@@ -105,6 +105,8 @@ export interface Question {
   videoMinutes?: number
   /** Screen recording only: the instructions under the task (the question text is the short task), a paragraph like the welcome message's. Unset means `DEFAULT_TASK_INSTRUCTIONS`; an empty string means none (Tamy, 2026-12-18). */
   instructions?: string
+  /** Open-ended, in a study that records video and allows phones: respondents on a phone may switch to the back camera to show something (Zolin and Tamy, 2026-12-18). */
+  cameraFlip?: boolean
 }
 
 /** An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (videos). */
