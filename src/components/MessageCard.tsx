@@ -97,19 +97,32 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
             {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
             {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
           </div>
-          {/* Same reveal as a question's header actions; no duplicate or delete here. */}
-          <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
-              onClick={onPreview}
-              className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100"
-            >
-              <Eye size={16} aria-hidden />
-            </Button>
-          </IconTip>
+          {/* Same reveal as a question's header actions; no duplicate or delete here. Ask AI sits in the card's top-right corner, as on the
+              question cards (Tamy, 2026-12-18; it was beside the card); while it is on, the actions stay showing. */}
+          <div className="flex items-center gap-1">
+            <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
+                onClick={onPreview}
+                className={askAiPressed ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100'}
+              >
+                <Eye size={16} aria-hidden />
+              </Button>
+            </IconTip>
+            <IconTip label="Edit with AI" wrap>
+              <AskAiToggle
+                aria-label={`Edit the ${label.toLowerCase()} with AI`}
+                type="action"
+                pressed={askAiPressed}
+                onPressedChange={onToggleAskAi}
+                onClick={(e) => e.stopPropagation()}
+                className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+              />
+            </IconTip>
+          </div>
         </div>
         {/* The header is the same editable text the question cards use for their question. */}
         <InlineEdit
@@ -156,18 +169,6 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           </div>
         )}
       </Card>
-      <div className="absolute inset-y-0 right-0 flex flex-col justify-between gap-2">
-        <IconTip label="Edit with AI" wrap>
-          <AskAiToggle
-            aria-label={`Edit the ${label.toLowerCase()} with AI`}
-            type="action"
-            pressed={askAiPressed}
-            onPressedChange={onToggleAskAi}
-            onClick={(e) => e.stopPropagation()}
-            className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
-          />
-        </IconTip>
-      </div>
       {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className="right-10">
           Add question
         </AddBelowButton>}
