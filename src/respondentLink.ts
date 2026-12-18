@@ -68,11 +68,14 @@ export interface RespondentActivity {
     requireConsent: boolean
     /** The consent form's file name; the file itself is not in the link. */
     consentFormName?: string
-    /** The interview records the respondent on video (the study's Record video setting): the device check then shows the camera too. */
+    /** The interview records the respondent on video (the study's Record video setting): the device check then needs the camera too. Read it with `recordsVideo`. */
     recordVideo?: boolean
   }
   questions: RespondentQuestion[]
 }
+
+/** Whether the interview records video (Tamy, 2026-12-18: on by default): a link made before it was always written has it only when on, and reads as on without it. */
+export const recordsVideo = (options: Pick<RespondentActivity['options'], 'recordVideo'>): boolean => options.recordVideo ?? true
 
 /** The parts of Activity Builder's `Activity` this file reads (structural, so the file has no import from either app). */
 export interface BuilderActivityLike {
@@ -131,7 +134,8 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
       mobile: a.options.mobile,
       requireConsent: a.options.requireConsent,
       ...(a.options.requireConsent && a.consentForm ? { consentFormName: a.consentForm.name } : {}),
-      ...(a.options.recordVideo ? { recordVideo: true } : {}),
+      // Always written (Tamy, 2026-12-18): video is the default, so a link without it reads as video on (`recordsVideo`).
+      recordVideo: !!a.options.recordVideo,
     },
     questions: a.questions.map((q) => {
       const objective = objectives.find((o) => o.id === q.objectiveId)?.text

@@ -13,6 +13,6 @@ describe('respondent link', () => {
   it('says whether the interview records video, so the device check shows the camera', () => {
     const activity = seedActivity()
     expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: true } }).options.recordVideo).toBe(true)
-    expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: false } }).options).not.toHaveProperty('recordVideo')
+    expect(toRespondentActivity({ ...activity, options: { ...activity.options, recordVideo: false } }).options.recordVideo).toBe(false)
   })
 })
