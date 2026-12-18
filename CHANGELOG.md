@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-3: 5288357 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Every new study records video by default: research methods no longer turn it off and the AI's guess of audio only is ignored (only the researcher's own request turns it off). Publish (top bar and the Overview's Publish study) is never disabled: it confirms a publish with a success notification, and when the study can't be published an error notification says why. Claude doc updated (intake settings); design handoff updated (Top bar and panels, Settings tab).
 - **Deployed** deploy-2026-12-18-2: 8cb1a63 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Screen recording questions are simpler: the question text is the task, an instructions paragraph under it (pre-filled, editable like the welcome message) replaces the Task title field, and Stop when, Time limit, the after-task questions, Follow-ups and Stimulus are gone. Claude doc needs update (follow-up kinds no longer include screen recording).
