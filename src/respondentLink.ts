@@ -186,8 +186,28 @@ export async function encodeActivity(activity: RespondentActivity): Promise<stri
 }
 
 /** The full link to send respondents: `base` is the Respondent Experience's address. */
-export async function respondentLink(base: string, activity: RespondentActivity): Promise<string> {
-  return `${base.replace(/\/+$/, '')}/#a=${await encodeActivity(activity)}`
+export async function respondentLink(base: string, activity: RespondentActivity, invitee?: Invitee): Promise<string> {
+  const who = invitee?.name.trim() ? `&${new URLSearchParams({ name: invitee.name.trim(), ...(invitee.email?.trim() ? { email: invitee.email.trim() } : {}) })}` : ''
+  return `${base.replace(/\/+$/, '')}/#a=${await encodeActivity(activity)}${who}`
+}
+
+/**
+ * The respondent an email invitation was sent to (Tamy, 2026-12-18): when researchers distribute a study by email invitation, each invitation's link carries that
+ * respondent's name and email, so the Welcome greets them by name and Your details is skipped. A general link (shared anywhere) has neither. Carried in the hash,
+ * like the study, so it never reaches a server.
+ */
+export interface Invitee {
+  name: string
+  email?: string
+}
+
+/** The invited respondent in a location hash (`&name=...&email=...`), if the link names one. */
+export function inviteeParam(hash: string): Invitee | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''))
+  const name = p.get('name')?.trim()
+  if (!name) return null
+  const email = p.get('email')?.trim()
+  return { name, ...(email ? { email } : {}) }
 }
 
 const isString = (v: unknown): v is string => typeof v === 'string'
