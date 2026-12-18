@@ -55,7 +55,9 @@ async function shrinkImage(dataUrl: string): Promise<string> {
 export async function readStimulus(file: File): Promise<Stimulus> {
   const base = { name: file.name, size: formatBytes(file.size) }
   if (file.type.startsWith('video/')) return { ...base, kind: 'video', url: URL.createObjectURL(file), caption: DEFAULT_CAPTION.video }
-  return { ...base, kind: 'image', url: await shrinkImage(await readAsDataUrl(file)), caption: DEFAULT_CAPTION.image }
+  // A GIF is kept as it is: redrawing it on a canvas would keep only its first frame.
+  const data = await readAsDataUrl(file)
+  return { ...base, kind: 'image', url: file.type === 'image/gif' ? data : await shrinkImage(data), caption: DEFAULT_CAPTION.image }
 }
 
 /** Biggest PDF sent to the AI: the request (base64) must stay under the server function's 4.5 MB body limit. */

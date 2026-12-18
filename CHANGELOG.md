@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- A question's stimulus can be a GIF (it keeps its animation), or an MOV or WebM video as well as MP4.
 - **Deployed** deploy-2026-12-18-9: 9159f68 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Publish's error names each field to fix: "Fill in or remove question 2", "Fill in or remove option 1 from question 3", "Add at least 2 options to question 3", and "Add guidance for the AI moderator to question 1", now mandatory wherever the question shows it. The Draft tag's reasons use the same lines.
 - **Deployed** deploy-2026-12-18-8: 150791a to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
