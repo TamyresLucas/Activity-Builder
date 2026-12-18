@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-5: 0e4d518 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.56.1 to 0.59.0 (and tokens 0.6.0): error notifications show their heading in the default text colour, checked checkboxes use the orchid accent, confirmation dialogs without a body lose their divider lines, and the navigation rail's selection slides.
 - **Deployed** deploy-2026-12-18-4: cdb7650 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Respondent links always say whether the study records video (before, only when it did), so the Respondent Experience can treat video as the default; recordsVideo reads a link without it as video on.
