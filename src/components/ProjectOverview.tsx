@@ -199,7 +199,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
           column that turned into a rail): expanded, a card of rows; collapsed, a card of icon squares with tooltips that opens over the page while the mouse is on it.
           Its own Collapse / Expand control is at its top (Tamy, 2026-12-18: the top bar's toggle went). */}
       <div className="hidden shrink-0 items-start py-6 pl-4 md:flex">
-        <ProjectSidebar aria-label="Project" label="Project" variant="floating" collapsed={!sidebarOpen} onCollapsedChange={(collapsed) => setSidebarOpen(!collapsed)}>
+        <ProjectSidebar aria-label="Project" variant="floating" collapsed={!sidebarOpen} onCollapsedChange={(collapsed) => setSidebarOpen(!collapsed)}>
           <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
           <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
           <SidebarNavItem icon={<Users />} label="Respondents" expandable />
