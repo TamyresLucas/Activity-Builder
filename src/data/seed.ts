@@ -254,6 +254,25 @@ export const seedActivities = (): Activity[] => [aiInterviewActivity(), selfPace
  * (and how they look on the cards and in the Summary) can be seen. Only problems a researcher can still cause in the editor: a choice question
  * can't go below 2 or above 20 options, a rating has a 3 or 5 point scale and only open questions have probes. Not one of the per-method samples.
  */
+/**
+ * The study for next week's usability tests (Zolin and Tamy, 2026-12-18): the Decision Drivers sample with no follow-ups on any question, so the interview moves
+ * at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
+ */
+export const usabilitySeedActivity = (): Activity => {
+  const a = aiInterviewActivity()
+  return {
+    ...a,
+    id: 'ai-interview-usability',
+    name: 'Usability test: no follow-ups',
+    creationChat: undefined,
+    improvements: undefined,
+    options: { ...a.options, recordVideo: true },
+    // No follow-ups, so the welcome doesn't promise them.
+    welcome: a.welcome.replace(/ You answer out loud, and the moderator may ask follow-up questions\./, ' You answer out loud.'),
+    questions: a.questions.map((x) => ({ ...x, followUps: 0, inferred: x.inferred?.filter((f) => f !== 'followUps') })),
+  }
+}
+
 /** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload discussion guide"). */
 export const SUBSCRIBER_GUIDE = 'Subscriber study discussion guide.docx'
 

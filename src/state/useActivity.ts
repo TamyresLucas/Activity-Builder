@@ -1,7 +1,7 @@
 import { withBackground } from '../background'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
-import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor } from '../data/seed'
+import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor, usabilitySeedActivity } from '../data/seed'
 import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
 import { addInferredProfile, validSelection } from '../projectAudiences'
@@ -106,7 +106,7 @@ interface Store {
 /** The sample activities (one per research method) every store starts with, in display order. */
 /** The per-method samples, then the one with deliberate issues. */
 // Only AI interviews are offered for now (the other data collection modes are hidden in the first release).
-const allSeeds = () => [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview').map((a) => withCreationChat(withBackground(a)))
+const allSeeds = () => [...seedActivities(), issuesSeedActivity(), usabilitySeedActivity()].filter((a) => a.method === 'ai-interview').map((a) => withCreationChat(withBackground(a)))
 const SEED_IDS = allSeeds().map((a) => a.id)
 
 function load(): Store {
