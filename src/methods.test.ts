@@ -91,11 +91,12 @@ describe('screen recording task settings (Tamy, 2026-12-17)', () => {
     expect(afterTaskQuestions({ kind: 'open-end' })).toBe(0)
   })
   it('puts them in the respondent link, only for a screen recording task and only when set', () => {
-    const a = { ...task({ doneWhen: ' two dinners are in the basket ', taskMinutes: 5, askEase: false }), consentForm: undefined }
+    const a = { ...task({ taskTitle: ' Pick two dinners ', doneWhen: ' two dinners are in the basket ', taskMinutes: 5, askEase: false }), consentForm: undefined }
     const [q] = toRespondentActivity(a as never).questions
-    expect(q).toMatchObject({ doneWhen: 'two dinners are in the basket', taskMinutes: 5, askEase: false })
+    expect(q).toMatchObject({ taskTitle: 'Pick two dinners', doneWhen: 'two dinners are in the basket', taskMinutes: 5, askEase: false })
     expect(q).not.toHaveProperty('askSuccess')
     const [open] = toRespondentActivity({ ...a, questions: [{ ...a.questions[0], kind: 'open-end' }] } as never).questions
     expect(open).not.toHaveProperty('doneWhen')
+    expect(open).not.toHaveProperty('taskTitle')
   })
 })

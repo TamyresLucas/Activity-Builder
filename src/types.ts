@@ -103,6 +103,8 @@ export interface Question {
   randomizeChoices?: boolean
   /** Video upload only: the longest video respondents may send, in minutes (one of `VIDEO_LENGTHS`); unset means `DEFAULT_VIDEO_MINUTES`. */
   videoMinutes?: number
+  /** Screen recording only: a short task shown to respondents as the heading ("Pick two dinners on the site"), with the question text under it as what the moderator says (Tamy, 2026-12-17: the task read too heavy). */
+  taskTitle?: string
   /** Screen recording only: what finishing the task looks like ("two dinners are in the basket"), shown to respondents as "Stop when …" (Tamy, 2026-12-17: a task must say when to stop). */
   doneWhen?: string
   /** Screen recording only: the time the task should take at most, in minutes (one of `TASK_MINUTES`); unset means no limit. Respondents see the time left. */

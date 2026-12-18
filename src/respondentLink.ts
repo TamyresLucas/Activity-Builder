@@ -40,6 +40,8 @@ export interface RespondentQuestion {
   /** Screen recording: the link respondents are given. */
   url?: string
   videoMinutes?: number
+  /** Screen recording: the short task respondents see as the heading. */
+  taskTitle?: string
   /** Screen recording: what finishing looks like, shown to respondents with the task. */
   doneWhen?: string
   /** Screen recording: the time the task should take at most, in minutes. */
@@ -108,6 +110,7 @@ export interface BuilderActivityLike {
     randomizeChoices?: boolean
     url?: string
     videoMinutes?: number
+    taskTitle?: string
     doneWhen?: string
     taskMinutes?: number
     askSuccess?: boolean
@@ -156,6 +159,7 @@ export function toRespondentActivity(a: BuilderActivityLike): RespondentActivity
         ...(q.randomizeChoices ? { randomizeChoices: true } : {}),
         ...(q.url ? { url: q.url } : {}),
         ...(q.videoMinutes ? { videoMinutes: q.videoMinutes } : {}),
+        ...(q.kind === 'screen-recording' && q.taskTitle?.trim() ? { taskTitle: q.taskTitle.trim() } : {}),
         ...(q.kind === 'screen-recording' && q.doneWhen?.trim() ? { doneWhen: q.doneWhen.trim() } : {}),
         ...(q.kind === 'screen-recording' && q.taskMinutes ? { taskMinutes: q.taskMinutes } : {}),
         ...(q.kind === 'screen-recording' && q.askSuccess === false ? { askSuccess: false } : {}),

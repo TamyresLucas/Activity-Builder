@@ -125,6 +125,14 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
           {question.kind === 'screen-recording' && (
             <>
               <Input
+                label="Task title (Optional)"
+                description="A short task respondents see as the heading. The question text shows under it, and the moderator reads it out."
+                placeholder="Pick two dinners on the site"
+                maxLength={80}
+                value={question.taskTitle ?? ''}
+                onChange={(e) => onChange({ taskTitle: e.target.value || undefined })}
+              />
+              <Input
                 label="Stop when (Optional)"
                 description="What finishing looks like. Respondents see “Stop when …” with the task."
                 placeholder="two dinners are in the basket"

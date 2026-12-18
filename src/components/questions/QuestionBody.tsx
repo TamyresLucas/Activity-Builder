@@ -37,9 +37,10 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
     const answerField = preview || METHODS[method].responseField
     // What the task's settings add for respondents (Tamy, 2026-12-17): when to stop, the time limit, and the questions asked after it.
     const after = [question.askSuccess !== false && 'whether they finished', question.askEase !== false && 'how easy it was'].filter(Boolean).join(' and ')
+    const title = question.taskTitle?.trim() ? `Shown as “${question.taskTitle.trim()}”.` : ''
     const stop = question.doneWhen?.trim() ? `Stop when ${question.doneWhen.trim().replace(/[.!]+$/, '')}.` : ''
     const limit = question.taskMinutes ? `Up to ${question.taskMinutes} minutes.` : ''
-    const notes = [stop, limit, after && `Then asks ${after}.`].filter(Boolean).join(' ')
+    const notes = [title, stop, limit, after && `Then asks ${after}.`].filter(Boolean).join(' ')
     if (!question.url && !answerField && !notes) return null
     return (
       <div className="flex flex-col items-start gap-4">
