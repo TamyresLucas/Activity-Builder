@@ -1,5 +1,5 @@
 import type { Activity } from './types'
-import { respondentLink, toRespondentActivity } from './respondentLink'
+import { MAX_STIMULUS_CHARS, respondentLink, toRespondentActivity } from './respondentLink'
 import { estimateMinutes } from './methods'
 
 /** Where the Respondent Experience runs (its own repo for now, Tamy 2026-12-14): `VITE_RESPONDENT_URL`, or its dev server locally. Unset in a production build means there is none yet. */
@@ -15,7 +15,46 @@ export const studyLink = (activity: Activity) => respondentLink(RESPONDENT_URL, 
 export function openRespondentPreview(activity: Activity) {
   if (!RESPONDENT_URL) return
   const tab = window.open('', '_blank')
+  if (tab) sendStimuliTo(tab, activity)
   void studyLink(activity).then((link) => {
     if (tab) tab.location.href = `${link}&preview=1`
   })
+}
+
+/**
+ * The stimuli the link leaves out (Tamy, 2026-12-18: "the stimuli is not loading on preview"): images over the link's
+ * limit, and videos, which only play from this tab (`blob:`). Each question's id maps to its image's data URL or its video file.
+ */
+export async function stimuliLeftOut(activity: Activity): Promise<Record<string, string | Blob>> {
+  const out: Record<string, string | Blob> = {}
+  for (const q of activity.questions) {
+    const url = q.stimulus?.url
+    if (!url) continue
+    if (url.startsWith('blob:')) {
+      const file = await fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null)
+      if (file) out[q.id] = file
+    } else if (url.length > MAX_STIMULUS_CHARS) out[q.id] = url
+  }
+  return out
+}
+
+/**
+ * Answers the preview tab when it asks for its stimuli (the Respondent Experience's previewMedia.ts), every time it
+ * asks (Restart reloads it), until the tab is closed.
+ */
+function sendStimuliTo(tab: Window, activity: Activity) {
+  const origin = new URL(RESPONDENT_URL).origin
+  const media = stimuliLeftOut(activity)
+  const onMessage = (e: MessageEvent) => {
+    if (e.source !== tab || e.origin !== origin || (e.data as { type?: string } | null)?.type !== 'respondent-experience:preview-ready') return
+    void media.then((sent) => {
+      if (Object.keys(sent).length) tab.postMessage({ type: 'activity-builder:preview-media', media: sent }, origin)
+    })
+  }
+  window.addEventListener('message', onMessage)
+  const watch = window.setInterval(() => {
+    if (!tab.closed) return
+    window.removeEventListener('message', onMessage)
+    window.clearInterval(watch)
+  }, 5000)
 }
