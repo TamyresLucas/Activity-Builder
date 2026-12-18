@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-12: bdb5433 to https://activity-builder-blush.vercel.app, 1 commits since the last deploy tag
 - The respondent link carries a smaller copy of an image too big for it, so respondents see the stimulus instead of its file name (big GIFs and videos are still left out).
 - **Deployed** deploy-2026-12-18-11: 2708ddf to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The respondent link can carry an email invitation's respondent (name and email), kept in step with the Respondent Experience, which then greets them by name and skips Your details. Nothing in Activity Builder makes these links yet.
