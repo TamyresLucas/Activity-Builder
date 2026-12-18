@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- **Deployed** deploy-2026-12-18-6: 1146aaa to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Preview shows every stimulus: images too big for the respondent link and videos are handed straight to the preview tab, which used to show only the file name.
 - **Deployed** deploy-2026-12-18-5: 0e4d518 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.56.1 to 0.59.0 (and tokens 0.6.0): error notifications show their heading in the default text colour, checked checkboxes use the orchid accent, confirmation dialogs without a body lose their divider lines, and the navigation rail's selection slides.
