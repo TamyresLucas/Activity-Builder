@@ -196,39 +196,18 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       <div className="flex min-w-0 flex-1 flex-col">
       <OverviewTopBar project={project} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
       <div className="flex min-h-0 flex-1">
-      {/* Hidden below md, where the page has no room for it. Collapsed, the project navigation stays as a rail, the builder's left rail (Tamy, 2026-12-15: "it should look like the same
-          component we have for the secondary nav bar"): the same items as icons with their labels; Respondents, Interview Prep and Insights open the navigation again.
-          One motion between the two (Tamy, 2026-12-15: "the transition animation between collapsed and expanded is weird"): the column widens from the rail's 64px to 240px, as the
-          builder's panels slide, while the rail and the navigation cross-fade; the rail lies over the navigation's left edge. */}
-      <div
-        className="relative hidden shrink-0 overflow-hidden transition-[width] duration-500 ease-in-out motion-reduce:transition-none md:flex"
-        style={{ width: sidebarOpen ? '240px' : '64px' }}
-      >
-        <div className={`flex shrink-0 transition-opacity duration-300 motion-reduce:transition-none ${sidebarOpen ? 'opacity-100 delay-150' : 'opacity-0'}`} inert={!sidebarOpen} aria-hidden={!sidebarOpen}>
-          {/* No header of its own: the top bar above holds the project name and the collapse button (Tamy, 2026-12-01; header optional since @discuss-ds/ui 0.51.0). */}
-          <ProjectSidebar aria-label="Project" label="Project">
-            <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
-            <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
-            <SidebarNavItem icon={<Users />} label="Respondents" expandable />
-            <SidebarNavItem icon={<ClipboardText />} label="Interview Prep" expandable />
-            <SidebarNavItem icon={<Lightbulb />} label="Insights" expandable />
-            <SidebarNavItem icon={<Sliders />} label="Settings" />
-          </ProjectSidebar>
-        </div>
-        <div
-          className={`absolute inset-y-0 left-0 flex transition-opacity duration-300 motion-reduce:transition-none ${sidebarOpen ? 'pointer-events-none opacity-0' : 'opacity-100 delay-200'}`}
-          inert={sidebarOpen}
-          aria-hidden={sidebarOpen}
-        >
-          <NavRail aria-label="Project" className="bg-surface">
-            <NavRailItem icon={<House weight="fill" />} label="Overview" selected />
-            <NavRailItem icon={<CalendarBlank />} label="Calendar" />
-            <NavRailItem icon={<Users />} label="Respondents" onClick={() => setSidebarOpen(true)} />
-            <NavRailItem icon={<ClipboardText />} label="Interview Prep" onClick={() => setSidebarOpen(true)} />
-            <NavRailItem icon={<Lightbulb />} label="Insights" onClick={() => setSidebarOpen(true)} />
-            <NavRailItem icon={<Sliders />} label="Settings" />
-          </NavRail>
-        </div>
+      {/* Hidden below md, where the page has no room for it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
+          column that turned into a rail): expanded, a card of rows; collapsed (the top bar's button), a card of icon squares with tooltips that opens over the page
+          while the mouse is on it. No header of its own: the top bar above holds the project name and the collapse button. */}
+      <div className="hidden shrink-0 items-start py-6 pl-4 md:flex">
+        <ProjectSidebar aria-label="Project" label="Project" variant="floating" collapsed={!sidebarOpen}>
+          <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
+          <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
+          <SidebarNavItem icon={<Users />} label="Respondents" expandable />
+          <SidebarNavItem icon={<ClipboardText />} label="Interview Prep" expandable />
+          <SidebarNavItem icon={<Lightbulb />} label="Insights" expandable />
+          <SidebarNavItem icon={<Sliders />} label="Settings" />
+        </ProjectSidebar>
       </div>
 
       <main className="no-scrollbar relative min-w-0 flex-1 overflow-y-auto" aria-label="Overview">

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-18
+- The project Overview's navigation is the design system's floating card: a rounded card set into the page that, collapsed from the top bar, becomes a card of icon squares with tooltips and opens over the page while the mouse is on it (it was a full-height column that turned into a rail with captions).
 - **Deployed** deploy-2026-12-18-13: e6ecb21 to https://activity-builder-blush.vercel.app, 4 commits since the last deploy tag
 - The welcome and goodbye cards have their Ask AI toggle inside the card, in the top-right corner beside Preview, as the question cards do (it was outside the card, at its right).
 - The usability test sample is now a standard AI interview, "Home Coffee Habits", in place of "Usability test: no follow-ups": one question of every AI interview type except screen recording (open end, select one, select multiple, rating), an image stimulus of a coffee subscription concept on one question, no follow-ups, video recorded, ready to publish.
