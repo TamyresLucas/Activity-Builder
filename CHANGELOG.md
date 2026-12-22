@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-22
+- Adopted @discuss-ds/ui 0.62.0 to 0.63.0: the video player's controls now sit over the video on a fading scrim instead of a solid dark bar, a large play button shows over the video whenever it isn't playing, videos play inline on phones, and the More button only appears where it does something. New player options for the Respondent Experience: controls that hide while the video plays, no skipping ahead, and translated control names.
 - **Deployed** deploy-2026-12-22-5: 9076bbb to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Researchers can upload a video stimulus again (MP4, MOV or WebM, up to 200 MB; bigger files are refused with the file's size and the limit). The video is kept in this browser with its study, survives a reload, goes when browser data is cleared, plays in Preview and gets the AI-written lead-in; YouTube links still work for shared links.
 - **Deployed** deploy-2026-12-22-4: 8b352eb to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
