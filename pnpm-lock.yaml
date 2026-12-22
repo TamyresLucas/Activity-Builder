@@ -12,8 +12,8 @@ importers:
         specifier: ^0.7.0
         version: 0.7.0
       '@discuss-ds/ui':
-        specifier: ^0.60.0
-        version: 0.60.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.61.1
+        version: 0.61.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -105,8 +105,11 @@ packages:
   '@discuss-ds/tokens@0.7.0':
     resolution: {integrity: sha512-2UhSVL6WOjsYfrqeN2THHBy+zLN2gNKOrHavXspozTJJ/1fO5Cra3YDGLDaOHElwYNIbodaNsquJm+yKYWVVtw==}
 
-  '@discuss-ds/ui@0.60.0':
-    resolution: {integrity: sha512-PWjAmo2quDFopoFaqz+29V9vvMjGnDVjUhoy3OABeJf5ujGMY+BrQq58zJTwlBDXUOM0RdEbtOcZFeE7dhio4w==}
+  '@discuss-ds/tokens@0.8.0':
+    resolution: {integrity: sha512-9NkCiiOn/pUyIq67E4e3m7xDPqZNSr6ZywdEtLp0vkkraW3jVOX82sB5fK5ubn3ECil8al1p9rDAyKhAKHvrTw==}
+
+  '@discuss-ds/ui@0.61.1':
+    resolution: {integrity: sha512-51N3EuNOgxN8RIzCdR+1XbLUesmNZPvpMi6+X9c2tbEus0KBIGziZoggJJ3pneRdUasaLEHWpysBiNL9d6AYOw==}
     peerDependencies:
       react: ^18.3.0 || ^19.0.0
       react-dom: ^18.3.0 || ^19.0.0
@@ -2550,9 +2553,11 @@ snapshots:
 
   '@discuss-ds/tokens@0.7.0': {}
 
-  '@discuss-ds/ui@0.60.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@discuss-ds/tokens@0.8.0': {}
+
+  '@discuss-ds/ui@0.61.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@discuss-ds/tokens': 0.7.0
+      '@discuss-ds/tokens': 0.8.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-table': 9.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-virtual': 3.14.26(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
