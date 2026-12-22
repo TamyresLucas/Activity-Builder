@@ -1750,7 +1750,7 @@ export default function App() {
         <ProofreadContext.Provider value={proofread}>
         <ReviewProposalContext.Provider value={reviewProposal}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
+        <div className="relative flex h-screen max-lg:h-dvh flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
             <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onCopyLink={(id) => { const a = activityById(id); return a ? copyRespondentLink(a) : Promise.reject(new Error('No study')) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)

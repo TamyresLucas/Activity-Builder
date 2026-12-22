@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-22
+- On phones and tablets (below 1024px) the project Overview fits the screen: a menu button opens the organization and project navigation in a side sheet, Asynchronous Studies is a list with each study's whole name, status, mode and last edit and a More menu (with Preview) that is always visible and easy to tap, and the card buttons stack full width on phones. Desktop is unchanged.
+
 ## 2026-12-21
 - **Deployed** deploy-2026-12-21-3: 6313fc4 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.61.1 to 0.61.2: tags inside tables (like the study status) are back to their lighter border.

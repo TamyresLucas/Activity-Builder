@@ -14,6 +14,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetTrigger,
+  SheetTitle,
   SidebarNavItem,
   Table,
   Tag,
@@ -72,6 +78,7 @@ import {
   Images,
   Lightbulb,
   LinkSimple,
+  List,
   Monitor,
   Newspaper,
   PaperPlaneTilt,
@@ -142,6 +149,25 @@ type CountColumn = 'incomplete' | 'complete'
 const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
 const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
+/** The organization rail's items (the platform's order); Projects is the page's section. Shared by the rail and the navigation sheet below 1024px. */
+const ORG_ITEMS = [
+  { icon: <FolderOpen weight="fill" />, label: 'Projects', selected: true },
+  { icon: <UserCircle />, label: 'Personas' },
+  { icon: <Brain />, label: 'Intelligence' },
+  { icon: <ChartDonut />, label: 'Segments' },
+  { icon: <GearSix />, label: 'Admin' },
+]
+
+/** The project navigation's items (the platform's menu names in its order). Shared by the floating sidebar and the navigation sheet. */
+const PROJECT_ITEMS = [
+  { icon: <House weight="fill" />, label: 'Overview', selected: true },
+  { icon: <CalendarBlank />, label: 'Calendar' },
+  { icon: <Users />, label: 'Respondents', expandable: true },
+  { icon: <ClipboardText />, label: 'Interview Prep', expandable: true },
+  { icon: <Lightbulb />, label: 'Insights', expandable: true },
+  { icon: <Sliders />, label: 'Settings' },
+]
+
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
@@ -171,10 +197,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
     .sort((a, b) => (sortBy ? (responseCounts(a)[sortBy.column] - responseCounts(b)[sortBy.column]) * (sortBy.dir === 'asc' ? 1 : -1) : 0))
   return (
     <div className="flex min-h-0 flex-1">
+      {/* From 1024px; below it the rail and the project navigation are in the top bar's menu (mobile and tablet, Tamy 2026-12-22). */}
       <NavRail
         aria-label="Organization"
         hierarchy="primary"
-        className="bg-surface"
+        className="max-lg:hidden bg-surface"
         header={<OrgMonogram aria-label="Discuss">D</OrgMonogram>}
         footer={
           <>
@@ -185,28 +212,19 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
           </>
         }
       >
-        {/* Selected, so the open folder (Figma 848:223). */}
-        <NavRailItem icon={<FolderOpen weight="fill" />} label="Projects" selected />
-        <NavRailItem icon={<UserCircle />} label="Personas" />
-        <NavRailItem icon={<Brain />} label="Intelligence" />
-        <NavRailItem icon={<ChartDonut />} label="Segments" />
-        <NavRailItem icon={<GearSix />} label="Admin" />
+        {/* Projects is selected, so the open folder (Figma 848:223). */}
+        {ORG_ITEMS.map((item) => <NavRailItem key={item.label} {...item} />)}
       </NavRail>
       {/* Right of the organization rail (its "D" sits level with the bar, Tamy 2026-12-01): the top bar, then the project navigation and the page under it. */}
       <div className="flex min-w-0 flex-1 flex-col">
       <OverviewTopBar project={project} />
       <div className="flex min-h-0 flex-1">
-      {/* Hidden below md, where the page has no room for it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
+      {/* Hidden below lg (it was md; Tamy 2026-12-22: on a tablet it squeezed the page), where the top bar's menu holds it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
           column that turned into a rail): expanded, a card of rows; collapsed, a card of icon squares with tooltips that opens over the page while the mouse is on it.
           Its own Collapse / Expand control is at its top (Tamy, 2026-12-18: the top bar's toggle went). */}
-      <div className="hidden shrink-0 items-start py-6 pl-4 md:flex">
+      <div className="hidden shrink-0 items-start py-6 pl-4 lg:flex">
         <ProjectSidebar aria-label="Project" variant="floating" collapsed={!sidebarOpen} onCollapsedChange={(collapsed) => setSidebarOpen(!collapsed)}>
-          <SidebarNavItem icon={<House weight="fill" />} label="Overview" selected />
-          <SidebarNavItem icon={<CalendarBlank />} label="Calendar" />
-          <SidebarNavItem icon={<Users />} label="Respondents" expandable />
-          <SidebarNavItem icon={<ClipboardText />} label="Interview Prep" expandable />
-          <SidebarNavItem icon={<Lightbulb />} label="Insights" expandable />
-          <SidebarNavItem icon={<Sliders />} label="Settings" />
+          {PROJECT_ITEMS.map((item) => <SidebarNavItem key={item.label} {...item} />)}
         </ProjectSidebar>
       </div>
 
@@ -238,7 +256,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             >
               {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
                   On a card too narrow for even that, the table scrolls sideways as before. */}
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto max-lg:hidden">
                 <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -322,6 +340,41 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TableBody>
                 </Table>
               </div>
+              {/* Below 1024px the studies are a list, not the table (mobile, Tamy 2026-12-22): the whole name, its status, mode and last edit, and the More menu always showing
+                  (a touch has no hover), which also holds Preview. A tap on the row opens the study, as the table's row does. An app recipe: the table's content, stacked. */}
+              <ul className="flex flex-col lg:hidden" aria-label="Studies">
+                {interviews.map((a) => (
+                  <li key={a.id} className="flex items-start gap-2 border-b border-border last:border-b-0">
+                    <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
+                      <span className="line-clamp-2 text-ui-label text-surface-foreground">{a.name}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <StudyStatusTag study={a} />
+                        <Tag variant="default">{MODE_LABELS[a.method]}</Tag>
+                      </span>
+                      <span className="text-body-xs text-secondary-muted-foreground">
+                        Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
+                      </span>
+                    </button>
+                    <div className="pt-2">
+                      <StudyMoreMenu
+                        study={a}
+                        canDelete={canDelete}
+                        onPreview={() => onPreview(a.id)}
+                        onRename={() => setRenaming({ id: a.id, name: a.name })}
+                        onCopyLink={() => copyLink(a.id)}
+                        canComplete={canSetComplete(a.status, responseCounts(a).complete)}
+                        onComplete={() => onComplete(a.id)}
+                        canSetDraft={canSetDraft(a.status)}
+                        onSetDraft={() => onSetDraft(a.id)}
+                        onPublish={() => onPublish(a.id)}
+                        onDuplicate={() => onDuplicate(a.id)}
+                        onDelete={() => setDeleting({ id: a.id, name: a.name })}
+                      />
+                    </div>
+                  </li>
+                ))}
+                {interviews.length === 0 && <li className="py-3 text-body-small text-secondary-muted-foreground">No studies yet.</li>}
+              </ul>
             </Card>
 
             <Card
@@ -335,10 +388,10 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </Tabs>
               }
               actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button><CalendarBlank aria-hidden /> Schedule Interview</Button></>}>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">
                 <span className="text-ui-label text-surface-foreground">Timezone:</span>
                 <Select defaultValue="toronto">
-                  <SelectTrigger className="w-64" aria-label="Timezone"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-64 max-sm:w-full" aria-label="Timezone"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="toronto">America/Toronto</SelectItem>
                     <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
@@ -480,7 +533,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
  */
 function OverviewTopBar({ project }: { project: string }) {
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:gap-4">
+      <NavigationSheet />
       {/* Projects / the project (the menu to switch project was removed, Tamy, 2026-12-04), in the builder's breadcrumb style: the open folder stays with the project name (Tamy), which is
           the page, in bold. "Projects" hovers like the builder's project crumb, with "Back to projects" at once (Tamy, 2026-12-01); this prototype has no projects page, so a click
           goes nowhere. */}
@@ -504,6 +558,44 @@ function OverviewTopBar({ project }: { project: string }) {
 }
 
 /** One section of the page: a surface card with a title (no icon: Tamy, 2026-11-26), optional actions at the right, then its content. */
+/**
+ * The navigation below 1024px (mobile and tablet, Tamy 2026-12-22): a menu button at the top bar's left that opens the organization rail's and the project
+ * navigation's items in a sheet from the left. An app recipe, not a design-system component: it holds the platform's own menu (design-system `Sheet` and `SidebarNavItem`).
+ */
+function NavigationSheet() {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" aria-label="Open navigation">
+          <List size={20} aria-hidden />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" closeLabel="Close navigation" className="w-80 max-w-[85vw]">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-3">
+            <OrgMonogram aria-hidden>D</OrgMonogram>
+            Discuss
+          </SheetTitle>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-6">
+          {([['Project', PROJECT_ITEMS], ['Organization', ORG_ITEMS]] as const).map(([name, items]) => (
+            <nav key={name} aria-label={name} className="flex flex-col gap-1">
+              <p className="px-2 text-ui-caption text-secondary-muted-foreground">{name}</p>
+              <ul className="flex flex-col gap-0.5">
+                {items.map((item) => <li key={item.label}><SidebarNavItem {...item} /></li>)}
+              </ul>
+            </nav>
+          ))}
+          <div className="mt-auto flex items-center gap-3 border-t border-border pt-4 text-ui-label text-surface-foreground">
+            <Avatar src={avatarUrl} name="Your account" />
+            Your account
+          </div>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 function Card({ title, beside, actions, children }: { title: string; beside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5" aria-label={title}>
@@ -513,7 +605,8 @@ function Card({ title, beside, actions, children }: { title: string; beside?: Re
           <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
           {beside}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
+        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">{actions}</div>}
       </div>
       {children}
     </section>
@@ -640,6 +733,7 @@ function StudyMoreMenu({
   study,
   canDelete,
   canComplete,
+  onPreview,
   onCopyLink,
   onRename,
   onComplete,
@@ -652,6 +746,8 @@ function StudyMoreMenu({
   study: ActivityListItem
   canDelete: boolean
   canComplete: boolean
+  /** The phone list's Preview (its rows have no Preview button); the table leaves it out, so its menu item stays as it was on desktop. */
+  onPreview?: () => void
   onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
@@ -672,7 +768,7 @@ function StudyMoreMenu({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5"
+              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5 pointer-coarse:max-lg:size-11 pointer-coarse:max-lg:[&_svg]:size-5"
               aria-label={`More for ${study.name}`}
               onClick={stop}
               onKeyDown={stop}
@@ -683,7 +779,8 @@ function StudyMoreMenu({
         </TooltipTrigger>
         <TooltipContent>More</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-80" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+      {/* Below 1024px it never runs off the screen: as tall as the room the menu has, scrolling past that (mobile, Tamy 2026-12-22; the design system's menu doesn't cap its height). */}
+      <DropdownMenuContent align="end" className="w-80 max-lg:max-h-(--radix-dropdown-menu-content-available-height) max-lg:overflow-y-auto" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
         {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Never disabled (Tamy, 2026-12-18): when something keeps the
             study from being published, choosing it shows an error notification saying what (App's `requestPublish`). */}
         {study.status === 'draft' && (
@@ -694,7 +791,7 @@ function StudyMoreMenu({
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem icon={<Eye aria-hidden />}>Preview study</DropdownMenuItem>
+        <DropdownMenuItem icon={<Eye aria-hidden />} onSelect={onPreview}>Preview study</DropdownMenuItem>
         <DropdownMenuItem icon={<LinkSimple aria-hidden />} onSelect={onCopyLink}>Copy respondent link</DropdownMenuItem>
         <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename study</DropdownMenuItem>
         <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(study.id).catch(() => {})}>Copy study ID</DropdownMenuItem>
