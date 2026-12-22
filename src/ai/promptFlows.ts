@@ -55,4 +55,5 @@ export const PROMPT_FLOWS: PromptFlow[] = [
   { slug: 'background-review', docTab: 'Background context: review', calledFrom: 'src/ai/backgroundReview.ts', patterns: ['guardrail', 'human-in-the-loop', 'fallback-chain'], template: 'a857952259' },
   { slug: 'platform-facts', docTab: 'Platform facts', calledFrom: 'src/ai/platformFacts.ts', patterns: ['tool-loop', 'guardrail', 'fallback-chain'], template: '1443334ba0' },
   { slug: 'translation-fallback', docTab: 'Translation fallback', calledFrom: 'src/translate/engine.ts', patterns: ['fallback-chain', 'guardrail', 'human-in-the-loop'], template: 'c8cd6113f5' },
+  { slug: 'video-lead-in', docTab: 'Video lead-in', calledFrom: 'src/ai/videoLeadIn.ts', patterns: ['guardrail', 'fallback-chain', 'human-in-the-loop'], template: '33b24487e1' },
 ]

@@ -1948,6 +1948,7 @@ export default function App() {
                 method={activity.method}
                 number={selectedIndex + 1}
                 onChange={(updates) => viewDispatch({ type: 'UPDATE_QUESTION', id: selected.id, updates })}
+                onLeadIn={(from, to) => dispatch({ type: 'SET_LEAD_IN', id: selected.id, from, to })}
                 onChangeKind={(kind) => dispatch({ type: 'CHANGE_KIND', id: selected.id, kind })}
                 objectives={objectivesOf(activity)}
                 video={{ records: !!activity.options.recordVideo, phones: !!activity.options.mobile }}

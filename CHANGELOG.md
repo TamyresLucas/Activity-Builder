@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-22
+- Adding a YouTube video to a question writes a lead-in that fits it ("Watch this short video about the zoo, then answer the question that follows."): a template at once, then the AI's sentence from the video's title and the question if the researcher hasn't edited it; the template stays when no model answers. New prompt video-lead-in saved in Braintrust; Claude doc updated.
 - The Overview's Asynchronous Studies shows as a list only on phones (below 768px); tablets and computers show the table again (it scrolls sideways when the card is too narrow).
 - **Deployed** deploy-2026-12-22-2: 1a70c71 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.61.3 to 0.62.0: a checkbox whose label wraps to two lines keeps its box beside the first line instead of between the lines (single-line checkboxes look the same).

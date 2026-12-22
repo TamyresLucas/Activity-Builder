@@ -16,6 +16,7 @@ import { PLATFORM_FACTS_TEMPLATE } from './platformFacts'
 import { REVISE_STEP_TEMPLATE } from './reviseStep'
 import { BACKGROUND_WRITE_TEMPLATE } from './writeBackground'
 import { BACKGROUND_REVIEW_TEMPLATE } from './backgroundReview'
+import { VIDEO_LEAD_IN_SYSTEM } from './videoLeadIn'
 
 /**
  * Every prompt the app sends to a model, with the slug it has in Braintrust. The templates are the ones the code uses (they are rendered by `server/template.ts`), so
@@ -70,6 +71,7 @@ export const PROMPTS: PromptEntry[] = [
   { slug: 'background-review', name: 'Background context: review', description: 'Review study checks the background context the researcher wrote against the moderator-brief practices and the study as it is now, with the whole text rewritten (src/ai/backgroundReview.ts).', tier: 'writing', json: true, template: BACKGROUND_REVIEW_TEMPLATE },
   { slug: 'platform-facts', name: 'Platform facts', description: 'Answers a platform question for the two chats, called as their tool check_platform (src/ai/platformFacts.ts).', tier: 'light', json: true, template: PLATFORM_FACTS_TEMPLATE },
   { slug: 'translation-fallback', name: 'Translation fallback', description: 'Translates the pieces the free translation service could not (src/translate/engine.ts).', tier: 'light', json: true, template: TRANSLATE_TEMPLATE },
+  { slug: 'video-lead-in', name: 'Video lead-in', description: 'Writes what the AI moderator says before a YouTube video stimulus plays, from its title and the question (src/ai/videoLeadIn.ts).', tier: 'light', json: true, template: VIDEO_LEAD_IN_SYSTEM },
 ]
 
 export const promptBySlug = (slug: string) => PROMPTS.find((p) => p.slug === slug)
@@ -112,4 +114,5 @@ export const MODEL_SETTINGS: Record<string, { model: string; effort: 'none' | 'l
   'review-step-revise': { model: 'gpt-6-sol', effort: 'low' },
   'background-context-write': { model: 'gpt-6-sol', effort: 'low' },
   'background-review': { model: 'gpt-6-sol', effort: 'low' },
+  'video-lead-in': { model: 'gpt-6-luna', effort: 'none' },
 }

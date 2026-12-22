@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, ImagePreview, Input } from '@discuss-ds/ui'
-import { DEFAULT_CAPTION } from '../lib'
+import { templateLeadIn } from '../ai/videoLeadIn'
 import type { Stimulus } from '../types'
 import { fetchVideoDetails, formatLength, parseYouTubeUrl, readVideoLength, type VideoDetails, type YouTubeLink } from '../youtube'
 
@@ -82,7 +82,8 @@ export function YouTubeDialog({ open, onOpenChange, onAdd }: Props) {
       size: seconds ? formatLength(seconds) : '',
       url: details.thumbnail,
       youtube: { id: video.id, ...(video.start ? { start: video.start } : {}), ...(seconds ? { seconds: Math.round(seconds) } : {}) },
-      caption: DEFAULT_CAPTION.video,
+      // The template lead-in shows at once; the AI's, written from the title and the question, replaces it if the researcher hasn't edited it (EditQuestionPanel).
+      caption: templateLeadIn(seconds ?? undefined),
     })
     onOpenChange(false)
   }

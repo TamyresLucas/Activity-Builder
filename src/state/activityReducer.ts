@@ -17,6 +17,8 @@ export type ActivityAction =
   | { type: 'UPDATE_QUESTION'; id: string; updates: Partial<Question> }
   | { type: 'CHANGE_KIND'; id: string; kind: QuestionKind }
   /** The researcher answered what the AI inferred for a question: a thumbs up confirms it, a thumbs down comes with what they want instead. Either way it is no longer Inferred. */
+  /** The AI's lead-in for a video replaces the stimulus's caption only while it is still `from` (the template): an edit made meanwhile is kept. */
+  | { type: 'SET_LEAD_IN'; id: string; from: string; to: string }
   | { type: 'RESOLVE_INFERRED'; id: string; field: QuestionField }
   | { type: 'DELETE_QUESTION'; id: string }
   | { type: 'DUPLICATE_QUESTION'; id: string }
@@ -147,6 +149,8 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
           }
         }),
       }
+    case 'SET_LEAD_IN':
+      return { ...a, questions: a.questions.map((x) => (x.id === action.id && x.stimulus?.caption === action.from ? { ...x, stimulus: { ...x.stimulus, caption: action.to } } : x)) }
     case 'RESOLVE_INFERRED':
       return {
         ...a,

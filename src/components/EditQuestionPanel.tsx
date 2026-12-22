@@ -20,6 +20,7 @@ import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
 import { TextCard } from './ActivitySummary'
 import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
+import { writeVideoLeadIn } from '../ai/videoLeadIn'
 import { StimulusSection } from './StimulusSection'
 import { METHODS, hasFollowUps } from '../methods'
 import { ReviewProposalContext } from '../reviewProposal'
@@ -52,12 +53,14 @@ interface Props {
   onClose: () => void
   /** The chat was open in this column before the question was selected: a button goes back to it, and closing returns to it too (2026-11-13: Lev thought the chat was gone). */
   onBackToChat?: () => void
+  /** The AI wrote a video's lead-in: it replaces the caption `from` (the template) if that is still the caption. */
+  onLeadIn?: (from: string, to: string) => void
 }
 
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onLeadIn }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
@@ -242,7 +245,18 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         {question.kind !== 'screen-recording' && (
           <section className="flex flex-col gap-4">
             <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
-            <StimulusSection key={question.id} stimulus={question.stimulus} onChange={(stimulus) => onChange({ stimulus })} />
+            <StimulusSection
+              key={question.id}
+              stimulus={question.stimulus}
+              onChange={(stimulus) => {
+                onChange({ stimulus })
+                // A new YouTube video: the AI writes a lead-in that fits it (Tamy, 2026-12-22); the template stays when no model answers.
+                if (stimulus?.youtube && stimulus.youtube.id !== question.stimulus?.youtube?.id && stimulus.caption) {
+                  const from = stimulus.caption
+                  void writeVideoLeadIn(stimulus, question.text).then((to) => to && to !== from && onLeadIn?.(from, to))
+                }
+              }}
+            />
           </section>
         )}
       </div>
