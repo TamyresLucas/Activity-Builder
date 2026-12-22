@@ -2,6 +2,10 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-21
+- A test now proves an open end's camera flip setting is disabled and off when the study doesn't record video (or doesn't allow phones), and that the respondent link leaves it out.
+- **Deployed** deploy-2026-12-21: 758b1c6 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
+
 ## 2026-12-18
 - A question's stimulus can be a YouTube video: Add a YouTube link under the upload zone opens a pop-up that shows the video's thumbnail, title and length (no API key), and Add video puts its player where the drop zone was, with its thumbnail on the question card. The upload takes PNG, JPEG and GIF up to 20 MB and turns videos away to a YouTube link. Opening a study and Publish check each YouTube video; one removed or made private is named in a notification and blocks Publish until it's replaced or removed, as does an uploaded video whose file is gone. The respondent link carries the video and its start time.
 - **Deployed** deploy-2026-12-18-14: ac1fb18 to https://activity-builder-blush.vercel.app, 5 commits since the last deploy tag
