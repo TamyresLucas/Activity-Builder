@@ -4,6 +4,7 @@ import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor, usabilitySeedActivity } from '../data/seed'
 import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
+import { keepOnly, videoUrl, videoUrlNow } from '../videoStore'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
 import { DEFAULT_OPTIONS } from '../options'
@@ -33,8 +34,9 @@ function restoreStimulus(q: Question): Question {
   const s = q.stimulus as Partial<Stimulus> | undefined
   if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
   const kind = s.kind ?? (/\.(mp4|mov|webm)$/i.test(s.name) ? 'video' : 'image')
-  const url = s.url?.startsWith('blob:') ? undefined : s.url
-  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, ...(s.youtube?.id ? { youtube: s.youtube } : {}), caption: s.caption ?? DEFAULT_CAPTION[kind] } }
+  // A video kept in this browser gets its object URL back from the store (at once when made this session, else once read: useActivity).
+  const url = s.url?.startsWith('blob:') ? (s.local ? videoUrlNow(s.local) : undefined) : s.url
+  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, ...(s.youtube?.id ? { youtube: s.youtube } : {}), ...(s.local ? { local: s.local } : {}), caption: s.caption ?? DEFAULT_CAPTION[kind] } }
 }
 
 /**
@@ -192,6 +194,18 @@ export function useActivity() {
   orderNow.current = order
   const running = useRef(false)
   const tried = useRef(new Set<string>())
+  // Videos kept in this browser that no saved study refers to any more are removed, once per load.
+  useEffect(() => {
+    void keepOnly(new Set(Object.values(store.activities).flatMap((a) => a.questions.flatMap((q) => (q.stimulus?.local ? [q.stimulus.local] : [])))))
+  }, [store])
+  // The open study's videos kept in this browser get their object URLs back; a video whose file is gone (browser data cleared) stays without one.
+  useEffect(() => {
+    for (const q of state.activity.questions) {
+      const key = q.stimulus?.local
+      if (!key || q.stimulus?.url) continue
+      void videoUrl(key).then((url) => url && dispatch({ type: 'SET_STIMULUS_URL', id: q.id, local: key, url }))
+    }
+  }, [state.activity.id, state.activity.questions])
 
   // Every study that has no learning objectives gets the ones the AI writes, whatever mode it was made in (the researcher confirms or rewrites them: they are tagged Inferred). It runs
   // once the app is open and again when another study is opened or added, one study at a time, and does nothing while no model answers.

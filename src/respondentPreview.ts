@@ -2,6 +2,7 @@ import type { Activity } from './types'
 import { MAX_STIMULUS_CHARS, respondentLink, toRespondentActivity } from './respondentLink'
 import { estimateMinutes } from './methods'
 import { imageForLink } from './lib'
+import { loadVideo } from './videoStore'
 
 /** Where the Respondent Experience runs (its own repo for now, Tamy 2026-12-14): `VITE_RESPONDENT_URL`, or its dev server locally. Unset in a production build means there is none yet. */
 export const RESPONDENT_URL: string = import.meta.env.VITE_RESPONDENT_URL || (import.meta.env.DEV ? 'http://localhost:5174' : '')
@@ -61,6 +62,12 @@ export async function stimuliLeftOut(activity: Activity): Promise<Record<string,
   const out: Record<string, string | Blob> = {}
   for (const q of activity.questions) {
     const url = q.stimulus?.url
+    // A video kept in this browser: its file, read from the store (another study than the open one has no object URL yet).
+    if (q.stimulus?.local && (!url || url.startsWith('blob:'))) {
+      const file = await loadVideo(q.stimulus.local)
+      if (file) out[q.id] = file
+      continue
+    }
     if (!url) continue
     if (url.startsWith('blob:')) {
       const file = await fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null)

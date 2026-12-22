@@ -19,6 +19,8 @@ export type ActivityAction =
   /** The researcher answered what the AI inferred for a question: a thumbs up confirms it, a thumbs down comes with what they want instead. Either way it is no longer Inferred. */
   /** The AI's lead-in for a video replaces the stimulus's caption only while it is still `from` (the template): an edit made meanwhile is kept. */
   | { type: 'SET_LEAD_IN'; id: string; from: string; to: string }
+  /** A video kept in this browser got its object URL back (src/videoStore.ts): set only while the stimulus is still that video. */
+  | { type: 'SET_STIMULUS_URL'; id: string; local: string; url: string }
   | { type: 'RESOLVE_INFERRED'; id: string; field: QuestionField }
   | { type: 'DELETE_QUESTION'; id: string }
   | { type: 'DUPLICATE_QUESTION'; id: string }
@@ -218,7 +220,7 @@ const reopenIfEdited = (before: Activity, after: Activity): Activity =>
 
 export function activityReducer(state: ActivityState, action: ActivityAction): ActivityState {
   const result = reduce(state, action)
-  if (result === state || action.type === 'UNDO' || action.type === 'LOAD_ACTIVITY') return result
+  if (result === state || action.type === 'UNDO' || action.type === 'LOAD_ACTIVITY' || action.type === 'SET_STIMULUS_URL') return result
   const activity = reopenIfEdited(state.activity, result.activity)
   return activity === result.activity ? result : { ...result, activity }
 }
@@ -242,6 +244,12 @@ function reduce(state: ActivityState, action: ActivityAction): ActivityState {
     return { ...state, activity: { ...state.activity, suggestedChanges: left.length ? left : undefined } }
   }
   if (action.type === 'LOAD_ACTIVITY') return { activity: action.activity, past: [] }
+  // Not an edit: the study's own video got back the URL it plays from this session, so it isn't marked edited or reopened.
+  if (action.type === 'SET_STIMULUS_URL') {
+    const q = state.activity.questions.find((x) => x.id === action.id)
+    if (q?.stimulus?.local !== action.local || q.stimulus.url === action.url) return state
+    return { ...state, activity: { ...state.activity, questions: state.activity.questions.map((x) => (x === q ? { ...x, stimulus: { ...q.stimulus!, url: action.url } } : x)) } }
+  }
   if (action.type === 'RESTORE_ACTIVITY') return action.activity.id === state.activity.id ? { activity: touch(action.activity), past: [...state.past, state.activity].slice(-MAX_HISTORY) } : state
   const applied = applyAction(state.activity, action)
   if (applied === state.activity) return state

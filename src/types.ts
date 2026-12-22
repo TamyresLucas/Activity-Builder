@@ -110,8 +110,8 @@ export interface Question {
 }
 
 /**
- * An image or video shown with a question. `url` is a data URL (images) or a session-only object URL (an uploaded video, from before YouTube
- * links). A YouTube video (Tamy, 2026-12-18) has `youtube`; its `name` is the video's title, `size` its length ('' when unknown) and `url` its thumbnail.
+ * An image or video shown with a question. `url` is a data URL (images) or an object URL (an uploaded video, made from the file kept in this browser
+ * under `local`, src/videoStore.ts). A YouTube video (Tamy, 2026-12-18) has `youtube`; its `name` is the video's title, `size` its length ('' when unknown) and `url` its thumbnail.
  */
 export interface Stimulus {
   name: string
@@ -119,6 +119,8 @@ export interface Stimulus {
   kind: 'image' | 'video'
   url?: string
   youtube?: { id: string; start?: number; seconds?: number }
+  /** An uploaded video's key in this browser's video store (Tamy, 2026-12-22): the file stays with the study, and goes when browser data is cleared. */
+  local?: string
   /** What the AI moderator says when it shows the stimulus. */
   caption?: string
 }

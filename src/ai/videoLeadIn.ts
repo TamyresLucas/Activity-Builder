@@ -27,7 +27,8 @@ export function templateLeadIn(seconds?: number): string {
 /** Asks the AI for a video's lead-in; '' when no model answers or the reply is unusable, so the template stays. */
 export async function writeVideoLeadIn(video: Pick<Stimulus, 'name' | 'youtube'>, question: string): Promise<string> {
   const seconds = video.youtube?.seconds
-  const text = [`Video title: ${video.name}`, seconds ? `Length: ${Math.max(1, Math.round(seconds / 60))} minute(s)` : '', question.trim() ? `Question: ${question.trim()}` : ''].filter(Boolean).join('\n')
+  // An uploaded file's name is its title, without the extension.
+  const text = [`Video title: ${video.youtube ? video.name : video.name.replace(/\.[a-z0-9]{2,4}$/i, '')}`, seconds ? `Length: ${Math.max(1, Math.round(seconds / 60))} minute(s)` : '', question.trim() ? `Question: ${question.trim()}` : ''].filter(Boolean).join('\n')
   try {
     const raw = await askJson<{ leadIn?: unknown }>(VIDEO_LEAD_IN_SYSTEM, [{ role: 'user', parts: [{ text }] }] as Content[], false, 'light', { slug: 'video-lead-in' })
     const line = typeof raw.leadIn === 'string' ? raw.leadIn.trim().replace(/^["“]+|["”]+$/g, '') : ''

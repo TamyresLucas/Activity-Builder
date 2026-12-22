@@ -250,8 +250,8 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
               stimulus={question.stimulus}
               onChange={(stimulus) => {
                 onChange({ stimulus })
-                // A new YouTube video: the AI writes a lead-in that fits it (Tamy, 2026-12-22); the template stays when no model answers.
-                if (stimulus?.youtube && stimulus.youtube.id !== question.stimulus?.youtube?.id && stimulus.caption) {
+                // A new video (a YouTube link or an uploaded file): the AI writes a lead-in that fits it (Tamy, 2026-12-22); the template stays when no model answers.
+                if (stimulus?.kind === 'video' && stimulus.caption && (stimulus.youtube ? stimulus.youtube.id !== question.stimulus?.youtube?.id : stimulus.url !== question.stimulus?.url)) {
                   const from = stimulus.caption
                   void writeVideoLeadIn(stimulus, question.text).then((to) => to && to !== from && onLeadIn?.(from, to))
                 }

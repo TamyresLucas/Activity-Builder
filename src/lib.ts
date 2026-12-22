@@ -1,4 +1,5 @@
 import type { IntakeFile } from './ai/intake'
+import { saveVideo } from './videoStore'
 import type { Stimulus } from './types'
 
 export function timeAgo(iso: string, now = Date.now()): string {
@@ -84,11 +85,15 @@ export async function imageForLink(dataUrl: string, maxChars: number): Promise<s
 
 /**
  * Turns an uploaded file into a question stimulus. Images are kept as a (possibly resized) data URL so they survive a
- * reload; videos are too big for localStorage, so they play from an object URL that lasts for this session only.
+ * reload; videos are too big for localStorage, so the file is kept in IndexedDB (src/videoStore.ts) and plays from an object URL.
  */
 export async function readStimulus(file: File): Promise<Stimulus> {
   const base = { name: file.name, size: formatBytes(file.size) }
-  if (file.type.startsWith('video/')) return { ...base, kind: 'video', url: URL.createObjectURL(file), caption: DEFAULT_CAPTION.video }
+  if (file.type.startsWith('video/')) {
+    // Kept in this browser with the study (videoStore.ts); when the browser can't store it, it plays for this session only.
+    const kept = await saveVideo(file).catch(() => null)
+    return { ...base, kind: 'video', url: kept?.url ?? URL.createObjectURL(file), ...(kept ? { local: kept.key } : {}), caption: DEFAULT_CAPTION.video }
+  }
   // A GIF is kept as it is: redrawing it on a canvas would keep only its first frame.
   const data = await readAsDataUrl(file)
   return { ...base, kind: 'image', url: file.type === 'image/gif' ? data : await shrinkImage(data), caption: DEFAULT_CAPTION.image }

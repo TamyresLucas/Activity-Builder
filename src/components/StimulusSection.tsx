@@ -9,6 +9,9 @@ import { YouTubeDialog } from './YouTubeDialog'
 /** The competitors' limit for an image or GIF (Outset's 20 MB; Tamy, 2026-12-18: "use same limit as competitors"). */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif']
+/** Videos may be uploaded again (Tamy, 2026-12-22), kept in this browser with the study (src/videoStore.ts), up to this size. */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
+const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
 
 /** Prototype timing: the upload "takes" 3 s, shows as complete for 1 s, then becomes the media preview. */
 const UPLOAD_MS = 3000
@@ -49,13 +52,14 @@ export function StimulusSection({ stimulus, onChange }: Props) {
 
   const start = (file: File) => {
     cancel()
-    // Images and GIFs only: a video is a YouTube link (Tamy, 2026-12-18).
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setRefused(file.type.startsWith('video/') ? `${file.name} is a video. Add videos as a YouTube link.` : `${file.name} isn’t a PNG, JPEG or GIF.`)
+    // Images, GIFs and videos (MP4, MOV, WebM); a video can also be a YouTube link.
+    const video = VIDEO_TYPES.includes(file.type)
+    if (!video && !IMAGE_TYPES.includes(file.type)) {
+      setRefused(`${file.name} isn’t a PNG, JPEG, GIF, MP4, MOV or WebM file.`)
       return
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setRefused(`${file.name} is ${formatBytes(file.size)}. Images and GIFs can be up to 20 MB.`)
+    if (file.size > (video ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) {
+      setRefused(video ? `${file.name} is ${formatBytes(file.size)}. Videos can be up to 200 MB.` : `${file.name} is ${formatBytes(file.size)}. Images and GIFs can be up to 20 MB.`)
       return
     }
     setRefused(null)
@@ -102,11 +106,11 @@ export function StimulusSection({ stimulus, onChange }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <FileUploadZone
-        title="Upload an image or GIF"
+        title="Upload an image, GIF or video"
         // Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type.
-        hint="PNG, JPEG or GIF, up to 20 MB. Respondents see it with this question, open-ended or closed."
+        hint="PNG, JPEG or GIF up to 20 MB, or MP4, MOV or WebM up to 200 MB. Respondents see it with this question, open-ended or closed."
         icon={<Image size={24} aria-hidden />}
-        accept={IMAGE_TYPES.join(',')}
+        accept={[...IMAGE_TYPES, ...VIDEO_TYPES].join(',')}
         onFiles={([file]) => file && start(file)}
       />
       {/* Beside the zone, not inside it: the zone is a label, and a button in it would take every click on the zone. */}
