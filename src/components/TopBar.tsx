@@ -67,69 +67,80 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
   }, [])
 
   return (
-    <header className="relative flex h-16 shrink-0 items-center gap-4 border-b border-border bg-surface px-3">
-      {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25). */}
-      {/* The left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs. */}
-      <div className="flex min-w-0 flex-1 items-center gap-4">
+    <header className="relative flex shrink-0 items-center gap-4 border-b border-border bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-0 md:h-16">
+      {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25), or the phone's safe area when it is wider. */}
+      {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
+          Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
+          Phone (below md): two rows, without moving or copying anything: the groups are `contents`, so every control is an item of the header, placed with `order` (mobile-friendly pass, 2026-12-22).
+          Row 1: outline, project, study name (the whole name opens Switch study), Preview, Publish, side panel. Row 2: the Design / Launch tabs, then the status and Not saved on the right. */}
+      <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
         {!creating && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button className="shrink-0" variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
+              <Button className="shrink-0 max-md:order-1" variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
                 <SidebarSimple size={20} aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
           </Tooltip>
         )}
-        <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
+        <nav className="flex min-w-0 items-center gap-2 text-sm max-md:contents" aria-label="Breadcrumb">
           {/* "Back to project" shows as soon as the project name is hovered, with no delay (Tamy, 2026-11-23). */}
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
-              <button type="button" className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground" onClick={onBack}>
+              {/* Below lg only the folder shows, as a 40px tap target; the name stays in the button's label. */}
+              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:order-2" onClick={onBack}>
                 <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
                 <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
-                <span className="truncate">{projectName}</span>
+                <span className="hidden truncate lg:inline">{projectName}</span>
               </button>
             </TooltipTrigger>
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
-          <span className="shrink-0 text-muted-foreground">/</span>
-          {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
-          <span className="min-w-0 truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
-          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. */}
+          <span className="hidden shrink-0 text-muted-foreground lg:inline">/</span>
+          {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is one row-1 item, and the caret's
+              ::after covers it, so tapping anywhere on the name opens Switch study. */}
+          <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:flex-1 max-md:basis-0 max-md:h-14">
+            {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
+            <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="shrink-0 md:order-3 max-md:static max-md:after:absolute max-md:after:inset-0" variant="ghost" size="icon-sm" aria-label="Switch study">
+                  <CaretDown size={16} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuRadioGroup value={creating ? (draftId ?? NEW_ACTIVITY) : activity.id} onValueChange={onSwitchActivity}>
+                  {activities.map((a) => (
+                    <DropdownMenuRadioItem key={a.id} value={a.id}>
+                      <span className="flex flex-col">
+                        <span>{a.name || 'Untitled study'}</span>
+                        <span className="text-ui-caption text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
+                      </span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                  <DropdownMenuRadioItem value={NEW_ACTIVITY}>New study</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. On a phone: row 2, on the right. */}
           {!creating && (
-            <span className="shrink-0">
+            <span className="shrink-0 md:order-2 max-md:order-9 max-md:ml-auto">
               <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
             </span>
           )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="shrink-0" variant="ghost" size="icon-sm" aria-label="Switch study">
-                <CaretDown size={16} aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup value={creating ? (draftId ?? NEW_ACTIVITY) : activity.id} onValueChange={onSwitchActivity}>
-                {activities.map((a) => (
-                  <DropdownMenuRadioItem key={a.id} value={a.id}>
-                    <span className="flex flex-col">
-                      <span>{a.name || 'Untitled study'}</span>
-                      <span className="text-ui-caption text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
-                    </span>
-                  </DropdownMenuRadioItem>
-                ))}
-                <DropdownMenuRadioItem value={NEW_ACTIVITY}>New study</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </nav>
       </div>
 
+      {/* Phone: ends row 1. */}
+      {!creating && <div aria-hidden className="hidden max-md:order-7 max-md:block max-md:basis-full" />}
+
       {!creating && (
         // Design is where the activity is built, and where every blocker is shown; Launch is out of scope here, so its page is blank.
-        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch">
-          <TabNavigation variant="underline" aria-label="Study stages" className="h-16">
+        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch max-md:order-8">
+          <TabNavigation variant="underline" aria-label="Study stages" className="h-16 max-md:h-12">
             <TabItem value="design">Design</TabItem>
             <TabItem value="launch">Launch</TabItem>
           </TabNavigation>
@@ -137,13 +148,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       )}
 
       {!creating && (
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
-          {/* Only when there is room beside the tabs. */}
+        <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:max-lg:ml-auto md:max-lg:shrink-0 lg:flex-1">
+          {/* Only when there is room beside the tabs (desktop); below lg Preview and Publish are icons too, so the study name keeps the room. */}
           {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
           {saveFailed ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" role="alert" className="mr-2 flex items-center gap-1 whitespace-nowrap rounded-sm text-sm font-medium text-destructive-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <button type="button" role="alert" className="mr-2 flex max-md:order-10 max-md:mr-0 items-center gap-1 whitespace-nowrap rounded-sm text-sm font-medium text-destructive-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   <WarningCircle size={16} weight="fill" aria-hidden />
                   Not saved
                   <span className="sr-only">: {SAVE_FAILED}</span>
@@ -152,20 +163,20 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               <TooltipContent className="max-w-xs">{SAVE_FAILED}</TooltipContent>
             </Tooltip>
           ) : (
-            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground min-[800px]:inline">Edited {timeAgo(activity.updatedAt)}</span>
+            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground lg:inline">Edited {timeAgo(activity.updatedAt)}</span>
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
           {/* Preview is outline and Publish, on its right, the primary action (Tamy, 2026-12-14). */}
           {stage !== 'launch' && (
-            <Button variant="outline" aria-label="Preview" onClick={onPreview}>
-              <Eye size={16} /> <span className="hidden min-[800px]:inline">Preview</span>
+            <Button className="max-md:order-4 max-md:size-10 max-md:px-0" variant="outline" aria-label="Preview" onClick={onPreview}>
+              <Eye size={16} /> <span className="hidden lg:inline">Preview</span>
             </Button>
           )}
-          {stage !== 'launch' && <PublishButton activity={activity} onPublish={onPublish} />}
+          {stage !== 'launch' && <PublishButton className="max-md:order-5 max-md:size-10 max-md:px-0" activity={activity} onPublish={onPublish} />}
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
+              <Button className="max-md:order-6" variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
                 <SidebarSimple size={20} mirrored aria-hidden />
               </Button>
             </TooltipTrigger>
@@ -182,13 +193,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
  * The top bar's Publish (Tamy, 2026-12-14). It publishes a Draft, or a published study's draft version (`draftVersion`). It is never disabled (Tamy, 2026-12-18): when the study
  * can't be published, clicking it shows an error notification saying why (`publishBlocked`, in App), so its tooltip only says what publishing does.
  */
-export function PublishButton({ activity, onPublish }: { activity: Activity; onPublish: () => void }) {
+export function PublishButton({ activity, onPublish, className }: { activity: Activity; onPublish: () => void; className?: string }) {
   const next = draftVersion(activity)
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button aria-label="Publish" onClick={onPublish}>
-          <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden min-[800px]:inline">Publish</span>
+        <Button className={className} aria-label="Publish" onClick={onPublish}>
+          <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden lg:inline">Publish</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">{next !== null ? `Publish version ${next}: respondents get your changes from now on.` : 'Publish the study so respondents can take it.'}</TooltipContent>
