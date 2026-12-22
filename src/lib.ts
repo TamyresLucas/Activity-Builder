@@ -16,7 +16,8 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
-export const DEFAULT_CAPTION = { image: 'Look at this image', video: 'Watch this video' } as const
+/** A video's default is the video lead-in template (`templateLeadIn` in src/ai/videoLeadIn.ts, Tamy 2026-12-22): in the interview the question follows the video. */
+export const DEFAULT_CAPTION = { image: 'Look at this image', video: 'Watch this video, then answer the question that follows.' } as const
 
 const MAX_IMAGE_DATA_URL = 1_500_000
 const MAX_IMAGE_SIDE = 1280

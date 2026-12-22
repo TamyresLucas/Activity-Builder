@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { templateLeadIn, writeVideoLeadIn } from '../ai/videoLeadIn'
 import { activityReducer } from '../state/activityReducer'
 import type { Activity } from '../types'
+import { DEFAULT_CAPTION } from '../lib'
 
 const reply = (body: unknown, ok = true) => vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status: ok ? 200 : 503 }))
 
@@ -12,6 +13,8 @@ describe('video lead-in', () => {
     expect(templateLeadIn(19)).toBe('Watch this short video, then answer the question that follows.')
     expect(templateLeadIn(600)).toBe('Watch this video, then answer the question that follows.')
     expect(templateLeadIn()).toBe('Watch this video, then answer the question that follows.')
+    // A video file from the chat starts with the same sentence.
+    expect(DEFAULT_CAPTION.video).toBe(templateLeadIn())
   })
 
   it('takes the AI sentence and sends the title and the question under its slug', async () => {
