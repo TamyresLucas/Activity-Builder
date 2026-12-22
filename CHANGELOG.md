@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-21
+- Copy respondent link copies a working link to the study in the Respondent Experience, the same one Preview opens but without the preview bar (it copied a placeholder on this site that led to a 404). Uploaded videos and very large GIFs don't travel in the link.
 - **Deployed** deploy-2026-12-21-2: 1282cbb to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.60.0 to 0.61.1: clicking a tab shows only its selected state, with no focus ring (the keyboard still shows it); dialogs take the new layout, with a blurred grey backdrop and 24px between fields.
 - A test now proves an open end's camera flip setting is disabled and off when the study doesn't record video (or doesn't allow phones), and that the respondent link leaves it out.

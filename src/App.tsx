@@ -83,7 +83,7 @@ import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
-import { openRespondentPreview } from './respondentPreview'
+import { openRespondentPreview, copyRespondentLink } from './respondentPreview'
 import { PublishDialog } from './components/PublishDialog'
 import { draftVersion, publishBlocked } from './studyStatus'
 import { blankQuestion, newId } from './data/seed'
@@ -1752,7 +1752,7 @@ export default function App() {
         <TranslationSyncContext.Provider value={translationSync}>
         <div className="relative flex h-screen flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
-            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onDuplicate={duplicateActivity} onDelete={(id) => {
+            <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onCopyLink={(id) => { const a = activityById(id); return a ? copyRespondentLink(a) : Promise.reject(new Error('No study')) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
               deleteActivity(id)
             }} />

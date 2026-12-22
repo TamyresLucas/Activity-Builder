@@ -107,6 +107,8 @@ export const projectsOf = (activities: Pick<ActivityListItem, 'projectName'>[]):
 interface Props {
   /** Opens a study in the Respondent Experience, in a new tab. */
   onPreview: (id: string) => void
+  /** Copies the study's respondent link: the same study link Preview opens, without the preview bar (Tamy, 2026-12-21). */
+  onCopyLink: (id: string) => Promise<void>
   /** The AI interviews listed under Asynchronous Studies (the project's, newest first, are picked here). */
   activities: ActivityListItem[]
   /** The project showing (its breadcrumb no longer switches project: Tamy, 2026-12-04). */
@@ -140,7 +142,7 @@ type CountColumn = 'incomplete' | 'complete'
 const SAMPLE_COUNTS: Record<string, Record<CountColumn, number>> = { 'ai-interview': { incomplete: 3, complete: 12 } }
 const responseCounts = (a: ActivityListItem): Record<CountColumn, number> => SAMPLE_COUNTS[a.id] ?? { incomplete: 0, complete: 0 }
 
-export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete }: Props) {
+export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -148,12 +150,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
   /** Each copy of a respondent link shows a "Link copied" toast for 5 seconds (Tamy, 2026-12-04); the count restarts it when the link is copied again. */
   const [copied, setCopied] = useState(0)
   /**
-   * Copies a study's respondent link. No study is live in the prototype, so the link is a placeholder built from the study's id (`respondentLink`); the real one will come from
-   * the platform.
+   * Copies a study's respondent link (`onCopyLink`): a working link to the Respondent Experience that carries the study, as Preview opens it (Tamy, 2026-12-21; the
+   * placeholder on this site led to a 404). The toast shows once the link is on the clipboard.
    */
   const copyLink = (id: string) => {
-    void navigator.clipboard?.writeText(respondentLink(id)).catch(() => {})
-    setCopied((n) => n + 1)
+    void onCopyLink(id).then(() => setCopied((n) => n + 1), () => undefined)
   }
   /** The study being renamed from its row's pencil (a dialog with Save and Cancel, Tamy 2026-11-28). */
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
@@ -294,7 +295,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                           <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
                             {/* Preview, like the builder's: the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14). */}
                             <RowButton tip="Preview" label={`Preview ${a.name}`} onClick={() => onPreview(a.id)}><Eye aria-hidden /></RowButton>
-                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the placeholder link and says so in a toast (`copyLink`). */}
+                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the study's working respondent link and says so in a toast (`copyLink`). */}
                             <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`} onClick={() => copyLink(a.id)}><LinkSimple aria-hidden /></RowButton>
                             <StudyMoreMenu
                               study={a}
@@ -530,9 +531,6 @@ function Row({ label, value, trailing }: { label: string; value?: string; traili
   )
 }
 
-/** A study's respondent link in the prototype: a placeholder on this site, from the study's id (no study is live yet). */
-const respondentLink = (id: string) => `${window.location.origin}/r/${encodeURIComponent(id)}`
-
 function shortDate(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -636,7 +634,7 @@ function RowButton({ tip, label, onClick, children }: { tip: string; label: stri
 /**
  * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Preview study comes first, like the row's Preview button and doing nothing yet either (Tamy, 2026-12-04); Rename study is there too, and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Download responses does nothing yet (no
- * study is live, so none has responses); Copy respondent link copies the placeholder link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows once the study has at least one complete response (`canSetComplete`), and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
+ * study is live, so none has responses); Copy respondent link copies the study's working respondent link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows once the study has at least one complete response (`canSetComplete`), and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
 function StudyMoreMenu({
   study,

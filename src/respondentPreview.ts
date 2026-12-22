@@ -36,6 +36,24 @@ export function openRespondentPreview(activity: Activity) {
 }
 
 /**
+ * Copies the study's respondent link (Tamy, 2026-12-21): the study link without the preview bar. The link is built after the click, so it goes to the clipboard as a
+ * pending item where the browser allows it (Safari needs that), else written once ready. Rejects when there is no Respondent Experience or the copy fails.
+ */
+export async function copyRespondentLink(activity: Activity): Promise<void> {
+  if (!RESPONDENT_URL) throw new Error('No Respondent Experience')
+  const link = studyLink(activity)
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((l) => new Blob([l], { type: 'text/plain' })) })])
+      return
+    } catch {
+      // Fall through to writeText (a browser without pending clipboard items).
+    }
+  }
+  await navigator.clipboard.writeText(await link)
+}
+
+/**
  * The stimuli the link leaves out (Tamy, 2026-12-18: "the stimuli is not loading on preview"): images over the link's
  * limit, and videos, which only play from this tab (`blob:`). Each question's id maps to its image's data URL or its video file.
  */
