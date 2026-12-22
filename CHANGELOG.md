@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-22
+- Adopted @discuss-ds/ui 0.61.2 to 0.61.3: on phones and tablets, icon buttons (like a study's More menu) take taps across a 44px area while looking the same, and small text fields no longer make iPhones zoom in. Tapping anywhere on the study name in the phone top bar still opens Switch study.
 - On phones and tablets (below 1024px) the builder's top bar no longer overlaps: on a tablet the study name gets the room and the tabs follow it; on a phone it is two rows (outline, project, study name that opens Switch study, Preview, Publish, side panel; then Design / Launch with the status and Not saved). Desktop is unchanged.
 - On phones and tablets (below 1024px) the project Overview fits the screen: a menu button opens the organization and project navigation in a side sheet, Asynchronous Studies is a list with each study's whole name, status, mode and last edit and a More menu (with Preview) that is always visible and easy to tap, and the card buttons stack full width on phones. Desktop is unchanged.
 

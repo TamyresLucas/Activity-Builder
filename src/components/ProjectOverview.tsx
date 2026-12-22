@@ -768,7 +768,7 @@ function StudyMoreMenu({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5 pointer-coarse:max-lg:size-11 pointer-coarse:max-lg:[&_svg]:size-5"
+              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5 pointer-coarse:max-lg:[&_svg]:size-5"
               aria-label={`More for ${study.name}`}
               onClick={stop}
               onKeyDown={stop}

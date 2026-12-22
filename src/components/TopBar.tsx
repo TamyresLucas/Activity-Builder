@@ -100,13 +100,13 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           </Tooltip>
           <span className="hidden shrink-0 text-muted-foreground lg:inline">/</span>
           {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is one row-1 item, and the caret's
-              ::after covers it, so tapping anywhere on the name opens Switch study. */}
+              ::after covers it, so tapping anywhere on the name opens Switch study (on touch it replaces the design system's 44px square, which would cover only the middle). */}
           <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:flex-1 max-md:basis-0 max-md:h-14">
             {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
             <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button className="shrink-0 md:order-3 max-md:static max-md:after:absolute max-md:after:inset-0" variant="ghost" size="icon-sm" aria-label="Switch study">
+                <Button className="shrink-0 md:order-3 max-md:static max-md:after:absolute max-md:after:inset-0 max-md:pointer-coarse:after:inset-0 max-md:pointer-coarse:after:size-auto max-md:pointer-coarse:after:translate-0" variant="ghost" size="icon-sm" aria-label="Switch study">
                   <CaretDown size={16} aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
