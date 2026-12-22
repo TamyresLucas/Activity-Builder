@@ -256,7 +256,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             >
               {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
                   On a card too narrow for even that, the table scrolls sideways as before. */}
-              <div className="overflow-x-auto max-lg:hidden">
+              <div className="overflow-x-auto max-md:hidden">
                 <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -340,9 +340,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TableBody>
                 </Table>
               </div>
-              {/* Below 1024px the studies are a list, not the table (mobile, Tamy 2026-12-22): the whole name, its status, mode and last edit, and the More menu always showing
+              {/* On phones (below 768px) the studies are a list, not the table (Tamy 2026-12-22; tablets keep the table, scrolling sideways when too narrow): the whole name, its status, mode and last edit, and the More menu always showing
                   (a touch has no hover), which also holds Preview. A tap on the row opens the study, as the table's row does. An app recipe: the table's content, stacked. */}
-              <ul className="flex flex-col lg:hidden" aria-label="Studies">
+              <ul className="flex flex-col md:hidden" aria-label="Studies">
                 {interviews.map((a) => (
                   <li key={a.id} className="flex items-start gap-2 border-b border-border last:border-b-0">
                     <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
