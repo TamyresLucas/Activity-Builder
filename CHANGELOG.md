@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-22
+- **Deployed** deploy-2026-12-22-8: 5c3a2a6 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - A Decision Drivers sample already saved in the browser now also introduces its ad with the video lead-in template, as long as its caption is still the old "Watch this short ad"; a caption the researcher changed stays.
 - **Deployed** deploy-2026-12-22-7: c4239c3 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Decision Drivers sample's ad video no longer has a green loading bar drawn along its bottom, and its video stimulus is introduced with the video lead-in template ("Watch this short video, then answer the question that follows.").
