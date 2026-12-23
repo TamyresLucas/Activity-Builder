@@ -391,18 +391,22 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             <Card
               title="Upcoming Live Interviews"
               actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
-              {/* All / Mine (the right panel's tab style) starts the row under the title, with a small Timezone at its right end (Tamy, 2026-12-23), so the title's row has room for the
+              <p className="text-body-small text-surface-foreground">
+                Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
+                <Button variant="link" size="sm">Learn how to get started</Button>
+              </p>
+              {/* All / Assigned to me (the right panel's tab style) starts the row under the description, with a small Timezone at its right end (Tamy, 2026-12-23), so the title's row has room for the
                   buttons; Timezone goes under it when the card is too narrow for both. */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs defaultValue="all">
                   <TabNavigation aria-label="Whose interviews">
                     <TabItem value="all">All</TabItem>
-                    <TabItem value="mine">Mine</TabItem>
+                    <TabItem value="mine">Assigned to me</TabItem>
                   </TabNavigation>
                 </Tabs>
                 {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
                 <Select defaultValue="toronto">
-                  <SelectTrigger size="sm" className="ml-auto w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
+                  <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="toronto">America/Toronto</SelectItem>
                     <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
@@ -410,10 +414,6 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-body-small text-surface-foreground">
-                Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
-                <Button variant="link" size="sm">Learn how to get started</Button>
-              </p>
               <Row label="12 Past Interviews" trailing={<CaretDown aria-hidden />} />
             </Card>
 
