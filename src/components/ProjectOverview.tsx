@@ -229,12 +229,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
         </ProjectSidebar>
       </div>
 
-      <main className="no-scrollbar relative @container min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
+      <main className="no-scrollbar relative @container/page min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
         {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. Two columns only once the page area is 1088px wide,
             so the left one keeps at least about 620px; narrower, everything is one column (Tamy, 2026-12-23, from Taryn's feedback: at 1024px with the project navigation
             open the studies had 187px). It follows the room beside the navigation, not the window. */}
-        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_395px]">
-          <h1 className="text-heading-h1 text-surface-foreground @min-[68rem]:col-span-full">Overview</h1>
+        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 @min-[68rem]/page:grid-cols-[minmax(0,1fr)_395px]">
+          <h1 className="text-heading-h1 text-surface-foreground @min-[68rem]/page:col-span-full">Overview</h1>
           <div className="flex min-w-0 flex-col gap-6">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
@@ -257,11 +257,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </>
               }
             >
-              {/* The studies follow the width of their card, not the page (Tamy, 2026-12-23, from Taryn's feedback): the table while the card fits all its columns (844px), cards
-                  below that, two per row, and one per row when the card is under 544px. Every column always shows in the table (Tamy, 2026-11-27): the other columns are as narrow
-                  as their content allows, and the study name takes the room they leave and ends in "…". */}
+              {/* The studies are a table while the page has two columns and cards once it has one (Tamy, 2026-12-23), at the same 1088px of page area; the cards are two per row, and
+                  one per row when this card is under 544px. In two columns too narrow for the table (844px) it scrolls sideways. Every column always shows in the table (Tamy,
+                  2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…". */}
               <div className="@container">
-              <div className="hidden overflow-x-auto @min-[52.75rem]:block">
+              <div className="hidden overflow-x-auto @min-[68rem]/page:block">
                 <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -345,9 +345,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TableBody>
                 </Table>
               </div>
-              {/* Below the table's width the studies are design-system cards (Tamy, 2026-12-23; was a list on phones only): the whole name, its status and method, its last edit and
+              {/* On a one-column page the studies are design-system cards (Tamy, 2026-12-23; was a list on phones only): the whole name, its status and method, its last edit and
                   responses, and the More menu always showing (a touch has no hover), which also holds Preview. A click on the card opens the study, as the table's row does. */}
-              <ul className="grid gap-3 @min-[34rem]:grid-cols-2 @min-[52.75rem]:hidden" aria-label="Studies">
+              <ul className="grid gap-3 @min-[34rem]:grid-cols-2 @min-[68rem]/page:hidden" aria-label="Studies">
                 {interviews.map((a) => (
                   <li key={a.id} className="flex">
                     <DsCard interactive className="flex-row items-start gap-2 p-4">
