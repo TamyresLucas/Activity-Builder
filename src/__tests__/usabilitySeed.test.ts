@@ -29,8 +29,8 @@ describe('the usability test study (Zolin and Tamy, 2026-12-18)', () => {
     expect(toRespondentActivity(a).questions.find((q) => q.id === withImage[0].id)?.stimulus?.url).toBe(withImage[0].stimulus!.url)
   })
 
-  it('asks no follow-ups, records video and lacks only the length to be published (three questions without follow-ups come to 4 minutes, the minimum is 5)', () => {
-    expect(a.questions.every((q) => q.followUps === 0)).toBe(true)
+  it('asks follow-ups only on the open end, records video and lacks only the length to be published (they come to 4 minutes, the minimum is 5)', () => {
+    expect(a.questions.map((q) => q.followUps)).toEqual([2, 0, 0])
     expect(a.options.recordVideo).toBe(true)
     expect(a.welcome).not.toMatch(/follow-up/i)
     expect(publishBlocked(a)?.reasons).toEqual(['Make the study at least 5 minutes long'])

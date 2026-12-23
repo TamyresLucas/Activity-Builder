@@ -294,8 +294,8 @@ const USABILITY_US = addInferredProfile('Adults in the United States who drink c
 
 /**
  * The study for the usability tests (Zolin and Tamy, 2026-12-18), a standard AI interview, kept to three questions (Tamy, 2026-12-23): an open end, a select
- * multiple with an image stimulus (four choices, "None of the above" among them) and a select one with a video stimulus (three choices). No follow-ups on any
- * question, so the interview moves at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
+ * multiple with an image stimulus (four choices, "None of the above" among them) and a select one with a video stimulus (three choices). Up to two follow-ups on the
+ * open end and none on the others (Tamy, 2026-12-23). Video is recorded, as in every study.
  */
 export const usabilitySeedActivity = (): Activity => {
   const selection = selectionOf([USABILITY_US.id])
@@ -318,7 +318,7 @@ export const usabilitySeedActivity = (): Activity => {
     audienceSelection: selection,
     audienceDescription: audienceTextFor(selection),
     questions: [
-      q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 0, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
+      q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 2, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
       q({
         id: 'c6',
         kind: 'select-multiple',
