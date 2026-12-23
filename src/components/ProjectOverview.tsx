@@ -398,7 +398,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TabNavigation>
                 </Tabs>
               }
-              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button><CalendarBlank aria-hidden /> Schedule Interview</Button></>}>
+              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
               <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">
                 <span className="text-ui-label text-surface-foreground">Timezone:</span>
                 <Select defaultValue="toronto">
