@@ -566,7 +566,7 @@ function OverviewTopBar({ project }: { project: string }) {
 /** One section of the page: a surface card with a title (no icon: Tamy, 2026-11-26), optional actions at the right, then its content. */
 /**
  * The navigation below 1024px (mobile and tablet, Tamy 2026-12-22): a menu button at the top bar's left that opens the organization rail's and the project
- * navigation's items in a sheet from the left. An app recipe, not a design-system component: it holds the platform's own menu (design-system `Sheet` and `SidebarNavItem`).
+ * navigation's items in a sheet from the left, Organization first (Tamy, 2026-12-23). An app recipe, not a design-system component: it holds the platform's own menu (design-system `Sheet` and `SidebarNavItem`).
  */
 function NavigationSheet() {
   return (
@@ -584,7 +584,7 @@ function NavigationSheet() {
           </SheetTitle>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-6">
-          {([['Project', PROJECT_ITEMS], ['Organization', ORG_ITEMS]] as const).map(([name, items]) => (
+          {([['Organization', ORG_ITEMS], ['Project', PROJECT_ITEMS]] as const).map(([name, items]) => (
             <nav key={name} aria-label={name} className="flex flex-col gap-1">
               <p className="px-2 text-ui-caption text-secondary-muted-foreground">{name}</p>
               <ul className="flex flex-col gap-0.5">
