@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seedActivity } from '../data/seed'
 import { toRespondentActivity } from '../respondentLink'
 import { METHODS } from '../methods'
+import { templateLeadIn } from '../ai/videoLeadIn'
 
 describe('the Decision Drivers sample (Tamy, 2026-12-18)', () => {
   const a = seedActivity()
@@ -18,6 +19,10 @@ describe('the Decision Drivers sample (Tamy, 2026-12-18)', () => {
       expect(link.questions.find((q) => q.id === withIt[0].id)?.stimulus?.url).toBe(withIt[0].stimulus!.url)
     }
     expect(a.questions.find((q) => q.stimulus?.kind === 'video')!.stimulus!.url).toMatch(/^https?:\/\/.+\/samples\/meal-kit-ad\.webm$/)
+  })
+
+  it('introduces its video with the lead-in template (Tamy, 2026-12-22)', () => {
+    expect(a.questions.find((q) => q.stimulus?.kind === 'video')!.stimulus!.caption).toBe(templateLeadIn(8))
   })
 
   it('has an open end with the back camera, carried in the link (the study records video and allows phones)', () => {

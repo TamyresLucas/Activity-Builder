@@ -9,6 +9,7 @@ import { openingText } from '../intake/opening'
 import { importRecap } from '../importRecap'
 import { planReadyText } from '../intake/modeAsk'
 import { DEFAULT_OPTIONS } from '../options'
+import { templateLeadIn } from '../ai/videoLeadIn'
 import { DEFAULT_FOLLOW_UPS, isUploadKind, objectivesOf, type Activity, type BriefField, type CreationMessage, type Question } from '../types'
 
 let counter = 0
@@ -126,7 +127,8 @@ const aiInterviewBase = (): Activity => ({
       text: 'What is your reaction to this ad for our service?',
       label: 'Ad reaction',
       aiContext: 'Learn what in the ad would make them sign up, and what feels off or untrue.',
-      stimulus: { name: 'Meal kit ad.webm', size: '237KB', kind: 'video', url: sampleUrl('/samples/meal-kit-ad.webm'), caption: 'Watch this short ad' },
+      // The caption is the video lead-in template, as for a video added in the app (8 s, so "short").
+      stimulus: { name: 'Meal kit ad.webm', size: '187KB', kind: 'video', url: sampleUrl('/samples/meal-kit-ad.webm'), caption: templateLeadIn(8) },
     }),
     q({
       id: 'q9',

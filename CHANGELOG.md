@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-22
+- The Decision Drivers sample's ad video no longer has a green loading bar drawn along its bottom, and its video stimulus is introduced with the video lead-in template ("Watch this short video, then answer the question that follows.").
 - **Deployed** deploy-2026-12-22-6: a62d093 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - Adopted @discuss-ds/ui 0.63.0 to 0.63.1: a video player whose controls hide while it plays now keeps a slim progress line in the design system's colours along the bottom of the video, so viewers still see how much has played.
 - Adopted @discuss-ds/ui 0.62.0 to 0.63.0: the video player's controls now sit over the video on a fading scrim instead of a solid dark bar, a large play button shows over the video whenever it isn't playing, videos play inline on phones, and the More button only appears where it does something. New player options for the Respondent Experience: controls that hide while the video plays, no skipping ahead, and translated control names.
