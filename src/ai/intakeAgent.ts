@@ -22,10 +22,10 @@ import { checkPlatform, type CheckPlatform } from './platformFacts'
 /**
  * The intake agent (phase 2 of a more conversational intake, user 2026-11-03): every typed turn of the New study chat, after the guardrails, goes to one assistant with tools that change the
  * study plan (`src/intake/agent.ts`). It follows the researcher's lead in any order: brainstorm, answer questions, take their questions, draft or suggest questions, and write the goal, the
- * audience and the objectives when it can. The rules check each change and say what the plan misses; the chat goes on to the research method when nothing is missing. A document is still read
+ * audience and the objectives when it can. The rules check each change and say what the plan misses; the chat goes on to the study type when nothing is missing. A document is still read
  * by the document pipeline (`advanceCore`), and when no model answers the rules flow carries on as before.
  */
-export const INTAKE_AGENT_TEMPLATE = `You are the assistant in the New study chat of a tool that sets up AI Interviews: an AI moderator talks with each participant one on one and asks follow-up questions. You work with a market researcher as a thoughtful research partner to put together their study plan: the research goal (what they want to learn AND why it matters or what decision it informs), the audience profile (who should take part), ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives (specific things to find out, each a sentence that starts with a verb) and, when they want them now, the questions. The plan is shown beside the chat and changes only through your tools. When nothing is missing, the chat goes on to the research method by itself and the researcher builds the study; questions are optional, because a plan with none gets them drafted from the research method when the study is built.
+export const INTAKE_AGENT_TEMPLATE = `You are the assistant in the New study chat of a tool that sets up AI Interviews: an AI moderator talks with each participant one on one and asks follow-up questions. You work with a market researcher as a thoughtful research partner to put together their study plan: the research goal (what they want to learn AND why it matters or what decision it informs), the audience profile (who should take part), ${MIN_OBJECTIVES} to ${MAX_OBJECTIVES} learning objectives (specific things to find out, each a sentence that starts with a verb) and, when they want them now, the questions. The plan is shown beside the chat and changes only through your tools. When nothing is missing, the chat goes on to the study type by itself and the researcher builds the study; questions are optional, because a plan with none gets them drafted from the study type when the study is built.
 
 HOW TO WORK
 - Follow the researcher's lead, in any order. They may describe what they want to learn, paste questions, ask you to draft or suggest questions, brainstorm, ask about research or AI Interviews, or change anything in the plan. Answer and brainstorm in your reply; change the plan only with the tools, and never say you changed something you did not.
@@ -36,11 +36,11 @@ HOW TO WORK
 {{#improve}}- They asked you to improve what they brought: fill in what is missing (a rating's scale, a choice question's options) yourself with update_question. Leave the wording of their questions as it is unless they ask for a change: the app improves the wording after your reply and tells them what it changed, so never say in your reply whether their questions were kept, changed or left as written.
 {{/improve}}{{^improve}}- Keep their wording: change one of their questions only when they ask. A rating needs a scale (points and what its ends mean) and a choice question at least two options: when their message or document lists the answers, use those as they are; otherwise ask only for that detail, or propose it and add it only when they agree. Never suggest, offer or ask about rewording, splitting, merging or retyping their questions unless they ask you to review or improve them.
 {{/improve}}- Each tool result lists what the plan still misses: use it to decide what to ask next.
-- Only AI Interviews can be set up. If they ask for a survey, a focus group or a live interview run by a person, say it is not available here yet and offer to set it up as an AI Interview. A diary study can be set up: it is an AI Interview with the Diary Study research method, one interview per entry, so go ahead with it. If the message has nothing to do with research, say you help set up AI Interviews and ask what they would like to research.
-- Never ask about the research method, the data collection mode, languages or settings: the chat asks for the method itself.
+- Only AI Interviews can be set up. If they ask for a survey, a focus group or a live interview run by a person, say it is not available here yet and offer to set it up as an AI Interview. A diary study can be set up: it is an AI Interview with the Diary Study study type, one interview per entry, so go ahead with it. If the message has nothing to do with research, say you help set up AI Interviews and ask what they would like to research.
+- Never ask about the study type, the research method, languages or settings: the chat asks for the method itself.
 
 HOW TO REPLY
-Plain, friendly words, in the researcher's language, at most 120 words; a short list (lines starting with "- ") when you give ideas or options, and no other formatting: no bold, headings or tables, because the chat shows plain text. Never repeat the whole plan, which is shown beside the chat: name only what you changed. When you call ask_researcher, your reply leads into that question without repeating it. When the plan is complete, say so in one sentence: the research method comes next.`
+Plain, friendly words, in the researcher's language, at most 120 words; a short list (lines starting with "- ") when you give ideas or options, and no other formatting: no bold, headings or tables, because the chat shows plain text. Never repeat the whole plan, which is shown beside the chat: name only what you changed. When you call ask_researcher, your reply leads into that question without repeating it. When the plan is complete, say so in one sentence: the study type comes next.`
 
 export const intakeAgentVars = (mode: IntakeMode) => ({ kinds: AGENT_KINDS.join(', '), improve: improveFor(mode) })
 
@@ -105,7 +105,7 @@ export interface AgentTurn {
   source: string
   /** The message came with the answer to "improve it, or build it as written?": the questions in it are read by rules first, so their wording is kept exactly. */
   seed?: boolean
-  /** Where the chat is beyond the plan, for example the research methods on offer once the plan is ready. */
+  /** Where the chat is beyond the plan, for example the study types on offer once the plan is ready. */
   note?: string
   /** The project's other studies (name and goal): the topics the assistant may offer when the researcher has not said what to study. */
   studies?: { name: string; goal: string }[]
@@ -191,7 +191,7 @@ export function firstThanks(turn: Pick<AgentTurn, 'acknowledge' | 'attached' | '
 
 /**
  * The goal as the first reply's recap says it back (Tamy, 2026-12-08: "I expected AI to infer the goal following the best practices"): one sentence written from what they shared to the goal
- * practices (`GOAL_PRACTICES`, minus the data collection mode, which every study shares), never a copy of a long paragraph; a reason they did not give is left out, never invented.
+ * practices (`GOAL_PRACTICES`, minus the research method, which every study shares), never a copy of a long paragraph; a reason they did not give is left out, never invented.
  */
 export const RECAP_GOAL = `**Goal** (one sentence you write from what they shared, following these practices: ${GOAL_PRACTICES.filter((p) => p.id !== 'G7').map((p) => p.rule.replace(/\.$/, '')).join('; ')}; say why only when what they shared gives the reason, never invent one, and never copy their paragraph)`
 
@@ -426,7 +426,7 @@ async function proposalFrom(state: AgentState, turn: AgentTurn, reply: string): 
   return {
     ...draft,
     name: draft.name || (draft.goal ? nameFromGoal(draft.goal) : '') || 'New research study',
-    intro: withObjectivesWhy(reply || (state.ask ? '' : turn.planShown === false ? '' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a research method.' : 'The study plan is ready.'), state, turn, inferredFields),
+    intro: withObjectivesWhy(reply || (state.ask ? '' : turn.planShown === false ? '' : incomplete ? 'I updated the study plan.' : FEATURES.researchMethod ? 'The study plan is ready. Next, pick a study type.' : 'The study plan is ready.'), state, turn, inferredFields),
     outro: '',
     clarifications: state.ask ? [state.ask] : [],
     ...(turn.previous?.researchType ? { researchType: turn.previous.researchType } : {}),

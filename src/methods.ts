@@ -1,6 +1,6 @@
 import { RESEARCH_METHOD_LABELS, type Activity, type QuestionKind, type ResearchMethod } from './types'
 
-/** What a research method supports and how its questions look. The only place that knows about methods. */
+/** What a study type supports and how its questions look. The only place that knows about methods. */
 export interface MethodConfig {
   /** Question types offered for this method (in menu order). */
   kinds: QuestionKind[]

@@ -11,7 +11,7 @@ const goalMissing: Rule = ({ activity }) =>
     ? []
     : [finding({ rule: 'ERR-1', category: 'error', target: 'goal', headline: 'Add one before launching: the AI uses it to check your questions.', fix: 'goal', about: '' })]
 
-/** ERR-K: the question's type isn't offered by the research method. */
+/** ERR-K: the question's type isn't offered by the study type. */
 const kindUnavailable: Rule = ({ activity, methodLabel }) =>
   activity.questions
     .filter((q) => !isKindAvailable(activity.method, q.kind))

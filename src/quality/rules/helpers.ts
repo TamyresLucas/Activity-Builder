@@ -77,7 +77,7 @@ const SUMMARIES: Record<string, string> = {
   'QLT-4': 'Shorten the interview.',
   'QLT-RT': 'Question type doesn’t suit the study.',
   'QLT-DEV': 'Screen recording needs a computer.',
-  'QLT-RTM': 'Research method not available for this data collection mode.',
+  'QLT-RTM': 'Study type not available for this research method.',
   'QLT-7': 'Rephrase the yes/no question.',
   'ERR-10': 'Skip logic not available.',
   'ERR-13': 'Overlapping options.',

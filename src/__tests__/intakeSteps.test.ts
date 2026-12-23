@@ -10,7 +10,7 @@ afterAll(restoreFeatures)
 const proposal = (settings: Proposal['settings'] = {}, over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings, intro: '', outro: '', clarifications: [], ...over })
 
 describe('settingsSteps', () => {
-  it('asks only for the research method (every data collection mode): the language is read from what was written and the recording follows from the method', () => {
+  it('asks only for the study type (every research method): the language is read from what was written and the recording follows from the method', () => {
     expect(settingsSteps('ai-interview', proposal())).toEqual(['researchType'])
     expect(settingsSteps('self-paced', proposal())).toEqual(['researchType'])
     expect(settingsSteps('live-interview', proposal())).toEqual(['researchType'])

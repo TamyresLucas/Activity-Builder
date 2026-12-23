@@ -13,7 +13,7 @@ import { skipsQuestions, SKIP_ASKED } from '../intake/skip'
 import { leavesItToTheAi } from '../intake/reply'
 import { statesWhatToLearn } from '../intake/learningStated'
 
-// The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no research method, no quality check, no objective picker.
+// The prototype as scoped down on 2026-11-13 (Tamy and Zolin): no study type, no quality check, no objective picker.
 
 const call = (name: string, args: Record<string, unknown>): AgentReply => ({ content: { role: 'model', parts: [{ functionCall: { name, args } }] }, functionCalls: [{ name, args }] })
 const say = (text: string): AgentReply => ({ content: { role: 'model', parts: [{ text }] }, text })
@@ -25,11 +25,11 @@ const PLAN = { goal: 'Learn why subscribers cancel in their first month, to deci
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'n', goal: 'g', audience: 'a', questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
 
 describe('the scoped-down prototype', () => {
-  it('ships with the research method, the quality check and the objective dropdown off, and asks what they want to learn', () => {
+  it('ships with the study type, the quality check and the objective dropdown off, and asks what they want to learn', () => {
     expect(FEATURES).toEqual({ researchMethod: false, qualityCheck: false, objectivesPicker: false, askObjectives: true, builderInferredTags: false, chatUndo: false, otherLanguages: false, objectiveChecks: false, outlineSearch: false })
   })
 
-  it('never asks for the research method, in any mode; only a language conflict is asked', () => {
+  it('never asks for the study type, in any mode; only a language conflict is asked', () => {
     expect(settingsSteps('ai-interview', proposal())).toEqual([])
     expect(settingsSteps('ai-interview', proposal({ researchType: 'unknown' }), 'review')).toEqual([])
     expect(settingsSteps('ai-interview', proposal({ languageConflict: true }))).toEqual(['language'])
@@ -48,7 +48,7 @@ describe('the scoped-down prototype', () => {
     expect(r.pending?.kind).toBe('objectives')
     expect(r.pending?.clarification).toMatchObject({ question: 'What topics do you want to cover?', multiple: true, choices: PLAN.objectives.map((label) => ({ label })) })
     expect(r.proposal.intro).not.toContain(OBJECTIVES_WHY)
-    expect(r.proposal.intro).not.toContain('research method')
+    expect(r.proposal.intro).not.toContain('study type')
   })
 
   it('points to a review in the chat, not to Run quality check', () => {

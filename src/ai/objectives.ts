@@ -28,7 +28,7 @@ export async function writeObjectives(activity: Activity, messages?: string): Pr
     `Research goal: ${activity.goal || '(not given)'}`,
     `Audience profile: ${activity.audienceDescription || '(not given)'}`,
     ...backgroundLine(activity),
-    `Data collection mode: ${activity.method}`,
+    `Research method: ${activity.method}`,
     `Current learning objectives: ${current.length ? current.map((o, i) => `${i + 1}. ${o.text}`).join(' | ') : '(none)'}`,
     `Questions in order: ${activity.questions.map((q, i) => `${i + 1}. ${q.text || '(empty)'}${q.objectiveId ? ` [serves objective ${current.findIndex((o) => o.id === q.objectiveId) + 1}]` : ''}`).join(' | ') || '(none yet)'}`,
     ...(messages ? ['', 'Messages to resolve:', messages] : []),

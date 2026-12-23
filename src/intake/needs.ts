@@ -10,7 +10,7 @@ export function findLink(text: string): string | undefined {
   return /^https?:\/\//i.test(found) ? found : `https://${found}`
 }
 
-/** Whether the research method asks for a link (to the site or prototype) and the researcher has not given one in what they wrote. */
+/** Whether the study type asks for a link (to the site or prototype) and the researcher has not given one in what they wrote. */
 export const needsLink = (type: ResearchTypeId, said: string): boolean => (researchTypeInfo(type).needs ?? []).some((n) => n.kind === 'url' && n.asked) && !findLink(said)
 
 /** The reply to "paste the link, or skip": a link, a skip, or neither (null). */

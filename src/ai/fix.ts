@@ -262,7 +262,7 @@ async function askFix(activity: Activity, findings: Finding[]): Promise<FixResul
     const there = activity.questions.findIndex((x) => x.id === f0.related)
     if (here >= 0 && there > here && (f0.rule === 'ERR-16' || f0.rule === 'QLT-MERGE')) f0 = { ...f0, target: f0.related, related: f0.target }
   }
-  const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Data collection mode: ${activity.method}`]
+  const base = [...(researchTypeLine(activity.researchType) ? [researchTypeLine(activity.researchType)] : []), `Research goal: ${activity.goal || '(not given)'}`, `Audience profile: ${activity.audienceDescription || '(not given)'}`, `Research method: ${activity.method}`]
   const ask = async (lines: string[], shape: string) =>
     askJson<Record<string, unknown>>(`${SYSTEM}\n${shape}`, [{ role: 'user', parts: [{ text: [...base, ...lines, '', 'Messages to resolve:', issuesOf(findings)].join('\n') }] }] as Content[], true, 'writing', { slug: 'fix', vars: { shape } })
 

@@ -74,7 +74,7 @@ interface Props {
   onRegenerate: () => void
   /** Edits the researcher's last message and asks again with the new wording. */
   onEditLast?: (text: string) => void
-  /** The research method picked so far (the chat then asks to confirm settings). */
+  /** The study type picked so far (the chat then asks to confirm settings). */
   method: ResearchMethod | null
   proposal: Proposal | null
   /** The goal and audience the AI wrote were confirmed, or the researcher is about to write what to change. */
@@ -90,7 +90,7 @@ interface Props {
   /** The first message is held while the researcher answers whether to improve what they brought or build it as written. */
   modeAsk?: unknown
   onAnswerMode?: (picked: IntakeMode, said: string) => void
-  /** The link to the site or prototype a research method asks for, waiting for the researcher's answer before the study is built. */
+  /** The link to the site or prototype a study type asks for, waiting for the researcher's answer before the study is built. */
   link?: LinkAsk | null
   onSkipLink?: () => void
   /** The settings were confirmed and the activity is being built (a short pause before the builder opens). */
@@ -151,10 +151,10 @@ function Choices({ title, children, className, ...rest }: ComponentProps<typeof 
 }
 
 /**
- * After the data collection mode is chosen and before the builder opens, the AI asks for the research method, picked from the templates, and for the language to translate from only when what the
- * researcher wrote or attached is in more than one (see `settingsSteps`). The language otherwise is the one found in their messages or document, and the recording follows from the research method.
+ * After the research method is chosen and before the builder opens, the AI asks for the study type, picked from the templates, and for the language to translate from only when what the
+ * researcher wrote or attached is in more than one (see `settingsSteps`). The language otherwise is the one found in their messages or document, and the recording follows from the study type.
  */
-function SettingsChoices({ method, proposal, mode, ranking, list = false, typed, onTyped, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** List the methods even when the AI set one (the researcher asked to choose another). */ list?: boolean; /** What the researcher typed at the research method step and the rules read as a skip or a request to pick (`readMethodReply`). */ typed?: { kind: MethodReply; said: string } | null; /** The typed reply was handled. */ onTyped?: () => void; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
+function SettingsChoices({ method, proposal, mode, ranking, list = false, typed, onTyped, onPartial, onAnswer, onConfirm }: { method: ResearchMethod; proposal: Proposal | null; mode: IntakeMode; ranking: TypeRanking | null; /** List the methods even when the AI set one (the researcher asked to choose another). */ list?: boolean; /** What the researcher typed at the study type step and the rules read as a skip or a request to pick (`readMethodReply`). */ typed?: { kind: MethodReply; said: string } | null; /** The typed reply was handled. */ onTyped?: () => void; /** Each answer as it is given, so the study plan shows it at once. */ onPartial: (s: Partial<ConfirmedSettings>) => void; /** What the researcher picked, as their own message, and the assistant's reply that goes on to the next step. */ onAnswer: (picked: string, reply: string) => void; onConfirm: (s: ConfirmedSettings) => void }) {
   const proposedLanguage = proposal?.settings.language
   const [language, setLanguage] = useState(proposedLanguage?.value ?? DEFAULT_OPTIONS.language)
   const baseSteps = settingsSteps(method, proposal, mode)
@@ -190,11 +190,11 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     setResearchType(id)
     onPartial({ researchType: id })
     // What they picked reads as a message they sent; when the chat picked for them it says which.
-    onAnswer(said, `${picked ? `I picked ${researchTypeInfo(id).label} as the research method. ` : ''}${replyFor(stepsFor(id)[step + 1])}`)
+    onAnswer(said, `${picked ? `I picked ${researchTypeInfo(id).label} as the study type. ` : ''}${replyFor(stepsFor(id)[step + 1])}`)
     if (stepsFor(id).length === 1) onConfirm({ language, researchType: id })
     else setStep(step + 1)
   }
-  /** Leaves the research method open: Custom, a general open-ended interview, to be picked later in Settings. */
+  /** Leaves the study type open: Custom, a general open-ended interview, to be picked later in Settings. */
   const skip = (said = SKIP_METHOD) => {
     setResearchType('unknown')
     onPartial({ researchType: 'unknown' })
@@ -202,7 +202,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     if (steps.length === 1) onConfirm({ language, researchType: 'unknown' })
     else setStep(step + 1)
   }
-  // Every method of the chosen data collection mode, the most relevant to what was said first (by the AI, or by rules when no model answers).
+  // Every method of the chosen research method, the most relevant to what was said first (by the AI, or by rules when no model answers).
   const listed = researchTypeChoices(ranked, method).filter((t) => t.id !== 'unknown')
   const tiers = methodTiers(listed.map((t) => t.id), ranked)
   const [showAll, setShowAll] = useState(list)
@@ -224,10 +224,10 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     // define a new one. Picking one confirms it, like the method.
     if (defining)
       return (
-        <Choices title="Define a new research method">
+        <Choices title="Define a new study type">
           <div className="flex flex-col gap-3 p-3">
-            <Input aria-label="Research method name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
-            <Textarea aria-label="What the research method is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
+            <Input aria-label="Study type name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />
+            <Textarea aria-label="What the study type is" value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn (optional): the AI reads this as context" />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setDefining(false)}>
                 Back to the list
@@ -244,7 +244,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
     const reason = ranking && ranking !== 'failed' && ranking.order[0] === tiers.recommended ? ranking.reason : undefined
     if (!showAll)
       return (
-        <Choices title={tiers.recommended ? 'Which research method fits your study? Pick one, or skip for now.' : 'I can’t tell which research method fits best. Show them all, or skip for now.'}>
+        <Choices title={tiers.recommended ? 'Which study type fits your study? Pick one, or skip for now.' : 'I can’t tell which study type fits best. Show them all, or skip for now.'}>
           {/* Recommended is a tag beside the method's name, like the Create from scratch cards (Tamy, 2026-11-10), not words in the support text. */}
           {tiers.recommended && (
             <ChatOption
@@ -261,13 +261,13 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
           {tiers.alternatives.map((id) => (
             <ChatOption key={id} title={info(id).label} description={info(id).description} onClick={() => choose(id)} />
           ))}
-          <ChatOption title={SHOW_ALL_METHODS} description="See every research method for this study." onClick={() => setShowAll(true)} />
-          <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
+          <ChatOption title={SHOW_ALL_METHODS} description="See every study type for this study." onClick={() => setShowAll(true)} />
+          <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a study type later in Settings." onClick={() => skip()} />
         </Choices>
       )
     // The list scrolls under its header: the question stays in view.
     return (
-      <Choices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Pick the research method for your study.">
+      <Choices className="max-h-[45vh] overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 [&>div:first-child]:z-10 [&>div:first-child]:bg-surface" title="Pick the study type for your study.">
         {listed.map((t) => (
           <ChatOption
             key={t.id}
@@ -277,7 +277,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
           />
         ))}
         <ChatOption title="Define a new type…" description="Name it and say what it is: the AI reads it as context for the study, and it is offered with the others from then on." onClick={() => setDefining(true)} />
-        <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a method later in Settings." onClick={() => skip()} />
+        <ChatOption title={SKIP_METHOD} description="I’ll plan it as a general interview; you can pick a study type later in Settings." onClick={() => skip()} />
       </Choices>
     )
   }
@@ -432,7 +432,7 @@ const isStimulusFile = (f: File) => f.type.startsWith('image/') || f.type.starts
 /** The type shown on a stimulus's attachment chip: its extension, else IMAGE or VIDEO. */
 const stimulusType = (name: string, kind: Stimulus['kind']) => (name.includes('.') ? name.split('.').pop()!.toUpperCase() : kind.toUpperCase())
 
-/** The conversation that confirms the research goal and audience profile, ending in the choice of research method. */
+/** The conversation that confirms the research goal and audience profile, ending in the choice of study type. */
 const STATUS_LABELS: Partial<Record<IntakeStatus, string>> = {
   'reading-document': 'Reading your document…',
   'reading-questions': 'Reading your questions…',
@@ -467,7 +467,7 @@ export function quotedIntakeMessage(quotes: { words: string; comment: string }[]
 }
 
 export function IntakeChat({ opening = false, messages, status, typeRanking = null, error, mode, onSend, onRegenerate, onEditLast, method, proposal, briefConfirmed, onChooseMethod, onConfirmSettings, onAnswerSetting, improvement, onAnswerImprovement, link, onSkipLink, modeAsk, onAnswerMode, building, buildSteps = [], buildStage = null }: Props) {
-  // The researcher's last message can be edited and asked again, until a research method is picked (Tamy, 2026-11-20).
+  // The researcher's last message can be edited and asked again, until a study type is picked (Tamy, 2026-11-20).
   const editLast = useEditLast(onEditLast)
   const lastUserId = messages.filter((x) => x.role === 'user').at(-1)?.id
   const [draft, setDraft] = useState('')
@@ -493,7 +493,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   const votes = useReplyVotes('intake')
   const log = useRef<HTMLDivElement>(null)
   const choices = useInView<HTMLDivElement>(log)
-  // The data collection mode is not asked: the guided setup only builds AI interviews, and the assistant says so.
+  // The research method is not asked: the guided setup only builds AI interviews, and the assistant says so.
   const chosenMode = useRef(false)
   useEffect(() => {
     if (!proposal) chosenMode.current = false
@@ -512,7 +512,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   // The Manual / Auto switch is hidden for now (2026-11-02): every message is sent in the mode the chat started with.
   const pickedMode = mode
   const picker = useRef<HTMLInputElement>(null)
-  /** A reply typed at the research method step that the rules read (skip, or you pick): the step answers it. */
+  /** A reply typed at the study type step that the rules read (skip, or you pick): the step answers it. */
   const [typed, setTyped] = useState<{ kind: MethodReply; said: string } | null>(null)
   const choicePick = usePick()
   // Messages already there when the chat opens don't animate; each one added after that fades in and rises (Tamy, 2026-11-23; `.chat-enter`).
@@ -544,7 +544,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
   /** What the researcher confirmed (or, with nothing to ask, what was said or inferred), kept with its method: the study is built when they click Build study, once everything is collected. */
   const [collected, setCollected] = useState<{ method: ResearchMethod; settings: ConfirmedSettings } | null>(null)
   /** The researcher asked to choose a different method than the one the AI set: the list is shown. */
-  // The Study Plan no longer shows the research method with its thumbs down (Tamy, 2026-11-17), so the list is never asked for again from there.
+  // The Study Plan no longer shows the study type with its thumbs down (Tamy, 2026-11-17), so the list is never asked for again from there.
   const listMethods = false
   const settings = collected && collected.method === method ? collected.settings : null
   /** The answers given so far in the settings steps, shown in the plan as they are confirmed. */
@@ -565,7 +565,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       },
     })
   })
-  /** The research method step is on screen, waiting for the researcher. */
+  /** The study type step is on screen, waiting for the researcher. */
   const awaitingMethod = !!proposal && !!method && !working && !settings && !pending && !modeAsk && !(link && !link.answered) && !(improvement && !improvement.choice) && settingsSteps(method, proposal, mode)[0] === 'researchType' && !confirmed.researchType
   const send = (text: string) => {
     if ((!text.trim() && !file && !quotes.length && !stimuli.length) || status !== 'idle') return
@@ -575,7 +575,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
       draftNow()
       return
     }
-    // At the research method step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
+    // At the study type step "skip" and "you pick" are read by rules, with no model (decided 2026-11-04); anything else goes to the assistant.
     const reply = awaitingMethod && !file && !stimuli.length ? readMethodReply(text) : null
     if (reply) {
       setTyped({ kind: reply, said: text.trim() })
@@ -851,7 +851,7 @@ export function IntakeChat({ opening = false, messages, status, typeRanking = nu
                 )}
                 {/* What Improve it would change, before "Make these improvements, or build it as written?": a heading per question that says what the changes do, and the changes as steps. */}
                 {m.preview && <ChangesPreview changes={m.preview} total={m.previewTotal} fit={m.previewFit} />}
-                {/* What the chat said next when it moved on by itself (the research method step): part of the same reply. */}
+                {/* What the chat said next when it moved on by itself (the study type step): part of the same reply. */}
                 {m.followUp && <ChatMarkdown text={m.followUp} />}
                 <Timestamp time={time(m.at)} timePosition="after">
                   <Button variant="ghost" size="icon-sm" aria-label="Copy reply" onClick={() => copy(m.proposal ? [m.proposal.goal, m.proposal.audience, ...(m.proposal.objectives ?? []).map((o) => `- ${o}`)].join('\n') : m.text)}>

@@ -40,7 +40,7 @@ const kindNotSuited: Rule = ({ activity }) => {
         impact: 'medium',
         target: q.id,
         headline: type.id === 'unknown' ? `A ${METHODS['ai-interview'].labels[q.kind] ?? q.kind} question doesn’t suit a study whose type isn’t known yet.` : `A ${METHODS['ai-interview'].labels[q.kind] ?? q.kind} question doesn’t suit ${type.label}.`,
-        detail: 'Change its type, or change the research method in the Summary.',
+        detail: 'Change its type, or change the study type in the Summary.',
         fix: 'kind',
         about: `${type.id}:${q.kind}`,
       }),

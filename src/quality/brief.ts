@@ -19,7 +19,7 @@ export const GOAL_PRACTICES: Practice[] = [
   { id: 'G4', rule: 'Is neutral. It does not assume the answer or set out to confirm a belief (no "prove that", "show that", "confirm that").' },
   { id: 'G5', rule: 'Is specific: it names the subject (product, behaviour or segment) and the angle (why, how, how much), and avoids vague words such as "insights", "feedback" or "things".' },
   { id: 'G6', rule: 'Describes what the study should teach, not the method or the questions to ask.' },
-  { id: 'G7', rule: 'Fits the data collection mode: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey.' },
+  { id: 'G7', rule: 'Fits the research method: open "why" and "how" learning for interviews, answers that can be counted for a self-paced survey.' },
 ]
 
 export const AUDIENCE_PRACTICES: Practice[] = [
@@ -40,7 +40,7 @@ export const PRACTICE_TITLES: Record<string, string> = {
   G4: 'Make the goal neutral, not confirming.',
   G5: 'Name the subject and the angle.',
   G6: 'Say what to learn, not how.',
-  G7: 'Fit the goal to the data collection mode.',
+  G7: 'Fit the goal to the research method.',
   A1: 'Define the audience by behaviour or role.',
   A2: 'Add criteria you can screen on.',
   A3: 'Say where and in which language.',
@@ -103,4 +103,4 @@ export function localBriefNotes(a: Pick<Activity, 'goal' | 'audienceDescription'
   return out
 }
 
-export const reviewMethodLine = (a: Pick<Activity, 'method'>) => `Data collection mode: ${RESEARCH_METHOD_LABELS[a.method]}.`
+export const reviewMethodLine = (a: Pick<Activity, 'method'>) => `Research method: ${RESEARCH_METHOD_LABELS[a.method]}.`

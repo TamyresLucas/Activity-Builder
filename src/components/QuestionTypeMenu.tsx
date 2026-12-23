@@ -4,7 +4,7 @@ import { iconType, type QuestionKind } from '../types'
 
 interface Props {
   kind: QuestionKind
-  /** The types this question can take (the data collection mode's, plus its own when the mode does not offer it). */
+  /** The types this question can take (the research method's, plus its own when the mode does not offer it). */
   kinds: QuestionKind[]
   label: (kind: QuestionKind) => string
   /** Picks another type; without it the badge only shows the type. */

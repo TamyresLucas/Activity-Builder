@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.mocked(askJson).mockReset()
 })
 
-describe('a blank study is filled from its research method, used as a template', () => {
+describe('a blank study is filled from its study type, used as a template', () => {
   it('whenever it has no questions, also with Custom', () => {
     expect(canPopulate(blank())).toBe(true)
     // Custom (or no method) has no template, but the AI still writes the questions from the goal and objectives (Tamy, 2026-11-12).

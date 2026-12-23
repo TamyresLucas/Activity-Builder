@@ -273,7 +273,7 @@ const liveInterviewBase = (): Activity => ({
 const selfPacedActivity = (): Activity => withObjectives(selfPacedBase(), ['Understand how subscribers plan and cook weeknight dinners.', 'Learn where meal kits fit into their week.'], [1, 1, 1, 2, 2, 2, 1])
 const liveInterviewActivity = (): Activity => withObjectives(liveInterviewBase(), ['Understand why subscribers stay or cancel.', 'See how they choose their recipes.'], [1, 1, 2])
 
-/** The sample activity for a research method (one activity per method in this prototype). */
+/** The sample activity for a study type (one activity per method in this prototype). */
 export const seedActivityFor = (method: Activity['method']): Activity =>
   method === 'self-paced' ? selfPacedActivity() : method === 'live-interview' ? liveInterviewActivity() : aiInterviewActivity()
 

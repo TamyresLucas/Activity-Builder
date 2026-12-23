@@ -4,7 +4,7 @@ import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError 
 import { toRespondentActivity } from './respondentLink'
 import { DEFAULT_TASK_INSTRUCTIONS } from './types'
 
-describe('data collection modes', () => {
+describe('research methods', () => {
   it('offers different question types per method', () => {
     expect(isKindAvailable('ai-interview', 'screen-recording')).toBe(true)
     expect(isKindAvailable('ai-interview', 'upload-photo')).toBe(false)

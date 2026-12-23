@@ -1,6 +1,6 @@
 /**
  * Parts of the prototype that are switched off for now, kept in the code so they can come back (Tamy and Zolin, 2026-11-13: scope the prototype down so the next round of feedback is about the core flow).
- * - `researchMethod`: the research method is not asked, shown or set; every study is Custom (`'unknown'`, a general open-ended interview).
+ * - `researchMethod`: the study type is not asked, shown or set; every study is Custom (`'unknown'`, a general open-ended interview).
  * - `qualityCheck`: no Optimize tab, no Run quality check and no quality score. A review can still be asked for in the chat.
  * - `objectivesPicker`: questions have no objective dropdown; the AI links each question itself.
  * - `askObjectives` (on): the learning objectives the AI writes, when the researcher's own words did not state them, are offered as the last clarifying question, "What do you want to learn

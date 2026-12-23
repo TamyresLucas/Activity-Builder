@@ -21,7 +21,7 @@ function Required({ children }: { children: React.ReactNode }) {
 
 /**
  * Start from scratch: one page with the study name and research goal (required) and the audience profile (optional; Zolin, 2026-11-10), then a blank builder. The button reads Create study
- * and stays disabled until the name and goal are filled in. The research method is Custom, picked later in Settings.
+ * and stays disabled until the name and goal are filled in. The study type is Custom, picked later in Settings.
  * No upload since 2026-11-16 (Tamy, after comparing SurveyMonkey, Qualtrics and Typeform: "from scratch" is a blank start): a file is its own way in, Start from a file, which opens the file
  * picker straight from its card (`NewActivityScreen`).
  */

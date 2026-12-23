@@ -98,7 +98,7 @@ import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
 
-/** The Mode column's words for each data collection mode (live interviews are not listed here). */
+/** The Method column's words for each research method (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
 
 /** The project every sample AI interview belongs to, and the one the Overview opens on. */
@@ -266,7 +266,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                       <TableHead>Study Name</TableHead>
                       {/* Shown again (Tamy, 2026-12-14): Draft, Published or Complete. */}
                       <TableHead className="w-28">Status</TableHead>
-                      <TableHead className="w-28">Mode</TableHead>
+                      <TableHead className="w-28">Method</TableHead>
                       <TableHead className="w-28">Updated</TableHead>
                       <TableHead className="w-27">End Date</TableHead>
                       <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>

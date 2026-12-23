@@ -109,7 +109,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
   },
   {
     name: 'update_summary',
-    description: `Update the study summary: research goal, audience profile, learning objectives, ${FEATURES.researchMethod ? 'research method (AI interviews), ' : ''}welcome message, goodbye message or name.`,
+    description: `Update the study summary: research goal, audience profile, learning objectives, ${FEATURES.researchMethod ? 'study type (AI interviews), ' : ''}welcome message, goodbye message or name.`,
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -117,7 +117,7 @@ export const toolDeclarationsFor = (method: ResearchMethod): FunctionDeclaration
         goal: { type: Type.STRING, description: 'Research goal.' },
         learning_objectives: { type: Type.ARRAY, items: { type: Type.STRING }, description: `The complete list of learning objectives of the study (replaces the current one): ${OBJECTIVE_COUNT_RULE}, each one sentence of ${MIN_OBJECTIVE_LENGTH} to ${MAX_OBJECTIVE_LENGTH} characters that starts with a verb, in the order the interview covers them. A study has one research goal and one or more learning objectives.` },
         audience_profile: { type: Type.STRING, description: `Who the study addresses, chosen from the project's audience profiles (they cannot be written freely): "${ALL_PROFILES_LABEL}" or the name of one of ${PROJECT_AUDIENCE_PROFILES.map((p) => `"${p.name}"`).join(', ')}.` },
-        // Only while the Research method selector is shown: the chat set it behind the researcher's back, and churn turned video off (Kirsten's walkthrough, Tamy 2026-12-02).
+        // Only while the Study type selector is shown: the chat set it behind the researcher's back, and churn turned video off (Kirsten's walkthrough, Tamy 2026-12-02).
         ...(FEATURES.researchMethod ? { research_type: { type: Type.STRING, description: `The kind of study, for any method (${allResearchTypes().map((t) => `${t.id} = ${t.label}${t.description ? ` (${t.description})` : ''}`).join('; ')}). It gives you context about the study and sets the devices and which question types suit it.` } } : {}),
         welcome_title: { type: Type.STRING, description: 'Header of the welcome card.' },
         welcome: { type: Type.STRING, description: 'Welcome message (the paragraph under the header).' },
@@ -306,7 +306,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
       }
       case 'update_settings': {
         if (typeof args.randomize_questions !== 'boolean') return { ok: false, error: 'Nothing to change' }
-        if (!METHODS[method()].options.randomizeOrder) return { ok: false, error: `Randomizing the questions isn’t available for this data collection mode.` }
+        if (!METHODS[method()].options.randomizeOrder) return { ok: false, error: `Randomizing the questions isn’t available for this research method.` }
         apply({ type: 'UPDATE_META', updates: { options: { ...working.options, randomizeOrder: args.randomize_questions } } })
         return { ok: true, ...note(['default']) }
       }
@@ -327,7 +327,7 @@ export function createToolRunner(getActivity: () => Activity, dispatch: (a: Acti
         if (typeof args.goodbye === 'string') into.goodbye = args.goodbye
         const done: ('default' | 'translation')[] = []
         if (FEATURES.researchMethod && args.research_type !== undefined) {
-          if (!isResearchTypeId(args.research_type) || !fitsMode(args.research_type, working.method)) return { ok: false, error: `Unknown research method for this data collection mode. Use one of: ${allResearchTypes(working.method).map((t) => t.id).join(', ')}.` }
+          if (!isResearchTypeId(args.research_type) || !fitsMode(args.research_type, working.method)) return { ok: false, error: `Unknown study type for this research method. Use one of: ${allResearchTypes(working.method).map((t) => t.id).join(', ')}.` }
           apply({ type: 'UPDATE_META', updates: { researchType: args.research_type, options: applyMethodSettings(working.options, working.researchType, args.research_type, working.method, [], cohortsOf(working.audienceSelection)) } })
           done.push('default')
         }
@@ -378,7 +378,7 @@ export function serializeActivity(a: Activity): string {
     .join('\n')
   return [
     `Name: ${a.name}`,
-    `Data collection mode: ${RESEARCH_METHOD_LABELS[a.method]}`,
+    `Research method: ${RESEARCH_METHOD_LABELS[a.method]}`,
     `Research goal: ${a.goal}`,
     ...(researchTypeLine(a.researchType) ? [researchTypeLine(a.researchType)] : []),
     ...(objectivesOf(a).length ? ['Learning objectives:', ...objectivesOf(a).map((o, i) => `${i + 1}. ${o.text}`)] : []),
@@ -425,7 +425,7 @@ export interface LanguageInfo {
  * The chat assistant's system instruction as a template that the Braintrust prompt shares: what depends on the method and on the languages is a value or a section, shown
  * only when it applies. `systemInstructionFor` fills it in.
  */
-export const CHAT_TEMPLATE = `You are the AI assistant inside Study Builder, a tool where researchers design research studies (a welcome message, a sequence of questions and a goodbye message). This study's data collection mode is {{{method_label}}}.
+export const CHAT_TEMPLATE = `You are the AI assistant inside Study Builder, a tool where researchers design research studies (a welcome message, a sequence of questions and a goodbye message). This study's research method is {{{method_label}}}.
 Help the user create and improve the study. Use the provided tools to make changes — don't just describe them. Refer to questions by their number.
 Question types available for this method: {{{kinds}}}. Do not use other types.
 {{#screen_recording}}
