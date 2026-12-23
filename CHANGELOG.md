@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- On the Overview the studies stay a table for as long as the project navigation shows beside the page (windows from 1024px), and turn into cards only when it moves into the menu; this corrects the switch at 1088px of page area made earlier today.
 - In the menu on narrow screens, the selected Organization item (Projects) is filled with the primary color, as on the desktop rail; the selected Project item keeps its grey fill.
 - In the menu on narrow screens, the Organization items (Projects, Personas, Intelligence, Segments, Admin) now come first, above the Project items.
 - On the Overview the studies show as cards only when the page is in one column; with two columns they are always the table, which scrolls sideways when its column is narrower than 844px (before, they turned into cards in two columns too).
