@@ -257,11 +257,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </>
               }
             >
-              {/* The studies are a table while the project navigation sits beside the page, and cards once it is hidden and the page is the only column (below lg, Tamy, 2026-12-23);
-                  the cards are two per row, and one per row when this card is under 544px. Where the table (844px) doesn't fit it scrolls sideways. Every column always shows in the table
+              {/* The studies are a table while the project navigation sits beside the page, and cards once it is hidden (below lg) and the table no longer fits this card (844px and its border; Tamy, 2026-12-23);
+                  the cards are two per row, and one per row when this card is under 544px. Beside the navigation, a table that doesn't fit scrolls sideways. Every column always shows in the table
                   (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…". */}
               <div className="@container">
-              <div className="hidden overflow-x-auto lg:block">
+              <div className="hidden overflow-x-auto lg:block @min-[52.875rem]:block">
                 <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -345,9 +345,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TableBody>
                 </Table>
               </div>
-              {/* Below lg the studies are design-system cards (Tamy, 2026-12-23; was a list on phones only): the whole name, its status and method, its last edit and
+              {/* Below lg, where the table does not fit, the studies are design-system cards (Tamy, 2026-12-23; was a list on phones only): the whole name, its status and method, its last edit and
                   responses, and the More menu always showing (a touch has no hover), which also holds Preview. A click on the card opens the study, as the table's row does. */}
-              <ul className="grid gap-3 @min-[34rem]:grid-cols-2 lg:hidden" aria-label="Studies">
+              <ul className="grid gap-3 @min-[34rem]:grid-cols-2 lg:hidden @min-[52.875rem]:hidden" aria-label="Studies">
                 {interviews.map((a) => (
                   <li key={a.id} className="flex">
                     <DsCard interactive className="flex-row items-start gap-2 p-4">
