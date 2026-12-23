@@ -390,25 +390,27 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Upcoming Live Interviews"
-              beside={
+              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
+              {/* All / Mine (the right panel's tab style) sits at the right of the Timezone row, not beside the title (Tamy, 2026-12-23), so the title's row has room for the buttons;
+                  it goes under Timezone when the card is too narrow for both. */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+                  <span className="text-ui-label text-surface-foreground">Timezone:</span>
+                  <Select defaultValue="toronto">
+                    <SelectTrigger className="w-64 max-sm:w-full" aria-label="Timezone"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="toronto">America/Toronto</SelectItem>
+                      <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
+                      <SelectItem value="london">Europe/London</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <Tabs defaultValue="all">
                   <TabNavigation aria-label="Whose interviews">
                     <TabItem value="all">All</TabItem>
                     <TabItem value="mine">Mine</TabItem>
                   </TabNavigation>
                 </Tabs>
-              }
-              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
-              <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">
-                <span className="text-ui-label text-surface-foreground">Timezone:</span>
-                <Select defaultValue="toronto">
-                  <SelectTrigger className="w-64 max-sm:w-full" aria-label="Timezone"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="toronto">America/Toronto</SelectItem>
-                    <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
-                    <SelectItem value="london">Europe/London</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
               <p className="text-body-small text-surface-foreground">
                 Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
@@ -610,15 +612,11 @@ function NavigationSheet() {
   )
 }
 
-function Card({ title, className = '', beside, actions, children }: { title: string; className?: string; beside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+function Card({ title, className = '', actions, children }: { title: string; className?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
-        {/* With something beside the title (Upcoming Live Interviews' All / Mine, the right panel's tab style), it sits right after it. */}
-        <div className={beside ? 'mr-auto flex items-center gap-4' : 'contents'}>
-          <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
-          {beside}
-        </div>
+        <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
         {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
         {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">{actions}</div>}
       </div>
