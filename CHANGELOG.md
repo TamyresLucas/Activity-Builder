@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- The usability test sample, Home Coffee Habits, has three questions: an open end, a select multiple on the coffee subscription image (four choices, "None of the above" among them) and a select one on a new 8-second video ad for it (three choices). A copy saved earlier in the browser is replaced by the new one. At 4 minutes it is under the 5-minute minimum, so it can be previewed but not published.
 - **Deployed** deploy-2026-12-23-5: 871ef58 to https://activity-builder-blush.vercel.app, 6 commits since the last deploy tag
 - On the Overview's Upload Off-Platform Research card, the count of uploaded recordings is in regular text weight.
 - On the Overview's Upcoming Live Interviews card, the Mine tab now reads Assigned to me.

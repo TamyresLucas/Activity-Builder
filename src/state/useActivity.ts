@@ -130,6 +130,8 @@ function load(): Store {
         if (a.method && a.method !== 'ai-interview') continue
         // The usability test study used to be a no-follow-ups copy of Decision Drivers (replaced 2026-12-18 by Home Coffee Habits).
         if (a.id === 'ai-interview-usability') continue
+        // Home Coffee Habits saved before it was kept to three questions (Tamy, 2026-12-23) comes back as the sample.
+        if (a.id === 'ai-interview-coffee' && !a.questions?.some((x) => x.id === 'c7')) continue
         // Decision Drivers saved before it had every question type and its stimuli (Tamy, 2026-12-18) comes back as the sample.
         if (a.id === 'ai-interview' && !a.questions?.some((x) => x.id === 'q10')) continue
         activities[a.id] = restore(a)

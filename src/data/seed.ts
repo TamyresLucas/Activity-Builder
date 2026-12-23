@@ -293,9 +293,9 @@ const COFFEE_CONCEPT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="960" 
 const USABILITY_US = addInferredProfile('Adults in the United States who drink coffee at home at least three times a week.')
 
 /**
- * The study for next week's usability tests (Zolin and Tamy, 2026-12-18), a standard AI interview (Tamy, 2026-12-18): every question type an AI interview has
- * except screen recording (open end, select one, select multiple, rating), and one question shows an image stimulus. No follow-ups on any question, so the
- * interview moves at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
+ * The study for the usability tests (Zolin and Tamy, 2026-12-18), a standard AI interview, kept to three questions (Tamy, 2026-12-23): an open end, a select
+ * multiple with an image stimulus (four choices, "None of the above" among them) and a select one with a video stimulus (three choices). No follow-ups on any
+ * question, so the interview moves at the same pace for every participant and nothing waits on the moderator's follow-up calls. Video is recorded, as in every study.
  */
 export const usabilitySeedActivity = (): Activity => {
   const selection = selectionOf([USABILITY_US.id])
@@ -310,7 +310,7 @@ export const usabilitySeedActivity = (): Activity => {
     options: { ...DEFAULT_OPTIONS, recordVideo: true },
     welcomeTitle: 'Welcome',
     welcome:
-      'Thank you for joining! An AI moderator will ask you a few questions about how you make and buy coffee at home, and show you an idea for a new coffee subscription. It takes about 5 minutes. You answer out loud.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
+      'Thank you for joining! An AI moderator will ask you a few questions about how you make and buy coffee at home, and show you an idea and a short video for a new coffee subscription. It takes about 4 minutes. You answer out loud.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
     goodbyeTitle: 'Thank you',
     goodbye: 'Thank you for taking part! Your answers will help shape a new coffee subscription.\n\nWe really appreciate your time.',
     goal: 'Understand how people make and buy coffee at home, and how they react to a coffee subscription that delivers freshly roasted beans.',
@@ -319,22 +319,27 @@ export const usabilitySeedActivity = (): Activity => {
     audienceDescription: audienceTextFor(selection),
     questions: [
       q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 0, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
-      q({ id: 'c1', kind: 'select-one', text: 'Where do you drink coffee most often?', label: 'Main place', followUps: 0, options: ['At home', 'At work', 'At a coffee shop', 'On the go'] }),
-      q({ id: 'c2', kind: 'rating', text: 'How satisfied are you with the coffee you make at home?', label: 'Home satisfaction', followUps: 0, rating: { max: 5, lowLabel: 'Not at all satisfied', highLabel: 'Very satisfied' } }),
-      q({ id: 'c3', kind: 'select-multiple', text: 'Which of these matter to you when you buy coffee beans?', label: 'Buying factors', followUps: 0, options: ['Price', 'Flavour', 'Freshness', 'Ethical sourcing', 'Brand', 'None of these'] }),
       q({
-        id: 'c4',
-        kind: 'open-end',
-        text: 'What is your first reaction to this coffee subscription?',
-        label: 'Concept reaction',
+        id: 'c6',
+        kind: 'select-multiple',
+        text: 'Which of these appeal to you about this coffee subscription?',
+        label: 'Concept appeal',
         followUps: 0,
-        aiContext: 'Listen for what appeals to them, what puts them off and whether the price feels fair.',
+        options: ['Freshly roasted beans', 'Choosing your roast and grind', 'Skipping or pausing any month', 'None of the above'],
         stimulus: { name: 'Fresh Roast Club concept.svg', size: '2KB', kind: 'image', url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(COFFEE_CONCEPT_SVG)}`, caption: 'Look at this idea for a coffee subscription' },
       }),
-      q({ id: 'c5', kind: 'open-end', text: 'What would make you more likely to try a service like this?', label: 'Reasons to try', followUps: 0, aiContext: 'Find what would get them to try it, such as a lower price, a trial or more choice.' }),
+      q({
+        id: 'c7',
+        kind: 'select-one',
+        text: 'Which of these best describes how you feel about trying Fresh Roast Club?',
+        label: 'Interest in trying',
+        followUps: 0,
+        options: ['I would try it', 'I might try it', 'I would not try it'],
+        stimulus: { name: 'Fresh Roast Club ad.mp4', size: '728KB', kind: 'video', url: sampleUrl('/samples/fresh-roast-club-ad.mp4'), caption: templateLeadIn(8) },
+      }),
     ],
   }
-  return withObjectives(base, ['Understand how people make and drink coffee at home.', 'Learn what matters to them when they buy coffee beans.', 'See how they react to a fresh-roast coffee subscription.'], [1, 1, 1, 2, 3, 3])
+  return withObjectives(base, ['Understand how people make and drink coffee at home.', 'Learn what appeals to them in a coffee subscription.', 'See how willing they are to try a fresh-roast coffee subscription.'], [1, 2, 3])
 }
 
 /** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload discussion guide"). */
