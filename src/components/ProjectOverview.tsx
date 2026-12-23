@@ -588,7 +588,10 @@ function NavigationSheet() {
             <nav key={name} aria-label={name} className="flex flex-col gap-1">
               <p className="px-2 text-ui-caption text-secondary-muted-foreground">{name}</p>
               <ul className="flex flex-col gap-0.5">
-                {items.map((item) => <li key={item.label}><SidebarNavItem {...item} /></li>)}
+                {/* The organization's selected item is filled with primary, as on the primary rail it stands in for; the project's keeps the secondary fill (Tamy, 2026-12-23). */}
+                {items.map((item) => (
+                  <SidebarNavItem key={item.label} {...item} className={items === ORG_ITEMS && 'selected' in item ? 'bg-primary bg-none text-primary-foreground' : undefined} />
+                ))}
               </ul>
             </nav>
           ))}
