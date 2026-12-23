@@ -425,7 +425,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
               </div>
               <div className="flex items-center justify-between border-t border-border pt-4">
-                <span className="flex items-center gap-2 text-ui-label text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
+                <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
                 <Button variant="outline">Watch Recordings</Button>
               </div>
             </Card>

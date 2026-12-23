@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- On the Overview's Upload Off-Platform Research card, the count of uploaded recordings is in regular text weight.
 - On the Overview's Upcoming Live Interviews card, the Mine tab now reads Assigned to me.
 - On the Overview's Upcoming Live Interviews card, the description comes right after the title, above the All / Mine and timezone row.
 - On the Overview's Upcoming Live Interviews card, All / Mine is at the left of the row under the title and Timezone at its right, now the small dropdown without its "Timezone:" label.
