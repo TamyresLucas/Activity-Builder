@@ -4,6 +4,7 @@ import { backfillObjectives, needsObjectives } from '../ai/objectives'
 import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor, usabilitySeedActivity } from '../data/seed'
 import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
+import { templateLeadIn } from '../ai/videoLeadIn'
 import { keepOnly, videoUrl, videoUrlNow } from '../videoStore'
 import { addInferredProfile, validSelection } from '../projectAudiences'
 import { DEFAULT_QUESTION_MINUTES } from '../methods'
@@ -30,13 +31,19 @@ const deletedIds = (): string[] => {
 /** A chat review note that was not matched to its question is dropped: it may belong to the question before or after it. */
 const withoutUnverifiedReview = (q: Question): Question => (q.reviewNote && !q.reviewVerified ? { ...q, reviewNote: undefined, reviewSuggestion: undefined, reviewTitle: undefined, reviewQuote: undefined, reviewReplacement: undefined } : q)
 
+const OLD_SAMPLE_AD_CAPTION = 'Watch this short ad'
+
 function restoreStimulus(q: Question): Question {
   const s = q.stimulus as Partial<Stimulus> | undefined
   if (!s?.name) return q.stimulus ? { ...q, stimulus: undefined } : q
   const kind = s.kind ?? (/\.(mp4|mov|webm)$/i.test(s.name) ? 'video' : 'image')
   // A video kept in this browser gets its object URL back from the store (at once when made this session, else once read: useActivity).
   const url = s.url?.startsWith('blob:') ? (s.local ? videoUrlNow(s.local) : undefined) : s.url
-  return { ...q, stimulus: { name: s.name, size: s.size ?? '', kind, url, ...(s.youtube?.id ? { youtube: s.youtube } : {}), ...(s.local ? { local: s.local } : {}), caption: s.caption ?? DEFAULT_CAPTION[kind] } }
+  // A saved Decision Drivers sample whose ad still has its old caption gets the video lead-in template, as the sample now does (Tamy, 2026-12-22); a caption the researcher changed stays.
+  const sampleAd = kind === 'video' && /\/samples\/meal-kit-ad\.webm$/.test(url ?? '') && s.caption === OLD_SAMPLE_AD_CAPTION
+  const caption = sampleAd ? templateLeadIn(8) : (s.caption ?? DEFAULT_CAPTION[kind])
+  const size = sampleAd && s.size === '237KB' ? '187KB' : (s.size ?? '')
+  return { ...q, stimulus: { name: s.name, size, kind, url, ...(s.youtube?.id ? { youtube: s.youtube } : {}), ...(s.local ? { local: s.local } : {}), caption } }
 }
 
 /**
