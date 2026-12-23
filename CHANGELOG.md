@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- First release (branch first-release): the Overview layout change is taken back off this branch, which keeps only the research method / study type rename; the Overview is as it was before 2026-12-23 here (the new layout stays on main).
 - First release (branch first-release): the Overview fits the room it has at every width, as on main: the studies show as a table only when all its columns fit, as cards two per row below that and one per row on narrow pages (Preview moves into the card's More menu), and the page drops to one column when the area beside the navigation is under 1088px.
 - First release (branch first-release): the words changed as on main: AI interview, Live interview and Self-paced study are now "research methods" (the Overview's column reads Method), and the 16 designs such as usability test or churn study are "study types", in the app, its built-in prompt texts and the docs. Claude doc updated.
 
