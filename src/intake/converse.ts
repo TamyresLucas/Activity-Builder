@@ -25,8 +25,8 @@ export function stepFor(state: { modeAsk?: boolean; link?: boolean; improvements
   if (state.pending?.clarification.question) return `The answer to: ${state.pending.clarification.question}`
   if (state.methodChosen)
     return state.methods?.length
-      ? `Picking a research method for the study from the list shown, most relevant first: ${state.methods.join(', ')}. Recommend only one of these by its name. Then they click Build study.`
-      : 'Picking a research method for the study, then clicking Build study.'
+      ? `Picking a study type for the study from the list shown, most relevant first: ${state.methods.join(', ')}. Recommend only one of these by its name. Then they click Build study.`
+      : 'Picking a study type for the study, then clicking Build study.'
   if (state.hasPlan) return 'Reviewing the study plan (research goal, audience profile, learning objectives) before the study is built.'
   return 'What they want to learn: a topic or decision, their questions, or a document to attach.'
 }

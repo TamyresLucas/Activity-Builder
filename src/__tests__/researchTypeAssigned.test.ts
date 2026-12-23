@@ -12,7 +12,7 @@ import { enableAllFeatures, restoreFeatures } from '../features'
 beforeAll(enableAllFeatures)
 afterAll(restoreFeatures)
 
-describe('every study has a research method', () => {
+describe('every study has a study type', () => {
   it('the samples have one', () => {
     const interviews = [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview')
     expect(interviews.length).toBeGreaterThanOrEqual(2)
@@ -51,7 +51,7 @@ describe('every study has a research method', () => {
   })
 })
 
-describe('a self-paced study has one Research method setting', () => {
+describe('a self-paced study has one Study type setting', () => {
   it('is the kind of study; the old study label setting is off, so the name is not used twice', () => {
     expect(METHODS['self-paced'].options.activityLabel).toBe(false)
     // What activities saved earlier hold stays as it is.

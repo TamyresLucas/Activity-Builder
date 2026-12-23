@@ -138,7 +138,7 @@ export function readModeReply(text: string): IntakeMode | null {
 }
 
 /**
- * Whether the chat may go on to the AI interview and the research method: a brief was drafted, no method is chosen yet, nothing is busy, and no question about the researcher's questions
+ * Whether the chat may go on to the AI interview and the study type: a brief was drafted, no method is chosen yet, nothing is busy, and no question about the researcher's questions
  * (a rating scale, answer options) is still waiting for its answer, and the intake assistant is not still filling the plan (`incomplete`). Going on earlier asks the next question before the first one is answered.
  */
 export const readyToChooseMode = (proposal: { clarifications: unknown[]; incomplete?: boolean } | null, method: unknown, building: boolean, status: string): boolean =>

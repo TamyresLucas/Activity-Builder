@@ -71,7 +71,7 @@ function applyAction(a: Activity, action: ActivityAction): Activity {
       const left = a.inferred?.filter((f) => !changed.some((k) => briefOf(k) === f))
       // Choosing a research type makes it the researcher's own too, unless the same update says otherwise.
       const typeChosen = updates.researchType !== undefined && !('inferredResearchType' in updates)
-      // Changing the settings so they no longer suit the research method makes the study Custom (the settings are the researcher's now; a change that arrives with a new method is that method's own).
+      // Changing the settings so they no longer suit the study type makes the study Custom (the settings are the researcher's now; a change that arrives with a new method is that method's own).
       const touched = !!updates.options && (['limitRespondents', 'respondentLimit', 'endDate', 'recordVideo', 'randomizeOrder', 'computer', 'mobile'] as const).some((k) => updates.options![k] !== a.options[k])
       const leftTheMethod = touched && !('researchType' in updates) && !!a.researchType && a.researchType !== 'unknown' && !matchesMethodSettings(updates.options!, a.researchType, a.method, cohortsOf(updates.audienceSelection ?? a.audienceSelection))
       // An edit makes the field the researcher's own words: the AI review reads it again from then on.

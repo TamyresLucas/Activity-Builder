@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { methodSettingLines } from '../researchTypes'
 
-describe('methodSettingLines: what choosing a research method sets by itself', () => {
+describe('methodSettingLines: what choosing a study type sets by itself', () => {
   it('lists the devices, the respondent limit, the video and the question order for an AI interview', () => {
     expect(methodSettingLines('usability-testing', 'ai-interview')).toEqual(['Devices: computer only', 'Respondent limit: 15', 'Video recording: on'])
     expect(methodSettingLines('packaging-testing', 'ai-interview')[0]).toBe('Devices: mobile only')

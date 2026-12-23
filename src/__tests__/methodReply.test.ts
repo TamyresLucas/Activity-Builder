@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { methodTiers, readMethodReply } from '../intake/methodReply'
 
-describe('what is typed at the research method step', () => {
+describe('what is typed at the study type step', () => {
   it('skips on "skip", "don’t know", "not sure" and the like', () => {
     for (const t of ['skip', 'Skip.', 'skip it', 'Skip for now', 'not sure', 'Not sure, skip for now', 'Don’t know', "i don't know", 'I do not know', 'no idea', 'idk', 'I’m not sure', 'Hmm, not sure', 'later', 'Not sure, skip for now']) expect(readMethodReply(t), t).toBe('skip')
   })
@@ -15,7 +15,7 @@ describe('what is typed at the research method step', () => {
   })
 })
 
-describe('the research method step outside a clear fit', () => {
+describe('the study type step outside a clear fit', () => {
   const listed = ['concept-testing', 'ad-testing', 'message-testing', 'naming-testing', 'packaging-testing', 'unboxing']
   it('recommends the first ranked method and offers the next three', () => {
     expect(methodTiers(listed, ['ad-testing', 'concept-testing', 'unboxing', 'naming-testing', 'message-testing'])).toEqual({ recommended: 'ad-testing', alternatives: ['concept-testing', 'unboxing', 'naming-testing'] })

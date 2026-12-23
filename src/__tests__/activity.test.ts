@@ -146,7 +146,7 @@ describe('switching studies', () => {
     expect(state.past).toEqual([])
   })
 
-  it('has one sample study per data collection mode, each valid for its method', () => {
+  it('has one sample study per research method, each valid for its method', () => {
     const all = seedActivities()
     expect(all.map((a) => a.method)).toEqual(['ai-interview', 'self-paced', 'live-interview'])
     for (const a of all) for (const q of a.questions) expect(isKindAvailable(a.method, q.kind)).toBe(true)

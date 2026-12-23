@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-23
+- First release (branch first-release): the words changed as on main: AI interview, Live interview and Self-paced study are now "research methods" (the Overview's column reads Method), and the 16 designs such as usability test or churn study are "study types", in the app, its built-in prompt texts and the docs. Claude doc updated.
+
 ## 2026-12-15
 - The Overview's project navigation shows its light oat tint: the app now uses @discuss-ds/tokens 0.5.0 (was 0.4.0), which defines the oat overlay the design system's ProjectSidebar uses; before, the tint was missing and the sidebar was plain white.
 - Collapsing and expanding the Overview's project navigation is one smooth motion: the column narrows to the rail's width (or widens back) while the full navigation and the rail cross-fade, instead of the rail popping in while the navigation slid away.

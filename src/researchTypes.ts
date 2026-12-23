@@ -2,7 +2,7 @@ import { METHODS } from './methods'
 import type { ActivityOptions, QuestionKind, ResearchMethod } from './types'
 
 /**
- * The study types of the app (what the step still calls the research method until the name is decided), all offered with the AI Interview data collection mode only. A study that starts from a list
+ * The study types of the app (what the step still calls the study type until the name is decided), all offered with the AI Interview research method only. A study that starts from a list
  * of questions is not asked for one. Ids are readable kebab-case and every user-facing name comes from `label`, so a rename is one edit.
  */
 export type BuiltInResearchTypeId =
@@ -77,7 +77,7 @@ export interface ResearchTypeInfo {
   deviceWithUrl?: DeviceRestriction
   /** What the method is for (the list's own words, or what the researcher said for one they defined): the AI reads it as context for the study. */
   description?: string
-  /** The data collection modes it is offered with; unset means every mode (Custom and the ones the researcher defined). */
+  /** The research methods it is offered with; unset means every mode (Custom and the ones the researcher defined). */
   modes?: ResearchMethod[]
   /** What a study of this method usually asks about, in the order of an interview: the template the AI adapts to the study's goal, audience and learning objectives. */
   template?: TemplateQuestion[]
@@ -160,11 +160,11 @@ export function addCustomResearchType(label: string, description = ''): Research
   return type
 }
 
-/** The methods of the list, then the ones the researcher defined, then Custom; with a data collection mode, only the ones offered with it. */
+/** The methods of the list, then the ones the researcher defined, then Custom; with a research method, only the ones offered with it. */
 export const allResearchTypes = (method?: ResearchMethod): ResearchTypeInfo[] =>
   [...RESEARCH_TYPES.filter((t) => t.id !== 'unknown'), ...CUSTOM_RESEARCH_TYPES, ...RESEARCH_TYPES.filter((t) => t.id === 'unknown')].filter((t) => !method || !t.modes || t.modes.includes(method))
 
-/** Whether a research method can be used with a data collection mode (Custom and the ones the researcher defined can). */
+/** Whether a study type can be used with a research method (Custom and the ones the researcher defined can). */
 export const fitsMode = (id: ResearchTypeId, method: ResearchMethod): boolean => {
   const t = researchTypeInfo(id)
   return !t.modes || t.modes.includes(method)
@@ -208,7 +208,7 @@ export function researchTypeSummary(id: ResearchTypeId): string {
 /** One line for Settings: why a device is switched off. */
 export const deviceReason = (id: ResearchTypeId): string | null => {
   const t = researchTypeInfo(id)
-  return t.device === 'any' ? null : `Set by the research method: ${t.label} is ${DEVICE_LABELS[t.device]}.`
+  return t.device === 'any' ? null : `Set by the study type: ${t.label} is ${DEVICE_LABELS[t.device]}.`
 }
 
 /**
@@ -223,7 +223,7 @@ export function applyDevices(options: ActivityOptions, from: ResearchTypeId | un
 }
 
 /**
- * A research method read by rules from the words of the brief, for when no model has named one. Deliberately conservative: it answers only when exactly one type's
+ * A study type read by rules from the words of the brief, for when no model has named one. Deliberately conservative: it answers only when exactly one type's
  * wording is present, and otherwise says nothing (the researcher picks one in the Summary). The phrases are a first proposal, not a list from the spec.
  */
 const PHRASES: Partial<Record<ResearchTypeId, RegExp>> = {
@@ -603,13 +603,13 @@ export function rankResearchTypes(brief: string, method?: ResearchMethod): Resea
 export function researchTypeLine(id: ResearchTypeId | undefined): string {
   if (!id || id === 'unknown') return ''
   const t = researchTypeInfo(id)
-  return `Research method: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this kind usually ask about: ${t.template.map((q) => q.text).join('; ')}.` : ''}`
+  return `Study type: ${t.label}${t.description ? ` (${t.description})` : ''}.${t.template?.length ? ` Studies of this kind usually ask about: ${t.template.map((q) => q.text).join('; ')}.` : ''}`
 }
 
 /**
- * The settings each research method starts with (user, 2026-10-30, from the "Master Configuration Matrix" and the "Master Respondent Limits by Method"): how the study ends, whether the respondent is
+ * The settings each study type starts with (user, 2026-10-30, from the "Master Configuration Matrix" and the "Master Respondent Limits by Method"): how the study ends, whether the respondent is
  * recorded on video, whether the questions are randomized and which devices may take part. They are set when the method is chosen (in the intake, in Settings or by the chat) and the researcher
- * changes them freely afterwards; a change that no longer suits the method makes it Custom (`matchesMethodSettings`). Each only applies where the data collection mode has the setting (video, devices
+ * changes them freely afterwards; a change that no longer suits the method makes it Custom (`matchesMethodSettings`). Each only applies where the research method has the setting (video, devices
  * and randomizing are for an AI interview; randomizing also for a self-paced study).
  */
 export interface MethodSettings {
@@ -669,8 +669,8 @@ const limitScale = (limit: { perLanguage?: boolean }, options: ActivityOptions, 
   (method === 'live-interview' ? 1.2 : 1) * (limit.perLanguage && options.translateTo !== 'none' && options.translateTo !== options.language ? 2 : 1) * cohorts
 
 /**
- * The options after the research method changes from `from` to `to`: a method with a restricted device switches off the other one (and gives it back when the next has none), then the method's own
- * settings are set where the data collection mode has them. `keep` lists options the researcher stated or confirmed, which are never changed.
+ * The options after the study type changes from `from` to `to`: a method with a restricted device switches off the other one (and gives it back when the next has none), then the method's own
+ * settings are set where the research method has them. `keep` lists options the researcher stated or confirmed, which are never changed.
  */
 export function applyMethodSettings(options: ActivityOptions, from: ResearchTypeId | undefined, to: ResearchTypeId, method: ResearchMethod, keep: (keyof ActivityOptions)[] = [], cohorts = 1): ActivityOptions {
   const config = METHODS[method].options
@@ -695,7 +695,7 @@ export function applyMethodSettings(options: ActivityOptions, from: ResearchType
 }
 
 /**
- * Whether the options still suit the research method they were set for: the recording, the randomizing and the devices are as the method sets them, the study ends the way it does (a limit within the
+ * Whether the options still suit the study type they were set for: the recording, the randomizing and the devices are as the method sets them, the study ends the way it does (a limit within the
  * recommended range, an end date, or neither) and the respondent limit is in the method's range. A method with no settings, or Custom, always fits.
  */
 export function matchesMethodSettings(options: ActivityOptions, id: ResearchTypeId, method: ResearchMethod, cohorts = 1): boolean {
@@ -717,8 +717,8 @@ export function matchesMethodSettings(options: ActivityOptions, id: ResearchType
 }
 
 /**
- * What choosing the research method sets by itself, one short line each, for the Research method card of the Study Plan (Tamy, 2026-11-06): the devices, the respondent limit, the end date, the video
- * recording, only where the data collection mode has the setting (the question order is set but not listed: user, 2026-11-09). A method with no profile (Not sure, Custom) sets nothing.
+ * What choosing the study type sets by itself, one short line each, for the Study type card of the Study Plan (Tamy, 2026-11-06): the devices, the respondent limit, the end date, the video
+ * recording, only where the research method has the setting (the question order is set but not listed: user, 2026-11-09). A method with no profile (Not sure, Custom) sets nothing.
  */
 export function methodSettingLines(id: ResearchTypeId, method: ResearchMethod): string[] {
   const preset = METHOD_SETTINGS[id as BuiltInResearchTypeId]

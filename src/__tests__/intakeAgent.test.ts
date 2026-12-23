@@ -225,7 +225,7 @@ describe('the last question before the plan (Jilleun, design review 2026-11-20; 
 describe('a turn of the intake agent', () => {
   it('runs the tools, keeps the history and returns the plan with the AI-written parts tagged', async () => {
     const history: Content[] = []
-    const ask = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan. The research method comes next.'))
+    const ask = scripted(call('update_plan', { ...PLAN, name: 'First-month cancellations' }), say('I drafted the plan. The study type comes next.'))
     const { proposal, pending } = await runIntakeAgent({ text: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.', previous: null, pending: null, mode: 'as-written', source: 'Why do people cancel in the first month? US subscribers who cancelled within 30 days.' }, history, ask)
     expect(proposal.name).toBe('First-month cancellations')
     expect(proposal.intro).toBe('I drafted the plan.')
@@ -799,7 +799,7 @@ describe('readSummary (the first reply says back what was read)', () => {
     expect(out).toContain('already in the plan, kept word for word: their welcome message, the guidance for the AI interviewer on 1 of the 1 open-ended questions; no bullet for these')
     expect(readSummary(emptyDraft(), '')).toBe('')
     expect(RECAP_GOAL).toContain('decision or action')
-    expect(RECAP_GOAL).not.toContain('data collection mode')
+    expect(RECAP_GOAL).not.toContain('research method')
   })
 })
 

@@ -8,9 +8,9 @@ import { filledObjectives, type ScratchPlan } from './scratchPlan'
 import { fitName, type Activity } from './types'
 
 /**
- * A study created from scratch (the "Create from scratch" card on the New study screen, Tamy and Zolin 2026-11-05): an AI interview with the name and research method the researcher gave and
+ * A study created from scratch (the "Create from scratch" card on the New study screen, Tamy and Zolin 2026-11-05): an AI interview with the name and study type the researcher gave and
  * nothing else of the sample: no questions, background or AI notes. Since 2026-11-09 (Tamy) the steps also take the research goal, learning objectives, audience profile and an imported
- * file, each optional (`brief`); what the researcher wrote is theirs, so nothing is tagged Inferred. Its settings follow the research method, and its welcome and goodbye are the
+ * file, each optional (`brief`); what the researcher wrote is theirs, so nothing is tagged Inferred. Its settings follow the study type, and its welcome and goodbye are the
  * best-practice template for it, which the researcher can rewrite.
  */
 export function blankActivity(name: string, researchType: ResearchTypeId, projectName: string, brief?: Partial<Omit<ScratchPlan, 'name' | 'researchType'>>): Activity {

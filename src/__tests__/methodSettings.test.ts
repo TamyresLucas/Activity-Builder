@@ -9,7 +9,7 @@ import { seedActivity } from '../data/seed'
 
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({ name: 'Study', goal: 'Understand why people stay.', audience: 'US adults', objectives: ['Understand why.', 'Identify what.'], questions: [], settings: {}, intro: '', outro: '', clarifications: [], ...over })
 
-describe('the settings a research method starts with (Master Configuration Matrix)', () => {
+describe('the settings a study type starts with (Master Configuration Matrix)', () => {
   it('Jobs-to-Be-Done: a respondent limit, video, questions in order, computer and mobile', () => {
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, randomizeOrder: true, computer: false }, undefined, 'jobs-to-be-done', 'ai-interview')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 20, endDate: '', recordVideo: true, randomizeOrder: false, computer: true, mobile: true })
@@ -47,7 +47,7 @@ describe('the settings a research method starts with (Master Configuration Matri
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'self-paced')).toEqual(DEFAULT_OPTIONS)
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'unknown', 'ai-interview')).toEqual(DEFAULT_OPTIONS)
   })
-  it('sets only what the data collection mode has: a self-paced study gets the end and the limit, never video or devices', () => {
+  it('sets only what the research method has: a self-paced study gets the end and the limit, never video or devices', () => {
     const o = applyMethodSettings({ ...DEFAULT_OPTIONS, recordVideo: false, computer: true, mobile: true }, undefined, 'concept-testing', 'self-paced')
     expect(o).toMatchObject({ limitRespondents: true, respondentLimit: 40, recordVideo: false, computer: true, mobile: true })
   })
@@ -55,8 +55,8 @@ describe('the settings a research method starts with (Master Configuration Matri
     expect(applyMethodSettings(DEFAULT_OPTIONS, undefined, 'naming-testing', 'ai-interview')).toMatchObject({ recordVideo: false, respondentLimit: 40 })
     expect(applyMethodSettings({ ...DEFAULT_OPTIONS, endDate: '2030-01-01T00:00:00.000Z' }, undefined, 'churn-exit-interviews', 'ai-interview')).toMatchObject({ endDate: '', limitRespondents: false, recordVideo: false })
   })
-  it('a study built with a research method starts with its settings, and the researcher’s own answer to the recording wins', () => {
-    // The research method is off in the prototype (`FEATURES.researchMethod`): on here, as the method's settings only apply with it.
+  it('a study built with a study type starts with its settings, and the researcher’s own answer to the recording wins', () => {
+    // The study type is off in the prototype (`FEATURES.researchMethod`): on here, as the method's settings only apply with it.
     enableAllFeatures()
     onTestFinished(() => { restoreFeatures() })
     const built = buildActivity(proposal(), 'ai-interview', 'P', { language: 'en-US', researchType: 'churn-exit-interviews' }, 'as-written')

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankActivity } from '../blankActivity'
 
 describe('a study created from scratch', () => {
-  it('keeps only the name and research method it was given, with the method\'s settings and a welcome and goodbye to edit', () => {
+  it('keeps only the name and study type it was given, with the method\'s settings and a welcome and goodbye to edit', () => {
     const a = blankActivity('Checkout feedback', 'usability-testing', 'Meal kit retention')
     expect(a.name).toBe('Checkout feedback')
     expect(a.projectName).toBe('Meal kit retention')

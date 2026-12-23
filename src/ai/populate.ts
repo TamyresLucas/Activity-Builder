@@ -15,12 +15,12 @@ import { DEFAULT_FOLLOW_UPS, MAX_CHOICES, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, M
 
 /** Whether a blank study (no questions) has a research type to fill it from. */
 /**
- * A study with no questions gets questions written by the AI, whatever its research method: with Custom (none chosen, or skipped) there is no template, so they are written from the
+ * A study with no questions gets questions written by the AI, whatever its study type: with Custom (none chosen, or skipped) there is no template, so they are written from the
  * research goal, audience and learning objectives alone (Tamy, 2026-11-12: a study in the usability test opened with no questions). With no model a Custom study stays empty.
  */
 export const canPopulate = (a: Pick<Activity, 'questions' | 'researchType'>) => a.questions.length === 0
 
-const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template, for a researcher who will open the study and expect nothing to be flagged. You are given the research method (the kind of study, with what such a study usually asks), the data collection mode, the research goal, the audience profile and the learning objectives.
+const SYSTEM = (kinds: QuestionKind[]) => `You write the questions of a new market research study from a template, for a researcher who will open the study and expect nothing to be flagged. You are given the study type (the kind of study, with what such a study usually asks), the research method, the research goal, the audience profile and the learning objectives.
 
 HOW TO BUILD THE LIST
 1. Cover every learning objective: each one gets at least one question, and no question serves more than one objective. How many: {{#target_count}}write {{{target_count}}} questions in total. Otherwise, {{/target_count}}when no total is given, write as many as the objectives need: usually 3 to 4 questions per objective, and 14 at most (all open, or with at most 1 closed question). Write fewer when the objectives are covered in fewer: never add a question that asks what another already covers just to reach a number. Never more than 15 open questions or 40 in total. Spread them across the objectives so each gets at least one and the central ones get more; an easy opening question or a closing question may serve no objective ("objective": null).
@@ -37,7 +37,7 @@ HOW TO WRITE EACH QUESTION (ready to use as written, with nothing for a quality 
 - No vague frequency words (often, usually, recently, regularly) without a timeframe ("in the last 30 days").
 - No skip logic or references to other answers ("if you answered yes", "as you said earlier").
 - Concrete over abstract: ask about a specific moment, task or example the respondent can recall, in the audience's own words.
-- Observation tasks: when the research method observes people using a product (usability), ask them to do the task while sharing their screen ("screen-recording" when it is offered) and keep to the task the brief names; do not script its steps or name screens and controls the brief does not mention.
+- Observation tasks: when the study type observes people using a product (usability), ask them to do the task while sharing their screen ("screen-recording" when it is offered) and keep to the task the brief names; do not script its steps or name screens and controls the brief does not mention.
 - Spell every word correctly for the study's language, with American spelling for English (the project's market is the United States: "center", not "centre"). Do not invent facts, brand names or numbers.
 
 CLOSED QUESTIONS (use them where a count or a comparison is what is needed, not instead of the open questions that carry the depth)
@@ -46,9 +46,9 @@ CLOSED QUESTIONS (use them where a count or a comparison is what is needed, not 
 
 THE MODERATOR'S CONTEXT ("context"): one or two sentences that give THIS question a narrow goal of its own, tied to the research goal and to the objective it serves: what a complete answer covers, and to probe with a follow-up when it is missing. It adds direction the question itself does not give, so it is never a rewording of the question, and it never points the moderator at a topic that a later question covers. It is never generic ("get more detail"), never a list of fixed follow-up questions, and never says what not to probe.
 
-FOLLOW-UPS: "followUps" is how many follow-up questions the moderator may ask (0 to 5): 2 or 3 for an open question, 0 or 1 for a choice or rating question. When the data collection mode has no moderator (a self-paced activity) it is 0 and every question must stand on its own.
+FOLLOW-UPS: "followUps" is how many follow-up questions the moderator may ask (0 to 5): 2 or 3 for an open question, 0 or 1 for a choice or rating question. When the research method has no moderator (a self-paced activity) it is 0 and every question must stand on its own.
 
-AI INTERVIEW LIMITS (when the data collection mode is an AI Interview): at most 40 questions and no more than 15 open questions, about 30 minutes in all; only the question types listed for "kind" below; 0 to 5 follow-ups per question; no skip logic; no scripted transitions between questions (the moderator handles them).
+AI INTERVIEW LIMITS (when the research method is an AI Interview): at most 40 questions and no more than 15 open questions, about 30 minutes in all; only the question types listed for "kind" below; 0 to 5 follow-ups per question; no skip logic; no scripted transitions between questions (the moderator handles them).
 
 Before you reply, check every question against these rules and fix any that fails. In particular, read each question against the audience profile: when some respondents may not have had the experience it asks about (used a feature more than once, had a problem, changed brands, wanted something), word it so they can say so ("if anything", "if at all", "if you have"). Then compare every pair of questions: when a respondent could give the same answer to both, or a context points the moderator at what another question asks, replace one with a different angle on its objective. A closed question is optional; write one only when a count or comparison is truly needed. Reply with JSON only: {"questions": [{"text": string, "kind": one of ${kinds.join(', ')}, "options": string[] (only for choice kinds, 3 to 6 distinct options, none blank; a multiple-choice question also ends with "None of these"), "scale": {"max": 3 or 5, "lowLabel": string, "highLabel": string} (only for a rating question: the labels name both ends in the question's own words, for example "Very dissatisfied" and "Very satisfied" for a satisfaction question), "label": a short internal label of 2 to 4 words, "context": what the moderator should listen for and to probe when it is missing, "followUps": 0 to 5, "objective": the number of the learning objective it serves or null, "url": the link respondents open (only for a screen-recording question; omit it otherwise)}]}`
 
@@ -66,7 +66,7 @@ export const stimuliLine = (stimuli: Pick<Stimulus, 'name' | 'kind'>[]) =>
   `Stimuli to show respondents (attached by the researcher; you cannot see them, their names may say what they are): ${stimuli.map((s, i) => `${i + 1}. ${s.name} (${s.kind})`).join(' | ')}. On the question that shows a stimulus, add "stimulus": its number (each stimulus on one question; write a question that asks about it when none does).`
 
 /** What the AI is told about the method when the study has none (Custom): there is no template to adapt. */
-const NO_TEMPLATE_LINE = 'Research method: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
+const NO_TEMPLATE_LINE = 'Study type: Custom (a general open-ended interview), with no template: write the questions from the research goal, the audience profile and the learning objectives.'
 
 /**
  * The questions of a blank study, from its research type used as a template: the AI adapts the type's usual questions to the research goal, audience profile and learning objectives (and writes the

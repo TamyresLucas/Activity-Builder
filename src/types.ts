@@ -115,7 +115,7 @@ export interface Stimulus {
   caption?: string
 }
 
-/** Activity-level options shown in the Activity Settings sidebar. Which ones apply depends on the research method. */
+/** Activity-level options shown in the Activity Settings sidebar. Which ones apply depends on the study type. */
 export interface ActivityOptions {
   /** Language the activity is written in, and the one respondents see it translated into ('none' for no translation). */
   language: string

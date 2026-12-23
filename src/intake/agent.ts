@@ -10,7 +10,7 @@ import { CHECK_PLATFORM_TOOL } from '../ai/platformFacts'
 /**
  * The intake agent's tools (phase 2 of a more conversational intake, user 2026-11-03): the New study chat is a conversation with an assistant that fills the study plan beside it in any order,
  * instead of a fixed sequence of questions. The tools change only the plan (a `Draft`); the rules check every change and say what the plan still misses, so the assistant knows what to ask
- * and the chat knows when to go on to the research method. Pure: the model call is in `src/ai/intakeAgent.ts`.
+ * and the chat knows when to go on to the study type. Pure: the model call is in `src/ai/intakeAgent.ts`.
  */
 
 /** The question types an AI interview has. */
@@ -153,7 +153,7 @@ export const AGENT_TOOLS: FunctionDeclaration[] = [
 export const asksAboutAudience = (question: string): boolean =>
   /\baudience\b|\b(take part|participants?|respondents?|recruit|to interview|talk to|speak (to|with))\b|^\s*(who|which [a-z]+) (should|do you want|would you like|are you|will)\b/i.test(question)
 
-/** What the plan still misses before the chat can go on to the research method, in words the assistant reads. Empty when it is ready. */
+/** What the plan still misses before the chat can go on to the study type, in words the assistant reads. Empty when it is ready. */
 export function planGaps(draft: Draft): string[] {
   const gaps: string[] = []
   if (!draft.goal.trim()) gaps.push('the research goal')
@@ -180,8 +180,8 @@ export function planForAgent(draft: Draft): string {
     `Audience profile: ${draft.audience || '(none)'}`,
     `Learning objectives: ${draft.objectives?.length ? draft.objectives.map((o, i) => `${i + 1}. ${o}`).join(' ') : '(none)'}`,
     `Study details: ${details.length ? details.join('; ') : '(none)'}`,
-    `Questions: ${questions.length ? `\n${questions.join('\n')}` : '(none yet: they are drafted from the research method when the study is built, unless the researcher wants them now)'}`,
-    `Still missing: ${gaps.length ? gaps.join('; ') : 'nothing, the plan is ready for the research method'}`,
+    `Questions: ${questions.length ? `\n${questions.join('\n')}` : '(none yet: they are drafted from the study type when the study is built, unless the researcher wants them now)'}`,
+    `Still missing: ${gaps.length ? gaps.join('; ') : 'nothing, the plan is ready for the study type'}`,
   ].join('\n')
 }
 

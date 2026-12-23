@@ -86,12 +86,12 @@ const NEW_TYPE = '__new__'
 
 const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
 
-/** The activity-level settings (the Settings tab of the left panel). Which sections show depends on the research method. */
+/** The activity-level settings (the Settings tab of the left panel). Which sections show depends on the study type. */
 export function ActivitySettings(props: Props) {
   const { activity } = props
   const { method } = activity
   const config = METHODS[method].options
-  // Nothing locks the devices any more (Tamy, 2026-11-25): research methods aren't being introduced, so every setting stays available, and a screen recording question no longer
+  // Nothing locks the devices any more (Tamy, 2026-11-25): study types aren't being introduced, so every setting stays available, and a screen recording question no longer
   // turns Mobile off either (it did from 2026-11-16, Zolin's code change 5).
   const { options, set, tag } = useOptionEditing(props)
   const [defining, setDefining] = useState(false)
@@ -116,18 +116,18 @@ export function ActivitySettings(props: Props) {
 
   return (
     <div className="flex flex-col gap-8" aria-label="Study settings" role="group">
-        {/* General holds the research method, an activity's label and the languages: with all of them switched off it has nothing to show, so it is left out (Tamy, 2026-11-17). */}
+        {/* General holds the study type, an activity's label and the languages: with all of them switched off it has nothing to show, so it is left out (Tamy, 2026-11-17). */}
         {(FEATURES.researchMethod || FEATURES.otherLanguages || !!config.activityLabel) && (
         <section className="flex flex-col gap-4">
           {heading('General')}
           {/* Every method has a research type; its list says what the method cannot do and what to note (build-list item 13). Off for now (`FEATURES.researchMethod`). */}
           {FEATURES.researchMethod && (<>
           <Field
-            label={<span className="flex items-center gap-2">Research method{FEATURES.builderInferredTags && activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} onRejectNow={props.onRejectResearchType} />}</span>}
+            label={<span className="flex items-center gap-2">Study type{FEATURES.builderInferredTags && activity.inferredResearchType && <InferredTag onConfirm={props.onConfirmResearchType} onRejectNow={props.onRejectResearchType} />}</span>}
           >
             {(control) => (
               <Select value={activity.researchType} onValueChange={(v) => (v === NEW_TYPE ? setDefining(true) : props.onResearchTypeChange?.(v as ResearchTypeId))} disabled={!props.onResearchTypeChange}>
-                <SelectTrigger {...control} aria-label="Research method">
+                <SelectTrigger {...control} aria-label="Study type">
                   {/* The closed field shows the name only. Every type is available for every method. */}
                   <SelectValue placeholder="Choose the kind of study">{activity.researchType ? researchTypeInfo(activity.researchType).label : undefined}</SelectValue>
                 </SelectTrigger>
@@ -147,7 +147,7 @@ export function ActivitySettings(props: Props) {
           {defining && (
             // A research type of the researcher's own: its name and what it is. The AI reads both as context, and it joins the list for the next studies.
             <div className="flex flex-col gap-3 rounded-md border border-border p-3">
-              <Field label="New research method">{(control) => <Input {...control} value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />}</Field>
+              <Field label="New study type">{(control) => <Input {...control} value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Name, for example “Gift unwrapping”" />}</Field>
               <Field label="What it is (optional)">
                 {(control) => <Textarea {...control} value={typeDescription} onChange={(e) => setTypeDescription(e.target.value)} placeholder="What respondents do and what you want to learn: the AI reads this" />}
               </Field>
@@ -173,7 +173,7 @@ export function ActivitySettings(props: Props) {
           </>)}
           {/* A self-paced study's research type (its label), above the default language like an AI interview's. */}
           {config.activityLabel && (
-            <Field label="Research method" description="Choose the research method that best describes this study. It appears next to the study's name.">
+            <Field label="Study type" description="Choose the study type that best describes this study. It appears next to the study's name.">
               {(control) => (
                 <Select value={options.label} onValueChange={(label) => set({ label })}>
                   <SelectTrigger {...control}>

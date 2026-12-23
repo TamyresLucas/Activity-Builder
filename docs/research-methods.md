@@ -1,8 +1,8 @@
-# Research methods (previously research types)
+# Study types (previously research types)
 
 Source: the list the researcher pasted on 2026-10-30. It replaces the earlier 14-row "Use Cases" table (`research-types.md`, now removed). The code is `src/researchTypes.ts` (`RESEARCH_TYPES`); update both together.
 
-A research method says what kind of study is being set up. Each belongs to **one data collection mode** (live interview, AI interview, self-paced activity) and is offered in the intake only with that mode; a researcher who starts from a list of questions (typed or in a document) is not asked for one.
+A study type says what kind of study is being set up. Each belongs to **one research method** (live interview, AI interview, self-paced activity) and is offered in the intake only with that mode; a researcher who starts from a list of questions (typed or in a document) is not asked for one.
 
 ## 1. Live Interview (Human-Moderated)
 

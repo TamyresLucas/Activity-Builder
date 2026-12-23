@@ -3,7 +3,7 @@ import type { ActivityListItem } from '../state/useActivity'
 import { STUDY_STATUS_LABELS } from '../studyStatus'
 
 /**
- * A study's status, in the Mode column's Tag: the Overview's Status column and the builder's top bar, right of the study name (Tamy, 2026-12-14) (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Complete
+ * A study's status, in a Tag: the Overview's Status column and the builder's top bar, right of the study name (Tamy, 2026-12-14) (Tamy, 2026-12-14): a Draft in its oat (`secondary`) variant, Published in its purple (`neutral`) variant and Complete
  * in its success variant (Tamy, 2026-12-14). A Draft's tooltip says what keeps it from being published. A published study that is edited shows as a Draft (Tamy, 2026-12-14).
  */
 export function StudyStatusTag({ study }: { study: Pick<ActivityListItem, 'status' | 'draftReasons'> }) {

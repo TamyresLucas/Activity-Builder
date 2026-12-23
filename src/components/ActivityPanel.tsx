@@ -34,7 +34,7 @@ interface Props {
 }
 
 /**
- * The activity panel (on the right): the research method's name and three tabs. Summary (the language, the numbers, the research goal and the target
+ * The activity panel (on the right): the study type's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
 export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {

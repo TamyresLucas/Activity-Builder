@@ -28,7 +28,7 @@ export interface ImprovementAsk {
   choice?: ImprovementChoice
 }
 
-/** The link to the site or prototype a research method asks for: waiting for the researcher's answer (a link, or skip) before the study is built. */
+/** The link to the site or prototype a study type asks for: waiting for the researcher's answer (a link, or skip) before the study is built. */
 export interface LinkAsk {
   answered: boolean
   /** Set when they gave one. */
@@ -47,7 +47,7 @@ export interface IntakeMessage {
   proposal?: Proposal
   /** The assistant's reply to the researcher talking to it (a question, ideas): the next message may point back at it. */
   conversation?: boolean
-  /** What the chat says next when it moves on by itself (the research method step), shown in the same message rather than a second one. */
+  /** What the chat says next when it moves on by itself (the study type step), shown in the same message rather than a second one. */
   followUp?: string
   /** What Improve it changed in the plan's questions, said under the reply once it is done. */
   improvedNote?: string
@@ -63,10 +63,10 @@ export interface IntakeMessage {
   logId?: string
 }
 
-/** The research method a message names ("make it self-paced"), if any. */
+/** The study type a message names ("make it self-paced"), if any. */
 export const methodNamedIn = (text: string): ResearchMethod | null => (/\bai interview\b/i.test(text) ? 'ai-interview' : null)
 
-/** What the assistant says when it sets up the study as an AI interview on its own: the other data collection modes are not available in the guided setup yet. */
+/** What the assistant says when it sets up the study as an AI interview on its own: the other research methods are not available in the guided setup yet. */
 export const MODE_STATEMENT =
   'I’ll set this up as an AI interview: an AI moderator talks with each participant one on one and asks follow-up questions. Surveys, focus groups and live interviews run by a person are not available in the guided setup yet.'
 
@@ -80,9 +80,9 @@ export const MIN_DRAFTING_MS = 3000
 /** `thinking` is any other wait; the others say which step of reading a first message the system is on. */
 /** The research types the AI ordered for the study (and the new one it proposed when none fit); 'failed' when no model could, and the rules' order is used. */
 /** `assign`: the method the AI says plainly is the study, set without asking. */
-/** What the assistant says when it sets the research method itself. */
+/** What the assistant says when it sets the study type itself. */
 export const assignedText = (id: ResearchTypeId, reason?: string) =>
-  `${reason ? `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(id).label} as the research method.` : `Your study fits ${researchTypeInfo(id).label} very well, so I’ve set it as the research method.`} It tells the AI assistant what kind of study this is, so it can give you better advice on your questions, and comes with a template of questions if you start blank. You can choose a different one below, or anytime in Settings.`
+  `${reason ? `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(id).label} as the study type.` : `Your study fits ${researchTypeInfo(id).label} very well, so I’ve set it as the study type.`} It tells the AI assistant what kind of study this is, so it can give you better advice on your questions, and comes with a template of questions if you start blank. You can choose a different one below, or anytime in Settings.`
 
 export type TypeRanking = { order: ResearchTypeId[]; assign?: ResearchTypeId; reason?: string } | 'failed'
 
@@ -119,7 +119,7 @@ export interface IntakeSnapshot {
 }
 
 /**
- * The conversation on the New activity screen, up to the moment the researcher picks a research method. The system answers by rules where it can and calls the AI
+ * The conversation on the New activity screen, up to the moment the researcher picks a study type. The system answers by rules where it can and calls the AI
  * only where understanding is needed (see `advanceIntake`); either way a reply is a `Proposal`, which the chat shows the same way.
  */
 /** The last few messages of the chat, for `intake-conversation`. */
@@ -147,7 +147,7 @@ export function useIntake(
   /** Set while the study waits for the researcher's answer about the suggested improvements (Manual); the choice is set when they answer. */
   const [improvement, setImprovement] = useState<ImprovementAsk | null>(null)
   const improvementRef = useRef<ImprovementAsk | null>(null)
-  /** Set while the study waits for the link a research method asks for (the site or prototype to test). */
+  /** Set while the study waits for the link a study type asks for (the site or prototype to test). */
   const [link, setLink] = useState<LinkAsk | null>(null)
   const linkRef = useRef<LinkAsk | null>(null)
   const [status, setStatus] = useState<IntakeStatus>('idle')
@@ -164,7 +164,7 @@ export function useIntake(
   }, [])
   /** The researcher confirmed the goal and audience the AI wrote (the chat then moves to the method), or asked to adjust them (the next thing they write is the adjustment). */
   const [briefConfirmed, setBriefConfirmed] = useState(false)
-  /** The research method picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
+  /** The study type picked so far; the chat then asks to confirm the high-impact settings before the builder opens. */
   const [method, setMethodState] = useState<ResearchMethod | null>(null)
   const methodRef = useRef<ResearchMethod | null>(null)
   const setMethod = useCallback((m: ResearchMethod | null) => {
@@ -220,13 +220,13 @@ export function useIntake(
   const newStimuliRef = useRef<string[]>([])
   const [files, setFiles] = useState<AttachedFile[]>([])
   const historyMark = useRef(0)
-  /** Once the plan is ready the chat offers the research methods: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
+  /** Once the plan is ready the chat offers the study types: the assistant is told which, most relevant first, so it recommends only one of them if asked. */
   const methodsNote = () => {
     if (!methodRef.current) return undefined
     const offered = researchTypeChoices(rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.order : [], methodRef.current).map((t) => t.label)
     const assigned = rankingRef.current && rankingRef.current !== 'failed' ? rankingRef.current.assign : undefined
-    const set = assigned ? ` You set ${researchTypeInfo(assigned).label} as the research method because it fits the study very well; the researcher can choose a different one.` : ''
-    return `The chat now offers these research methods, most relevant first (the researcher picks one, then clicks Build study): ${offered.join(', ')}.${set} If asked, recommend only one of these, by its name.`
+    const set = assigned ? ` You set ${researchTypeInfo(assigned).label} as the study type because it fits the study very well; the researcher can choose a different one.` : ''
+    return `The chat now offers these study types, most relevant first (the researcher picks one, then clicks Build study): ${offered.join(', ')}.${set} If asked, recommend only one of these, by its name.`
   }
   /** The only places the AI is called from while an activity is being set up (see `advanceIntake`). */
   const ai = useRef<IntakeAi>({
@@ -250,7 +250,7 @@ export function useIntake(
       return [...m.slice(0, -1), { ...last, followUp: [last.followUp, message.text].filter(Boolean).join('\n\n') }]
     })
 
-  /** The AI asks for the link to the site or prototype the research method tests: the researcher pastes it or skips. */
+  /** The AI asks for the link to the site or prototype the study type tests: the researcher pastes it or skips. */
   const askLink = useCallback((methodLabel: string) => {
     const next: LinkAsk = { answered: false }
     linkRef.current = next
@@ -553,7 +553,7 @@ export function useIntake(
   )
   sendRef.current = send
 
-  /** The researcher picks a research method: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
+  /** The researcher picks a study type: it reads as a message they sent, like any other answer, and brings up the settings to confirm. */
   const chooseMethod = useCallback(async (picked: ResearchMethod, automatic = false) => {
     // The plan is ready and the researcher brought a file or questions without saying how to treat them: the chat asks now, as the last step before the plan, in the same message as its
     // reply (whose call to action to click Build study waits until the plan is shown).
@@ -611,7 +611,7 @@ export function useIntake(
         const { type, reason } = await chooseResearchType(proposalRef.current, picked, inferResearchType)
         // Improve it sets the method without asking: the chat says which and why, since it shapes the questions (Review 2026-11-03, decided 2026-11-04).
         asksType = type === 'unknown'
-        if (reason) setWhy = `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(type).label} as the research method. `
+        if (reason) setWhy = `${reason.replace(/[.\s]+$/, '')}, so I’ve set ${researchTypeInfo(type).label} as the study type. `
         const next = { ...proposalRef.current, researchType: type }
         proposalRef.current = next
         setProposal(next)
@@ -619,7 +619,7 @@ export function useIntake(
         setStatus('idle')
       }
     }
-    // Manual asks the research method next, always: the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
+    // Manual asks the study type next, always: the AI orders the types (and may propose a new one) first, with only the thinking line showing, so the options never appear and then change.
     if ((modeRef.current !== 'review' || asksType) && proposalRef.current && settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType') {
       setStatus('thinking')
       try {
@@ -630,7 +630,7 @@ export function useIntake(
         setStatus('idle')
       }
     }
-    // With the research method step hidden (scoped down, 2026-11-13) and nothing left to confirm, the chat adds nothing: the assistant's reply already ends with the next step, and the
+    // With the study type step hidden (scoped down, 2026-11-13) and nothing left to confirm, the chat adds nothing: the assistant's reply already ends with the next step, and the
     // mode and settings notes read as stray pieces under it (Tamy, 2026-11-13).
     if (!FEATURES.researchMethod && automatic && !settingsSteps(picked, proposalRef.current, modeRef.current).length) {
       // The plan shows now: the chat says what to do with it, also when the researcher said how to build it up front (Tamy, 2026-11-13), so no question came before it.
@@ -656,7 +656,7 @@ export function useIntake(
         ? settingsSteps(picked, proposalRef.current, modeRef.current)[0] === 'researchType'
           ? rankingRef.current && rankingRef.current !== 'failed' && rankingRef.current.assign
             ? assignedText(rankingRef.current.assign, rankingRef.current.reason)
-            : `Almost there! Let’s pick a research method for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
+            : `Almost there! Let’s pick a study type for your ${label} study. It tells the AI assistant what kind of study this is, like concept validation or discovery interviews, so it can give you better advice on your questions. If you start with a blank study, the AI assistant will also use it to suggest the first questions. You can change it anytime in Settings.`
           : `Before I build your ${label} study, confirm the settings that matter most for how it runs.`
         : modeRef.current === 'review'
           ? `${setWhy}Everything you didn’t specify is taken from your project’s settings. Review the study plan, then build your ${label} study when you’re ready.`
@@ -665,7 +665,7 @@ export function useIntake(
   }, [setMethod, setTypeRanking])
   chooseMethodRef.current = chooseMethod
 
-  /** A pick in the settings steps (research method, language, recording): it reads as a message the researcher sent, and the assistant answers (a chat alternates, one from each). */
+  /** A pick in the settings steps (study type, language, recording): it reads as a message the researcher sent, and the assistant answers (a chat alternates, one from each). */
   const answerSetting = useCallback((picked: string, reply: string) => {
     push({ role: 'user', text: picked })
     push({ role: 'ai', text: reply })

@@ -22,7 +22,7 @@ import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
 interface Props {
   activity: Activity
-  /** Every activity (one per research method) the breadcrumb menu can switch to. */
+  /** Every activity (one per study type) the breadcrumb menu can switch to. */
   activities: ActivityListItem[]
   onSwitchActivity: (id: string) => void
   /** The "New activity" start screen is showing instead of an activity. */

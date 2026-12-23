@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { findLink, needsLink, readLinkReply, withLink } from '../intake/needs'
 import { blankQuestion } from '../data/seed'
 
-describe('the link a research method asks for', () => {
+describe('the link a study type asks for', () => {
   it('is found in what the researcher wrote, and made an address a browser opens', () => {
     expect(findLink('Test our checkout at https://shop.example.com/cart, please.')).toBe('https://shop.example.com/cart')
     expect(findLink('see www.example.com.')).toBe('https://www.example.com')

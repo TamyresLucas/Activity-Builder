@@ -691,12 +691,12 @@ export default function App() {
     void chat.send(`For question ${number}, I don't want the ${FIELD_NAMES[field]} you chose (“${inferredValue(question, field)}”). I want this instead: ${wanted}`, missing, null)
   }
   const confirmResearchType = () => {
-    recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'up' })
+    recordFeedback({ subject: 'study type', value: activity.researchType ?? 'none', rating: 'up' })
     dispatch({ type: 'UPDATE_META', updates: { inferredResearchType: undefined } })
   }
   /** The researcher picks a research type: it is theirs now (no Inferred tag) and the devices follow it. */
   const changeResearchType = (type: ResearchTypeId) => {
-    if (activity.inferredResearchType) recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
+    if (activity.inferredResearchType) recordFeedback({ subject: 'study type', value: activity.researchType ?? 'none', rating: 'down', wanted: type })
     dispatch({ type: 'UPDATE_META', updates: { researchType: type, options: applyMethodSettings(activity.options, activity.researchType, type, activity.method, [], cohortsOf(activity.audienceSelection)) } })
   }
   /** The goal, audience profile or learning objectives the AI wrote: a thumbs up keeps it; a thumbs down goes to the chat as the researcher's own request. Either way it is no longer Inferred. */
@@ -732,9 +732,9 @@ export default function App() {
     clearQuotes()
     void chat.send(`I don't want the ${MESSAGE_NAMES[field]} you wrote (“${activity[field]}”). I want this instead: ${wanted}`, missing, null)
   }
-  /** A thumbs down on the research method the AI chose: it is no longer Inferred, and the researcher picks another from the list beside it. */
+  /** A thumbs down on the study type the AI chose: it is no longer Inferred, and the researcher picks another from the list beside it. */
   const rejectResearchType = () => {
-    recordFeedback({ subject: 'research method', value: activity.researchType ?? 'none', rating: 'down' })
+    recordFeedback({ subject: 'study type', value: activity.researchType ?? 'none', rating: 'down' })
     dispatch({ type: 'UPDATE_META', updates: { inferredResearchType: undefined } })
   }
   const resolveBackground = () => {
@@ -1207,7 +1207,7 @@ export default function App() {
       // the AI review does not judge them again while nobody edits them. With no model answering, only the built-in fixes are made.
       created = tidyOnBuild(aiFailingNow() ? { ...created, questions } : await perfectStudy({ ...created, questions }, { messages: false }).catch(() => ({ ...created, questions })))
     }
-    // The link to the site or prototype the research method tests goes with the screen-recording questions.
+    // The link to the site or prototype the study type tests goes with the screen-recording questions.
     const url = intake.link?.url ?? intake.proposal.details?.links?.[0] ?? findLink(said)
     if (url) created = { ...created, questions: withLink(created.questions, url) }
     // The images and videos attached in the chat that no question shows yet each get an open-end question of their own (Tamy, 2026-12-14; they went on Description elements, now gone).
@@ -1224,11 +1224,11 @@ export default function App() {
     } else created = await improveContent(created, who)
     return { created, fromTemplate }
   }
-  /** The settings the researcher confirmed, kept while the study waits for the link a research method asks for. */
+  /** The settings the researcher confirmed, kept while the study waits for the link a study type asks for. */
   const linkConfirmedRef = useRef<ConfirmedSettings | null>(null)
   const finishIntake = (confirmed: ConfirmedSettings) => {
     if (building || !intake.proposal || !intake.method) return
-    // Manual: a research method that tests a site or prototype asks for its link first (once; the researcher can skip it).
+    // Manual: a study type that tests a site or prototype asks for its link first (once; the researcher can skip it).
     if (intake.mode !== 'review' && confirmed.researchType && !intake.link && needsLink(confirmed.researchType, intake.messages.filter((m) => m.role === 'user').map((m) => m.text).join('\n'))) {
       linkConfirmedRef.current = confirmed
       intake.askLink(researchTypeInfo(confirmed.researchType).label)

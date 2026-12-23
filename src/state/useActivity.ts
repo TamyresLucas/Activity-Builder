@@ -12,7 +12,7 @@ import { creationChatTitle, withCreationChat } from './creationChat'
 import { activityReducer, type ActivityAction, type ActivityState } from './activityReducer'
 import { DEFAULT_FOLLOW_UPS, fitName, type Activity, type Question, type Stimulus } from '../types'
 
-/** v1 held a single activity; v2 holds one activity per research method. */
+/** v1 held a single activity; v2 holds one activity per study type. */
 const LEGACY_KEY = 'activity-builder:activity:v1'
 const STORAGE_KEY = 'activity-builder:activities:v3'
 /** The studies deleted from the Overview (Tamy, 2026-12-04): the samples are rebuilt on every load, so a deleted sample is kept out by id. */
@@ -103,9 +103,9 @@ interface Store {
   order: string[]
 }
 
-/** The sample activities (one per research method) every store starts with, in display order. */
+/** The sample activities (one per study type) every store starts with, in display order. */
 /** The per-method samples, then the one with deliberate issues. */
-// Only AI interviews are offered for now (the other data collection modes are hidden in the first release).
+// Only AI interviews are offered for now (the other research methods are hidden in the first release).
 const allSeeds = () => [...seedActivities(), issuesSeedActivity()].filter((a) => a.method === 'ai-interview').map((a) => withCreationChat(withBackground(a)))
 const SEED_IDS = allSeeds().map((a) => a.id)
 

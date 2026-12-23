@@ -49,7 +49,7 @@ describe('rankResearchTypesWithAI (model answers written by hand)', () => {
   })
 })
 
-describe('the AI ranking follows the data collection mode', () => {
+describe('the AI ranking follows the research method', () => {
   it('is told only the types of the mode (the AI Interview ones), and a type it names for another mode is dropped', async () => {
     vi.mocked(askJson).mockResolvedValue({ order: ['churn-exit-interviews', 'voc-tracking', 'jobs-to-be-done'] })
     const r = await rankResearchTypesWithAI(brief, 'ai-interview')
@@ -74,7 +74,7 @@ describe('the list the step builds from the ranking', () => {
   })
 })
 
-describe('the list the researcher picks the research method from', () => {
+describe('the list the researcher picks the study type from', () => {
   it('is the complete list of templates, none marked as relevant, when the AI found none that fits', async () => {
     const { researchTypeChoices, allResearchTypes } = await import('../researchTypes')
     const shown = researchTypeChoices([], 'ai-interview').filter((t) => t.id !== 'unknown')
@@ -94,7 +94,7 @@ describe('the list the researcher picks the research method from', () => {
 describe('what the chat says when it sets the method', () => {
   it('gives the AI’s reason when there is one', async () => {
     const { assignedText } = await import('../ai/useIntake')
-    expect(assignedText('churn-exit-interviews', 'You want to know how satisfied current customers are.')).toMatch(/^You want to know how satisfied current customers are, so I’ve set Churn \/ Exit Interviews as the research method\./)
+    expect(assignedText('churn-exit-interviews', 'You want to know how satisfied current customers are.')).toMatch(/^You want to know how satisfied current customers are, so I’ve set Churn \/ Exit Interviews as the study type\./)
     expect(assignedText('churn-exit-interviews')).toMatch(/^Your study fits Churn \/ Exit Interviews very well/)
   })
 })

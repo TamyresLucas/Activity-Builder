@@ -41,8 +41,8 @@ export function creationSummary(a: Pick<Activity, 'name' | 'method' | 'options' 
   // Only when the AI chose it: a type the researcher picked from the list needs no comment.
   const type = a.researchType && a.inferredResearchType
     ? a.researchType === 'unknown'
-      ? 'No research method in the list fits, so I set it to Custom and started with open-ended questions. You can pick one in Settings.'
-      : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the research method in Settings.`
+      ? 'No study type in the list fits, so I set it to Custom and started with open-ended questions. You can pick one in Settings.'
+      : `I read this as ${researchTypeInfo(a.researchType).label}. You can change the study type in Settings.`
     : null
   const assumption = assumedSentence(assumed)
   if (!auto) return [made, ...(type ? [type] : []), ...(assumption ? [assumption] : [])].join('\n\n')

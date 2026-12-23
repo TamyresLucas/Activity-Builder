@@ -51,7 +51,7 @@ function Bullets({ lines }: { lines: string[] }) {
 /**
  * The study plan beside the chat as a checklist (Tamy, 2026-11-27), in the building screen's step pattern (`BuildSteps`): the research goal, the audience profile, the learning objectives
  * (the study details step was removed: Tamy, 2026-12-04). An item the chat has collected is checked and opens to show what it holds; one still to collect is an empty circle (the spinner on the first
- * of them while the chat works). No Inferred tags here (Tamy, 2026-11-27): they are only in the builder, for a study imported from a file. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no research method (Tamy): the questions are written when the study is built.
+ * of them while the chat works). No Inferred tags here (Tamy, 2026-11-27): they are only in the builder, for a study imported from a file. No questions (Jilleun, after talking with Zolin and Amy, 2026-11-17) and no study type (Tamy): the questions are written when the study is built.
  * Build study is in the footer when the researcher brought nothing to improve (Tamy, 2026-11-18).
  */
 export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, improve, building, width }: Props) {

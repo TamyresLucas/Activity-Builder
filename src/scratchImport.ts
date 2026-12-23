@@ -105,7 +105,7 @@ const DEFAULT_AI: ImportAi = { fromDocument: inferFromDocument }
 /**
  * The reading of an imported file in Create from scratch (Tamy, 2026-11-09; run when the researcher clicks Create study since 2026-11-12): the rules read its questions, listed objectives, goal
  * wording and audience (`readMessage`, as the New study chat does) and `document-read` writes the name, goal, audience and objectives the file does not state. The name, goal and audience
- * fill the fields the researcher left empty; the objectives and questions go straight into the study when they click Build study. No research method is picked.
+ * fill the fields the researcher left empty; the objectives and questions go straight into the study when they click Build study. No study type is picked.
  */
 export async function analyzeImport(file: AttachedFile, ai: ImportAi = DEFAULT_AI, otherStudyNames: string[] = []): Promise<ImportReading> {
   const { draft: raw } = readMessage(file.text)

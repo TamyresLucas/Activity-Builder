@@ -81,7 +81,7 @@ describe('the rules the guardrails use', () => {
     expect(await unsupportedLanguage(FRENCH)).toEqual({ name: 'French', asked: false })
     expect(await unsupportedLanguage('Please write the study in German.')).toEqual({ name: 'German', asked: true })
     // Short English chat messages the detector misreads (it once read this one as French).
-    for (const t of ['Can you suggest 5 interview questions first? Don’t add them yet.', 'Great, add the first three.', 'Which research method would you pick here, and why?'])
+    for (const t of ['Can you suggest 5 interview questions first? Don’t add them yet.', 'Great, add the first three.', 'Which study type would you pick here, and why?'])
       expect(await unsupportedLanguage(t), t).toBeNull()
     expect(await unsupportedLanguage('I want to understand why subscribers cancel our meal kit in the first month.')).toBeNull()
     expect(await unsupportedLanguage('Quiero entender por qué los suscriptores cancelan nuestro kit de comidas en el primer mes.')).toBeNull()

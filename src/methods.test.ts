@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankQuestion, seedActivityFor } from './data/seed'
 import { METHODS, estimateMinutes, hasFollowUps, isKindAvailable, questionError } from './methods'
 
-describe('data collection modes', () => {
+describe('research methods', () => {
   it('offers different question types per method', () => {
     expect(isKindAvailable('ai-interview', 'screen-recording')).toBe(true)
     expect(isKindAvailable('ai-interview', 'upload-photo')).toBe(false)

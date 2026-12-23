@@ -17,7 +17,7 @@ Core files (the rest is in `docs/architecture/`, read the file for the area you 
 | `ScratchSetup.tsx`, `src/scratch*.ts`: Create from scratch | [docs/architecture/scratch.md](docs/architecture/scratch.md) |
 | `src/ai/attachedFile.ts`, `src/scratchImport.ts`, `src/importRecap.ts`: attached files, Start from a file | [docs/architecture/files.md](docs/architecture/files.md) |
 | `src/translation.ts`, `src/translate/`: the summary's language selector | [docs/architecture/translation.md](docs/architecture/translation.md) |
-| `src/researchTypes.ts`: research methods, populate from a method, perfectStudy, improveContent, the Inferred tag | [docs/architecture/research-types.md](docs/architecture/research-types.md) |
+| `src/researchTypes.ts`: study types, populate from a method, perfectStudy, improveContent, the Inferred tag | [docs/architecture/research-types.md](docs/architecture/research-types.md) |
 | `src/quality/`: severities, learning objectives, audience profile, repetition guardrails | [docs/architecture/quality-objectives.md](docs/architecture/quality-objectives.md) |
 | Notes on the text, Fix/Apply, Quality check bar, chat click messages, Shorten, stat cards | [docs/architecture/text-notes-ux.md](docs/architecture/text-notes-ux.md) |
 | `src/components/`, chat conversations, three-column layout | [docs/architecture/ui-layout.md](docs/architecture/ui-layout.md) |

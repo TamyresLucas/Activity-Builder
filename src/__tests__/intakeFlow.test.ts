@@ -477,7 +477,7 @@ describe('when no AI model can answer', () => {
   })
 })
 
-describe('the research method', () => {
+describe('the study type', () => {
   const FULL = `${GOAL}. Audience profile: adults who subscribed in the last year.\nLearning objectives:\n- Understand why subscribers stay.\n- Identify what they value most.\n1. Why did you subscribe?`
   it('is not named while the first message is read: Auto names it once the method is chosen (see chooseResearchType)', async () => {
     const ai = noAi()

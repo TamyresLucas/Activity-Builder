@@ -56,10 +56,10 @@ function PlanQuestion({ q, number, badge, kinds, kindLabel, onChangeKind }: { q:
 
 /**
  * The questions of the plan, as in the design review: a card titled Question list, with the question count or the Inferred tag, holding the open and closed counts and, on request, one card
- * per question, each with its Inferred tag when the AI wrote it. With none yet, the AI drafts them once the research method is settled (Tamy, 2026-11-12).
+ * per question, each with its Inferred tag when the AI wrote it. With none yet, the AI drafts them once the study type is settled (Tamy, 2026-11-12).
  * The questions are always shown, with no button to hide them (Tamy, 2026-11-06; they were behind "Show the questions" since 2026-11-05) and a line saying they are edited in the builder.
  */
-export function PlanQuestionsCard({ title, questions, badge, questionBadge, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The types a question can take in this data collection mode. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
+export function PlanQuestionsCard({ title, questions, badge, questionBadge, kinds = [], kindLabel = (k) => QUESTION_KIND_LABELS[k], onChangeKind }: { title: string; questions: ProposedQuestion[]; /** Replaces the question count (the Inferred tag, when the AI is to improve the questions). */ badge?: React.ReactNode; /** A question's own tag (Inferred, when the AI wrote it). */ questionBadge?: (q: ProposedQuestion, i: number) => React.ReactNode; /** The types a question can take in this research method. */ kinds?: QuestionKind[]; kindLabel?: (k: QuestionKind) => string; /** Changes a question's type (the chat does it, so choice options are written too). */ onChangeKind?: (i: number, k: QuestionKind) => void }) {
   const counted = questions
   const openEnds = counted.filter((q) => q.kind === 'open-end').length
   return (
@@ -82,7 +82,7 @@ export function PlanQuestionsCard({ title, questions, badge, questionBadge, kind
             ))}
           </>
         ) : (
-          <p className="text-body-small text-muted-foreground">{FEATURES.researchMethod ? 'None yet: the AI drafts them once the research method is settled, or ask the AI for them now.' : 'None yet: the AI drafts them from your research goal, or ask the AI for them now.'}</p>
+          <p className="text-body-small text-muted-foreground">{FEATURES.researchMethod ? 'None yet: the AI drafts them once the study type is settled, or ask the AI for them now.' : 'None yet: the AI drafts them from your research goal, or ask the AI for them now.'}</p>
         )}
       </div>
     </section>

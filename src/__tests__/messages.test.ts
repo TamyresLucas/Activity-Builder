@@ -90,8 +90,8 @@ describe('the sentences added to an existing welcome message', () => {
   })
 })
 
-describe('the messages follow the research method', () => {
-  // The device and the camera come from the method's settings; the built-in list has no restriction, so two methods of the tests' own stand in (offered with every data collection mode).
+describe('the messages follow the study type', () => {
+  // The device and the camera come from the method's settings; the built-in list has no restriction, so two methods of the tests' own stand in (offered with every research method).
   const TEST_TYPES: ResearchTypeInfo[] = [
     { id: 'test-mobile', label: 'Mobile Pack Testing', device: 'mobile', suited: ['open-ended', 'closed-ended'], excludes: ['screen-recording'], features: ['stimuli', 'camera-flip'] },
     { id: 'test-desktop', label: 'Desktop Site Testing', device: 'desktop', suited: ['screen-recording', 'open-ended', 'closed-ended'], excludes: [], features: ['stimuli', 'url'] },
@@ -102,7 +102,7 @@ describe('the messages follow the research method', () => {
   afterAll(() => {
     for (const t of TEST_TYPES) RESEARCH_TYPES.splice(RESEARCH_TYPES.indexOf(t), 1)
   })
-  const base = seedActivity() // an AI interview, no research method
+  const base = seedActivity() // an AI interview, no study type
   const typed = (researchType: Activity['researchType'], over: Partial<Activity> = {}): Activity => ({ ...base, researchType, ...over })
 
   it('says what respondents will do in this kind of study, and keeps the untyped wording when there is no method', () => {
@@ -208,7 +208,7 @@ describe('the Northwind Bank test study (2026-11-10)', () => {
   })
 })
 
-describe('the goodbye of every research method (usability-test check, 2026-11-10)', () => {
+describe('the goodbye of every study type (usability-test check, 2026-11-10)', () => {
   it('thanks them for a thing, never with a verb, and never says "your time" twice', () => {
     for (const t of RESEARCH_TYPES.filter((r) => r.id !== 'unknown')) {
       const body = goodbyeMessage({ ...seedActivity(), method: 'ai-interview', researchType: t.id }).body
