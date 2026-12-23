@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- The Overview keeps its two columns whenever the project navigation shows (windows from 1024px; before, it dropped to one under about 1430px), with the right column narrowing with the window.
+- The Overview's one-column card order (Project Members first, Services last) now applies on phones and tablets only; on a computer the cards keep their usual order in a narrow window too.
 - When the Overview is in one column, Project Members is the first card and Services the last; with two columns nothing moves.
 - On phones and tablets, each study row in the Overview's table always shows its More menu, with no hover needed (it also holds Preview and Copy respondent link there), and long study names take two lines. Nothing changes with a mouse.
 - On the Overview the studies also stay a table when the project navigation is in the menu but the table still fits (windows from about 936px); cards show only on narrower windows, such as tablets in portrait and phones.

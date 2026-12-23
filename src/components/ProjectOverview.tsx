@@ -230,14 +230,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       </div>
 
       <main className="no-scrollbar relative @container min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
-        {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. Two columns only once the page area is 1088px wide,
-            so the left one keeps at least about 620px; narrower, everything is one column (Tamy, 2026-12-23, from Taryn's feedback: at 1024px with the project navigation
-            open the studies had 187px). It follows the room beside the navigation, not the window.
-            In one column the two columns are `contents`, so the cards can change places: Project Members first and Services last (Tamy, 2026-12-23); `reading-flow` keeps the
+        {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column is 395px, and narrower with the page (36% of it, 240px at
+            least) so the left one keeps the larger share. Two columns whenever the project navigation shows, one once it is in the menu (below lg; Tamy, 2026-12-23).
+            In one column on touch (phones and tablets only) the two columns are `contents`, so the cards can change places: Project Members first and Services last (Tamy, 2026-12-23); `reading-flow` keeps the
             keyboard order the same as the one on screen, where the browser supports it. */}
-        <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_395px]">
-          <h1 className="-order-2 text-heading-h1 text-surface-foreground @min-[68rem]:col-span-full">Overview</h1>
-          <div className="contents min-w-0 flex-col gap-6 @min-[68rem]:flex">
+        <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_clamp(15rem,36cqi,395px)]">
+          <h1 className="pointer-coarse:max-lg:-order-2 text-heading-h1 text-surface-foreground lg:col-span-full">Overview</h1>
+          <div className="flex min-w-0 flex-col gap-6 pointer-coarse:max-lg:contents">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">
@@ -440,12 +439,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             </Card>
           </div>
 
-          <div className="contents min-w-0 flex-col gap-6 @min-[68rem]:flex">
-            <Card title="Project Members (11)" className="-order-1 @min-[68rem]:order-none">
+          <div className="flex min-w-0 flex-col gap-6 pointer-coarse:max-lg:contents">
+            <Card title="Project Members (11)" className="pointer-coarse:max-lg:-order-1">
               <Button variant="outline" className="self-start"><Users aria-hidden /> Manage Members</Button>
             </Card>
 
-            <Card title="Services" className="order-1 @min-[68rem]:order-none" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
+            <Card title="Services" className="pointer-coarse:max-lg:order-1" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
               <p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
@@ -492,12 +491,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   [<Newspaper />, 'Takeaways', 'Not Customized'],
                   [<Monitor />, 'Video Test Question', 'Not Customized'],
                 ] as const).map(([icon, name, status]) => (
-                  <li key={name} className="flex min-h-8 items-center justify-between gap-4">
+                  <li key={name} className="flex min-h-8 flex-wrap items-center justify-between gap-x-4">
                     <span className="flex items-center gap-2 text-surface-foreground [&>svg]:size-5 [&>svg]:shrink-0">
                       {icon}
                       <Button variant="link" size="sm">{name}</Button>
                     </span>
-                    <span className="text-body-xs italic text-secondary-muted-foreground">{status}</span>
+                    <span className="ml-auto whitespace-nowrap text-body-xs italic text-secondary-muted-foreground">{status}</span>
                   </li>
                 ))}
               </ul>
@@ -505,7 +504,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card title="Quick Downloads">
               <p className="text-body-small text-surface-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-wrap gap-3 [&>*]:min-w-fit [&>*]:flex-1">
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Transcripts</Button>
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Recordings</Button>
               </div>

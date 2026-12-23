@@ -52,7 +52,7 @@ Moved from CLAUDE.md (verbatim). Read before changing `src/components/`, the cha
 
 **Checkbox questions in the New study chat (Tamy, 2026-12-07; `MultiChoices` in `IntakeChat.tsx`):** none ticked to start with; "All of the above", the last row, is a checkbox that ticks every option and confirms them 0.9s later (`ALL_PICK_MS`; a toggle that only ticked was tried first the same day); **Confirm**, on its right in the same row, sends the ticked ones and is off until one is ticked. The chat's Send button turns on only for a typed message or a file, not for ticked boxes; a typed message still carries the ticked ones (`ticked`, see intake.md).
 
-**One-column Overview order (Tamy, 2026-12-23):** Project Members is the first card and Services the last (page area under 1088px); two columns keep their order.
+**One-column Overview order, touch only (Tamy, 2026-12-23: "Touch devices only"):** on phones and tablets Project Members is the first card and Services the last once the navigation is in the menu (below 1024px); with a mouse, or in two columns, the order stays. **Two columns whenever the project navigation shows** (from 1024px): the right one is 36% of the page area, between 240px and 395px.
 
 **Nothing is hover-only on the Overview on touch (Tamy, 2026-12-23: "not having the hover to show the controls for those devices", "just for those devices", "do not touch builder"):** on a phone or tablet of any width (`pointer-coarse:`) a row of the studies table always shows its More menu, alone (Preview and Copy respondent link are in it), and the name takes up to two lines. With a mouse nothing changes, and the builder keeps its hover controls.
 
