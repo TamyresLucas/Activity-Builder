@@ -232,10 +232,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       <main className="no-scrollbar relative @container min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
         {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. Two columns only once the page area is 1088px wide,
             so the left one keeps at least about 620px; narrower, everything is one column (Tamy, 2026-12-23, from Taryn's feedback: at 1024px with the project navigation
-            open the studies had 187px). It follows the room beside the navigation, not the window. */}
-        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_395px]">
-          <h1 className="text-heading-h1 text-surface-foreground @min-[68rem]:col-span-full">Overview</h1>
-          <div className="flex min-w-0 flex-col gap-6">
+            open the studies had 187px). It follows the room beside the navigation, not the window.
+            In one column the two columns are `contents`, so the cards can change places: Project Members first and Services last (Tamy, 2026-12-23); `reading-flow` keeps the
+            keyboard order the same as the one on screen, where the browser supports it. */}
+        <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_395px]">
+          <h1 className="-order-2 text-heading-h1 text-surface-foreground @min-[68rem]:col-span-full">Overview</h1>
+          <div className="contents min-w-0 flex-col gap-6 @min-[68rem]:flex">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">
@@ -276,7 +278,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                       <TableHead className="w-27">End Date</TableHead>
                       <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>
                       <TableHead className="w-22" sortable sort={sortFor('complete')} onSort={() => sortOn('complete')}>Complete</TableHead>
-                      <TableHead className="w-30"><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className="w-30 pointer-coarse:w-16"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -312,17 +314,21 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         <TableCell>{responseCounts(a).complete}</TableCell>
                         {/* Pinned to the right edge of the scrolling table, so the buttons show on hover however narrow the card (Tamy, 2026-12-07), as the design system's
                             DataTable pins a column. It covers the cells under it only while the buttons show: the surface plus the row's accent-soft on top. */}
-                        <TableCell className="sticky right-0 z-10 group-hover/row:bg-surface group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft focus-within:bg-surface focus-within:bg-linear-to-r focus-within:from-accent-soft focus-within:to-accent-soft has-[[aria-expanded=true]]:bg-surface has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
+                        <TableCell className="sticky right-0 z-10 pointer-coarse:bg-surface pointer-coarse:bg-clip-padding group-hover/row:bg-surface group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft focus-within:bg-surface focus-within:bg-linear-to-r focus-within:from-accent-soft focus-within:to-accent-soft has-[[aria-expanded=true]]:bg-surface has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
                           {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
-                              They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). */}
-                          <div className="flex items-center justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+                              They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). On touch (phones and tablets; Tamy, 2026-12-23)
+                              nothing hovers: the More menu always shows, alone and with a larger icon, and holds Preview and Copy respondent link, since three small buttons in a row are hard to tap. */}
+                          <div className="flex items-center justify-end opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
                             {/* Preview, like the builder's: the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14). */}
+                            <div className="contents pointer-coarse:hidden">
                             <RowButton tip="Preview" label={`Preview ${a.name}`} onClick={() => onPreview(a.id)}><Eye aria-hidden /></RowButton>
                             {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the study's working respondent link and says so in a toast (`copyLink`). */}
                             <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`} onClick={() => copyLink(a.id)}><LinkSimple aria-hidden /></RowButton>
+                            </div>
                             <StudyMoreMenu
                               study={a}
                               canDelete={canDelete}
+                              onPreview={() => isTouch() && onPreview(a.id)}
                               onRename={() => setRenaming({ id: a.id, name: a.name })}
                               onCopyLink={() => copyLink(a.id)}
                               canComplete={canSetComplete(a.status, responseCounts(a).complete)}
@@ -434,12 +440,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             </Card>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
-            <Card title="Project Members (11)">
+          <div className="contents min-w-0 flex-col gap-6 @min-[68rem]:flex">
+            <Card title="Project Members (11)" className="-order-1 @min-[68rem]:order-none">
               <Button variant="outline" className="self-start"><Users aria-hidden /> Manage Members</Button>
             </Card>
 
-            <Card title="Services" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
+            <Card title="Services" className="order-1 @min-[68rem]:order-none" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
               <p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
@@ -605,9 +611,9 @@ function NavigationSheet() {
   )
 }
 
-function Card({ title, beside, actions, children }: { title: string; beside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+function Card({ title, className = '', beside, actions, children }: { title: string; className?: string; beside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5" aria-label={title}>
+    <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         {/* With something beside the title (Upcoming Live Interviews' All / Mine, the right panel's tab style), it sits right after it. */}
         <div className={beside ? 'mr-auto flex items-center gap-4' : 'contents'}>
@@ -755,7 +761,7 @@ function StudyMoreMenu({
   study: ActivityListItem
   canDelete: boolean
   canComplete: boolean
-  /** The phone list's Preview (its rows have no Preview button); the table leaves it out, so its menu item stays as it was on desktop. */
+  /** Preview, where the row has no Preview button (the cards, and the table on touch); with a mouse the table's menu item stays as it was. */
   onPreview?: () => void
   onCopyLink: () => void
   onRename: () => void
@@ -777,7 +783,7 @@ function StudyMoreMenu({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5 pointer-coarse:max-lg:[&_svg]:size-5"
+              className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5 pointer-coarse:[&_svg]:size-5"
               aria-label={`More for ${study.name}`}
               onClick={stop}
               onKeyDown={stop}
@@ -859,7 +865,10 @@ function DeleteDialog({ study, onDelete, onCancel }: { study: { id: string; name
   )
 }
 
-/** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. */
+/** The device is used by touch (a phone or tablet): the same test as the `pointer-coarse:` classes. */
+const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
+
+/** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. On touch, with no hover, it takes up to two lines. */
 function TruncatedName({ name }: { name: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
@@ -867,7 +876,7 @@ function TruncatedName({ name }: { name: string }) {
   return (
     <Tooltip open={open} onOpenChange={(next) => setOpen(next && cut())}>
       <TooltipTrigger asChild>
-        <span ref={ref} className="block truncate">
+        <span ref={ref} className="block truncate pointer-coarse:line-clamp-2 pointer-coarse:whitespace-normal">
           {name}
         </span>
       </TooltipTrigger>
