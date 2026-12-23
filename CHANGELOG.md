@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-23
+- Adopted @discuss-ds/ui 0.63.1 to 0.63.5 and @discuss-ds/tokens 0.7.0 to 0.10.0: video players show the centre play button only while paused with the controls hidden, have a plum control bar with a light orchid timeline and volume level, light orchid button fills with hover and pressed states, and a time label with the current time in white and the total softer; dark mode uses near-black plum-tinted greys, an orchid primary button and softer status colours, and detailed tooltips are readable in dark mode. Light mode looks the same otherwise.
+
 ## 2026-12-22
 - **Deployed** deploy-2026-12-22-8: 5c3a2a6 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - A Decision Drivers sample already saved in the browser now also introduces its ad with the video lead-in template, as long as its caption is still the old "Watch this short ad"; a caption the researcher changed stays.
