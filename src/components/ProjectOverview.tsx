@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Button,
+  Card as DsCard,
   NavRail,
   NavRailItem,
   OrgMonogram,
@@ -228,10 +229,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
         </ProjectSidebar>
       </div>
 
-      <main className="no-scrollbar relative min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
-        {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. */}
-        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_395px]">
-          <h1 className="text-heading-h1 text-surface-foreground lg:col-span-full">Overview</h1>
+      <main className="no-scrollbar relative @container min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
+        {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column keeps its 395px. Two columns only once the page area is 1088px wide,
+            so the left one keeps at least about 620px; narrower, everything is one column (Tamy, 2026-12-23, from Taryn's feedback: at 1024px with the project navigation
+            open the studies had 187px). It follows the room beside the navigation, not the window. */}
+        <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-8 sm:px-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_395px]">
+          <h1 className="text-heading-h1 text-surface-foreground @min-[68rem]:col-span-full">Overview</h1>
           <div className="flex min-w-0 flex-col gap-6">
             <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
@@ -254,9 +257,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </>
               }
             >
-              {/* Every column always shows (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…".
-                  On a card too narrow for even that, the table scrolls sideways as before. */}
-              <div className="overflow-x-auto max-md:hidden">
+              {/* The studies follow the width of their card, not the page (Tamy, 2026-12-23, from Taryn's feedback): the table while the card fits all its columns (844px), cards
+                  below that, two per row, and one per row when the card is under 544px. Every column always shows in the table (Tamy, 2026-11-27): the other columns are as narrow
+                  as their content allows, and the study name takes the room they leave and ends in "…". */}
+              <div className="@container">
+              <div className="hidden overflow-x-auto @min-[52.75rem]:block">
                 <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -340,22 +345,22 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </TableBody>
                 </Table>
               </div>
-              {/* On phones (below 768px) the studies are a list, not the table (Tamy 2026-12-22; tablets keep the table, scrolling sideways when too narrow): the whole name, its status, mode and last edit, and the More menu always showing
-                  (a touch has no hover), which also holds Preview. A tap on the row opens the study, as the table's row does. An app recipe: the table's content, stacked. */}
-              <ul className="flex flex-col md:hidden" aria-label="Studies">
+              {/* Below the table's width the studies are design-system cards (Tamy, 2026-12-23; was a list on phones only): the whole name, its status and method, its last edit and
+                  responses, and the More menu always showing (a touch has no hover), which also holds Preview. A click on the card opens the study, as the table's row does. */}
+              <ul className="grid gap-3 @min-[34rem]:grid-cols-2 @min-[52.75rem]:hidden" aria-label="Studies">
                 {interviews.map((a) => (
-                  <li key={a.id} className="flex items-start gap-2 border-b border-border last:border-b-0">
-                    <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
-                      <span className="line-clamp-2 text-ui-label text-surface-foreground">{a.name}</span>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <StudyStatusTag study={a} />
-                        <Tag variant="default">{MODE_LABELS[a.method]}</Tag>
-                      </span>
-                      <span className="text-body-xs text-secondary-muted-foreground">
-                        Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
-                      </span>
-                    </button>
-                    <div className="pt-2">
+                  <li key={a.id} className="flex">
+                    <DsCard interactive className="flex-row items-start gap-2 p-4">
+                      <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
+                        <span className="line-clamp-2 text-ui-label text-surface-foreground">{a.name}</span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <StudyStatusTag study={a} />
+                          <Tag variant="default">{MODE_LABELS[a.method]}</Tag>
+                        </span>
+                        <span className="text-body-xs text-secondary-muted-foreground">
+                          Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
+                        </span>
+                      </button>
                       <StudyMoreMenu
                         study={a}
                         canDelete={canDelete}
@@ -370,11 +375,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         onDuplicate={() => onDuplicate(a.id)}
                         onDelete={() => setDeleting({ id: a.id, name: a.name })}
                       />
-                    </div>
+                    </DsCard>
                   </li>
                 ))}
-                {interviews.length === 0 && <li className="py-3 text-body-small text-secondary-muted-foreground">No studies yet.</li>}
+                {interviews.length === 0 && <li className="text-body-small text-secondary-muted-foreground">No studies yet.</li>}
               </ul>
+              </div>
             </Card>
 
             <Card

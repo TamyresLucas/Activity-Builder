@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- The Overview fits the room it has at every width: the studies show as a table only when all its columns fit, as cards two per row below that and one per row on narrow pages, and the page drops to one column when the area beside the project navigation is under 1088px (before, the table scrolled sideways on most laptops and the left column shrank to 187px at 1024px).
 - **Deployed** deploy-2026-12-23-2: e2fe479 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The words changed: AI interview, Live interview and Self-paced study are now "research methods" (the Overview's column reads Method), and the 16 designs such as usability test or churn study are "study types", in the app, its built-in prompt texts and the docs. Claude doc updated.
 - **Deployed** deploy-2026-12-23: c90abf2 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
