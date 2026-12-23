@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- Claude doc updated, synced from Braintrust: video-lead-in recorded as a baseline (new to the sync; its tab already matched Braintrust), with a Sync log row, its row in the Prompts index and the prompt count corrected to 29.
 - **Deployed** deploy-2026-12-23-3: c2957be to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Overview fits the room it has at every width: the studies show as a table only when all its columns fit, as cards two per row below that and one per row on narrow pages, and the page drops to one column when the area beside the project navigation is under 1088px (before, the table scrolled sideways on most laptops and the left column shrank to 187px at 1024px).
 - **Deployed** deploy-2026-12-23-2: e2fe479 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
