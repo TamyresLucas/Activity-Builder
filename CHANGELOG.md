@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-23
+- In the usability test sample, Home Coffee Habits, the AI moderator can ask up to three follow-ups on the open-ended question, which brings the study to 5 minutes, so it can be published. A copy saved with two gets the third and keeps its other edits.
 - **Deployed** deploy-2026-12-23-6: 8718767 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - In the usability test sample, Home Coffee Habits, the AI moderator can ask up to two follow-ups on the open-ended question; the other two still have none. It is still estimated at 4 minutes, under the 5-minute minimum to publish.
 - The usability test sample, Home Coffee Habits, has three questions: an open end, a select multiple on the coffee subscription image (four choices, "None of the above" among them) and a select one on a new 8-second video ad for it (three choices). A copy saved earlier in the browser is replaced by the new one. At 4 minutes it is under the 5-minute minimum, so it can be previewed but not published.

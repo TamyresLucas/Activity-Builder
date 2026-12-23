@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { usabilitySeedActivity } from '../data/seed'
+import { usabilitySeedActivity, withThirdFollowUp } from '../data/seed'
+import { estimateMinutes } from '../methods'
 import { publishBlocked } from '../studyStatus'
 import { MAX_STIMULUS_CHARS, toRespondentActivity } from '../respondentLink'
 
@@ -29,10 +30,20 @@ describe('the usability test study (Zolin and Tamy, 2026-12-18)', () => {
     expect(toRespondentActivity(a).questions.find((q) => q.id === withImage[0].id)?.stimulus?.url).toBe(withImage[0].stimulus!.url)
   })
 
-  it('asks follow-ups only on the open end, records video and lacks only the length to be published (they come to 4 minutes, the minimum is 5)', () => {
-    expect(a.questions.map((q) => q.followUps)).toEqual([2, 0, 0])
+  it('asks follow-ups only on the open end, records video and is long enough to be published (three follow-ups bring it to the 5-minute minimum)', () => {
+    expect(a.questions.map((q) => q.followUps)).toEqual([3, 0, 0])
     expect(a.options.recordVideo).toBe(true)
     expect(a.welcome).not.toMatch(/follow-up/i)
-    expect(publishBlocked(a)?.reasons).toEqual(['Make the study at least 5 minutes long'])
+    expect(estimateMinutes(a)).toBe(5)
+    expect(a.welcome).toContain('about 5 minutes')
+    expect(publishBlocked(a)).toBeFalsy()
+  })
+
+  it('gives a copy saved with two follow-ups the third, once, and keeps its other edits', () => {
+    const old = { ...a, name: 'My coffee study', welcome: a.welcome!.replace('5 minutes', '4 minutes'), questions: a.questions.map((q) => (q.id === 'c0' ? { ...q, followUps: 2 } : q)) }
+    const fixed = withThirdFollowUp(old)
+    expect(fixed).toEqual({ ...a, name: 'My coffee study' })
+    const chosen = { ...fixed, questions: old.questions }
+    expect(withThirdFollowUp(chosen)).toBe(chosen)
   })
 })

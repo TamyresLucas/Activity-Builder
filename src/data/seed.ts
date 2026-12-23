@@ -310,7 +310,7 @@ export const usabilitySeedActivity = (): Activity => {
     options: { ...DEFAULT_OPTIONS, recordVideo: true },
     welcomeTitle: 'Welcome',
     welcome:
-      'Thank you for joining! An AI moderator will ask you a few questions about how you make and buy coffee at home, and show you an idea and a short video for a new coffee subscription. It takes about 4 minutes. You answer out loud.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
+      'Thank you for joining! An AI moderator will ask you a few questions about how you make and buy coffee at home, and show you an idea and a short video for a new coffee subscription. It takes about 5 minutes. You answer out loud.\n\nBefore you start:\n• Find a quiet, private place where you can talk freely.\n• Don’t take part while driving.\n• Allow your microphone and camera when your browser asks.\n• Use a stable internet connection.\n\nTaking part is voluntary: you can skip any question or stop at any time. There are no right or wrong answers, so share what you really think. The conversation is recorded for this research only, and your answers stay confidential.',
     goodbyeTitle: 'Thank you',
     goodbye: 'Thank you for taking part! Your answers will help shape a new coffee subscription.\n\nWe really appreciate your time.',
     goal: 'Understand how people make and buy coffee at home, and how they react to a coffee subscription that delivers freshly roasted beans.',
@@ -318,7 +318,7 @@ export const usabilitySeedActivity = (): Activity => {
     audienceSelection: selection,
     audienceDescription: audienceTextFor(selection),
     questions: [
-      q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 2, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
+      q({ id: 'c0', kind: 'open-end', text: 'Tell me about how coffee fits into a typical weekday for you.', label: 'Weekday routine', followUps: 3, aiContext: 'Understand when, where and how they drink coffee on a normal weekday.' }),
       q({
         id: 'c6',
         kind: 'select-multiple',
@@ -340,6 +340,19 @@ export const usabilitySeedActivity = (): Activity => {
     ],
   }
   return withObjectives(base, ['Understand how people make and drink coffee at home.', 'Learn what appeals to them in a coffee subscription.', 'See how willing they are to try a fresh-roast coffee subscription.'], [1, 2, 3])
+}
+
+/**
+ * Home Coffee Habits saved while its open end had two follow-ups (4 minutes, too short to publish) gets the third (Tamy, 2026-12-23). The welcome's
+ * minutes mark that copy, so it happens once and a number the researcher picks later stays.
+ */
+export function withThirdFollowUp(a: Activity): Activity {
+  if (a.id !== 'ai-interview-coffee' || !a.welcome?.includes('It takes about 4 minutes.')) return a
+  return {
+    ...a,
+    welcome: a.welcome.replace('It takes about 4 minutes.', 'It takes about 5 minutes.'),
+    questions: a.questions.map((x) => (x.id === 'c0' && x.followUps === 2 ? { ...x, followUps: 3 } : x)),
+  }
 }
 
 /** The file the Subscriber Study sample was imported from (Tamy, 2026-12-01: it was made with "Upload discussion guide"). */

@@ -1,7 +1,7 @@
 import { withBackground } from '../background'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { backfillObjectives, needsObjectives } from '../ai/objectives'
-import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor, usabilitySeedActivity } from '../data/seed'
+import { IMPROVED_Q8, issuesSeedActivity, newId, seedActivities, seedActivityFor, usabilitySeedActivity, withThirdFollowUp } from '../data/seed'
 import { canPublish, draftReasons, draftVersion, publishRecord, studyStatus, type StudyStatus } from '../studyStatus'
 import { DEFAULT_CAPTION } from '../lib'
 import { templateLeadIn } from '../ai/videoLeadIn'
@@ -134,7 +134,7 @@ function load(): Store {
         if (a.id === 'ai-interview-coffee' && !a.questions?.some((x) => x.id === 'c7')) continue
         // Decision Drivers saved before it had every question type and its stimuli (Tamy, 2026-12-18) comes back as the sample.
         if (a.id === 'ai-interview' && !a.questions?.some((x) => x.id === 'q10')) continue
-        activities[a.id] = restore(a)
+        activities[a.id] = restore(withThirdFollowUp(a))
         if (!order.includes(a.id)) order.push(a.id)
       }
       if (saved.currentId && saved.currentId in activities) currentId = saved.currentId
