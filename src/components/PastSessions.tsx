@@ -132,7 +132,7 @@ export function PastInterviews() {
                 {!s.recorded || deleted.includes(s.name) ? (
                   <None>N/A</None>
                 ) : (
-                  <Button variant="outline" size="sm" className="border-destructive text-destructive-foreground hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${nameOf(s.name)}`}><Trash aria-hidden /> Delete</Button>
+                  <Button variant="ghost" size="sm" className="-ml-2.5 text-destructive-foreground hover:bg-destructive-soft-hover hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${nameOf(s.name)}`}><Trash aria-hidden /> Delete</Button>
                 )}
               </TableCell>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>

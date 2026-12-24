@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- In the Overview's past interviews table, Delete is a red text button without a border, lined up with the Recording header.
 - On the Overview, every past interview and past meeting has a More menu: download the recording or transcript when there is one, share and labels, and Rename for an interview. In past meetings the first column is Date, with the time below it and no weekday; Who joined shows a round avatar and the name in a round outline. Names and labels aren't saved, and Download and Share do nothing yet.
 - In the Overview's past meetings table, everyone who joined shows a small square avatar (photo or initials) beside their name instead of a badge.
 - In the Overview's past meetings table, everyone who joined is a badge (the rest in a +N badge that names them on hover), and the titles under the dates are gone.
