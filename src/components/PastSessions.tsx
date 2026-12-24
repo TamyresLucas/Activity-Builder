@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -431,21 +431,32 @@ const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number 
 const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'}`
 
 /**
- * The ID in a badge with a ghost button that copies it (Tamy, 2026-12-24); the check says it worked. Stands in for the design system's Badge `copyValue` until that release
+ * The ID in a badge with a ghost button that copies it (Tamy, 2026-12-24); once copied, the badge is green with a check for two seconds. Stands in for the design system's Badge `copyValue` until that release
  * is adopted.
  */
 function SessionId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(id)
+    } catch {
+      return
+    }
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 2000)
+  }
   return (
-    <Badge type="secondary" className="relative gap-1 pr-0.5">
+    <Badge type="secondary" className={`relative gap-1 pr-0.5 ${copied ? 'bg-success-soft bg-none text-success-soft-foreground' : ''}`}>
       {id}
       <Button
         variant="ghost"
         size="icon-sm"
-        className="size-5 rounded-xs text-ui-caption"
+        className={`size-5 rounded-xs text-ui-caption ${copied ? 'text-success-soft-foreground hover:bg-transparent hover:text-success-soft-foreground' : ''}`}
         aria-label="Copy session ID"
-        onClick={() => void navigator.clipboard?.writeText(id).then(() => setCopied(true)).catch(() => {})}
-        onBlur={() => setCopied(false)}
+        onClick={() => void copy()}
       >
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       </Button>

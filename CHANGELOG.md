@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- Copying a past session's ID turns its badge green with a check for two seconds, then it goes back to its default look.
 - The session ID in a past session's details is a badge with a copy button inside it.
 - Every past interview and past meeting has a unique session ID: shown with a copy button in its details, and copied from the More menu in both tables. A past meeting has a Details drawer too, with its duration and everyone who joined. Renaming a study keeps it.
 - The Overview's past interviews table no longer has a column per role: Details in an interview's More menu opens a drawer with the date, the market and who took part by role.
