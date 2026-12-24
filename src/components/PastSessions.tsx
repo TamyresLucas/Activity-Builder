@@ -1,10 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Button, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
 import { CaretDown, Trash } from '@phosphor-icons/react'
 
 /**
  * The project's past sessions on the Overview (Tamy, 2026-12-24): a row that says how many there are and opens the platform's table in place. Sample rows copied from the
- * platform, since the prototype holds no live sessions; the controls inside the tables do nothing yet, like the page's other platform controls.
+ * platform, since the prototype holds no live sessions. Delete removes an interview's recording after asking (until the page is left: nothing is saved); the links in the
+ * tables do nothing yet, like the page's other platform controls.
  */
 
 type Role = 'Respondent' | 'Moderator' | 'Observer' | 'Translator'
@@ -45,7 +46,12 @@ const CELLS = '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-3 [&_td]:py-0 [&_t
 
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
 export function PastInterviews() {
+  /** The interviews whose recording was deleted, by name. */
+  const [deleted, setDeleted] = useState<string[]>([])
+  /** The interview whose recording is waiting for the researcher to confirm its deletion. */
+  const [deleting, setDeleting] = useState<string | null>(null)
   return (
+    <>
     <PastList label={`${PAST_INTERVIEWS.length} Past Interviews`}>
       <Table aria-label="Past interviews" className={CELLS}>
         <TableHeader>
@@ -62,7 +68,11 @@ export function PastInterviews() {
             <TableRow key={s.name}>
               <TableCell className="text-surface-foreground">{s.name}</TableCell>
               <TableCell>
-                <Button variant="outline" size="sm" className="border-destructive text-destructive-foreground hover:text-destructive-foreground" aria-label={`Delete the recording of ${s.name}`}><Trash aria-hidden /> Delete</Button>
+                {deleted.includes(s.name) ? (
+                  <None>N/A</None>
+                ) : (
+                  <Button variant="outline" size="sm" className="border-destructive text-destructive-foreground hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${s.name}`}><Trash aria-hidden /> Delete</Button>
+                )}
               </TableCell>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
               <TableCell><span role="img" aria-label={MARKETS[s.market].name}>{MARKETS[s.market].flag}</span></TableCell>
@@ -72,6 +82,15 @@ export function PastInterviews() {
         </TableBody>
       </Table>
     </PastList>
+    <DeleteRecordingDialog
+      name={deleting}
+      onCancel={() => setDeleting(null)}
+      onDelete={() => {
+        if (deleting) setDeleted((names) => [...names, deleting])
+        setDeleting(null)
+      }}
+    />
+    </>
   )
 }
 
@@ -100,6 +119,30 @@ export function PastMeetings() {
         </TableBody>
       </Table>
     </PastList>
+  )
+}
+
+/** Asks before deleting an interview's recording (Tamy, 2026-12-24): it can't be undone. The interview stays in the table. */
+function DeleteRecordingDialog({ name, onDelete, onCancel }: { name: string | null; onDelete: () => void; onCancel: () => void }) {
+  return (
+    <Dialog open={name !== null} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent closeLabel="Cancel">
+        <DialogHeader>
+          <DialogTitle>Delete recording?</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription>The recording of “{name}” will be deleted. The interview stays in the list. This can’t be undone.</DialogDescription>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={onDelete}>
+            Delete recording
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
