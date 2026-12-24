@@ -59,20 +59,22 @@ interface PastInterview {
   date: string
   time: string
   market: 'US' | 'BR'
+  /** What the interview was held in: the market doesn't say it, since a US interview can be in English or Spanish (Tamy, 2026-12-24). */
+  language: 'English' | 'Spanish' | 'Portuguese'
   /** Who took part, by role, shown in the details drawer; a role left out had nobody. */
   people: Partial<Record<Role, string[]>>
 }
 
 const PAST_INTERVIEWS: PastInterview[] = [
-  { id: 'INT-1187', name: 'Reasons for Cancelling', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', people: { Respondent: ['Karen M.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee'] } },
-  { id: 'INT-1184', name: 'Win-Back Offers', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', people: { Respondent: ['Derek T.'], Moderator: ['You'], Observer: ['Ana Souza'] } },
-  { id: 'INT-1179', name: 'Weekly Menu Choice', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', people: { Respondent: ['Juliana R.'], Moderator: ['Ana Souza'], Observer: ['You', 'Priya Nair'], Translator: ['Carla Mendes'] } },
-  { id: 'INT-1162', name: 'Skipped Deliveries', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', people: { Respondent: ['Rafael C.'], Moderator: ['You'], Translator: ['Carla Mendes'] } },
-  { id: 'INT-1158', name: 'Family Plan Needs', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', people: { Respondent: ['Monica W.', 'James W.', 'Tara B.', 'Luis G.', 'Erin P.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee', 'Tom Becker'] } },
-  { id: 'INT-1131', name: 'First Box Experience', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', people: { Respondent: ['Nina K.'], Moderator: ['You'] } },
-  { id: 'INT-1096', name: 'Price and Value', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', people: { Moderator: ['You'], Observer: ['Mark Lee'] } },
-  { id: 'INT-1093', name: 'Recipe Fatigue', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', people: { Respondent: ['Paul H.'], Moderator: ['Mark Lee'], Observer: ['You', 'Ana Souza'] } },
-  { id: 'INT-1078', name: 'Retention Pilot', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: ['Sofia L.'], Moderator: ['You', 'Ana Souza'] } },
+  { id: 'INT-1187', name: 'Reasons for Cancelling', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', language: 'English', people: { Respondent: ['Karen M.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee'] } },
+  { id: 'INT-1184', name: 'Win-Back Offers', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', language: 'English', people: { Respondent: ['Derek T.'], Moderator: ['You'], Observer: ['Ana Souza'] } },
+  { id: 'INT-1179', name: 'Weekly Menu Choice', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', language: 'Portuguese', people: { Respondent: ['Juliana R.'], Moderator: ['Ana Souza'], Observer: ['You', 'Priya Nair'], Translator: ['Carla Mendes'] } },
+  { id: 'INT-1162', name: 'Skipped Deliveries', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', language: 'Portuguese', people: { Respondent: ['Rafael C.'], Moderator: ['You'], Translator: ['Carla Mendes'] } },
+  { id: 'INT-1158', name: 'Family Plan Needs', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', language: 'English', people: { Respondent: ['Monica W.', 'James W.', 'Tara B.', 'Luis G.', 'Erin P.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee', 'Tom Becker'] } },
+  { id: 'INT-1131', name: 'First Box Experience', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', language: 'English', people: { Respondent: ['Nina K.'], Moderator: ['You'] } },
+  { id: 'INT-1096', name: 'Price and Value', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', language: 'English', people: { Moderator: ['You'], Observer: ['Mark Lee'] } },
+  { id: 'INT-1093', name: 'Recipe Fatigue', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', language: 'English', people: { Respondent: ['Paul H.'], Moderator: ['Mark Lee'], Observer: ['You', 'Ana Souza'] } },
+  { id: 'INT-1078', name: 'Retention Pilot', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', language: 'Spanish', people: { Respondent: ['Sofia L.'], Moderator: ['You', 'Ana Souza'] } },
 ]
 
 /**
@@ -101,10 +103,14 @@ const PAST_MEETINGS: PastMeeting[] = [
 
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
 
-const CELLS = '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-3 [&_td]:py-0 [&_th]:h-12 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0'
+const CELLS = '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-2.5 [&_td]:py-0 [&_th]:h-12 [&_th]:whitespace-nowrap [&_th]:px-2.5 [&_th]:py-0 [&_td:last-child]:px-1.5 [&_th:last-child]:px-1.5'
 
-/** The row menu's cell, pinned to the right edge of a table that scrolls sideways; it covers the cells under it with the row's own fill. */
-const ACTIONS_CELL = 'sticky right-0 z-10 w-14 bg-surface bg-clip-padding text-right group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft'
+/**
+ * The row menu's cell, pinned to the right edge of a table that scrolls sideways. A layer behind the button covers the cells under it with the row's own fill; it stops 1px short
+ * of the row's lines, or it would hide half of each one there and the rest would look bolder (Tamy, 2026-12-24).
+ */
+const ACTIONS_CELL =
+  'sticky right-0 z-10 w-14 text-right before:absolute before:inset-x-0 before:inset-y-px before:-z-10 before:bg-surface group-hover/row:before:bg-linear-to-r group-hover/row:before:from-accent-soft group-hover/row:before:to-accent-soft'
 
 /** Placeholder labels: the project's own don't exist yet. */
 const LABELS = ['Key insight', 'Follow up', 'For the report']
@@ -145,6 +151,7 @@ export function PastInterviews() {
             <TableHead>Respondent</TableHead>
             <TableHead>Transcript</TableHead>
             <TableHead>Market</TableHead>
+            <TableHead>Language</TableHead>
             <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -152,7 +159,7 @@ export function PastInterviews() {
           {PAST_INTERVIEWS.map((s) => (
             <TableRow key={s.id}>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-              <TableCell className="text-surface-foreground">{nameOf(s.id)}</TableCell>
+              <TableCell className="text-surface-foreground"><span className="block min-w-22 whitespace-normal">{nameOf(s.id)}</span></TableCell>
               <TableCell><Respondents people={s.people.Respondent} /></TableCell>
               <TableCell>
                 {s.recorded && !deleted.includes(s.id) ? (
@@ -162,6 +169,7 @@ export function PastInterviews() {
                 )}
               </TableCell>
               <TableCell><span role="img" aria-label={MARKETS[s.market].name}>{MARKETS[s.market].flag}</span></TableCell>
+              <TableCell className="text-surface-foreground">{s.language}</TableCell>
               <TableCell className={ACTIONS_CELL}>
                 <SessionMenu
                   onOpen={(button) => { opener.current = button }}
@@ -416,6 +424,7 @@ function InterviewDetails({ interview, name, ...drawer }: DrawerProps & { interv
     <DetailsDrawer id={interview.id} title={name} description="Live interview details" {...drawer}>
       <Detail label="Date & Time">{interview.date}, {interview.time}</Detail>
       <Detail label="Market"><span aria-hidden>{market.flag}</span> {market.name}</Detail>
+      <Detail label="Language">{interview.language}</Detail>
       {ROLES.map((role) => {
         const people = interview.people[role] ?? []
         return (
