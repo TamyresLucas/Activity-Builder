@@ -98,6 +98,7 @@ import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
+import { PastInterviews, PastMeetings } from './PastSessions'
 
 /** The Method column's words for each research method (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -247,6 +248,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   <RadioGroupFieldItem value="consecutive" label="Test Consecutive Translator" />
                 </RadioGroup>
               </div>
+              <PastMeetings />
             </Card>
 
             <Card
@@ -414,7 +416,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   </SelectContent>
                 </Select>
               </div>
-              <Row label="12 Past Interviews" trailing={<CaretDown aria-hidden />} />
+              <PastInterviews />
             </Card>
 
             <Card title="Upload Off-Platform Research" actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}>
@@ -623,7 +625,7 @@ function Card({ title, className = '', actions, children }: { title: string; cla
   )
 }
 
-/** A list row with a label, an optional value in the middle and a trailing icon (Documents, Past Interviews). */
+/** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
 function Row({ label, value, trailing }: { label: string; value?: string; trailing: ReactNode }) {
   return (
     <div className="flex items-center gap-4 border-b border-border py-3 text-body-small text-surface-foreground [&>svg]:size-4">

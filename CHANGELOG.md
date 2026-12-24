@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-24
+- On the Overview, 9 Past Interviews (was 12, with nothing behind it) opens a table of the past live interviews, and Personal Meeting Room has a new 4 Past Meetings row that opens a table of its past sessions. The rows are samples from the platform; the buttons and links inside the tables do nothing yet.
+
 ## 2026-12-23
 - **Deployed** deploy-2026-12-23-7: 1e24e83 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - In the usability test sample, Home Coffee Habits, the AI moderator can ask up to three follow-ups on the open-ended question, which brings the study to 5 minutes, so it can be published. A copy saved with two gets the third and keeps its other edits.
