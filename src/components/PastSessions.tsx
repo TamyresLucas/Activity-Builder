@@ -142,6 +142,7 @@ export function PastInterviews() {
           <TableRow className="hover:bg-transparent">
             <TableHead>Date & Time</TableHead>
             <TableHead>Study Name</TableHead>
+            <TableHead>Respondent</TableHead>
             <TableHead>Transcript</TableHead>
             <TableHead>Market</TableHead>
             <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
@@ -152,6 +153,7 @@ export function PastInterviews() {
             <TableRow key={s.id}>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
               <TableCell className="text-surface-foreground">{nameOf(s.id)}</TableCell>
+              <TableCell><Respondents people={s.people.Respondent} /></TableCell>
               <TableCell>
                 {s.recorded && !deleted.includes(s.id) ? (
                   <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
@@ -280,18 +282,37 @@ function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
       {shown.map((name) => <Person key={name} name={name} />)}
       {all && guestText}
       {hidden.length > 0 && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button type="button" className="rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${hidden.join(', ')}`}>
-              <Badge type="count">+{people.length + guests - shown.length}</Badge>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>{hidden.join(', ')}</TooltipContent>
-        </Tooltip>
+        <More names={hidden} count={people.length + guests - shown.length} />
       )}
     </span>
   )
 }
+
+/**
+ * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24): it tells apart two interviews of one study. A group shows the first one and a
+ * count; None when nobody came.
+ */
+function Respondents({ people = [] }: { people?: string[] }) {
+  if (!people.length) return <None>None</None>
+  return (
+    <span className="flex items-center gap-1.5">
+      <Person name={people[0]} />
+      {people.length > 1 && <More names={people.slice(1)} count={people.length - 1} />}
+    </span>
+  )
+}
+
+/** The people a table cell has no room for: a count whose names show on hover or focus. */
+const More = ({ names, count }: { names: string[]; count: number }) => (
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <button type="button" className="rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}`}>
+        <Badge type="count">+{count}</Badge>
+      </button>
+    </TooltipTrigger>
+    <TooltipContent>{names.join(', ')}</TooltipContent>
+  </Tooltip>
+)
 
 /** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. The classes stand in for the design system's `size="sm"` until that release is adopted. */
 const Person = ({ name, src }: { name: string; src?: string }) => (
