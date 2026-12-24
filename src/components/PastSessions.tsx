@@ -38,7 +38,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { CaretDown, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
+import { CaretDown, Check, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 
 /**
@@ -51,6 +51,8 @@ type Role = 'Respondent' | 'Moderator' | 'Observer' | 'Translator'
 const ROLES: Role[] = ['Respondent', 'Moderator', 'Observer', 'Translator']
 
 interface PastInterview {
+  /** The session's own ID, one for its recording and transcript too: it stays the same when the study is renamed (Tamy, 2026-12-24). Placeholder format. */
+  id: string
   name: string
   /** Has a recording; without one (a respondent who didn't come) there is no transcript. */
   recorded?: boolean
@@ -62,15 +64,15 @@ interface PastInterview {
 }
 
 const PAST_INTERVIEWS: PastInterview[] = [
-  { name: 'Reasons for Cancelling', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', people: { Respondent: ['Karen M.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee'] } },
-  { name: 'Win-Back Offers', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', people: { Respondent: ['Derek T.'], Moderator: ['You'], Observer: ['Ana Souza'] } },
-  { name: 'Weekly Menu Choice', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', people: { Respondent: ['Juliana R.'], Moderator: ['Ana Souza'], Observer: ['You', 'Priya Nair'], Translator: ['Carla Mendes'] } },
-  { name: 'Skipped Deliveries', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', people: { Respondent: ['Rafael C.'], Moderator: ['You'], Translator: ['Carla Mendes'] } },
-  { name: 'Family Plan Needs', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', people: { Respondent: ['Monica W.', 'James W.', 'Tara B.', 'Luis G.', 'Erin P.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee', 'Tom Becker'] } },
-  { name: 'First Box Experience', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', people: { Respondent: ['Nina K.'], Moderator: ['You'] } },
-  { name: 'Price and Value', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', people: { Moderator: ['You'], Observer: ['Mark Lee'] } },
-  { name: 'Recipe Fatigue', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', people: { Respondent: ['Paul H.'], Moderator: ['Mark Lee'], Observer: ['You', 'Ana Souza'] } },
-  { name: 'Retention Pilot', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: ['Sofia L.'], Moderator: ['You', 'Ana Souza'] } },
+  { id: 'INT-1187', name: 'Reasons for Cancelling', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', people: { Respondent: ['Karen M.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee'] } },
+  { id: 'INT-1184', name: 'Win-Back Offers', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', people: { Respondent: ['Derek T.'], Moderator: ['You'], Observer: ['Ana Souza'] } },
+  { id: 'INT-1179', name: 'Weekly Menu Choice', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', people: { Respondent: ['Juliana R.'], Moderator: ['Ana Souza'], Observer: ['You', 'Priya Nair'], Translator: ['Carla Mendes'] } },
+  { id: 'INT-1162', name: 'Skipped Deliveries', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', people: { Respondent: ['Rafael C.'], Moderator: ['You'], Translator: ['Carla Mendes'] } },
+  { id: 'INT-1158', name: 'Family Plan Needs', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', people: { Respondent: ['Monica W.', 'James W.', 'Tara B.', 'Luis G.', 'Erin P.'], Moderator: ['You'], Observer: ['Ana Souza', 'Mark Lee', 'Tom Becker'] } },
+  { id: 'INT-1131', name: 'First Box Experience', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', people: { Respondent: ['Nina K.'], Moderator: ['You'] } },
+  { id: 'INT-1096', name: 'Price and Value', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', people: { Moderator: ['You'], Observer: ['Mark Lee'] } },
+  { id: 'INT-1093', name: 'Recipe Fatigue', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', people: { Respondent: ['Paul H.'], Moderator: ['Mark Lee'], Observer: ['You', 'Ana Souza'] } },
+  { id: 'INT-1078', name: 'Retention Pilot', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: ['Sofia L.'], Moderator: ['You', 'Ana Souza'] } },
 ]
 
 /**
@@ -78,6 +80,8 @@ const PAST_INTERVIEWS: PastInterview[] = [
  * (Tamy, 2026-12-24).
  */
 interface PastMeeting {
+  /** The session's own ID, as an interview's; no two sessions share one. */
+  id: string
   date: string
   time: string
   /** Everyone but the researcher, who is always in their own room; guests joined without a name. */
@@ -88,11 +92,11 @@ interface PastMeeting {
 }
 
 const PAST_MEETINGS: PastMeeting[] = [
-  { date: 'Dec 24, 2026', time: '9:02am EST', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
-  { date: 'Dec 18, 2026', time: '3:04pm EST', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
-  { date: 'Dec 8, 2026', time: '10:02am EST', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
-  { date: 'Nov 10, 2026', time: '1:01pm EST', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
-  { date: 'Nov 3, 2026', time: '11:03am EST', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
+  { id: 'MTG-1203', date: 'Dec 24, 2026', time: '9:02am EST', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
+  { id: 'MTG-1190', date: 'Dec 18, 2026', time: '3:04pm EST', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
+  { id: 'MTG-1149', date: 'Dec 8, 2026', time: '10:02am EST', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
+  { id: 'MTG-1071', date: 'Nov 10, 2026', time: '1:01pm EST', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
+  { id: 'MTG-1054', date: 'Nov 3, 2026', time: '11:03am EST', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
 ]
 
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
@@ -105,26 +109,31 @@ const ACTIONS_CELL = 'sticky right-0 z-10 w-14 bg-surface bg-clip-padding text-r
 /** Placeholder labels: the project's own don't exist yet. */
 const LABELS = ['Key insight', 'Follow up', 'For the report']
 
+/** The menu button a drawer or dialog was opened from: focus goes back to it, since the menu item is gone by then. */
+function useMenuFocus() {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const returnFocus = (e: Event) => {
+    e.preventDefault()
+    opener.current?.focus()
+  }
+  return { opener, returnFocus }
+}
+
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
 export function PastInterviews() {
-  /** The interviews whose recording was deleted, by name. */
+  /** The interviews whose recording was deleted, by ID. */
   const [deleted, setDeleted] = useState<string[]>([])
   /** The interview whose recording is waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<string | null>(null)
-  /** New names, by the interview's first name (unsaved, like the deletions). */
+  /** New names, by the interview's ID (unsaved, like the deletions). */
   const [names, setNames] = useState<Record<string, string>>({})
   /** The interview being renamed. */
   const [renaming, setRenaming] = useState<string | null>(null)
   /** The interview in the details drawer; kept while the drawer slides out. */
   const [details, setDetails] = useState<PastInterview | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
-  /** The menu button the drawer or dialog was opened from: focus goes back to it, since the menu item is gone by then. */
-  const opener = useRef<HTMLButtonElement | null>(null)
-  const returnFocus = (e: Event) => {
-    e.preventDefault()
-    opener.current?.focus()
-  }
-  const nameOf = (id: string) => names[id] ?? id
+  const { opener, returnFocus } = useMenuFocus()
+  const nameOf = (id: string) => names[id] ?? PAST_INTERVIEWS.find((s) => s.id === id)?.name ?? ''
   return (
     <>
     <PastList label={`${PAST_INTERVIEWS.length} Past Interviews`}>
@@ -140,12 +149,12 @@ export function PastInterviews() {
         </TableHeader>
         <TableBody>
           {PAST_INTERVIEWS.map((s) => (
-            <TableRow key={s.name}>
+            <TableRow key={s.id}>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-              <TableCell className="text-surface-foreground">{nameOf(s.name)}</TableCell>
+              <TableCell className="text-surface-foreground">{nameOf(s.id)}</TableCell>
               <TableCell>
-                {s.recorded && !deleted.includes(s.name) ? (
-                  <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.name)}`}>View transcript</Button>
+                {s.recorded && !deleted.includes(s.id) ? (
+                  <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
                 ) : (
                   <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
                 )}
@@ -154,15 +163,16 @@ export function PastInterviews() {
               <TableCell className={ACTIONS_CELL}>
                 <SessionMenu
                   onOpen={(button) => { opener.current = button }}
-                  name={nameOf(s.name)}
-                  recording={!!s.recorded && !deleted.includes(s.name)}
-                  transcript={!!s.recorded && !deleted.includes(s.name)}
+                  id={s.id}
+                  name={nameOf(s.id)}
+                  recording={!!s.recorded && !deleted.includes(s.id)}
+                  transcript={!!s.recorded && !deleted.includes(s.id)}
                   onDetails={() => {
                     setDetails(s)
                     setDetailsOpen(true)
                   }}
-                  onRename={() => setRenaming(s.name)}
-                  onDelete={() => setDeleting(s.name)}
+                  onRename={() => setRenaming(s.id)}
+                  onDelete={() => setDeleting(s.id)}
                 />
               </TableCell>
             </TableRow>
@@ -170,7 +180,7 @@ export function PastInterviews() {
         </TableBody>
       </Table>
     </PastList>
-    {details && <InterviewDetails interview={details} name={nameOf(details.name)} open={detailsOpen} onOpenChange={setDetailsOpen} onCloseAutoFocus={returnFocus} />}
+    {details && <InterviewDetails interview={details} name={nameOf(details.id)} open={detailsOpen} onOpenChange={setDetailsOpen} onCloseAutoFocus={returnFocus} />}
     <DeleteRecordingDialog
       name={deleting && nameOf(deleting)}
       onCancel={() => setDeleting(null)}
@@ -199,7 +209,12 @@ export function PastInterviews() {
  * (no page for it, Tamy).
  */
 export function PastMeetings() {
+  /** The meeting in the details drawer; kept while the drawer slides out. */
+  const [details, setDetails] = useState<PastMeeting | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const { opener, returnFocus } = useMenuFocus()
   return (
+    <>
     <PastList label={`${PAST_MEETINGS.length} Past Meetings`}>
       <Table aria-label="Past meetings" className={CELLS}>
         <TableHeader>
@@ -215,7 +230,7 @@ export function PastMeetings() {
           {PAST_MEETINGS.map((s) => {
             const when = `${s.date} · ${s.time}`
             return (
-              <TableRow key={when}>
+              <TableRow key={s.id}>
                 <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
                 <TableCell>{s.minutes} min</TableCell>
                 <TableCell>
@@ -227,7 +242,17 @@ export function PastMeetings() {
                 </TableCell>
                 <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
                 <TableCell className={ACTIONS_CELL}>
-                  <SessionMenu name={when} recording={s.transcript !== 'not-recorded'} transcript={s.transcript === 'ready'} />
+                  <SessionMenu
+                    onOpen={(button) => { opener.current = button }}
+                    id={s.id}
+                    name={when}
+                    recording={s.transcript !== 'not-recorded'}
+                    transcript={s.transcript === 'ready'}
+                    onDetails={() => {
+                      setDetails(s)
+                      setDetailsOpen(true)
+                    }}
+                  />
                 </TableCell>
               </TableRow>
             )
@@ -235,6 +260,8 @@ export function PastMeetings() {
         </TableBody>
       </Table>
     </PastList>
+    {details && <MeetingDetails meeting={details} open={detailsOpen} onOpenChange={setDetailsOpen} onCloseAutoFocus={returnFocus} />}
+    </>
   )
 }
 
@@ -243,7 +270,7 @@ export function PastMeetings() {
  * or focus. Guests gave no name, so they are only a number.
  */
 function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
-  const guestText = guests ? `${guests} guest${guests === 1 ? '' : 's'}` : ''
+  const guestText = guests ? guestCount(guests) : ''
   const all = people.length + (guests ? 1 : 0) <= 2
   const shown = all ? people : people.slice(0, 1)
   const hidden = all ? [] : [...people.slice(1), guestText].filter(Boolean)
@@ -278,7 +305,7 @@ const Person = ({ name, src }: { name: string; src?: string }) => (
  * A past interview's or past meeting's menu (Tamy, 2026-12-24). An option that can't be used is left out, as in the studies' menu: no download or delete without a recording,
  * and no Rename for a meeting, which has no name. Labels are kept until the page is left; Download and Share do nothing yet.
  */
-function SessionMenu({ onOpen, name, recording, transcript, onDetails, onRename, onDelete }: { onOpen?: (button: HTMLButtonElement | null) => void; name: string; recording: boolean; transcript: boolean; onDetails?: () => void; onRename?: () => void; onDelete?: () => void }) {
+function SessionMenu({ onOpen, id, name, recording, transcript, onDetails, onRename, onDelete }: { onOpen?: (button: HTMLButtonElement | null) => void; id: string; name: string; recording: boolean; transcript: boolean; onDetails?: () => void; onRename?: () => void; onDelete?: () => void }) {
   const [labels, setLabels] = useState<string[]>([])
   const button = useRef<HTMLButtonElement>(null)
   return (
@@ -298,7 +325,9 @@ function SessionMenu({ onOpen, name, recording, transcript, onDetails, onRename,
         {recording && <DropdownMenuItem icon={<DownloadSimple aria-hidden />}>Download recording</DropdownMenuItem>}
         {transcript && <DropdownMenuItem icon={<FileText aria-hidden />}>Download transcript</DropdownMenuItem>}
         {onRename && <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename</DropdownMenuItem>}
-        {(recording || onRename) && <DropdownMenuSeparator />}
+        {/* As the studies' menu copies a study's ID. */}
+        <DropdownMenuItem icon={<Copy aria-hidden />} onSelect={() => void navigator.clipboard?.writeText(id).catch(() => {})}>Copy session ID</DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger><span className="flex items-center gap-2"><UserPlus aria-hidden /> Share</span></DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -333,38 +362,92 @@ function SessionMenu({ onOpen, name, recording, transcript, onDetails, onRename,
   )
 }
 
-/** A past interview's details in a drawer from the right (Tamy, 2026-12-24): who took part by role, which were four columns of the table, with when and where. */
-function InterviewDetails({ interview, name, open, onOpenChange, onCloseAutoFocus }: { onCloseAutoFocus: (e: Event) => void; interview: PastInterview; name: string; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const market = MARKETS[interview.market]
+interface DrawerProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCloseAutoFocus: (e: Event) => void
+}
+
+/** A past session's details in a drawer from the right (Tamy, 2026-12-24): its ID, then what its table has no room for. */
+function DetailsDrawer({ id, title, description, children, open, onOpenChange, onCloseAutoFocus }: DrawerProps & { id: string; title: string; description: string; children: ReactNode }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent closeLabel="Close details" onCloseAutoFocus={onCloseAutoFocus} className="w-96 max-w-[85vw]">
         <SheetHeader>
-          <SheetTitle>{name}</SheetTitle>
-          <SheetDescription>Live interview details</SheetDescription>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
         <SheetBody className="p-4">
           <dl className="flex flex-col gap-6">
-            <Detail label="Date & Time">{interview.date}, {interview.time}</Detail>
-            <Detail label="Market"><span aria-hidden>{market.flag}</span> {market.name}</Detail>
-            {ROLES.map((role) => {
-              const people = interview.people[role] ?? []
-              return (
-                <Detail key={role} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
-                  {people.length ? (
-                    <span className="flex flex-wrap gap-1.5">
-                      {people.map((person) => <Person key={person} name={person} src={person === 'You' ? avatarUrl : undefined} />)}
-                    </span>
-                  ) : (
-                    <None>None</None>
-                  )}
-                </Detail>
-              )
-            })}
+            <Detail label="Session ID"><SessionId key={id} id={id} /></Detail>
+            {children}
           </dl>
         </SheetBody>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** Who took part by role, which were four columns of the table, with when and where. */
+function InterviewDetails({ interview, name, ...drawer }: DrawerProps & { interview: PastInterview; name: string }) {
+  const market = MARKETS[interview.market]
+  return (
+    <DetailsDrawer id={interview.id} title={name} description="Live interview details" {...drawer}>
+      <Detail label="Date & Time">{interview.date}, {interview.time}</Detail>
+      <Detail label="Market"><span aria-hidden>{market.flag}</span> {market.name}</Detail>
+      {ROLES.map((role) => {
+        const people = interview.people[role] ?? []
+        return (
+          <Detail key={role} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
+            {people.length ? <PeopleList people={people} /> : <None>None</None>}
+          </Detail>
+        )
+      })}
+    </DetailsDrawer>
+  )
+}
+
+/** A meeting has no name or roles: when it was, how long, and everyone who joined, the ones behind the table's +N too. */
+function MeetingDetails({ meeting, ...drawer }: DrawerProps & { meeting: PastMeeting }) {
+  const { people, guests = 0 } = meeting
+  return (
+    <DetailsDrawer id={meeting.id} title={meeting.date} description="Personal meeting room details" {...drawer}>
+      <Detail label="Date & Time">{meeting.date}, {meeting.time}</Detail>
+      <Detail label="Duration">{meeting.minutes} min</Detail>
+      <Detail label={`Who joined (${1 + people.length + guests})`}>
+        <PeopleList people={['You', ...people]} guests={guests} />
+      </Detail>
+    </DetailsDrawer>
+  )
+}
+
+const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
+  <span className="flex flex-wrap items-center gap-1.5">
+    {people.map((person) => <Person key={person} name={person} src={person === 'You' ? avatarUrl : undefined} />)}
+    {guests > 0 && guestCount(guests)}
+  </span>
+)
+
+const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'}`
+
+/** The ID with a button that copies it; the check says it worked. */
+function SessionId({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="flex items-center gap-1">
+      {id}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="-my-0.5 size-6"
+        aria-label={copied ? 'Session ID copied' : 'Copy session ID'}
+        onClick={() => void navigator.clipboard?.writeText(id).then(() => setCopied(true)).catch(() => {})}
+        onBlur={() => setCopied(false)}
+      >
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      </Button>
+      <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>
+    </span>
   )
 }
 
