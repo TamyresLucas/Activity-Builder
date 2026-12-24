@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- The Overview's past meetings table shows when each personal meeting room session started (with its title, if it has one), who joined, how long it lasted and its transcript (View transcript, Processing or Not recorded), instead of a name, a recording and a booked time slot. View transcript doesn't open anything yet.
 - **Deployed** deploy-2026-12-24-2: 2d147ac to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Overview's past interviews and past meetings tables show placeholder sessions that fit the Meal kit retention project (lapsed subscribers, a Brazilian market with translators, a no-show without a recording) instead of rows copied from the platform.
 - **Deployed** deploy-2026-12-24: 8037b14 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag

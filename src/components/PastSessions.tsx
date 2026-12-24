@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow } from '@discuss-ds/ui'
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, Trash } from '@phosphor-icons/react'
 
 /**
@@ -34,12 +34,27 @@ const PAST_INTERVIEWS: PastInterview[] = [
   { name: 'Pilot interview', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: 1, Moderator: 2 } },
 ]
 
-/** `recording` is its length; a meeting without one was not recorded. */
-const PAST_MEETINGS: { name: string; recording?: string; date: string; time: string }[] = [
-  { name: 'Findings readout', recording: '42 min', date: 'Dec 18, 2026', time: '3:00-4:00pm EST' },
-  { name: 'Observer briefing', date: 'Dec 8, 2026', time: '10:00-10:30am EST' },
-  { name: 'Discussion guide review', recording: '28 min', date: 'Nov 10, 2026', time: '1:00-1:30pm EST' },
-  { name: 'Project kickoff', recording: '55 min', date: 'Nov 3, 2026', time: '11:00am-12:00pm EST' },
+/**
+ * A session in the personal meeting room. Nobody books or names one (people join the room's link whenever they want), so it is known by when it started and who was there
+ * (Tamy, 2026-12-24); `title` is only there if someone added one afterwards.
+ */
+interface PastMeeting {
+  start: string
+  time: string
+  title?: string
+  /** Everyone but the researcher, who is always in their own room; guests joined without a name. */
+  people: string[]
+  guests?: number
+  minutes: number
+  transcript: 'ready' | 'processing' | 'not-recorded'
+}
+
+const PAST_MEETINGS: PastMeeting[] = [
+  { start: 'Thu, Dec 24, 2026', time: '9:02am', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
+  { start: 'Fri, Dec 18, 2026', time: '3:04pm', title: 'Findings readout', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
+  { start: 'Tue, Dec 8, 2026', time: '10:02am', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
+  { start: 'Tue, Nov 10, 2026', time: '1:01pm', title: 'Discussion guide review', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
+  { start: 'Tue, Nov 3, 2026', time: '11:03am', title: 'Project kickoff', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
 ]
 
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
@@ -96,31 +111,64 @@ export function PastInterviews() {
   )
 }
 
-/** The sessions held in the personal meeting room, in its card. */
+/**
+ * The sessions held in the personal meeting room, in its card, newest first: what happened, not what was booked (Tamy, 2026-12-24). View transcript leads nowhere yet
+ * (no page for it, Tamy).
+ */
 export function PastMeetings() {
   return (
     <PastList label={`${PAST_MEETINGS.length} Past Meetings`}>
       <Table aria-label="Past meetings" className={CELLS}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Name</TableHead>
-            <TableHead>Recording</TableHead>
-            <TableHead>Date & Time</TableHead>
+            <TableHead>When (EST)</TableHead>
+            <TableHead>Who joined</TableHead>
+            <TableHead>Duration</TableHead>
+            <TableHead>Transcript</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {PAST_MEETINGS.map((s) => (
-            <TableRow key={s.name}>
-              <TableCell className="text-surface-foreground">{s.name}</TableCell>
-              <TableCell>
-                {s.recording ? <Button variant="link" size="sm" aria-label={`Recording of ${s.name}, ${s.recording}`}>{s.recording}</Button> : <None>N/A</None>}
-              </TableCell>
-              <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-            </TableRow>
-          ))}
+          {PAST_MEETINGS.map((s) => {
+            const when = `${s.start} · ${s.time}`
+            return (
+              <TableRow key={when}>
+                <TableCell>{s.title ? <TableCellTwoLines primary={when} secondary={s.title} /> : <TableCellTwoLines primary={when} />}</TableCell>
+                <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
+                <TableCell>{s.minutes} min</TableCell>
+                <TableCell>
+                  {s.transcript === 'ready' ? (
+                    <Button variant="link" size="sm" aria-label={`View transcript of ${s.title ?? when}`}>View transcript</Button>
+                  ) : (
+                    <None>{s.transcript === 'processing' ? 'Processing…' : 'Not recorded'}</None>
+                  )}
+                </TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
     </PastList>
+  )
+}
+
+/** "You, Ana Souza +3": the first name, then how many more, whose names show on hover or focus. Guests who gave no name are counted. */
+function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
+  const [first, ...rest] = people
+  const guestText = guests ? `${guests} guest${guests === 1 ? '' : 's'}` : ''
+  if (rest.length < 2) return <>{['You', ...people, guestText].filter(Boolean).join(', ')}</>
+  const others = [...rest, guestText].filter(Boolean).join(', ')
+  return (
+    <>
+      You, {first}{' '}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" className="rounded-sm underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${others}`}>
+            +{rest.length + guests}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{others}</TooltipContent>
+      </Tooltip>
+    </>
   )
 }
 
