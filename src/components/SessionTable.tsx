@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   Badge,
   Button,
@@ -10,10 +10,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
   EditableTag,
+  Pagination,
   SearchBar,
   type DataTableColumnDef,
 } from '@discuss-ds/ui'
 import { SlidersHorizontal } from '@phosphor-icons/react'
+import { COVERING, useCovering } from './useCovering'
 
 export interface SessionFilter<T> {
   label: string
@@ -37,30 +39,28 @@ const TABLE = [
   '[&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-10',
 ].join(' ')
 
-/** The only line between columns: on the left of the row menu's column, while it covers other columns (Tamy, 2026-12-24). */
-const COVERING =
-  '[&_tr>*:last-child:not(:first-child)]:before:absolute [&_tr>*:last-child:not(:first-child)]:before:inset-y-0 [&_tr>*:last-child:not(:first-child)]:before:left-0 [&_tr>*:last-child:not(:first-child)]:before:w-px [&_tr>*:last-child:not(:first-child)]:before:bg-border'
-
-/** Whether the pinned last column covers others: the table scrolls sideways and isn't at its end. */
-function useCovering() {
-  const viewport = useRef<HTMLDivElement>(null)
-  const [covering, setCovering] = useState(false)
-  useEffect(() => {
-    const el = viewport.current
+/**
+ * Whether the sessions show as cards: when the Overview's studies do (Tamy, 2026-12-24), so below 1024px and once the page's card is narrower than the studies' table
+ * (`lg:` and `@min-[52.875rem]:` in ProjectOverview.tsx; change them together). Measured rather than hidden with CSS, so there is one search field and one Filters menu.
+ */
+function useCards() {
+  const wrapper = useRef<HTMLDivElement>(null)
+  const [cards, setCards] = useState(false)
+  useLayoutEffect(() => {
+    const el = wrapper.current
     if (!el) return
-    const update = () => setCovering(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const update = () => setCards(!wide.matches && el.clientWidth < 846)
     update()
-    el.addEventListener('scroll', update, { passive: true })
+    wide.addEventListener('change', update)
     const observer = new ResizeObserver(update)
     observer.observe(el)
-    const table = el.querySelector('table')
-    if (table) observer.observe(table)
     return () => {
-      el.removeEventListener('scroll', update)
+      wide.removeEventListener('change', update)
       observer.disconnect()
     }
   }, [])
-  return { viewport, covering }
+  return { wrapper, cards }
 }
 
 /** The toolbar's search takes the room the Filters button leaves; the button stays beside it when filter tags show under it. */
@@ -70,6 +70,7 @@ interface SessionTableProps<T extends { id: string }> {
   label: string
   /** What a row is, in the singular: "interview". */
   noun: string
+  /** Newest first: the cards' order, as they have no titles to sort by. */
   rows: T[]
   /** Newest first until another title is clicked, so one column's id is `date`. Cells are components kept outside the render, or a row's menu would close on every change. */
   columns: DataTableColumnDef<T>[]
@@ -78,23 +79,30 @@ interface SessionTableProps<T extends { id: string }> {
   searchText: (row: T) => string
   /** The search field's placeholder: what it looks through. */
   searchHint: string
+  /** A session as a card, for narrow screens. */
+  card: ComponentType<{ row: { original: T } }>
 }
 
 /**
  * A table of past sessions with its search, filters, sorting and pages (Tamy, 2026-12-24), in the platform's Respondents table style: the design system's
  * `DataTable` as a card, with the search and a Filters menu in its toolbar (small, as every field and button in a card table; Tamy, 2026-12-24), a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
+ * Where the studies are cards, so are the sessions, with the same search, filters and pages.
  */
-export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint }: SessionTableProps<T>) {
+export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint, card: SessionCard }: SessionTableProps<T>) {
   const [query, setQuery] = useState('')
   /** The options in use, by filter. */
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZE })
   const filtersButton = useRef<HTMLButtonElement>(null)
-  const { viewport, covering } = useCovering()
+  const { wrapper, cards } = useCards()
+  const { viewport, covering } = useCovering(cards)
 
   const inUse = filters.flatMap((f) => (chosen[f.label] ?? []).map((option) => ({ filter: f.label, option })))
-  const toggle = (filter: string, option: string, on: boolean) =>
+  const toFirstPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }))
+  const toggle = (filter: string, option: string, on: boolean) => {
+    toFirstPage()
     setChosen((all) => ({ ...all, [filter]: on ? [...(all[filter] ?? []), option] : (all[filter] ?? []).filter((o) => o !== option) }))
+  }
 
   const words = query.trim().toLowerCase()
   // The table goes back to its first page when its data changes, so the data changes only when other sessions match (not on a rename).
@@ -109,85 +117,117 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
   }, [rows, ids])
   const first = pagination.pageIndex * PAGE_SIZE + 1
 
-  return (
-    <DataTable
-      aria-label={label}
-      variant="card"
-      headerTone="oat"
-      className={covering ? `${TABLE} ${COVERING}` : TABLE}
-      containerRef={viewport}
-      wrapperClassName={TOOLBAR}
-      columns={columns}
-      data={data}
-      getRowId={(row) => row.id}
-      striped
-      enableSorting
-      initialState={{ sorting: [{ id: 'date', desc: true }] }}
-      pageSize={PAGE_SIZE}
-      pagination={pagination}
-      onPaginationChange={setPagination}
-      emptyState={`No ${noun}s match your search or filters.`}
-      footerContent={data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`}
-      toolbar={
-        <div className="flex min-w-0 grow flex-col gap-2">
-          <SearchBar size="sm" aria-label={`Search past ${noun}s`} placeholder={searchHint} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" />
-          {inUse.length > 0 && (
-            <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
-              {inUse.map(({ filter, option }) => (
-                <EditableTag
-                  key={`${filter} ${option}`}
-                  type="editable"
-                  // The tag goes with its button, so focus moves to the menu it came from.
-                  onRemove={() => {
-                    toggle(filter, option, false)
-                    filtersButton.current?.focus()
-                  }}
-                >
-                  {`${filter}: ${option}`}
-                </EditableTag>
-              ))}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setChosen({})
-                  filtersButton.current?.focus()
-                }}
-              >
-                Clear filters
-              </Button>
-            </div>
-          )}
+  const emptyState = `No ${noun}s match your search or filters.`
+  const count = data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`
+
+  const search = (
+    <div className="flex min-w-0 grow flex-col gap-2">
+      <SearchBar size="sm" aria-label={`Search past ${noun}s`} placeholder={searchHint} value={query} onChange={(e) => { toFirstPage(); setQuery(e.target.value) }} className="sm:max-w-72" />
+      {inUse.length > 0 && (
+        <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
+          {inUse.map(({ filter, option }) => (
+            <EditableTag
+              key={`${filter} ${option}`}
+              type="editable"
+              // The tag goes with its button, so focus moves to the menu it came from.
+              onRemove={() => {
+                toggle(filter, option, false)
+                filtersButton.current?.focus()
+              }}
+            >
+              {`${filter}: ${option}`}
+            </EditableTag>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              toFirstPage()
+              setChosen({})
+              filtersButton.current?.focus()
+            }}
+          >
+            Clear filters
+          </Button>
         </div>
-      }
-      toolbarActions={
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button ref={filtersButton} variant="outline" size="sm">
-              <SlidersHorizontal aria-hidden /> Filters
-              {inUse.length > 0 && <Badge type="count" aria-label={`${inUse.length} in use`}>{inUse.length}</Badge>}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60">
-            {filters.map((f) => (
-              <DropdownMenuGroup key={f.label} aria-label={f.label}>
-                <DropdownMenuLabel>{f.label}</DropdownMenuLabel>
-                {f.options.map((option) => (
-                  <DropdownMenuCheckboxItem
-                    key={option}
-                    checked={chosen[f.label]?.includes(option) ?? false}
-                    // Stays open, so more than one can be picked.
-                    onSelect={(e) => e.preventDefault()}
-                    onCheckedChange={(on) => toggle(f.label, option, on === true)}
-                  >
-                    {option}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuGroup>
+      )}
+    </div>
+  )
+  const filtersMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button ref={filtersButton} variant="outline" size="sm">
+          <SlidersHorizontal aria-hidden /> Filters
+          {inUse.length > 0 && <Badge type="count" aria-label={`${inUse.length} in use`}>{inUse.length}</Badge>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {filters.map((f) => (
+          <DropdownMenuGroup key={f.label} aria-label={f.label}>
+            <DropdownMenuLabel>{f.label}</DropdownMenuLabel>
+            {f.options.map((option) => (
+              <DropdownMenuCheckboxItem
+                key={option}
+                checked={chosen[f.label]?.includes(option) ?? false}
+                // Stays open, so more than one can be picked.
+                onSelect={(e) => e.preventDefault()}
+                onCheckedChange={(on) => toggle(f.label, option, on === true)}
+              >
+                {option}
+              </DropdownMenuCheckboxItem>
             ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      }
-    />
+          </DropdownMenuGroup>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  return (
+    <div ref={wrapper} className="@container min-w-0">
+      {cards ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-2">
+            {search}
+            {filtersMenu}
+          </div>
+          <ul className="grid gap-3 @min-[34rem]:grid-cols-2" aria-label={label}>
+            {data.slice(first - 1, first - 1 + PAGE_SIZE).map((row) => (
+              <li key={row.id} className="flex">
+                <SessionCard row={{ original: row }} />
+              </li>
+            ))}
+          </ul>
+          {data.length === 0 && <p className="py-6 text-center text-body-small text-secondary-muted-foreground">{emptyState}</p>}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-small text-secondary-muted-foreground" aria-live="polite">{count}</span>
+            {data.length > PAGE_SIZE && (
+              <Pagination page={pagination.pageIndex + 1} pageCount={Math.ceil(data.length / PAGE_SIZE)} onPageChange={(page) => setPagination((p) => ({ ...p, pageIndex: page - 1 }))} />
+            )}
+          </div>
+        </div>
+      ) : (
+        <DataTable
+          aria-label={label}
+          variant="card"
+          headerTone="oat"
+          className={covering ? `${TABLE} ${COVERING}` : TABLE}
+          containerRef={viewport}
+          wrapperClassName={TOOLBAR}
+          columns={columns}
+          data={data}
+          getRowId={(row) => row.id}
+          striped
+          enableSorting
+          initialState={{ sorting: [{ id: 'date', desc: true }] }}
+          pageSize={PAGE_SIZE}
+          pagination={pagination}
+          onPaginationChange={setPagination}
+          emptyState={emptyState}
+          footerContent={count}
+          toolbar={search}
+          toolbarActions={filtersMenu}
+        />
+      )}
+    </div>
   )
 }

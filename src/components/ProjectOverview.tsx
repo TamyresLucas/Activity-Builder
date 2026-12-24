@@ -99,6 +99,7 @@ import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
 import { PastInterviews, PastMeetings } from './PastSessions'
+import { COVERING, useCovering } from './useCovering'
 
 /** The Method column's words for each research method (live interviews are not listed here). */
 const MODE_LABELS: Record<ActivityListItem['method'], string> = { 'ai-interview': 'AI Interview', 'self-paced': 'Self-paced', 'live-interview': 'Live Interview' }
@@ -171,6 +172,7 @@ const PROJECT_ITEMS = [
 ]
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
+  const { viewport, covering } = useCovering()
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -265,7 +267,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…". */}
               <div className="@container">
               <div className="hidden overflow-x-auto lg:block @min-[52.875rem]:block">
-                <Table className={`min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
+                <Table containerRef={viewport} className={`${covering ? COVERING : ''} min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
                         turns accent-foreground on hover (Tamy, 2026-12-01). Its caret shows only once it is clicked, so only the column the studies are sorted by
@@ -279,7 +281,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                       <TableHead className="w-27">End Date</TableHead>
                       <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>
                       <TableHead className="w-22" sortable sort={sortFor('complete')} onSort={() => sortOn('complete')}>Complete</TableHead>
-                      <TableHead className="w-30 pointer-coarse:w-16"><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className="sticky right-0 z-10 w-14 bg-surface pointer-coarse:w-16"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -313,23 +315,15 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         </TableCell>
                         <TableCell>{responseCounts(a).incomplete}</TableCell>
                         <TableCell>{responseCounts(a).complete}</TableCell>
-                        {/* Pinned to the right edge of the scrolling table, so the buttons show on hover however narrow the card (Tamy, 2026-12-07), as the design system's
-                            DataTable pins a column. It covers the cells under it only while the buttons show: the surface plus the row's accent-soft on top. */}
-                        <TableCell className="sticky right-0 z-10 pointer-coarse:bg-surface pointer-coarse:bg-clip-padding group-hover/row:bg-surface group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft focus-within:bg-surface focus-within:bg-linear-to-r focus-within:from-accent-soft focus-within:to-accent-soft has-[[aria-expanded=true]]:bg-surface has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
-                          {/* The row turns accent-soft on hover too, so its buttons add the 5% dark overlay to stand out from it (Tamy, 2026-11-26).
-                              They show only while the row is hovered, or one of them has keyboard focus (Tamy, 2026-11-26). On touch (phones and tablets; Tamy, 2026-12-23)
-                              nothing hovers: the More menu always shows, alone and with a larger icon, and holds Preview and Copy respondent link, since three small buttons in a row are hard to tap. */}
-                          <div className="flex items-center justify-end opacity-0 transition-opacity pointer-coarse:opacity-100 group-hover/row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-                            {/* Preview, like the builder's: the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14). */}
-                            <div className="contents pointer-coarse:hidden">
-                            <RowButton tip="Preview" label={`Preview ${a.name}`} onClick={() => onPreview(a.id)}><Eye aria-hidden /></RowButton>
-                            {/* Copy respondent link in Rename's place (Tamy, 2026-12-04; Rename is in the More menu). It copies the study's working respondent link and says so in a toast (`copyLink`). */}
-                            <RowButton tip="Copy respondent link" label={`Copy respondent link for ${a.name}`} onClick={() => copyLink(a.id)}><LinkSimple aria-hidden /></RowButton>
-                            </div>
+                        {/* Every row action is in the More menu, which always shows (Tamy, 2026-12-24; Preview and Copy respondent link were buttons shown on hover). Its column is as in the
+                            past sessions' tables: pinned to the right edge and solid (the surface plus the row's accent-soft on top), with a line on its left while it covers other columns.
+                            It stops 1px short of the row's lines so it doesn't hide half of them. */}
+                        <TableCell className="sticky right-0 z-10 bg-surface [clip-path:inset(1px_0)] group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
+                          <div className="flex justify-end">
                             <StudyMoreMenu
                               study={a}
                               canDelete={canDelete}
-                              onPreview={() => isTouch() && onPreview(a.id)}
+                              onPreview={() => onPreview(a.id)}
                               onRename={() => setRenaming({ id: a.id, name: a.name })}
                               onCopyLink={() => copyLink(a.id)}
                               canComplete={canSetComplete(a.status, responseCounts(a).complete)}
@@ -712,32 +706,8 @@ function RenameDialog({ study, onSave, onCancel }: { study: { id: string; name: 
   )
 }
 
-/** A button on a study's row, with a tooltip naming what it does (Tamy, 2026-11-28). Its click stays on the button, so the row doesn't open the study too. */
-function RowButton({ tip, label, onClick, children }: { tip: string; label: string; onClick?: () => void; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5"
-          aria-label={label}
-          onClick={(e) => {
-            e.stopPropagation()
-            onClick?.()
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{tip}</TooltipContent>
-    </Tooltip>
-  )
-}
-
 /**
- * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Preview study comes first, like the row's Preview button and doing nothing yet either (Tamy, 2026-12-04); Rename study is there too, and one
+ * A study row's More menu (Tamy, 2026-12-04): the platform's actions for an activity, worded for a study. Preview study opens the study in the Respondent Experience, in a new tab (Tamy, 2026-12-14); Rename study is there too, and one
  * Download responses holds what the platform splits into three zip choices: every response in its original file type plus a CSV of them all. Download responses does nothing yet (no
  * study is live, so none has responses); Copy respondent link copies the study's working respondent link. An option that can't be used is left out, not shown disabled (Tamy, 2026-12-04): Set study as completed shows once the study has at least one complete response (`canSetComplete`), and Delete study (which asks first) not for the last study. The last-updated line is not shown (Tamy, 2026-12-04): the Updated column has it. The menu is portaled, but React still bubbles its events to the row, so they stop at the menu.
  */
@@ -758,8 +728,7 @@ function StudyMoreMenu({
   study: ActivityListItem
   canDelete: boolean
   canComplete: boolean
-  /** Preview, where the row has no Preview button (the cards, and the table on touch); with a mouse the table's menu item stays as it was. */
-  onPreview?: () => void
+  onPreview: () => void
   onCopyLink: () => void
   onRename: () => void
   onComplete: () => void
@@ -791,8 +760,8 @@ function StudyMoreMenu({
         </TooltipTrigger>
         <TooltipContent>More</TooltipContent>
       </Tooltip>
-      {/* Below 1024px it never runs off the screen: as tall as the room the menu has, scrolling past that (mobile, Tamy 2026-12-22; the design system's menu doesn't cap its height). */}
-      <DropdownMenuContent align="end" className="w-80 max-lg:max-h-(--radix-dropdown-menu-content-available-height) max-lg:overflow-y-auto" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
+      {/* It never runs off the screen: as tall as the room it has, scrolling past that (mobile, Tamy 2026-12-22; every width since it holds all the row's actions, 2026-12-24; the design system's menu doesn't cap its height). */}
+      <DropdownMenuContent align="end" className="w-80 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto" onClick={stop} onKeyDown={stop} onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}>
         {/* Publish study, first, while the study is a Draft or a published study has a draft version (Tamy, 2026-12-14). Never disabled (Tamy, 2026-12-18): when something keeps the
             study from being published, choosing it shows an error notification saying what (App's `requestPublish`). */}
         {study.status === 'draft' && (
@@ -861,9 +830,6 @@ function DeleteDialog({ study, onDelete, onCancel }: { study: { id: string; name
     </Dialog>
   )
 }
-
-/** The device is used by touch (a phone or tablet): the same test as the `pointer-coarse:` classes. */
-const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 /** A study name on one line, ending in "…" when it does not fit; hovering or focusing it shows the full name, only when it was cut. On touch, with no hover, it takes up to two lines. */
 function TruncatedName({ name }: { name: string }) {

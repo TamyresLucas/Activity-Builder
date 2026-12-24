@@ -3,6 +3,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Card,
   Dialog,
   DialogBody,
   DialogContent,
@@ -100,6 +101,13 @@ const PAST_MEETINGS: PastMeeting[] = [
   { id: 'MTG-1020', date: 'Oct 14, 2026', time: '4:00pm EST', people: ['Ana Souza'], guests: 1, minutes: 35, transcript: 'not-recorded' },
 ]
 
+/** Each person's own ID, the same in every session they join: a respondent's (`RSP-`) or a team member's (`USR-`). Placeholders in a made-up format, as the sessions' IDs are (Tamy, 2026-12-24). */
+const PERSON_IDS: Record<string, string> = {
+  'Karen M.': 'RSP-4821', 'Derek T.': 'RSP-4797', 'Juliana R.': 'RSP-4760', 'Rafael C.': 'RSP-4688', 'Monica W.': 'RSP-4652', 'James W.': 'RSP-4653', 'Tara B.': 'RSP-4659',
+  'Luis G.': 'RSP-4664', 'Erin P.': 'RSP-4671', 'Nina K.': 'RSP-4530', 'Paul H.': 'RSP-4396', 'Sofia L.': 'RSP-4318',
+  You: 'USR-0212', 'Ana Souza': 'USR-0187', 'Mark Lee': 'USR-0194', 'Priya Nair': 'USR-0231', 'Tom Becker': 'USR-0246',
+}
+
 /** A filter's options: each value once, in alphabetical order. */
 const optionsOf = (values: string[]) => [...new Set(values)].sort()
 
@@ -163,7 +171,18 @@ function InterviewName({ row }: InterviewCell) {
   return <span className="block min-w-22 whitespace-normal text-surface-foreground">{nameOf(row.original.id)}</span>
 }
 
-const InterviewRespondents = ({ row }: InterviewCell) => <Respondents people={row.original.people.Respondent} />
+function InterviewRespondents({ row }: InterviewCell) {
+  const { onOpen, onDetails } = use(InterviewContext)!
+  return (
+    <Respondents
+      people={row.original.people.Respondent}
+      onMore={(button) => {
+        onOpen(button)
+        onDetails(row.original)
+      }}
+    />
+  )
+}
 
 function InterviewTranscript({ row }: InterviewCell) {
   const { nameOf, available } = use(InterviewContext)!
@@ -197,6 +216,33 @@ function InterviewMenu({ row }: InterviewCell) {
       onDetails={() => onDetails(s)}
       onRename={() => onRename(s.id)}
       onDelete={() => onDelete(s.id)}
+    />
+  )
+}
+
+/** A past interview or meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
+const SessionCard = ({ title, when, people, footer, menu }: { title: string; when: string; people: ReactNode; footer: ReactNode; menu: ReactNode }) => (
+  <Card className="min-w-0 flex-1 flex-row items-start gap-2 p-4">
+    <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
+      <span className="line-clamp-2 text-ui-label text-surface-foreground">{title}</span>
+      <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
+      {people}
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{footer}</span>
+    </div>
+    {menu}
+  </Card>
+)
+
+function InterviewCard({ row }: InterviewCell) {
+  const { nameOf } = use(InterviewContext)!
+  const s = row.original
+  return (
+    <SessionCard
+      title={nameOf(s.id)}
+      when={`${s.date} · ${s.time}`}
+      people={<InterviewRespondents row={row} />}
+      footer={<><InterviewTranscript row={row} /><span className="flex items-center gap-1.5"><InterviewMarket row={row} /><InterviewLanguage row={row} /></span></>}
+      menu={<InterviewMenu row={row} />}
     />
   )
 }
@@ -254,10 +300,11 @@ export function PastInterviews() {
           label="Past interviews"
           noun="interview"
           searchHint="Search by study, person or ID"
+          card={InterviewCard}
           rows={PAST_INTERVIEWS}
           columns={columns}
           filters={filters}
-          searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat()].join('\n')}
+          searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => PERSON_IDS[name])].join('\n')}
         />
       </InterviewContext>
     </PastList>
@@ -300,7 +347,19 @@ const MeetingTranscript = ({ row }: MeetingCell) =>
     <None>{MEETING_TRANSCRIPTS[row.original.transcript]}</None>
   )
 
-const MeetingPeople = ({ row }: MeetingCell) => <Joined people={row.original.people} guests={row.original.guests} />
+function MeetingPeople({ row }: MeetingCell) {
+  const { onOpen, onDetails } = use(MeetingContext)!
+  return (
+    <Joined
+      people={row.original.people}
+      guests={row.original.guests}
+      onMore={(button) => {
+        onOpen(button)
+        onDetails(row.original)
+      }}
+    />
+  )
+}
 
 function MeetingMenu({ row }: MeetingCell) {
   const { onOpen, labels, setLabels, onDetails } = use(MeetingContext)!
@@ -318,6 +377,10 @@ function MeetingMenu({ row }: MeetingCell) {
     />
   )
 }
+
+const MeetingCard = ({ row }: MeetingCell) => (
+  <SessionCard title={row.original.date} when={`${row.original.time} · ${row.original.minutes} min`} people={<MeetingPeople row={row} />} footer={<MeetingTranscript row={row} />} menu={<MeetingMenu row={row} />} />
+)
 
 const MEETING_TRANSCRIPTS = { ready: 'Available', processing: 'Processing…', 'not-recorded': 'Not recorded' }
 
@@ -362,10 +425,11 @@ export function PastMeetings() {
           label="Past meetings"
           noun="meeting"
           searchHint="Search by person or ID"
+          card={MeetingCard}
           rows={PAST_MEETINGS}
           columns={MEETING_COLUMNS}
           filters={MEETING_FILTERS}
-          searchText={(s) => [s.id, 'You', ...s.people].join('\n')}
+          searchText={(s) => [s.id, ...['You', ...s.people].flatMap((name) => [name, PERSON_IDS[name]])].join('\n')}
         />
       </MeetingContext>
     </PastList>
@@ -378,18 +442,18 @@ export function PastMeetings() {
  * Who was in the room, a small avatar and a name each (Tamy, 2026-12-24): the researcher, then up to two more; past that, the first one and a count whose names show on hover
  * or focus. Guests gave no name, so they are only a number.
  */
-function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
+function Joined({ people, guests = 0, onMore }: { people: string[]; guests?: number; onMore: OpenDetails }) {
   const guestText = guests ? guestCount(guests) : ''
   const all = people.length + (guests ? 1 : 0) <= 2
   const shown = all ? people : people.slice(0, 1)
   const hidden = all ? [] : [...people.slice(1), guestText].filter(Boolean)
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5 in-[li]:flex-wrap">
       <Person name="You" src={avatarUrl} />
       {shown.map((name) => <Person key={name} name={name} />)}
       {all && guestText}
       {hidden.length > 0 && (
-        <More names={hidden} count={people.length + guests - shown.length} />
+        <More names={hidden} count={people.length + guests - shown.length} onClick={onMore} />
       )}
     </span>
   )
@@ -399,21 +463,24 @@ function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
  * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24): it tells apart two interviews of one study. A group shows the first one and a
  * count; None when nobody came.
  */
-function Respondents({ people = [] }: { people?: string[] }) {
+function Respondents({ people = [], onMore }: { people?: string[]; onMore: OpenDetails }) {
   if (!people.length) return <None>None</None>
   return (
     <span className="flex items-center gap-1.5">
       <Person name={people[0]} />
-      {people.length > 1 && <More names={people.slice(1)} count={people.length - 1} />}
+      {people.length > 1 && <More names={people.slice(1)} count={people.length - 1} onClick={onMore} />}
     </span>
   )
 }
 
-/** The people a table cell has no room for: a count whose names show on hover or focus. */
-const More = ({ names, count }: { names: string[]; count: number }) => (
+/** Opens a session's details drawer from this button, which gets the focus back when it closes. */
+type OpenDetails = (button: HTMLButtonElement) => void
+
+/** The people a table cell has no room for: a count whose names show on hover or focus, and which opens the details drawer, where everyone is listed (Tamy, 2026-12-24). */
+const More = ({ names, count, onClick }: { names: string[]; count: number; onClick: OpenDetails }) => (
   <Tooltip>
     <TooltipTrigger asChild>
-      <button type="button" className="rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}`}>
+      <button type="button" className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}: open details`} onClick={(e) => onClick(e.currentTarget)}>
         <Badge type="count">+{count}</Badge>
       </button>
     </TooltipTrigger>
@@ -506,7 +573,7 @@ function DetailsDrawer({ id, title, description, children, open, onOpenChange, o
         </SheetHeader>
         <SheetBody className="p-4">
           <dl className="flex flex-col gap-6">
-            <Detail label="Session ID"><SessionId key={id} id={id} /></Detail>
+            <Detail label="Session ID"><CopyId key={id} id={id} label="Copy session ID" /></Detail>
             {children}
           </dl>
         </SheetBody>
@@ -527,7 +594,7 @@ function InterviewDetails({ interview, name, ...drawer }: DrawerProps & { interv
         const people = interview.people[role] ?? []
         return (
           <Detail key={role} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
-            {people.length ? <PeopleList people={people} /> : <None>None</None>}
+            {!people.length ? <None>None</None> : role === 'Respondent' ? <PeopleWithIds people={people} /> : <PeopleList people={people} />}
           </Detail>
         )
       })}
@@ -543,16 +610,28 @@ function MeetingDetails({ meeting, ...drawer }: DrawerProps & { meeting: PastMee
       <Detail label="Date & Time">{meeting.date}, {meeting.time}</Detail>
       <Detail label="Duration">{meeting.minutes} min</Detail>
       <Detail label={`Who joined (${1 + people.length + guests})`}>
-        <PeopleList people={['You', ...people]} guests={guests} />
+        <PeopleWithIds people={['You', ...people]} guests={guests} />
       </Detail>
     </DetailsDrawer>
   )
 }
 
-const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
+/** One person per row with their ID, which can be copied; guests gave no name, so they have no ID and are only a number. */
+const PeopleWithIds = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
+  <ul className="flex flex-col gap-2">
+    {people.map((person) => (
+      <li key={person} className="flex flex-wrap items-center justify-between gap-2">
+        <Person name={person} src={person === 'You' ? avatarUrl : undefined} />
+        <CopyId id={PERSON_IDS[person]} label={person === 'You' ? 'Copy your ID' : `Copy ${person}'s ID`} />
+      </li>
+    ))}
+    {guests > 0 && <li>{guestCount(guests)}</li>}
+  </ul>
+)
+
+const PeopleList = ({ people }: { people: string[] }) => (
   <span className="flex flex-wrap items-center gap-1.5">
     {people.map((person) => <Person key={person} name={person} src={person === 'You' ? avatarUrl : undefined} />)}
-    {guests > 0 && guestCount(guests)}
   </span>
 )
 
@@ -562,7 +641,7 @@ const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'
  * The ID in a badge with a ghost button that copies it (Tamy, 2026-12-24); once copied, the badge is green with a check for two seconds. Stands in for the design system's Badge `copyValue` until that release
  * is adopted.
  */
-function SessionId({ id }: { id: string }) {
+function CopyId({ id, label }: { id: string; label: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -583,7 +662,7 @@ function SessionId({ id }: { id: string }) {
         variant="ghost"
         size="icon-sm"
         className={`size-5 rounded-xs text-ui-caption ${copied ? 'text-success-soft-foreground hover:bg-transparent hover:text-success-soft-foreground' : ''}`}
-        aria-label="Copy session ID"
+        aria-label={label}
         onClick={() => void copy()}
       >
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

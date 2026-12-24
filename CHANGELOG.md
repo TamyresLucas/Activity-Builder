@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- The count beside a past session's people ("+4") opens its details, which list every respondent, or everyone who joined a meeting, with an ID to copy; and the Asynchronous Studies table keeps every row action in its ⋮ menu, which always shows and stays in view when the table scrolls, with a line beside it while it covers other columns (Preview and Copy respondent link are no longer buttons on the row; Preview works from the menu).
+- Past interviews and past meetings turn into cards on narrow screens, at the same width as the studies.
 - The past sessions' table header no longer shows white edges above and below the ⋮ column.
 - The past sessions' card tables have a small search and Filters button, no Columns menu, and no lines between columns, except beside the ⋮ column while it covers others.
 - Past interviews and past meetings look like the platform's Respondents table: a card with the search, Filters and a new Columns menu in its toolbar, an oat header and lines between columns.
