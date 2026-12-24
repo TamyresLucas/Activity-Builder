@@ -623,7 +623,7 @@ function MeetingDetails({ meeting, ...drawer }: DrawerProps & { meeting: PastMee
 
 /** Every respondent with their ID, which can be copied, in two columns (Tamy, 2026-12-24). */
 const RespondentTable = ({ people }: { people: string[] }) => (
-  <Table aria-label="Respondents" headerTone="oat" className="[&_td]:h-11 [&_td]:px-3 [&_td]:py-0 [&_th]:h-10 [&_th]:px-3 [&_th]:py-0">
+  <Table aria-label="Respondents" className="[&_td]:h-11 [&_td]:px-3 [&_td]:py-0 [&_th]:h-10 [&_th]:px-3 [&_th]:py-0">
     <TableHeader>
       <TableRow className="hover:bg-transparent">
         <TableHead>Name</TableHead>
