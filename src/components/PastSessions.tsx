@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Badge, Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, Trash } from '@phosphor-icons/react'
 
 /**
@@ -36,12 +36,11 @@ const PAST_INTERVIEWS: PastInterview[] = [
 
 /**
  * A session in the personal meeting room. Nobody books or names one (people join the room's link whenever they want), so it is known by when it started and who was there
- * (Tamy, 2026-12-24); `title` is only there if someone added one afterwards.
+ * (Tamy, 2026-12-24).
  */
 interface PastMeeting {
   start: string
   time: string
-  title?: string
   /** Everyone but the researcher, who is always in their own room; guests joined without a name. */
   people: string[]
   guests?: number
@@ -51,10 +50,10 @@ interface PastMeeting {
 
 const PAST_MEETINGS: PastMeeting[] = [
   { start: 'Thu, Dec 24, 2026', time: '9:02am', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
-  { start: 'Fri, Dec 18, 2026', time: '3:04pm', title: 'Findings readout', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
+  { start: 'Fri, Dec 18, 2026', time: '3:04pm', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
   { start: 'Tue, Dec 8, 2026', time: '10:02am', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
-  { start: 'Tue, Nov 10, 2026', time: '1:01pm', title: 'Discussion guide review', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
-  { start: 'Tue, Nov 3, 2026', time: '11:03am', title: 'Project kickoff', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
+  { start: 'Tue, Nov 10, 2026', time: '1:01pm', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
+  { start: 'Tue, Nov 3, 2026', time: '11:03am', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
 ]
 
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
@@ -132,12 +131,12 @@ export function PastMeetings() {
             const when = `${s.start} · ${s.time}`
             return (
               <TableRow key={when}>
-                <TableCell>{s.title ? <TableCellTwoLines primary={when} secondary={s.title} /> : <TableCellTwoLines primary={when} />}</TableCell>
+                <TableCell><span className="text-ui-label">{when}</span></TableCell>
                 <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
                 <TableCell>{s.minutes} min</TableCell>
                 <TableCell>
                   {s.transcript === 'ready' ? (
-                    <Button variant="link" size="sm" aria-label={`View transcript of ${s.title ?? when}`}>View transcript</Button>
+                    <Button variant="link" size="sm" aria-label={`View transcript of ${when}`}>View transcript</Button>
                   ) : (
                     <None>{s.transcript === 'processing' ? 'Processing…' : 'Not recorded'}</None>
                   )}
@@ -151,24 +150,28 @@ export function PastMeetings() {
   )
 }
 
-/** "You, Ana Souza +3": the first name, then how many more, whose names show on hover or focus. Guests who gave no name are counted. */
+/**
+ * Who was in the room, a badge each (Tamy, 2026-12-24): the researcher, then up to two more; past that, the first one and a count whose names show on hover or focus.
+ * Guests gave no name, so they share one badge with their number.
+ */
 function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
-  const [first, ...rest] = people
-  const guestText = guests ? `${guests} guest${guests === 1 ? '' : 's'}` : ''
-  if (rest.length < 2) return <>{['You', ...people, guestText].filter(Boolean).join(', ')}</>
-  const others = [...rest, guestText].filter(Boolean).join(', ')
+  const others = guests ? [...people, `${guests} guest${guests === 1 ? '' : 's'}`] : people
+  const shown = others.length > 2 ? others.slice(0, 1) : others
+  const hidden = others.slice(shown.length)
   return (
-    <>
-      You, {first}{' '}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button type="button" className="rounded-sm underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${others}`}>
-            +{rest.length + guests}
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{others}</TooltipContent>
-      </Tooltip>
-    </>
+    <span className="flex items-center gap-1">
+      {['You', ...shown].map((name) => <Badge key={name} type="secondary">{name}</Badge>)}
+      {hidden.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" className="rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${hidden.join(', ')}`}>
+              <Badge type="count">+{people.length + guests - shown.length}</Badge>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{hidden.join(', ')}</TooltipContent>
+        </Tooltip>
+      )}
+    </span>
   )
 }
 
