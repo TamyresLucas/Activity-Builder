@@ -116,9 +116,9 @@ export function PastInterviews() {
       <Table aria-label="Past interviews" className={CELLS}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
+            <TableHead>Date & Time</TableHead>
             <TableHead>Study Name</TableHead>
             <TableHead>Transcript</TableHead>
-            <TableHead>Date & Time</TableHead>
             <TableHead>Market</TableHead>
             {ROLES.map((role) => <TableHead key={role}>{role}s</TableHead>)}
             <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
@@ -127,6 +127,7 @@ export function PastInterviews() {
         <TableBody>
           {PAST_INTERVIEWS.map((s) => (
             <TableRow key={s.name}>
+              <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
               <TableCell className="text-surface-foreground">{nameOf(s.name)}</TableCell>
               <TableCell>
                 {s.recorded && !deleted.includes(s.name) ? (
@@ -135,7 +136,6 @@ export function PastInterviews() {
                   <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
                 )}
               </TableCell>
-              <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
               <TableCell><span role="img" aria-label={MARKETS[s.market].name}>{MARKETS[s.market].flag}</span></TableCell>
               {ROLES.map((role) => <TableCell key={role}><People role={role} count={s.people[role]} /></TableCell>)}
               <TableCell className={ACTIONS_CELL}>
