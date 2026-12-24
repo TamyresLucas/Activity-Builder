@@ -34,7 +34,7 @@ const TABLE = [
   '[&_tr>td:last-child:not(:first-child)]:text-right [&_td:last-child]:px-1.5 [&_th:last-child]:w-14 [&_th:last-child]:px-1.5',
   '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
   // Its title stays with it, in the header's colour.
-  '[&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-10 [&_th:last-child]:[clip-path:inset(1px_0)]',
+  '[&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-10',
 ].join(' ')
 
 /** The only line between columns: on the left of the row menu's column, while it covers other columns (Tamy, 2026-12-24). */
