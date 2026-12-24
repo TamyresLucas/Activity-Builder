@@ -281,7 +281,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                       <TableHead className="w-27">End Date</TableHead>
                       <TableHead className="w-24" sortable sort={sortFor('incomplete')} onSort={() => sortOn('incomplete')}>Incomplete</TableHead>
                       <TableHead className="w-22" sortable sort={sortFor('complete')} onSort={() => sortOn('complete')}>Complete</TableHead>
-                      <TableHead className="sticky right-0 z-10 w-14 bg-surface pointer-coarse:w-16"><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className="sticky -right-0.5 z-10 w-14 bg-surface pointer-coarse:w-16"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -318,7 +318,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                         {/* Every row action is in the More menu, which always shows (Tamy, 2026-12-24; Preview and Copy respondent link were buttons shown on hover). Its column is as in the
                             past sessions' tables: pinned to the right edge and solid (the surface plus the row's accent-soft on top), with a line on its left while it covers other columns.
                             It stops 1px short of the row's lines so it doesn't hide half of them. */}
-                        <TableCell className="sticky right-0 z-10 bg-surface [clip-path:inset(1px_0)] group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
+                        <TableCell className="sticky -right-0.5 z-10 bg-surface [clip-path:inset(1px_0)] group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft has-[[aria-expanded=true]]:bg-linear-to-r has-[[aria-expanded=true]]:from-accent-soft has-[[aria-expanded=true]]:to-accent-soft">
                           <div className="flex justify-end">
                             <StudyMoreMenu
                               study={a}

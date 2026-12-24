@@ -649,11 +649,17 @@ const RespondentTable = ({ people }: { people: string[] }) => (
   </Table>
 )
 
+/** The drawer has room for the design system's regular avatar with the name beside it, as the account in the navigation menu; the tables keep the small one in an outline (Tamy, 2026-12-24). */
 const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
-  <span className="flex flex-wrap items-center gap-1.5">
-    {people.map((person) => <Person key={person} name={person} src={person === 'You' ? avatarUrl : undefined} />)}
-    {guests > 0 && guestCount(guests)}
-  </span>
+  <ul className="flex flex-col gap-3">
+    {people.map((person) => (
+      <li key={person} className="flex items-center gap-3">
+        <Avatar src={person === 'You' ? avatarUrl : undefined} name={person} aria-hidden="true" />
+        {person}
+      </li>
+    ))}
+    {guests > 0 && <li>{guestCount(guests)}</li>}
+  </ul>
 )
 
 const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'}`

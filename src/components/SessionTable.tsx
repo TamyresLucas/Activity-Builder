@@ -34,9 +34,9 @@ const TABLE = [
   // The row menu's column stays at the right edge when the table scrolls sideways, in its row's own colour (stripe, hover). It is clipped 1px short of the row's lines: it
   // would hide half of each one there, and the rest would look bolder (Tamy, 2026-12-24).
   '[&_tr>td:last-child:not(:first-child)]:text-right [&_td:last-child]:px-1.5 [&_th:last-child]:w-14 [&_th:last-child]:px-1.5',
-  '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
-  // Its title stays with it, in the header's colour.
-  '[&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-10',
+  '[&_td:last-child]:sticky [&_td:last-child]:-right-0.5 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
+  // Its title stays with it, in the header's colour. Both go 2px past the edge: at a page zoom other than 100%, a sliver of the column under them showed there.
+  '[&_th:last-child]:sticky [&_th:last-child]:-right-0.5 [&_th:last-child]:z-10',
 ].join(' ')
 
 /**
