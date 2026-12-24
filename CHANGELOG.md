@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- The Overview's past interviews table no longer has a column per role: Details in an interview's More menu opens a drawer with the date, the market and who took part by role.
 - In the Overview's past interviews table, Date & Time is the first column, as in past meetings.
 - The Overview's past interviews table shows View transcript, as past meetings do, instead of a Delete button; Delete recording is in each interview's More menu, still asks first, and says the transcript goes too. In past meetings, Who joined is the last column. Past interviews are listed by Study Name, with placeholder study names.
 - In the Overview's past interviews table, Delete is a red text button without a border, lined up with the Recording header.
