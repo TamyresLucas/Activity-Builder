@@ -33,7 +33,13 @@ const TABLE = [
   // would hide half of each one there, and the rest would look bolder (Tamy, 2026-12-24).
   '[&_tr>td:last-child:not(:first-child)]:text-right [&_td:last-child]:px-1.5 [&_th:last-child]:w-14 [&_th:last-child]:px-1.5',
   '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
+  // A line between columns, as in the platform's Respondents table. The menu column draws its own, which stays with it when the table scrolls.
+  '[&_tr>*:not(:last-child):not(:nth-last-child(2))]:border-r [&_tr>*]:border-r-border',
+  '[&_th:last-child]:relative [&_tr>*:last-child:not(:first-child)]:before:absolute [&_tr>*:last-child:not(:first-child)]:before:inset-y-0 [&_tr>*:last-child:not(:first-child)]:before:left-0 [&_tr>*:last-child:not(:first-child)]:before:w-px [&_tr>*:last-child:not(:first-child)]:before:bg-border',
 ].join(' ')
+
+/** The toolbar's search takes the room the buttons leave, on a line of its own on a phone; the buttons stay beside it when filter tags show under it. */
+const TOOLBAR = '[&>div:first-child]:flex-wrap [&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow [&>div:first-child>div:first-child]:basis-56'
 
 interface SessionTableProps<T extends { id: string }> {
   label: string
@@ -45,13 +51,15 @@ interface SessionTableProps<T extends { id: string }> {
   filters: SessionFilter<T>[]
   /** The words the search looks through. */
   searchText: (row: T) => string
+  /** The search field's placeholder: what it looks through. */
+  searchHint: string
 }
 
 /**
- * A table of past sessions with its search, filters, sorting and pages (Tamy, 2026-12-24), all design-system parts: a search field and a Filters menu above the table, a tag
- * for each filter in use, and `DataTable` with striped rows. A session shows when it matches one option of every filter in use.
+ * A table of past sessions with its search, filters, sorting and pages (Tamy, 2026-12-24), in the platform's Respondents table style: the design system's
+ * `DataTable` as a card, with the search, a Filters menu and a Columns menu in its toolbar, a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
  */
-export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText }: SessionTableProps<T>) {
+export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint }: SessionTableProps<T>) {
   const [query, setQuery] = useState('')
   /** The options in use, by filter. */
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
@@ -76,12 +84,60 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
   const first = pagination.pageIndex * PAGE_SIZE + 1
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <SearchBar aria-label={`Search past ${noun}s`} placeholder={`Search ${noun}s`} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 max-w-64" />
+    <DataTable
+      aria-label={label}
+      variant="card"
+      headerTone="oat"
+      className={TABLE}
+      wrapperClassName={TOOLBAR}
+      columns={columns}
+      data={data}
+      getRowId={(row) => row.id}
+      striped
+      enableSorting
+      enableColumnVisibility
+      initialState={{ sorting: [{ id: 'date', desc: true }] }}
+      pageSize={PAGE_SIZE}
+      pagination={pagination}
+      onPaginationChange={setPagination}
+      emptyState={`No ${noun}s match your search or filters.`}
+      footerContent={data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`}
+      toolbar={
+        <div className="flex min-w-0 grow flex-col gap-2">
+          <SearchBar aria-label={`Search past ${noun}s`} placeholder={searchHint} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" />
+          {inUse.length > 0 && (
+            <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
+              {inUse.map(({ filter, option }) => (
+                <EditableTag
+                  key={`${filter} ${option}`}
+                  type="editable"
+                  // The tag goes with its button, so focus moves to the menu it came from.
+                  onRemove={() => {
+                    toggle(filter, option, false)
+                    filtersButton.current?.focus()
+                  }}
+                >
+                  {`${filter}: ${option}`}
+                </EditableTag>
+              ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setChosen({})
+                  filtersButton.current?.focus()
+                }}
+              >
+                Clear filters
+              </Button>
+            </div>
+          )}
+        </div>
+      }
+      toolbarActions={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={filtersButton} variant="outline" className="shrink-0">
+            <Button ref={filtersButton} variant="outline">
               <SlidersHorizontal aria-hidden /> Filters
               {inUse.length > 0 && <Badge type="count" aria-label={`${inUse.length} in use`}>{inUse.length}</Badge>}
             </Button>
@@ -105,49 +161,7 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-      {inUse.length > 0 && (
-        <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
-          {inUse.map(({ filter, option }) => (
-            <EditableTag
-              key={`${filter} ${option}`}
-              type="editable"
-              // The tag goes with its button, so focus moves to the menu it came from.
-              onRemove={() => {
-                toggle(filter, option, false)
-                filtersButton.current?.focus()
-              }}
-            >
-              {`${filter}: ${option}`}
-            </EditableTag>
-          ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setChosen({})
-              filtersButton.current?.focus()
-            }}
-          >
-            Clear filters
-          </Button>
-        </div>
-      )}
-      <DataTable
-        aria-label={label}
-        className={TABLE}
-        columns={columns}
-        data={data}
-        getRowId={(row) => row.id}
-        striped
-        enableSorting
-        initialState={{ sorting: [{ id: 'date', desc: true }] }}
-        pageSize={PAGE_SIZE}
-        pagination={pagination}
-        onPaginationChange={setPagination}
-        emptyState={`No ${noun}s match your search or filters.`}
-        footerContent={data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`}
-      />
-    </div>
+      }
+    />
   )
 }
