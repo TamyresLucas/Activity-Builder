@@ -1,0 +1,153 @@
+import { useMemo, useRef, useState } from 'react'
+import {
+  Badge,
+  Button,
+  DataTable,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  EditableTag,
+  SearchBar,
+  type DataTableColumnDef,
+} from '@discuss-ds/ui'
+import { SlidersHorizontal } from '@phosphor-icons/react'
+
+export interface SessionFilter<T> {
+  label: string
+  options: string[]
+  /** The options a session matches. */
+  of: (row: T) => string[]
+}
+
+/** Rows on one page: few, so an open table doesn't push the rest of the Overview far down. */
+const PAGE_SIZE = 5
+
+const TABLE = [
+  '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-2.5 [&_td]:py-0 [&_th]:h-12 [&_th]:whitespace-nowrap [&_th]:px-2.5 [&_th]:py-0',
+  // As in the studies' table: a title that sorts turns accent on hover, and only the column in use shows its caret.
+  '[&_th[aria-sort]]:transition-colors [&_th[aria-sort]]:hover:text-accent-foreground [&_th[aria-sort=none]_svg]:hidden',
+  // The row menu's column stays at the right edge when the table scrolls sideways, in its row's own colour (stripe, hover). It is clipped 1px short of the row's lines: it
+  // would hide half of each one there, and the rest would look bolder (Tamy, 2026-12-24).
+  '[&_tr>td:last-child:not(:first-child)]:text-right [&_td:last-child]:px-1.5 [&_th:last-child]:w-14 [&_th:last-child]:px-1.5',
+  '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
+].join(' ')
+
+interface SessionTableProps<T extends { id: string }> {
+  label: string
+  /** What a row is, in the singular: "interview". */
+  noun: string
+  rows: T[]
+  /** Newest first until another title is clicked, so one column's id is `date`. Cells are components kept outside the render, or a row's menu would close on every change. */
+  columns: DataTableColumnDef<T>[]
+  filters: SessionFilter<T>[]
+  /** The words the search looks through. */
+  searchText: (row: T) => string
+}
+
+/**
+ * A table of past sessions with its search, filters, sorting and pages (Tamy, 2026-12-24), all design-system parts: a search field and a Filters menu above the table, a tag
+ * for each filter in use, and `DataTable` with striped rows. A session shows when it matches one option of every filter in use.
+ */
+export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText }: SessionTableProps<T>) {
+  const [query, setQuery] = useState('')
+  /** The options in use, by filter. */
+  const [chosen, setChosen] = useState<Record<string, string[]>>({})
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZE })
+  const filtersButton = useRef<HTMLButtonElement>(null)
+
+  const inUse = filters.flatMap((f) => (chosen[f.label] ?? []).map((option) => ({ filter: f.label, option })))
+  const toggle = (filter: string, option: string, on: boolean) =>
+    setChosen((all) => ({ ...all, [filter]: on ? [...(all[filter] ?? []), option] : (all[filter] ?? []).filter((o) => o !== option) }))
+
+  const words = query.trim().toLowerCase()
+  // The table goes back to its first page when its data changes, so the data changes only when other sessions match (not on a rename).
+  const ids = rows
+    .filter((row) => searchText(row).toLowerCase().includes(words))
+    .filter((row) => filters.every((f) => !chosen[f.label]?.length || f.of(row).some((o) => chosen[f.label].includes(o))))
+    .map((row) => row.id)
+    .join(' ')
+  const data = useMemo(() => {
+    const shown = new Set(ids.split(' '))
+    return rows.filter((row) => shown.has(row.id))
+  }, [rows, ids])
+  const first = pagination.pageIndex * PAGE_SIZE + 1
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <SearchBar aria-label={`Search past ${noun}s`} placeholder={`Search ${noun}s`} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 max-w-64" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button ref={filtersButton} variant="outline" className="shrink-0">
+              <SlidersHorizontal aria-hidden /> Filters
+              {inUse.length > 0 && <Badge type="count" aria-label={`${inUse.length} in use`}>{inUse.length}</Badge>}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            {filters.map((f) => (
+              <DropdownMenuGroup key={f.label} aria-label={f.label}>
+                <DropdownMenuLabel>{f.label}</DropdownMenuLabel>
+                {f.options.map((option) => (
+                  <DropdownMenuCheckboxItem
+                    key={option}
+                    checked={chosen[f.label]?.includes(option) ?? false}
+                    // Stays open, so more than one can be picked.
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={(on) => toggle(f.label, option, on === true)}
+                  >
+                    {option}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {inUse.length > 0 && (
+        <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
+          {inUse.map(({ filter, option }) => (
+            <EditableTag
+              key={`${filter} ${option}`}
+              type="editable"
+              // The tag goes with its button, so focus moves to the menu it came from.
+              onRemove={() => {
+                toggle(filter, option, false)
+                filtersButton.current?.focus()
+              }}
+            >
+              {`${filter}: ${option}`}
+            </EditableTag>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setChosen({})
+              filtersButton.current?.focus()
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
+      )}
+      <DataTable
+        aria-label={label}
+        className={TABLE}
+        columns={columns}
+        data={data}
+        getRowId={(row) => row.id}
+        striped
+        enableSorting
+        initialState={{ sorting: [{ id: 'date', desc: true }] }}
+        pageSize={PAGE_SIZE}
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        emptyState={`No ${noun}s match your search or filters.`}
+        footerContent={data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`}
+      />
+    </div>
+  )
+}

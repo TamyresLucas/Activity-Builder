@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- Past interviews and past meetings have striped rows, pages of five, sorting by title, a search and filters whose choices show as removable tags.
 - Row lines in the past interviews and past meetings tables have one thickness to the right edge, like every other table.
 - Past interviews show the language each was held in, in the table and in Details; long study names wrap so the table still fits.
 - The past interviews table has a Respondent column: first name and last initial, with a count when several people took part.

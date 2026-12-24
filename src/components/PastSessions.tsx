@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -27,19 +27,15 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  Table,
-  TableBody,
-  TableCell,
   TableCellTwoLines,
-  TableHead,
-  TableHeader,
-  TableRow,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  type DataTableColumnDef,
 } from '@discuss-ds/ui'
 import { CaretDown, Check, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
+import { SessionTable, type SessionFilter } from './SessionTable'
 
 /**
  * The project's past sessions on the Overview (Tamy, 2026-12-24): a row that says how many there are and opens the platform's table in place. Placeholder rows for the
@@ -99,18 +95,18 @@ const PAST_MEETINGS: PastMeeting[] = [
   { id: 'MTG-1149', date: 'Dec 8, 2026', time: '10:02am EST', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
   { id: 'MTG-1071', date: 'Nov 10, 2026', time: '1:01pm EST', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
   { id: 'MTG-1054', date: 'Nov 3, 2026', time: '11:03am EST', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
+  { id: 'MTG-1042', date: 'Oct 28, 2026', time: '2:15pm EST', people: ['Tom Becker'], minutes: 18, transcript: 'ready' },
+  { id: 'MTG-1037', date: 'Oct 21, 2026', time: '10:30am EST', people: ['Mark Lee', 'Priya Nair'], minutes: 42, transcript: 'ready' },
+  { id: 'MTG-1020', date: 'Oct 14, 2026', time: '4:00pm EST', people: ['Ana Souza'], guests: 1, minutes: 35, transcript: 'not-recorded' },
 ]
 
+/** A filter's options: each value once, in alphabetical order. */
+const optionsOf = (values: string[]) => [...new Set(values)].sort()
+
+/** An interview's study name: the new one once renamed. */
+const interviewName = (names: Record<string, string>, id: string) => names[id] ?? PAST_INTERVIEWS.find((s) => s.id === id)?.name ?? ''
+
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
-
-const CELLS = '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-2.5 [&_td]:py-0 [&_th]:h-12 [&_th]:whitespace-nowrap [&_th]:px-2.5 [&_th]:py-0 [&_td:last-child]:px-1.5 [&_th:last-child]:px-1.5'
-
-/**
- * The row menu's cell, pinned to the right edge of a table that scrolls sideways. A layer behind the button covers the cells under it with the row's own fill; it stops 1px short
- * of the row's lines, or it would hide half of each one there and the rest would look bolder (Tamy, 2026-12-24).
- */
-const ACTIONS_CELL =
-  'sticky right-0 z-10 w-14 text-right before:absolute before:inset-x-0 before:inset-y-px before:-z-10 before:bg-surface group-hover/row:before:bg-linear-to-r group-hover/row:before:from-accent-soft group-hover/row:before:to-accent-soft'
 
 /** Placeholder labels: the project's own don't exist yet. */
 const LABELS = ['Key insight', 'Follow up', 'For the report']
@@ -122,7 +118,87 @@ function useMenuFocus() {
     e.preventDefault()
     opener.current?.focus()
   }
-  return { opener, returnFocus }
+  const onOpen = (button: HTMLButtonElement | null) => {
+    opener.current = button
+  }
+  return { onOpen, returnFocus }
+}
+
+/** What a table's cells need from it. A context, so the cells can be components of their own (see `SessionTable`'s columns). */
+interface TableState<T> {
+  /** A row's menu opened, from this button. */
+  onOpen: (button: HTMLButtonElement | null) => void
+  /** The labels each session has, by ID: kept here, since a row leaves the page with its menu. */
+  labels: Record<string, string[]>
+  setLabels: (id: string, labels: string[]) => void
+  onDetails: (session: T) => void
+}
+
+interface InterviewState extends TableState<PastInterview> {
+  nameOf: (id: string) => string
+  /** Has a recording and its transcript, neither deleted. */
+  available: (interview: PastInterview) => boolean
+  onRename: (id: string) => void
+  onDelete: (id: string) => void
+}
+
+const InterviewContext = createContext<InterviewState | null>(null)
+const MeetingContext = createContext<TableState<PastMeeting> | null>(null)
+
+function useSessionLabels() {
+  const [labels, setAll] = useState<Record<string, string[]>>({})
+  return { labels, setLabels: (id: string, next: string[]) => setAll((all) => ({ ...all, [id]: next })) }
+}
+
+const When = ({ row }: { row: { original: { date: string; time: string } } }) => <TableCellTwoLines primary={row.original.date} secondary={row.original.time} />
+
+const ActionsTitle = () => <span className="sr-only">Actions</span>
+
+interface InterviewCell {
+  row: { original: PastInterview }
+}
+
+function InterviewName({ row }: InterviewCell) {
+  const { nameOf } = use(InterviewContext)!
+  return <span className="block min-w-22 whitespace-normal text-surface-foreground">{nameOf(row.original.id)}</span>
+}
+
+const InterviewRespondents = ({ row }: InterviewCell) => <Respondents people={row.original.people.Respondent} />
+
+function InterviewTranscript({ row }: InterviewCell) {
+  const { nameOf, available } = use(InterviewContext)!
+  const s = row.original
+  return available(s) ? (
+    <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
+  ) : (
+    <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
+  )
+}
+
+const InterviewMarket = ({ row }: InterviewCell) => {
+  const market = MARKETS[row.original.market]
+  return <span role="img" aria-label={market.name}>{market.flag}</span>
+}
+
+const InterviewLanguage = ({ row }: InterviewCell) => <span className="text-surface-foreground">{row.original.language}</span>
+
+function InterviewMenu({ row }: InterviewCell) {
+  const { onOpen, labels, setLabels, nameOf, available, onDetails, onRename, onDelete } = use(InterviewContext)!
+  const s = row.original
+  return (
+    <SessionMenu
+      onOpen={onOpen}
+      id={s.id}
+      name={nameOf(s.id)}
+      recording={available(s)}
+      transcript={available(s)}
+      labels={labels[s.id] ?? []}
+      onLabels={(next) => setLabels(s.id, next)}
+      onDetails={() => onDetails(s)}
+      onRename={() => onRename(s.id)}
+      onDelete={() => onDelete(s.id)}
+    />
+  )
 }
 
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
@@ -138,57 +214,51 @@ export function PastInterviews() {
   /** The interview in the details drawer; kept while the drawer slides out. */
   const [details, setDetails] = useState<PastInterview | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const { opener, returnFocus } = useMenuFocus()
-  const nameOf = (id: string) => names[id] ?? PAST_INTERVIEWS.find((s) => s.id === id)?.name ?? ''
+  const { onOpen, returnFocus } = useMenuFocus()
+  const { labels, setLabels } = useSessionLabels()
+  const nameOf = (id: string) => interviewName(names, id)
+  const available = (s: PastInterview) => !!s.recorded && !deleted.includes(s.id)
+  const columns = useMemo<DataTableColumnDef<PastInterview>[]>(() => [
+    { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date & Time', cell: When, sortFn: 'basic' },
+    { id: 'name', accessorKey: 'name', header: 'Study Name', cell: InterviewName, sortFn: (a, b) => interviewName(names, a.original.id).localeCompare(interviewName(names, b.original.id)) },
+    { id: 'respondent', header: 'Respondent', cell: InterviewRespondents },
+    { id: 'transcript', header: 'Transcript', cell: InterviewTranscript },
+    { id: 'market', accessorFn: (s) => MARKETS[s.market].name, header: 'Market', cell: InterviewMarket, sortFn: 'text' },
+    { id: 'language', accessorKey: 'language', header: 'Language', cell: InterviewLanguage, sortFn: 'text' },
+    { id: 'actions', header: ActionsTitle, cell: InterviewMenu },
+  ], [names])
+  const filters: SessionFilter<PastInterview>[] = [
+    { label: 'Market', options: optionsOf(PAST_INTERVIEWS.map((s) => MARKETS[s.market].name)), of: (s) => [MARKETS[s.market].name] },
+    { label: 'Language', options: optionsOf(PAST_INTERVIEWS.map((s) => s.language)), of: (s) => [s.language] },
+    { label: 'Transcript', options: ['Available', 'Not available'], of: (s) => [available(s) ? 'Available' : 'Not available'] },
+  ]
   return (
     <>
     <PastList label={`${PAST_INTERVIEWS.length} Past Interviews`}>
-      <Table aria-label="Past interviews" className={CELLS}>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Date & Time</TableHead>
-            <TableHead>Study Name</TableHead>
-            <TableHead>Respondent</TableHead>
-            <TableHead>Transcript</TableHead>
-            <TableHead>Market</TableHead>
-            <TableHead>Language</TableHead>
-            <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {PAST_INTERVIEWS.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-              <TableCell className="text-surface-foreground"><span className="block min-w-22 whitespace-normal">{nameOf(s.id)}</span></TableCell>
-              <TableCell><Respondents people={s.people.Respondent} /></TableCell>
-              <TableCell>
-                {s.recorded && !deleted.includes(s.id) ? (
-                  <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
-                ) : (
-                  <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
-                )}
-              </TableCell>
-              <TableCell><span role="img" aria-label={MARKETS[s.market].name}>{MARKETS[s.market].flag}</span></TableCell>
-              <TableCell className="text-surface-foreground">{s.language}</TableCell>
-              <TableCell className={ACTIONS_CELL}>
-                <SessionMenu
-                  onOpen={(button) => { opener.current = button }}
-                  id={s.id}
-                  name={nameOf(s.id)}
-                  recording={!!s.recorded && !deleted.includes(s.id)}
-                  transcript={!!s.recorded && !deleted.includes(s.id)}
-                  onDetails={() => {
-                    setDetails(s)
-                    setDetailsOpen(true)
-                  }}
-                  onRename={() => setRenaming(s.id)}
-                  onDelete={() => setDeleting(s.id)}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <InterviewContext
+        value={{
+          onOpen,
+          labels,
+          setLabels,
+          nameOf,
+          available,
+          onDetails: (s) => {
+            setDetails(s)
+            setDetailsOpen(true)
+          },
+          onRename: setRenaming,
+          onDelete: setDeleting,
+        }}
+      >
+        <SessionTable
+          label="Past interviews"
+          noun="interview"
+          rows={PAST_INTERVIEWS}
+          columns={columns}
+          filters={filters}
+          searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat()].join('\n')}
+        />
+      </InterviewContext>
     </PastList>
     {details && <InterviewDetails interview={details} name={nameOf(details.id)} open={detailsOpen} onOpenChange={setDetailsOpen} onCloseAutoFocus={returnFocus} />}
     <DeleteRecordingDialog
@@ -214,6 +284,55 @@ export function PastInterviews() {
   )
 }
 
+const whenOf = (s: PastMeeting) => `${s.date} · ${s.time}`
+
+interface MeetingCell {
+  row: { original: PastMeeting }
+}
+
+const MeetingDuration = ({ row }: MeetingCell) => `${row.original.minutes} min`
+
+const MeetingTranscript = ({ row }: MeetingCell) =>
+  row.original.transcript === 'ready' ? (
+    <Button variant="link" size="sm" aria-label={`View transcript of ${whenOf(row.original)}`}>View transcript</Button>
+  ) : (
+    <None>{MEETING_TRANSCRIPTS[row.original.transcript]}</None>
+  )
+
+const MeetingPeople = ({ row }: MeetingCell) => <Joined people={row.original.people} guests={row.original.guests} />
+
+function MeetingMenu({ row }: MeetingCell) {
+  const { onOpen, labels, setLabels, onDetails } = use(MeetingContext)!
+  const s = row.original
+  return (
+    <SessionMenu
+      onOpen={onOpen}
+      id={s.id}
+      name={whenOf(s)}
+      recording={s.transcript !== 'not-recorded'}
+      transcript={s.transcript === 'ready'}
+      labels={labels[s.id] ?? []}
+      onLabels={(next) => setLabels(s.id, next)}
+      onDetails={() => onDetails(s)}
+    />
+  )
+}
+
+const MEETING_TRANSCRIPTS = { ready: 'Available', processing: 'Processing…', 'not-recorded': 'Not recorded' }
+
+const MEETING_COLUMNS: DataTableColumnDef<PastMeeting>[] = [
+  { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date', cell: When, sortFn: 'basic' },
+  { id: 'duration', accessorKey: 'minutes', header: 'Duration', cell: MeetingDuration, sortFn: 'basic' },
+  { id: 'transcript', header: 'Transcript', cell: MeetingTranscript },
+  { id: 'people', header: 'Who joined', cell: MeetingPeople },
+  { id: 'actions', header: ActionsTitle, cell: MeetingMenu },
+]
+
+const MEETING_FILTERS: SessionFilter<PastMeeting>[] = [
+  { label: 'Transcript', options: Object.values(MEETING_TRANSCRIPTS), of: (s) => [MEETING_TRANSCRIPTS[s.transcript]] },
+  { label: 'Who joined', options: [...optionsOf(PAST_MEETINGS.flatMap((s) => s.people)), 'Guests'], of: (s) => [...s.people, ...(s.guests ? ['Guests'] : [])] },
+]
+
 /**
  * The sessions held in the personal meeting room, in its card, newest first: what happened, not what was booked (Tamy, 2026-12-24). View transcript leads nowhere yet
  * (no page for it, Tamy).
@@ -222,53 +341,31 @@ export function PastMeetings() {
   /** The meeting in the details drawer; kept while the drawer slides out. */
   const [details, setDetails] = useState<PastMeeting | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const { opener, returnFocus } = useMenuFocus()
+  const { onOpen, returnFocus } = useMenuFocus()
+  const { labels, setLabels } = useSessionLabels()
   return (
     <>
     <PastList label={`${PAST_MEETINGS.length} Past Meetings`}>
-      <Table aria-label="Past meetings" className={CELLS}>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Date</TableHead>
-            <TableHead>Duration</TableHead>
-            <TableHead>Transcript</TableHead>
-            <TableHead>Who joined</TableHead>
-            <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {PAST_MEETINGS.map((s) => {
-            const when = `${s.date} · ${s.time}`
-            return (
-              <TableRow key={s.id}>
-                <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-                <TableCell>{s.minutes} min</TableCell>
-                <TableCell>
-                  {s.transcript === 'ready' ? (
-                    <Button variant="link" size="sm" aria-label={`View transcript of ${when}`}>View transcript</Button>
-                  ) : (
-                    <None>{s.transcript === 'processing' ? 'Processing…' : 'Not recorded'}</None>
-                  )}
-                </TableCell>
-                <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
-                <TableCell className={ACTIONS_CELL}>
-                  <SessionMenu
-                    onOpen={(button) => { opener.current = button }}
-                    id={s.id}
-                    name={when}
-                    recording={s.transcript !== 'not-recorded'}
-                    transcript={s.transcript === 'ready'}
-                    onDetails={() => {
-                      setDetails(s)
-                      setDetailsOpen(true)
-                    }}
-                  />
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+      <MeetingContext
+        value={{
+          onOpen,
+          labels,
+          setLabels,
+          onDetails: (s) => {
+            setDetails(s)
+            setDetailsOpen(true)
+          },
+        }}
+      >
+        <SessionTable
+          label="Past meetings"
+          noun="meeting"
+          rows={PAST_MEETINGS}
+          columns={MEETING_COLUMNS}
+          filters={MEETING_FILTERS}
+          searchText={(s) => [s.id, 'You', ...s.people].join('\n')}
+        />
+      </MeetingContext>
     </PastList>
     {details && <MeetingDetails meeting={details} open={detailsOpen} onOpenChange={setDetailsOpen} onCloseAutoFocus={returnFocus} />}
     </>
@@ -334,8 +431,7 @@ const Person = ({ name, src }: { name: string; src?: string }) => (
  * A past interview's or past meeting's menu (Tamy, 2026-12-24). An option that can't be used is left out, as in the studies' menu: no download or delete without a recording,
  * and no Rename for a meeting, which has no name. Labels are kept until the page is left; Download and Share do nothing yet.
  */
-function SessionMenu({ onOpen, id, name, recording, transcript, onDetails, onRename, onDelete }: { onOpen?: (button: HTMLButtonElement | null) => void; id: string; name: string; recording: boolean; transcript: boolean; onDetails?: () => void; onRename?: () => void; onDelete?: () => void }) {
-  const [labels, setLabels] = useState<string[]>([])
+function SessionMenu({ onOpen, id, name, recording, transcript, labels, onLabels, onDetails, onRename, onDelete }: { onOpen?: (button: HTMLButtonElement | null) => void; id: string; name: string; recording: boolean; transcript: boolean; labels: string[]; onLabels: (labels: string[]) => void; onDetails?: () => void; onRename?: () => void; onDelete?: () => void }) {
   const button = useRef<HTMLButtonElement>(null)
   return (
     <DropdownMenu onOpenChange={(open) => open && onOpen?.(button.current)}>
@@ -373,7 +469,7 @@ function SessionMenu({ onOpen, id, name, recording, transcript, onDetails, onRen
                 checked={labels.includes(label)}
                 // Stays open, so more than one can be picked.
                 onSelect={(e) => e.preventDefault()}
-                onCheckedChange={(on) => setLabels((all) => (on ? [...all, label] : all.filter((l) => l !== label)))}
+                onCheckedChange={(on) => onLabels(on ? [...labels, label] : labels.filter((l) => l !== label))}
               >
                 {label}
               </DropdownMenuCheckboxItem>
