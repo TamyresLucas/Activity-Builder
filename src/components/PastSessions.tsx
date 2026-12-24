@@ -32,7 +32,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@discuss-ds/ui'
-import { CaretDown, DotsThreeVertical, DownloadSimple, FileText, LinkSimple, PencilSimple, Tag as TagIcon, Trash, UserPlus } from '@phosphor-icons/react'
+import { CaretDown, DotsThreeVertical, DownloadSimple, FileText, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 
 /**
@@ -46,7 +46,7 @@ const ROLES: Role[] = ['Respondent', 'Moderator', 'Observer', 'Translator']
 
 interface PastInterview {
   name: string
-  /** Has a recording; without one (a respondent who didn't come) the column shows N/A. */
+  /** Has a recording; without one (a respondent who didn't come) there is no transcript. */
   recorded?: boolean
   date: string
   time: string
@@ -56,15 +56,15 @@ interface PastInterview {
 }
 
 const PAST_INTERVIEWS: PastInterview[] = [
-  { name: 'Lapsed subscriber 5', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 2 } },
-  { name: 'Lapsed subscriber 4', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 1 } },
-  { name: 'Active subscriber 2', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', people: { Respondent: 1, Moderator: 1, Observer: 2, Translator: 1 } },
-  { name: 'Active subscriber 1', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', people: { Respondent: 1, Moderator: 1, Translator: 1 } },
-  { name: 'Family plan group', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', people: { Respondent: 5, Moderator: 1, Observer: 3 } },
-  { name: 'Lapsed subscriber 3', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', people: { Respondent: 1, Moderator: 1 } },
-  { name: 'Lapsed subscriber 2', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', people: { Moderator: 1, Observer: 1 } },
-  { name: 'Lapsed subscriber 1', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 2 } },
-  { name: 'Pilot interview', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: 1, Moderator: 2 } },
+  { name: 'Reasons for Cancelling', recorded: true, date: 'Dec 17, 2026', time: '2:00-3:00pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 2 } },
+  { name: 'Win-Back Offers', recorded: true, date: 'Dec 16, 2026', time: '11:00am-12:00pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 1 } },
+  { name: 'Weekly Menu Choice', recorded: true, date: 'Dec 15, 2026', time: '4:00-5:00pm EST', market: 'BR', people: { Respondent: 1, Moderator: 1, Observer: 2, Translator: 1 } },
+  { name: 'Skipped Deliveries', recorded: true, date: 'Dec 10, 2026', time: '1:30-2:30pm EST', market: 'BR', people: { Respondent: 1, Moderator: 1, Translator: 1 } },
+  { name: 'Family Plan Needs', recorded: true, date: 'Dec 9, 2026', time: '6:00-7:30pm EST', market: 'US', people: { Respondent: 5, Moderator: 1, Observer: 3 } },
+  { name: 'First Box Experience', recorded: true, date: 'Dec 3, 2026', time: '10:00-11:00am EST', market: 'US', people: { Respondent: 1, Moderator: 1 } },
+  { name: 'Price and Value', date: 'Nov 19, 2026', time: '3:00-4:00pm EST', market: 'US', people: { Moderator: 1, Observer: 1 } },
+  { name: 'Recipe Fatigue', recorded: true, date: 'Nov 18, 2026', time: '12:30-1:30pm EST', market: 'US', people: { Respondent: 1, Moderator: 1, Observer: 2 } },
+  { name: 'Retention Pilot', recorded: true, date: 'Nov 12, 2026', time: '9:30-10:15am EST', market: 'US', people: { Respondent: 1, Moderator: 2 } },
 ]
 
 /**
@@ -116,8 +116,8 @@ export function PastInterviews() {
       <Table aria-label="Past interviews" className={CELLS}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Name</TableHead>
-            <TableHead>Recording</TableHead>
+            <TableHead>Study Name</TableHead>
+            <TableHead>Transcript</TableHead>
             <TableHead>Date & Time</TableHead>
             <TableHead>Market</TableHead>
             {ROLES.map((role) => <TableHead key={role}>{role}s</TableHead>)}
@@ -129,10 +129,10 @@ export function PastInterviews() {
             <TableRow key={s.name}>
               <TableCell className="text-surface-foreground">{nameOf(s.name)}</TableCell>
               <TableCell>
-                {!s.recorded || deleted.includes(s.name) ? (
-                  <None>N/A</None>
+                {s.recorded && !deleted.includes(s.name) ? (
+                  <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.name)}`}>View transcript</Button>
                 ) : (
-                  <Button variant="ghost" size="sm" className="-ml-2.5 text-destructive-foreground hover:bg-destructive-soft-hover hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${nameOf(s.name)}`}><Trash aria-hidden /> Delete</Button>
+                  <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
                 )}
               </TableCell>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
@@ -144,6 +144,7 @@ export function PastInterviews() {
                   recording={!!s.recorded && !deleted.includes(s.name)}
                   transcript={!!s.recorded && !deleted.includes(s.name)}
                   onRename={() => setRenaming(s.name)}
+                  onDelete={() => setDeleting(s.name)}
                 />
               </TableCell>
             </TableRow>
@@ -183,9 +184,9 @@ export function PastMeetings() {
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>Date</TableHead>
-            <TableHead>Who joined</TableHead>
             <TableHead>Duration</TableHead>
             <TableHead>Transcript</TableHead>
+            <TableHead>Who joined</TableHead>
             <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -195,7 +196,6 @@ export function PastMeetings() {
             return (
               <TableRow key={when}>
                 <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
-                <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
                 <TableCell>{s.minutes} min</TableCell>
                 <TableCell>
                   {s.transcript === 'ready' ? (
@@ -204,6 +204,7 @@ export function PastMeetings() {
                     <None>{s.transcript === 'processing' ? 'Processing…' : 'Not recorded'}</None>
                   )}
                 </TableCell>
+                <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
                 <TableCell className={ACTIONS_CELL}>
                   <SessionMenu name={when} recording={s.transcript !== 'not-recorded'} transcript={s.transcript === 'ready'} />
                 </TableCell>
@@ -253,10 +254,10 @@ const Person = ({ name, src }: { name: string; src?: string }) => (
 )
 
 /**
- * A past interview's or past meeting's menu (Tamy, 2026-12-24). An option that can't be used is left out, as in the studies' menu: no download without a recording, and no
- * Rename for a meeting, which has no name. Labels are kept until the page is left; Download and Share do nothing yet.
+ * A past interview's or past meeting's menu (Tamy, 2026-12-24). An option that can't be used is left out, as in the studies' menu: no download or delete without a recording,
+ * and no Rename for a meeting, which has no name. Labels are kept until the page is left; Download and Share do nothing yet.
  */
-function SessionMenu({ name, recording, transcript, onRename }: { name: string; recording: boolean; transcript: boolean; onRename?: () => void }) {
+function SessionMenu({ name, recording, transcript, onRename, onDelete }: { name: string; recording: boolean; transcript: boolean; onRename?: () => void; onDelete?: () => void }) {
   const [labels, setLabels] = useState<string[]>([])
   return (
     <DropdownMenu>
@@ -293,6 +294,12 @@ function SessionMenu({ name, recording, transcript, onRename }: { name: string; 
             ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        {recording && onDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete recording</DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -307,10 +314,10 @@ function RenameInterviewDialog({ name, onSave, onCancel }: { name: string | null
     <Dialog open={name !== null} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent closeLabel="Cancel">
         <DialogHeader>
-          <DialogTitle>Rename interview</DialogTitle>
+          <DialogTitle>Rename study</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <Field label="Interview name" status={trimmed ? undefined : 'error'} message={trimmed ? undefined : 'Enter a name.'}>
+          <Field label="Study name" status={trimmed ? undefined : 'error'} message={trimmed ? undefined : 'Enter a name.'}>
             {(control) => <Input {...control} value={value} maxLength={80} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />}
           </Field>
         </DialogBody>
@@ -327,7 +334,7 @@ function RenameInterviewDialog({ name, onSave, onCancel }: { name: string | null
   )
 }
 
-/** Asks before deleting an interview's recording (Tamy, 2026-12-24): it can't be undone. The interview stays in the table. */
+/** Asks before deleting an interview's recording, and the transcript with it (Tamy, 2026-12-24): it can't be undone. The interview stays in the table. */
 function DeleteRecordingDialog({ name, onDelete, onCancel }: { name: string | null; onDelete: () => void; onCancel: () => void }) {
   return (
     <Dialog open={name !== null} onOpenChange={(open) => !open && onCancel()}>
@@ -336,7 +343,7 @@ function DeleteRecordingDialog({ name, onDelete, onCancel }: { name: string | nu
           <DialogTitle>Delete recording?</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <DialogDescription>The recording of “{name}” will be deleted. The interview stays in the list. This can’t be undone.</DialogDescription>
+          <DialogDescription>The recording of “{name}” and its transcript will be deleted. The interview stays in the list. This can’t be undone.</DialogDescription>
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
