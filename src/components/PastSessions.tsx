@@ -1,6 +1,38 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Avatar, Badge, Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { CaretDown, Trash } from '@phosphor-icons/react'
+import {
+  Avatar,
+  Badge,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+  Field,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableCellTwoLines,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@discuss-ds/ui'
+import { CaretDown, DotsThreeVertical, DownloadSimple, FileText, LinkSimple, PencilSimple, Tag as TagIcon, Trash, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 
 /**
@@ -40,7 +72,7 @@ const PAST_INTERVIEWS: PastInterview[] = [
  * (Tamy, 2026-12-24).
  */
 interface PastMeeting {
-  start: string
+  date: string
   time: string
   /** Everyone but the researcher, who is always in their own room; guests joined without a name. */
   people: string[]
@@ -50,16 +82,22 @@ interface PastMeeting {
 }
 
 const PAST_MEETINGS: PastMeeting[] = [
-  { start: 'Thu, Dec 24, 2026', time: '9:02am', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
-  { start: 'Fri, Dec 18, 2026', time: '3:04pm', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
-  { start: 'Tue, Dec 8, 2026', time: '10:02am', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
-  { start: 'Tue, Nov 10, 2026', time: '1:01pm', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
-  { start: 'Tue, Nov 3, 2026', time: '11:03am', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
+  { date: 'Dec 24, 2026', time: '9:02am EST', people: ['Ana Souza'], minutes: 24, transcript: 'processing' },
+  { date: 'Dec 18, 2026', time: '3:04pm EST', people: ['Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker'], minutes: 47, transcript: 'ready' },
+  { date: 'Dec 8, 2026', time: '10:02am EST', people: ['Mark Lee'], minutes: 26, transcript: 'not-recorded' },
+  { date: 'Nov 10, 2026', time: '1:01pm EST', people: ['Ana Souza'], guests: 2, minutes: 31, transcript: 'ready' },
+  { date: 'Nov 3, 2026', time: '11:03am EST', people: ['Ana Souza', 'Priya Nair'], minutes: 58, transcript: 'ready' },
 ]
 
 const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
 
 const CELLS = '[&_td]:h-14 [&_td]:whitespace-nowrap [&_td]:px-3 [&_td]:py-0 [&_th]:h-12 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0'
+
+/** The row menu's cell, pinned to the right edge of a table that scrolls sideways; it covers the cells under it with the row's own fill. */
+const ACTIONS_CELL = 'sticky right-0 z-10 w-14 bg-surface bg-clip-padding text-right group-hover/row:bg-linear-to-r group-hover/row:from-accent-soft group-hover/row:to-accent-soft'
+
+/** Placeholder labels: the project's own don't exist yet. */
+const LABELS = ['Key insight', 'Follow up', 'For the report']
 
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
 export function PastInterviews() {
@@ -67,6 +105,11 @@ export function PastInterviews() {
   const [deleted, setDeleted] = useState<string[]>([])
   /** The interview whose recording is waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<string | null>(null)
+  /** New names, by the interview's first name (unsaved, like the deletions). */
+  const [names, setNames] = useState<Record<string, string>>({})
+  /** The interview being renamed. */
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const nameOf = (id: string) => names[id] ?? id
   return (
     <>
     <PastList label={`${PAST_INTERVIEWS.length} Past Interviews`}>
@@ -78,33 +121,51 @@ export function PastInterviews() {
             <TableHead>Date & Time</TableHead>
             <TableHead>Market</TableHead>
             {ROLES.map((role) => <TableHead key={role}>{role}s</TableHead>)}
+            <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {PAST_INTERVIEWS.map((s) => (
             <TableRow key={s.name}>
-              <TableCell className="text-surface-foreground">{s.name}</TableCell>
+              <TableCell className="text-surface-foreground">{nameOf(s.name)}</TableCell>
               <TableCell>
                 {!s.recorded || deleted.includes(s.name) ? (
                   <None>N/A</None>
                 ) : (
-                  <Button variant="outline" size="sm" className="border-destructive text-destructive-foreground hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${s.name}`}><Trash aria-hidden /> Delete</Button>
+                  <Button variant="outline" size="sm" className="border-destructive text-destructive-foreground hover:text-destructive-foreground" onClick={() => setDeleting(s.name)} aria-label={`Delete the recording of ${nameOf(s.name)}`}><Trash aria-hidden /> Delete</Button>
                 )}
               </TableCell>
               <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
               <TableCell><span role="img" aria-label={MARKETS[s.market].name}>{MARKETS[s.market].flag}</span></TableCell>
               {ROLES.map((role) => <TableCell key={role}><People role={role} count={s.people[role]} /></TableCell>)}
+              <TableCell className={ACTIONS_CELL}>
+                <SessionMenu
+                  name={nameOf(s.name)}
+                  recording={!!s.recorded && !deleted.includes(s.name)}
+                  transcript={!!s.recorded && !deleted.includes(s.name)}
+                  onRename={() => setRenaming(s.name)}
+                />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </PastList>
     <DeleteRecordingDialog
-      name={deleting}
+      name={deleting && nameOf(deleting)}
       onCancel={() => setDeleting(null)}
       onDelete={() => {
         if (deleting) setDeleted((names) => [...names, deleting])
         setDeleting(null)
+      }}
+    />
+    <RenameInterviewDialog
+      key={renaming}
+      name={renaming && nameOf(renaming)}
+      onCancel={() => setRenaming(null)}
+      onSave={(name) => {
+        if (renaming) setNames((all) => ({ ...all, [renaming]: name }))
+        setRenaming(null)
       }}
     />
     </>
@@ -121,18 +182,19 @@ export function PastMeetings() {
       <Table aria-label="Past meetings" className={CELLS}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>When (EST)</TableHead>
+            <TableHead>Date</TableHead>
             <TableHead>Who joined</TableHead>
             <TableHead>Duration</TableHead>
             <TableHead>Transcript</TableHead>
+            <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {PAST_MEETINGS.map((s) => {
-            const when = `${s.start} · ${s.time}`
+            const when = `${s.date} · ${s.time}`
             return (
               <TableRow key={when}>
-                <TableCell><span className="text-ui-label">{when}</span></TableCell>
+                <TableCell><TableCellTwoLines primary={s.date} secondary={s.time} /></TableCell>
                 <TableCell><Joined people={s.people} guests={s.guests} /></TableCell>
                 <TableCell>{s.minutes} min</TableCell>
                 <TableCell>
@@ -141,6 +203,9 @@ export function PastMeetings() {
                   ) : (
                     <None>{s.transcript === 'processing' ? 'Processing…' : 'Not recorded'}</None>
                   )}
+                </TableCell>
+                <TableCell className={ACTIONS_CELL}>
+                  <SessionMenu name={when} recording={s.transcript !== 'not-recorded'} transcript={s.transcript === 'ready'} />
                 </TableCell>
               </TableRow>
             )
@@ -161,7 +226,7 @@ function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
   const shown = all ? people : people.slice(0, 1)
   const hidden = all ? [] : [...people.slice(1), guestText].filter(Boolean)
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex items-center gap-1.5">
       <Person name="You" src={avatarUrl} />
       {shown.map((name) => <Person key={name} name={name} />)}
       {all && guestText}
@@ -179,13 +244,88 @@ function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
   )
 }
 
-/** The avatar is hidden from screen readers: the name beside it says who it is. The classes stand in for the design system's `size="sm"` until that release is adopted. */
+/** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. The classes stand in for the design system's `size="sm"` until that release is adopted. */
 const Person = ({ name, src }: { name: string; src?: string }) => (
-  <span className="flex items-center gap-1.5">
-    <Avatar className="size-6 rounded-sm text-ui-caption" src={src} name={name} aria-hidden="true" />
+  <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface p-0.5 pr-2.5">
+    <Avatar className="size-6 rounded-full text-ui-caption" src={src} name={name} aria-hidden="true" />
     {name}
   </span>
 )
+
+/**
+ * A past interview's or past meeting's menu (Tamy, 2026-12-24). An option that can't be used is left out, as in the studies' menu: no download without a recording, and no
+ * Rename for a meeting, which has no name. Labels are kept until the page is left; Download and Share do nothing yet.
+ */
+function SessionMenu({ name, recording, transcript, onRename }: { name: string; recording: boolean; transcript: boolean; onRename?: () => void }) {
+  const [labels, setLabels] = useState<string[]>([])
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${name}`}>
+          <DotsThreeVertical aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {recording && <DropdownMenuItem icon={<DownloadSimple aria-hidden />}>Download recording</DropdownMenuItem>}
+        {transcript && <DropdownMenuItem icon={<FileText aria-hidden />}>Download transcript</DropdownMenuItem>}
+        {onRename && <DropdownMenuItem icon={<PencilSimple aria-hidden />} onSelect={onRename}>Rename</DropdownMenuItem>}
+        {(recording || onRename) && <DropdownMenuSeparator />}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger><span className="flex items-center gap-2"><UserPlus aria-hidden /> Share</span></DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem icon={<UserPlus aria-hidden />}>Invite people</DropdownMenuItem>
+            <DropdownMenuItem icon={<LinkSimple aria-hidden />}>Copy link</DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger><span className="flex items-center gap-2"><TagIcon aria-hidden /> Labels</span></DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {LABELS.map((label) => (
+              <DropdownMenuCheckboxItem
+                key={label}
+                checked={labels.includes(label)}
+                // Stays open, so more than one can be picked.
+                onSelect={(e) => e.preventDefault()}
+                onCheckedChange={(on) => setLabels((all) => (on ? [...all, label] : all.filter((l) => l !== label)))}
+              >
+                {label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Renames a past interview from its menu; mounted anew for each one, so the field starts with its name. */
+function RenameInterviewDialog({ name, onSave, onCancel }: { name: string | null; onSave: (name: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState(name ?? '')
+  const trimmed = value.trim()
+  const save = () => trimmed && onSave(trimmed)
+  return (
+    <Dialog open={name !== null} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent closeLabel="Cancel">
+        <DialogHeader>
+          <DialogTitle>Rename interview</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field label="Interview name" status={trimmed ? undefined : 'error'} message={trimmed ? undefined : 'Enter a name.'}>
+            {(control) => <Input {...control} value={value} maxLength={80} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />}
+          </Field>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button disabled={!trimmed} onClick={save}>
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 /** Asks before deleting an interview's recording (Tamy, 2026-12-24): it can't be undone. The interview stays in the table. */
 function DeleteRecordingDialog({ name, onDelete, onCancel }: { name: string | null; onDelete: () => void; onCancel: () => void }) {
