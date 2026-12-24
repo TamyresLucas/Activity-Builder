@@ -28,7 +28,13 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  Table,
+  TableBody,
+  TableCell,
   TableCellTwoLines,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -101,11 +107,10 @@ const PAST_MEETINGS: PastMeeting[] = [
   { id: 'MTG-1020', date: 'Oct 14, 2026', time: '4:00pm EST', people: ['Ana Souza'], guests: 1, minutes: 35, transcript: 'not-recorded' },
 ]
 
-/** Each person's own ID, the same in every session they join: a respondent's (`RSP-`) or a team member's (`USR-`). Placeholders in a made-up format, as the sessions' IDs are (Tamy, 2026-12-24). */
-const PERSON_IDS: Record<string, string> = {
+/** Each respondent's own ID, the same in every session they join: placeholders in a made-up format, as the sessions' IDs are. Project members have none here (Tamy, 2026-12-24). */
+const RESPONDENT_IDS: Record<string, string> = {
   'Karen M.': 'RSP-4821', 'Derek T.': 'RSP-4797', 'Juliana R.': 'RSP-4760', 'Rafael C.': 'RSP-4688', 'Monica W.': 'RSP-4652', 'James W.': 'RSP-4653', 'Tara B.': 'RSP-4659',
   'Luis G.': 'RSP-4664', 'Erin P.': 'RSP-4671', 'Nina K.': 'RSP-4530', 'Paul H.': 'RSP-4396', 'Sofia L.': 'RSP-4318',
-  You: 'USR-0212', 'Ana Souza': 'USR-0187', 'Mark Lee': 'USR-0194', 'Priya Nair': 'USR-0231', 'Tom Becker': 'USR-0246',
 }
 
 /** A filter's options: each value once, in alphabetical order. */
@@ -304,7 +309,7 @@ export function PastInterviews() {
           rows={PAST_INTERVIEWS}
           columns={columns}
           filters={filters}
-          searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => PERSON_IDS[name])].join('\n')}
+          searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => RESPONDENT_IDS[name])].join('\n')}
         />
       </InterviewContext>
     </PastList>
@@ -429,7 +434,7 @@ export function PastMeetings() {
           rows={PAST_MEETINGS}
           columns={MEETING_COLUMNS}
           filters={MEETING_FILTERS}
-          searchText={(s) => [s.id, ...['You', ...s.people].flatMap((name) => [name, PERSON_IDS[name]])].join('\n')}
+          searchText={(s) => [s.id, 'You', ...s.people].join('\n')}
         />
       </MeetingContext>
     </PastList>
@@ -594,7 +599,7 @@ function InterviewDetails({ interview, name, ...drawer }: DrawerProps & { interv
         const people = interview.people[role] ?? []
         return (
           <Detail key={role} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
-            {!people.length ? <None>None</None> : role === 'Respondent' ? <PeopleWithIds people={people} /> : <PeopleList people={people} />}
+            {!people.length ? <None>None</None> : role === 'Respondent' ? <RespondentTable people={people} /> : <PeopleList people={people} />}
           </Detail>
         )
       })}
@@ -610,28 +615,36 @@ function MeetingDetails({ meeting, ...drawer }: DrawerProps & { meeting: PastMee
       <Detail label="Date & Time">{meeting.date}, {meeting.time}</Detail>
       <Detail label="Duration">{meeting.minutes} min</Detail>
       <Detail label={`Who joined (${1 + people.length + guests})`}>
-        <PeopleWithIds people={['You', ...people]} guests={guests} />
+        <PeopleList people={['You', ...people]} guests={guests} />
       </Detail>
     </DetailsDrawer>
   )
 }
 
-/** One person per row with their ID, which can be copied; guests gave no name, so they have no ID and are only a number. */
-const PeopleWithIds = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
-  <ul className="flex flex-col gap-2">
-    {people.map((person) => (
-      <li key={person} className="flex flex-wrap items-center justify-between gap-2">
-        <Person name={person} src={person === 'You' ? avatarUrl : undefined} />
-        <CopyId id={PERSON_IDS[person]} label={person === 'You' ? 'Copy your ID' : `Copy ${person}'s ID`} />
-      </li>
-    ))}
-    {guests > 0 && <li>{guestCount(guests)}</li>}
-  </ul>
+/** Every respondent with their ID, which can be copied, in two columns (Tamy, 2026-12-24). */
+const RespondentTable = ({ people }: { people: string[] }) => (
+  <Table aria-label="Respondents" headerTone="oat" className="[&_td]:h-11 [&_td]:px-3 [&_td]:py-0 [&_th]:h-10 [&_th]:px-3 [&_th]:py-0">
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
+        <TableHead>Name</TableHead>
+        <TableHead>ID</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {people.map((person) => (
+        <TableRow key={person} className="hover:bg-transparent">
+          <TableCell><span className="flex"><Person name={person} /></span></TableCell>
+          <TableCell><CopyId id={RESPONDENT_IDS[person]} label={`Copy ${person}'s respondent ID`} /></TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
 )
 
-const PeopleList = ({ people }: { people: string[] }) => (
+const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number }) => (
   <span className="flex flex-wrap items-center gap-1.5">
     {people.map((person) => <Person key={person} name={person} src={person === 'You' ? avatarUrl : undefined} />)}
+    {guests > 0 && guestCount(guests)}
   </span>
 )
 
@@ -675,7 +688,7 @@ function CopyId({ id, label }: { id: string; label: string }) {
 const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex flex-col gap-1.5">
     <dt className="text-ui-label text-surface-foreground">{label}</dt>
-    <dd className="text-body-small text-surface-foreground">{children}</dd>
+    <dd className="min-w-0 text-body-small text-surface-foreground">{children}</dd>
   </div>
 )
 
