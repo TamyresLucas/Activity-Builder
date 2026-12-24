@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Badge, Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
+import { Avatar, Badge, Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableCellTwoLines, TableHead, TableHeader, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { CaretDown, Trash } from '@phosphor-icons/react'
+import avatarUrl from '../assets/avatar.png'
 
 /**
  * The project's past sessions on the Overview (Tamy, 2026-12-24): a row that says how many there are and opens the platform's table in place. Placeholder rows for the
@@ -151,16 +152,19 @@ export function PastMeetings() {
 }
 
 /**
- * Who was in the room, a badge each (Tamy, 2026-12-24): the researcher, then up to two more; past that, the first one and a count whose names show on hover or focus.
- * Guests gave no name, so they share one badge with their number.
+ * Who was in the room, a small avatar and a name each (Tamy, 2026-12-24): the researcher, then up to two more; past that, the first one and a count whose names show on hover
+ * or focus. Guests gave no name, so they are only a number.
  */
 function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
-  const others = guests ? [...people, `${guests} guest${guests === 1 ? '' : 's'}`] : people
-  const shown = others.length > 2 ? others.slice(0, 1) : others
-  const hidden = others.slice(shown.length)
+  const guestText = guests ? `${guests} guest${guests === 1 ? '' : 's'}` : ''
+  const all = people.length + (guests ? 1 : 0) <= 2
+  const shown = all ? people : people.slice(0, 1)
+  const hidden = all ? [] : [...people.slice(1), guestText].filter(Boolean)
   return (
-    <span className="flex items-center gap-1">
-      {['You', ...shown].map((name) => <Badge key={name} type="secondary">{name}</Badge>)}
+    <span className="flex items-center gap-3">
+      <Person name="You" src={avatarUrl} />
+      {shown.map((name) => <Person key={name} name={name} />)}
+      {all && guestText}
       {hidden.length > 0 && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -174,6 +178,14 @@ function Joined({ people, guests = 0 }: { people: string[]; guests?: number }) {
     </span>
   )
 }
+
+/** The avatar is hidden from screen readers: the name beside it says who it is. The classes stand in for the design system's `size="sm"` until that release is adopted. */
+const Person = ({ name, src }: { name: string; src?: string }) => (
+  <span className="flex items-center gap-1.5">
+    <Avatar className="size-6 rounded-sm text-ui-caption" src={src} name={name} aria-hidden="true" />
+    {name}
+  </span>
+)
 
 /** Asks before deleting an interview's recording (Tamy, 2026-12-24): it can't be undone. The interview stays in the table. */
 function DeleteRecordingDialog({ name, onDelete, onCancel }: { name: string | null; onDelete: () => void; onCancel: () => void }) {

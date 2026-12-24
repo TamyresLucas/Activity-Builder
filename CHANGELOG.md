@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- In the Overview's past meetings table, everyone who joined shows a small square avatar (photo or initials) beside their name instead of a badge.
 - In the Overview's past meetings table, everyone who joined is a badge (the rest in a +N badge that names them on hover), and the titles under the dates are gone.
 - The Overview's past meetings table shows when each personal meeting room session started (with its title, if it has one), who joined, how long it lasted and its transcript (View transcript, Processing or Not recorded), instead of a name, a recording and a booked time slot. View transcript doesn't open anything yet.
 - **Deployed** deploy-2026-12-24-2: 2d147ac to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
