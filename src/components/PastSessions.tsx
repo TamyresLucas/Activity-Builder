@@ -430,24 +430,27 @@ const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number 
 
 const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'}`
 
-/** The ID with a button that copies it; the check says it worked. */
+/**
+ * The ID in a badge with a ghost button that copies it (Tamy, 2026-12-24); the check says it worked. Stands in for the design system's Badge `copyValue` until that release
+ * is adopted.
+ */
 function SessionId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <span className="flex items-center gap-1">
+    <Badge type="secondary" className="relative gap-1 pr-0.5">
       {id}
       <Button
         variant="ghost"
         size="icon-sm"
-        className="-my-0.5 size-6"
-        aria-label={copied ? 'Session ID copied' : 'Copy session ID'}
+        className="size-5 rounded-xs text-ui-caption"
+        aria-label="Copy session ID"
         onClick={() => void navigator.clipboard?.writeText(id).then(() => setCopied(true)).catch(() => {})}
         onBlur={() => setCopied(false)}
       >
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       </Button>
       <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>
-    </span>
+    </Badge>
   )
 }
 
