@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- **Deployed** deploy-2026-12-24-2: 2d147ac to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag
 - The Overview's past interviews and past meetings tables show placeholder sessions that fit the Meal kit retention project (lapsed subscribers, a Brazilian market with translators, a no-show without a recording) instead of rows copied from the platform.
 - **Deployed** deploy-2026-12-24: 8037b14 to https://activity-builder-blush.vercel.app, 3 commits since the last deploy tag
 - In the Overview's past interviews table, Delete asks for confirmation, then that interview's recording shows N/A (until the page is left; nothing is saved).
