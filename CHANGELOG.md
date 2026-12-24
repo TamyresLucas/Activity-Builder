@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- The past sessions' card tables have a small search and Filters button, no Columns menu, and no lines between columns, except beside the ⋮ column while it covers others.
 - Past interviews and past meetings look like the platform's Respondents table: a card with the search, Filters and a new Columns menu in its toolbar, an oat header and lines between columns.
 - Past interviews and past meetings have striped rows, pages of five, sorting by title, a search and filters whose choices show as removable tags.
 - Row lines in the past interviews and past meetings tables have one thickness to the right edge, like every other table.

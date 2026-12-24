@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Badge,
   Button,
@@ -33,13 +33,38 @@ const TABLE = [
   // would hide half of each one there, and the rest would look bolder (Tamy, 2026-12-24).
   '[&_tr>td:last-child:not(:first-child)]:text-right [&_td:last-child]:px-1.5 [&_th:last-child]:w-14 [&_th:last-child]:px-1.5',
   '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:z-10 [&_td:last-child]:bg-inherit [&_td:last-child]:[clip-path:inset(1px_0)]',
-  // A line between columns, as in the platform's Respondents table. The menu column draws its own, which stays with it when the table scrolls.
-  '[&_tr>*:not(:last-child):not(:nth-last-child(2))]:border-r [&_tr>*]:border-r-border',
-  '[&_th:last-child]:relative [&_tr>*:last-child:not(:first-child)]:before:absolute [&_tr>*:last-child:not(:first-child)]:before:inset-y-0 [&_tr>*:last-child:not(:first-child)]:before:left-0 [&_tr>*:last-child:not(:first-child)]:before:w-px [&_tr>*:last-child:not(:first-child)]:before:bg-border',
+  // Its title stays with it, in the header's colour.
+  '[&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-10 [&_th:last-child]:[clip-path:inset(1px_0)]',
 ].join(' ')
 
-/** The toolbar's search takes the room the buttons leave, on a line of its own on a phone; the buttons stay beside it when filter tags show under it. */
-const TOOLBAR = '[&>div:first-child]:flex-wrap [&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow [&>div:first-child>div:first-child]:basis-56'
+/** The only line between columns: on the left of the row menu's column, while it covers other columns (Tamy, 2026-12-24). */
+const COVERING =
+  '[&_tr>*:last-child:not(:first-child)]:before:absolute [&_tr>*:last-child:not(:first-child)]:before:inset-y-0 [&_tr>*:last-child:not(:first-child)]:before:left-0 [&_tr>*:last-child:not(:first-child)]:before:w-px [&_tr>*:last-child:not(:first-child)]:before:bg-border'
+
+/** Whether the pinned last column covers others: the table scrolls sideways and isn't at its end. */
+function useCovering() {
+  const viewport = useRef<HTMLDivElement>(null)
+  const [covering, setCovering] = useState(false)
+  useEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    const update = () => setCovering(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    const table = el.querySelector('table')
+    if (table) observer.observe(table)
+    return () => {
+      el.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [])
+  return { viewport, covering }
+}
+
+/** The toolbar's search takes the room the Filters button leaves; the button stays beside it when filter tags show under it. */
+const TOOLBAR = '[&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow'
 
 interface SessionTableProps<T extends { id: string }> {
   label: string
@@ -57,7 +82,7 @@ interface SessionTableProps<T extends { id: string }> {
 
 /**
  * A table of past sessions with its search, filters, sorting and pages (Tamy, 2026-12-24), in the platform's Respondents table style: the design system's
- * `DataTable` as a card, with the search, a Filters menu and a Columns menu in its toolbar, a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
+ * `DataTable` as a card, with the search and a Filters menu in its toolbar (small, as every field and button in a card table; Tamy, 2026-12-24), a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
  */
 export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint }: SessionTableProps<T>) {
   const [query, setQuery] = useState('')
@@ -65,6 +90,7 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZE })
   const filtersButton = useRef<HTMLButtonElement>(null)
+  const { viewport, covering } = useCovering()
 
   const inUse = filters.flatMap((f) => (chosen[f.label] ?? []).map((option) => ({ filter: f.label, option })))
   const toggle = (filter: string, option: string, on: boolean) =>
@@ -88,14 +114,14 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
       aria-label={label}
       variant="card"
       headerTone="oat"
-      className={TABLE}
+      className={covering ? `${TABLE} ${COVERING}` : TABLE}
+      containerRef={viewport}
       wrapperClassName={TOOLBAR}
       columns={columns}
       data={data}
       getRowId={(row) => row.id}
       striped
       enableSorting
-      enableColumnVisibility
       initialState={{ sorting: [{ id: 'date', desc: true }] }}
       pageSize={PAGE_SIZE}
       pagination={pagination}
@@ -104,7 +130,7 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
       footerContent={data.length > PAGE_SIZE ? `${first}–${Math.min(first + PAGE_SIZE - 1, data.length)} of ${data.length} ${noun}s` : `${data.length} ${noun}${data.length === 1 ? '' : 's'}`}
       toolbar={
         <div className="flex min-w-0 grow flex-col gap-2">
-          <SearchBar aria-label={`Search past ${noun}s`} placeholder={searchHint} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" />
+          <SearchBar size="sm" aria-label={`Search past ${noun}s`} placeholder={searchHint} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" />
           {inUse.length > 0 && (
             <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2">
               {inUse.map(({ filter, option }) => (
@@ -137,7 +163,7 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
       toolbarActions={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={filtersButton} variant="outline">
+            <Button ref={filtersButton} variant="outline" size="sm">
               <SlidersHorizontal aria-hidden /> Filters
               {inUse.length > 0 && <Badge type="count" aria-label={`${inUse.length} in use`}>{inUse.length}</Badge>}
             </Button>

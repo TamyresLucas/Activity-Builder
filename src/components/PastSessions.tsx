@@ -219,13 +219,13 @@ export function PastInterviews() {
   const nameOf = (id: string) => interviewName(names, id)
   const available = (s: PastInterview) => !!s.recorded && !deleted.includes(s.id)
   const columns = useMemo<DataTableColumnDef<PastInterview>[]>(() => [
-    { id: 'date', enableHiding: false, accessorFn: (s) => Date.parse(s.date), header: 'Date & Time', cell: When, sortFn: 'basic' },
+    { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date & Time', cell: When, sortFn: 'basic' },
     { id: 'name', accessorKey: 'name', header: 'Study Name', cell: InterviewName, sortFn: (a, b) => interviewName(names, a.original.id).localeCompare(interviewName(names, b.original.id)) },
     { id: 'respondent', header: 'Respondent', cell: InterviewRespondents },
     { id: 'transcript', header: 'Transcript', cell: InterviewTranscript },
     { id: 'market', accessorFn: (s) => MARKETS[s.market].name, header: 'Market', cell: InterviewMarket, sortFn: 'text' },
     { id: 'language', accessorKey: 'language', header: 'Language', cell: InterviewLanguage, sortFn: 'text' },
-    { id: 'actions', enableHiding: false, header: ActionsTitle, cell: InterviewMenu },
+    { id: 'actions', header: ActionsTitle, cell: InterviewMenu },
   ], [names])
   const filters: SessionFilter<PastInterview>[] = [
     { label: 'Market', options: optionsOf(PAST_INTERVIEWS.map((s) => MARKETS[s.market].name)), of: (s) => [MARKETS[s.market].name] },
@@ -322,11 +322,11 @@ function MeetingMenu({ row }: MeetingCell) {
 const MEETING_TRANSCRIPTS = { ready: 'Available', processing: 'Processing…', 'not-recorded': 'Not recorded' }
 
 const MEETING_COLUMNS: DataTableColumnDef<PastMeeting>[] = [
-  { id: 'date', enableHiding: false, accessorFn: (s) => Date.parse(s.date), header: 'Date', cell: When, sortFn: 'basic' },
+  { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date', cell: When, sortFn: 'basic' },
   { id: 'duration', accessorKey: 'minutes', header: 'Duration', cell: MeetingDuration, sortFn: 'basic' },
   { id: 'transcript', header: 'Transcript', cell: MeetingTranscript },
   { id: 'people', header: 'Who joined', cell: MeetingPeople },
-  { id: 'actions', enableHiding: false, header: ActionsTitle, cell: MeetingMenu },
+  { id: 'actions', header: ActionsTitle, cell: MeetingMenu },
 ]
 
 const MEETING_FILTERS: SessionFilter<PastMeeting>[] = [
