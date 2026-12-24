@@ -32,6 +32,7 @@ import {
   TableBody,
   TableCell,
   TableCellTwoLines,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -598,7 +599,7 @@ function InterviewDetails({ interview, name, ...drawer }: DrawerProps & { interv
       {ROLES.map((role) => {
         const people = interview.people[role] ?? []
         return (
-          <Detail key={role} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
+          <Detail key={role} labelHidden={role === 'Respondent' && people.length > 0} label={people.length > 1 ? `${role}s (${people.length})` : people.length ? role : `${role}s`}>
             {!people.length ? <None>None</None> : role === 'Respondent' ? <RespondentTable people={people} /> : <PeopleList people={people} />}
           </Detail>
         )
@@ -621,12 +622,12 @@ function MeetingDetails({ meeting, ...drawer }: DrawerProps & { meeting: PastMee
   )
 }
 
-/** Every respondent with their ID, which can be copied, in two columns (Tamy, 2026-12-24). */
+/** Every respondent with their ID, which can be copied, in two columns, and how many there are at the bottom, as in the platform's Respondents table (Tamy, 2026-12-24). */
 const RespondentTable = ({ people }: { people: string[] }) => (
   <Table aria-label="Respondents" className="[&_td]:h-11 [&_td]:px-3 [&_td]:py-0 [&_th]:h-10 [&_th]:px-3 [&_th]:py-0">
     <TableHeader>
       <TableRow className="hover:bg-transparent">
-        <TableHead>Name</TableHead>
+        <TableHead>Respondents</TableHead>
         <TableHead>ID</TableHead>
       </TableRow>
     </TableHeader>
@@ -638,6 +639,13 @@ const RespondentTable = ({ people }: { people: string[] }) => (
         </TableRow>
       ))}
     </TableBody>
+    <TableFooter className="bg-transparent">
+      <TableRow className="hover:bg-transparent">
+        <TableCell colSpan={2} className="font-normal text-secondary-muted-foreground">
+          Respondents: <span className="font-medium text-surface-foreground">{people.length}</span>
+        </TableCell>
+      </TableRow>
+    </TableFooter>
   </Table>
 )
 
@@ -685,9 +693,10 @@ function CopyId({ id, label }: { id: string; label: string }) {
   )
 }
 
-const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1.5">
-    <dt className="text-ui-label text-surface-foreground">{label}</dt>
+/** `labelHidden`: only screen readers get the label, when what is under it already says it. */
+const Detail = ({ label, labelHidden, children }: { label: string; labelHidden?: boolean; children: ReactNode }) => (
+  <div className="relative flex flex-col gap-1.5">
+    <dt className={labelHidden ? 'sr-only' : 'text-ui-label text-surface-foreground'}>{label}</dt>
     <dd className="min-w-0 text-body-small text-surface-foreground">{children}</dd>
   </div>
 )
