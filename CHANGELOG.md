@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-24
+- **Deployed** deploy-2026-12-24-3: 43bcf4c to https://activity-builder-blush.vercel.app, 23 commits since the last deploy tag
 - A past session's details show project members with the regular avatar and their name beside it, one per row.
 - The respondents table in an interview's details is titled Respondents and says how many there are at the bottom.
 - The respondents table in an interview's details has the regular white header.
