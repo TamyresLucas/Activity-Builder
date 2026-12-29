@@ -82,6 +82,7 @@ import { Canvas } from './components/Canvas'
 import { PhoneAskAi } from './components/PhoneAskAi'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivitySummary } from './components/ActivitySummary'
+import { NO_TRANSLATION, PhoneSettings } from './components/PhoneSettings'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
@@ -431,6 +432,7 @@ export default function App() {
     clearQuotes()
     setCreating(id === NEW_ACTIVITY || !!resumed)
     setStage('design')
+    setTranslate(NO_TRANSLATION)
     setReviewingSuggestions(false)
     // An existing study opens in its own project.
     const opened = activities.find((a) => a.id === id)
@@ -445,6 +447,8 @@ export default function App() {
   }
   // Design is where the activity is built; Launch is a placeholder table of distributions (email invitations and screeners).
   const [stage, setStage] = useState<Stage>('design')
+  /** Autotranslate in a phone's settings: shown but not wired to translation yet, so it isn't saved with the study; kept here as the menu's content goes when it closes. */
+  const [translate, setTranslate] = useState(NO_TRANSLATION)
   const [pendingScroll, setPendingScroll] = useState<string | null>(null)
   // The language being viewed (and edited): null is the one the activity is written in. Another language shows the translation of the respondent-facing text.
   const [viewLanguage, setViewLanguage] = useState<string | null>(null)
@@ -642,7 +646,10 @@ export default function App() {
     if (!layout.fullWidth) setLeftDrawer(false)
   }, [layout.drawer, layout.fullWidth])
   // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button does.
-  const rightOpen = layout.fullWidth ? drawerOpen : hasSettings || (layout.drawer ? drawerOpen : activityOpen)
+  /** The study text the open review step is about, if it is one: on a phone only its card shows. */
+  const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
+  // On a phone the drawer is a question's or the goodbye message's settings, or a review step's card: the study's own settings are in the menu.
+  const rightOpen = layout.fullWidth ? drawerOpen && (hasSettings || !!reviewField) : hasSettings || (layout.drawer ? drawerOpen : activityOpen)
   const showStudyTabs = () => {
     if (!layout.drawer) return setActivityOpen(true)
     setDrawerOpen(true)
@@ -769,14 +776,6 @@ export default function App() {
   const behindDrawer = layout.fullWidth && rightOpen && !leftShown
   /** Phones: a review is answered in a chat that covers the lower half of the screen, with what its step is about above it (Tamy, 2026-12-29). */
   const phoneReview = leftShown && layout.fullWidth && reviewOpen
-  /** Phones: the study's details (Summary, Settings, AI Moderator) are showing, opened by the top bar's settings button; not a question's settings, which its card opens. */
-  const phoneDetails = layout.fullWidth && drawerOpen && !hasSettings && !leftShown
-  const showPhoneSettings = () => {
-    setStage('design')
-    setLeftDrawer(false)
-    setDrawerOpen(true)
-    select(null)
-  }
   /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
   const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
   /** Phones: the open assistant has the whole screen, without the top bar (Tamy, 2026-12-29). */
@@ -819,8 +818,6 @@ export default function App() {
   }
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
-  /** The study text the open review step is about, if it is one: on a phone only its card shows. */
-  const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
   /** Phones: the one card above the chat during a review, the one its step is about (Tamy, 2026-12-29: "show one question card at a time"). None for a step about the whole study, which keeps the list. */
   const reviewCard = phoneReview ? (reviewProposal?.id === 'new' ? 'new' : reviewFocus) : null
   // Each card is read from its top.
@@ -1965,6 +1962,22 @@ export default function App() {
     translateError,
     onViewLanguageChange: (language: string) => void changeViewLanguage(language),
   }
+  /** The study's settings: in the right column's tabs, or in the menu on a phone (Tamy, 2026-12-29). */
+  const settingsProps = {
+    onOptionsChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } }),
+    onConfirmInferred: confirmInferredOption,
+    onRejectInferred: rejectInferredOption,
+    onBackgroundChange: (updates: Partial<Pick<Activity, 'backgroundContext' | 'backgroundFiles' | 'attachedFiles' | 'inferred'>>) => dispatch({ type: 'UPDATE_META', updates }),
+    onConfirmBackground: () => {
+      recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'up' })
+      resolveBackground()
+    },
+    onRejectBackground: (wanted: string) => {
+      recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'down', wanted })
+      // What they want instead is their own text now (the chat has no tool for this field).
+      dispatch({ type: 'UPDATE_META', updates: { backgroundContext: wanted } })
+    },
+  }
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -2003,8 +2016,22 @@ export default function App() {
             onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
-            settingsOpen={phoneDetails}
-            onOpenSettings={showPhoneSettings}
+            settings={(closeMenu) => (
+              // Picking the background context for the AI goes back to the study, where the Ask AI box shows it.
+              <AskAiContext.Provider
+                value={{
+                  ids: askAiIds,
+                  toggle: (id, pressed) => {
+                    toggleAskAi(id, pressed)
+                    if (!pressed) return
+                    setStage('design')
+                    closeMenu()
+                  },
+                }}
+              >
+                <PhoneSettings key={activity.id} {...settingsProps} onChange={settingsProps.onOptionsChange} activity={activity} translate={translate} onTranslateChange={setTranslate} />
+              </AskAiContext.Provider>
+            )}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
             onPublish={() => requestPublish(activity.id)}
@@ -2154,23 +2181,10 @@ export default function App() {
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 {...briefProps}
-                phone={layout.fullWidth}
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
                 onRejectResearchType={rejectResearchType}
-                onBackgroundChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
-                onConfirmBackground={() => {
-                  recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'up' })
-                  resolveBackground()
-                }}
-                onRejectBackground={(wanted) => {
-                  recordFeedback({ subject: 'background context', value: activity.backgroundContext ?? '', rating: 'down', wanted })
-                  // What they want instead is their own text now (the chat has no tool for this field).
-                  dispatch({ type: 'UPDATE_META', updates: { backgroundContext: wanted } })
-                }}
-                onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
-                onConfirmInferred={confirmInferredOption}
-                onRejectInferred={rejectInferredOption}
+                {...settingsProps}
               />
             )}
             {selectedId === 'goodbye' && (

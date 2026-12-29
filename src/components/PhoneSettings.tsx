@@ -1,19 +1,17 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Button, Card, DatePicker, Field, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '@discuss-ds/ui'
-import { ArrowLeft, CaretRight, X } from '@phosphor-icons/react'
+import { Button, DatePicker, Field, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '@discuss-ds/ui'
+import { ArrowLeft, CaretRight } from '@phosphor-icons/react'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, PROJECT_CONSENT_FORMS } from '../options'
 import { BackgroundContext, CONSENT_FORMS_URL, UI_LANGUAGES, VoiceSelect, monthAhead, useOptionEditing, type SettingsProps } from './ActivitySettingsPanel'
 
-/** A group of settings: its name above a card with a line between the rows. */
+/** A group of settings: its name above its rows, which reach both edges of the menu with a line between them. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <h3 id={id} className="px-4 text-ui-label text-secondary-muted-foreground">{title}</h3>
-      <Card>
-        <div className="flex flex-col divide-y divide-border">{children}</div>
-      </Card>
+      <div className="flex flex-col divide-y divide-border border-y border-border bg-surface">{children}</div>
     </section>
   )
 }
@@ -53,21 +51,25 @@ function Choice({ label, value, options, onChange, hideLabel }: { label: string;
 
 const languages = (without?: string) => UI_LANGUAGES.filter((l) => l !== without).map((l) => ({ value: l, label: l }))
 
+/** Autotranslate's values: shown but not wired to translation yet, as in ActivitySettings. */
+interface Translate {
+  on: boolean
+  from: string
+  into: string
+}
+export const NO_TRANSLATION: Translate = { on: false, from: 'English', into: 'Spanish' }
+
 /**
- * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), opened from the menu: groups of rows in cards, switches at the right, and the
- * background context, a long text with its files, on a screen of its own. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
+ * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), opened in place inside the menu: groups of rows, switches at the right, and the
+ * background context, a long text with its files, on a view of its own. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
  * The study type list and the written-in languages, off by their feature flags, aren't here.
  */
-export function PhoneSettings({ onClose, ...props }: SettingsProps & { onClose?: () => void }) {
+export function PhoneSettings({ translate, onTranslateChange, ...props }: SettingsProps & { translate: Translate; onTranslateChange: (translate: Translate) => void }) {
   const { activity } = props
   const config = METHODS[activity.method].options
   const aiInterview = METHODS[activity.method].aiModerator
   const { options, set, tag } = useOptionEditing(props)
   const [endOn, setEndOn] = useState(!!options.endDate)
-  // Shown but not wired to translation yet, as in ActivitySettings.
-  const [autotranslate, setAutotranslate] = useState(false)
-  const [writtenIn, setWrittenIn] = useState('English')
-  const [translateInto, setTranslateInto] = useState('Spanish')
   useEffect(() => setEndOn(!!options.endDate), [activity.id, options.endDate])
 
   // The background context's screen: it opens at its top, and going back returns to the row it was opened from.
@@ -88,12 +90,12 @@ export function PhoneSettings({ onClose, ...props }: SettingsProps & { onClose?:
 
   if (background && props.onBackgroundChange) {
     return (
-      <div ref={root} className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <Button ref={back} variant="ghost" size="icon" className="-ml-2" aria-label="Back to settings" onClick={() => showBackground(false)}>
-            <ArrowLeft size={18} aria-hidden />
+      <div ref={root} className="flex flex-col gap-2 p-2">
+        <div className="flex items-center gap-1">
+          <Button ref={back} variant="ghost" size="icon-sm" aria-label="Back to settings" onClick={() => showBackground(false)}>
+            <ArrowLeft size={16} aria-hidden />
           </Button>
-          <h2 className="text-body-section text-surface-foreground">AI Moderator</h2>
+          <p className="text-ui-label text-surface-foreground">AI Moderator</p>
         </div>
         <BackgroundContext activity={activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />
       </div>
@@ -102,16 +104,7 @@ export function PhoneSettings({ onClose, ...props }: SettingsProps & { onClose?:
 
   const sources = (activity.backgroundFiles?.length ?? 0) + (activity.attachedFiles?.length ?? 0)
   return (
-    <div ref={root} className="flex flex-col gap-6" role="group" aria-label="Study settings">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-body-section text-surface-foreground">Settings</h2>
-        {onClose && (
-          <Button variant="ghost" size="icon" aria-label="Close settings" onClick={onClose}>
-            <X size={18} aria-hidden />
-          </Button>
-        )}
-      </div>
-
+    <div ref={root} className="flex flex-col gap-6 py-4" role="group" aria-label="Study settings">
       {config.activityLabel && (
         <Group title="General">
           <div className="px-4 py-3">
@@ -177,17 +170,14 @@ export function PhoneSettings({ onClose, ...props }: SettingsProps & { onClose?:
             onChange={(consentFormId) => set({ consentFormId })}
           />
         </SwitchRow>
-        <SwitchRow title="Autotranslate" help="Translates what respondents see, once. Check it before you launch." checked={autotranslate} onChange={setAutotranslate}>
+        <SwitchRow title="Autotranslate" help="Translates what respondents see, once. Check it before you launch." checked={translate.on} onChange={(on) => onTranslateChange({ ...translate, on })}>
           <Choice
             label="Written in"
-            value={writtenIn}
+            value={translate.from}
             options={languages()}
-            onChange={(v) => {
-              setWrittenIn(v)
-              if (v === translateInto) setTranslateInto(UI_LANGUAGES.find((l) => l !== v)!)
-            }}
+            onChange={(from) => onTranslateChange({ ...translate, from, into: from === translate.into ? UI_LANGUAGES.find((l) => l !== from)! : translate.into })}
           />
-          <Choice label="Translate into" value={translateInto} options={languages(writtenIn)} onChange={setTranslateInto} />
+          <Choice label="Translate into" value={translate.into} options={languages(translate.from)} onChange={(into) => onTranslateChange({ ...translate, into })} />
         </SwitchRow>
       </Group>
 
@@ -213,7 +203,7 @@ export function PhoneSettings({ onClose, ...props }: SettingsProps & { onClose?:
             <VoiceSelect value={options.voice} onChange={(voice) => set({ voice })} />
           </div>
           {props.onBackgroundChange && (
-            <button ref={backgroundRow} type="button" onClick={() => showBackground(true)} className="flex w-full cursor-pointer items-center gap-4 rounded-b-xl px-4 py-3 text-left hover:bg-accent-soft">
+            <button ref={backgroundRow} type="button" onClick={() => showBackground(true)} className="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-accent-soft">
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-ui-label text-surface-foreground">Background context</span>
                 <span className="truncate text-body-small text-secondary-muted-foreground">

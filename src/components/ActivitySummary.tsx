@@ -268,7 +268,7 @@ export function StudyStats({ activity }: { activity: Activity }) {
   )
 }
 
-/** The same numbers in the phone's menu: one card, each number above its label (Tamy, 2026-12-29, from a reference). */
+/** The same numbers in the phone's menu: one row right under its title, each number above its label, with square lines from edge to edge of the panel (Tamy, 2026-12-29); the title's own line is the top one. */
 export function StudyStatsRow({ activity }: { activity: Activity }) {
   const minutes = estimateMinutes(activity)
   const long = minutes > RECOMMENDED_MAX_MINUTES
@@ -280,20 +280,18 @@ export function StudyStatsRow({ activity }: { activity: Activity }) {
     { label: 'Closed-ends', value: activity.questions.length - openEnds },
   ]
   return (
-    <Card>
-      <dl className="flex justify-between gap-1 px-2 py-3">
-        {stats.map((s) => (
-          // The label comes first for screen readers and shows under the number.
-          <div key={s.label} className="flex flex-col-reverse justify-end gap-1">
-            <dt className="whitespace-nowrap text-body-xxs font-normal text-secondary-muted-foreground">{s.label}</dt>
-            <dd className={`flex items-center gap-1 text-ui-label ${s.warn ? 'text-warning-foreground' : 'text-surface-foreground'}`}>
-              {s.value}
-              {s.warn && <Warning size={14} role="img" aria-label="Longer than recommended" />}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+    <dl className="-mx-2 -mt-2 flex justify-between gap-1 border-b border-border px-4 py-3">
+      {stats.map((s) => (
+        // The label comes first for screen readers and shows under the number.
+        <div key={s.label} className="flex flex-col-reverse justify-end gap-1">
+          <dt className="whitespace-nowrap text-body-xxs font-normal text-secondary-muted-foreground">{s.label}</dt>
+          <dd className={`flex items-center gap-1 text-ui-label ${s.warn ? 'text-warning-foreground' : 'text-surface-foreground'}`}>
+            {s.value}
+            {s.warn && <Warning size={14} role="img" aria-label="Longer than recommended" />}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

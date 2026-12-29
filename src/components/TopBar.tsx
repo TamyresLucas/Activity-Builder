@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -39,9 +39,8 @@ interface Props {
   onToggleSide: () => void
   rightOpen: boolean
   onToggleRight: () => void
-  /** Phones: the study's settings are showing, and how to open them (a row in the menu; Tamy, 2026-12-29). */
-  settingsOpen: boolean
-  onOpenSettings: () => void
+  /** Phones: the study's settings, which open inside the menu (Tamy, 2026-12-29). */
+  settings: (closeMenu: () => void) => ReactNode
   /** Goes back (to the project the activity belongs to). */
   onBack?: () => void
   onExport: () => void
@@ -63,7 +62,7 @@ export const SAVE_FAILED = 'This browser refused to store your last change (its 
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, settingsOpen, onOpenSettings, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, settings, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
   const [, tick] = useState(0)
   const phone = isPhone(useWindowWidth())
 
@@ -97,8 +96,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             stage={creating ? undefined : stage}
             stats={creating ? undefined : <StudyStatsRow activity={activity} />}
             onStageChange={onStageChange}
-            settingsOpen={settingsOpen}
-            onOpenSettings={onOpenSettings}
+            settings={creating ? undefined : settings}
             onBack={onBack}
           />
         )}
