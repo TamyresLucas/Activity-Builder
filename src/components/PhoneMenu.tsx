@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Sheet, SheetBody, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
-import { ArrowLeft, List, PencilSimpleLine, RocketLaunch, SlidersHorizontal, X } from '@phosphor-icons/react'
+import { ArrowLeft, CaretRight, List, PencilSimpleLine, RocketLaunch, SlidersHorizontal, X } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
 
 interface Props {
@@ -52,7 +52,8 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settingsOpen
             <nav aria-label="Builder">
               <ul className="flex flex-col gap-0.5">
                 <SidebarNavItem icon={<PencilSimpleLine weight={design ? 'fill' : 'regular'} />} label="Design" selected={design} onClick={pick(() => onStageChange('design'))} />
-                <SidebarNavItem icon={<SlidersHorizontal weight={settings ? 'fill' : 'regular'} />} label="Settings" selected={settings} onClick={pick(onOpenSettings)} />
+                {/* A chevron: it opens a screen over the study (Tamy, 2026-12-29). */}
+                <SidebarNavItem icon={<SlidersHorizontal weight={settings ? 'fill' : 'regular'} />} label={<span className="flex items-center justify-between gap-2">Settings<CaretRight size={16} aria-hidden /></span>} selected={settings} onClick={pick(onOpenSettings)} />
                 <SidebarNavItem icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label="Launch" selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
               </ul>
             </nav>
