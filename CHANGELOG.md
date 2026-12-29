@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones, with a card selected or a longer text, the Ask AI box puts the text above at full width and the buttons, the card's tag and Send in a row below it.
 - On phones, tapping or typing in the Ask AI box no longer opens the conversation: only Send does, and an attached file waits in the box until then.
 - On phones the Ask AI box has an icon-only history button that opens the conversation without writing a message, and a selected card shows inside the field as a tag with its name alone (Question 5, Research goal).
 - On phones the Ask AI box has an icon-only Attach button: picking a file opens the chat with it attached.

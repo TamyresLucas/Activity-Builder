@@ -2204,7 +2204,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? (chatFile ? 'max-md:bottom-50' : 'max-md:bottom-40') : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
+          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*25+var(--phone-ask-ai,0px))]' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2293,7 +2293,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport className={phoneAskAiShown ? (chatFile ? 'max-md:bottom-49' : 'max-md:bottom-39') : 'max-md:bottom-16'} />
+        <ToastViewport className={phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*21+var(--phone-ask-ai,0px))]' : 'max-md:bottom-16'} />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

@@ -1,6 +1,6 @@
-import { useRef, type Ref } from 'react'
-import { ClockCounterClockwise, Paperclip } from '@phosphor-icons/react'
-import { AskAiInput, Button, EditableTag } from '@discuss-ds/ui'
+import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { ArrowUp, ClockCounterClockwise, Paperclip } from '@phosphor-icons/react'
+import { Button, EditableTag, Textarea } from '@discuss-ds/ui'
 import type { IntakeFile } from '../ai/intake'
 import { quoteName } from '../askAiQuotes'
 import { readIntakeFile } from '../lib'
@@ -23,11 +23,38 @@ interface Props {
 
 /**
  * Ask AI on a phone (Tamy, 2026-12-29): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen above the stages ("this one", not the chat's large box).
- * The design system's SelectionComment is that box only as a popover, so this is its AskAiInput, the same pill, in the popover's frame. It shares the chat's draft and selected card.
+ * The design system's SelectionComment is that box only as a popover, so this is its look, the AskAiInput pill in the popover's frame, made of the system's Textarea and Buttons: AskAiInput has one line and no place for the icons and the tag. It shares the chat's draft and selected card.
  * It is written in where it is: only Send opens the chat, where the reply shows, and the history button, to read (Tamy, same day; a tap used to open it).
+ * With a card selected, or once the text outgrows its line, the text goes above and the icons, the tag and Send in a row below it (Tamy, same day).
  */
 export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, file, onFileChange, busy, onOpen }: Props) {
   const picker = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  // The length at which the text outgrew the one line: shorter than that, it goes back to one line and is measured again.
+  const [longAt, setLongAt] = useState<number | null>(null)
+  const stacked = quotes.length > 0 || (longAt !== null && draft.length >= longAt)
+  useLayoutEffect(() => {
+    const el = field.current
+    if (!el || stacked) return
+    if (draft && el.scrollHeight > el.clientHeight + 1) setLongAt(draft.length)
+  }, [draft, stacked])
+  // Notices and toasts sit above the box, however tall it is (`--phone-ask-ai`, read in App.tsx).
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => root.style.setProperty('--phone-ask-ai', `${el.offsetHeight}px`))
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--phone-ask-ai')
+    }
+  }, [])
+  const filled = draft.trim() !== ''
+  const send = () => {
+    if (filled && !busy) onOpen('send')
+  }
   // Shortened when there is no room for it. The X gets a finger-sized area around it.
   const tag = (key: string, name: string, title: string, onRemove: () => void) => (
     <span key={key} role="group" aria-label={name} title={title} className="ml-1 flex min-w-0">
@@ -38,7 +65,7 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
   )
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="shrink-0 bg-background px-4 pt-2 pb-3 outline-none">
-      <div className={`border border-border bg-popover p-1.5 shadow-md ${file ? 'rounded-3xl' : 'rounded-full'}`}>
+      <div ref={box} className={`border border-border bg-popover p-1.5 shadow-md ${file || stacked ? 'rounded-3xl' : 'rounded-full'}`}>
         {/* The file has its own row, so the text being written keeps its room. */}
         {file && <div className="flex pt-1 pb-2 pl-1">{tag('file', file.name, file.name, () => onFileChange(null))}</div>}
         <input
@@ -52,27 +79,53 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
             if (picked) void readIntakeFile(picked).then(onFileChange)
           }}
         />
-        {/* One field: Attach and the conversation's history as icons only, the selected card as a tag with its name alone, then the text (Tamy, 2026-12-29). The design system's AskAiInput has no
-            place for what comes before the text yet, so the pill's border is drawn here. */}
-        <div className="flex items-center rounded-full border border-border bg-surface pl-1.5 focus-within:border-input-accent">
-          <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Attach a file" onClick={() => picker.current?.click()}>
-            <Paperclip size={20} aria-hidden />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Open the conversation" onClick={() => onOpen('read')}>
-            <ClockCounterClockwise size={20} aria-hidden />
-          </Button>
-          {quotes.map((q) => tag(q.key, quoteName(q.label), q.label, () => onRemoveQuote(q.key)))}
-          <AskAiInput
-            className="w-26 shrink-0 grow border-0 bg-transparent pl-1.5 shadow-none [&>input]:text-ellipsis"
+        {/* The text, Attach and history as icons only, the selected card as a tag with its name alone, then Send (Tamy, 2026-12-29). One line, or stacked: the text above, the rest in a row below.
+            The same text area in both, so the on-screen keyboard stays open when the box changes. */}
+        <form
+          className={`grid items-center border border-border bg-surface p-1.5 focus-within:border-input-accent ${stacked ? 'grid-cols-[minmax(0,1fr)_auto] rounded-2xl' : 'grid-cols-[auto_minmax(0,1fr)_auto] rounded-full'}`}
+          onSubmit={(e) => {
+            e.preventDefault()
+            send()
+          }}
+        >
+          <Textarea
+            ref={field}
+            rows={1}
+            className={`resize-none rounded-none border-0 bg-transparent shadow-none outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none ${
+              stacked ? 'col-span-2 mb-1 max-h-32 min-h-9 px-1.5 py-1' : 'order-2 h-7 min-h-7 overflow-hidden py-0 pr-0 pl-1'
+            } ${stacked || draft ? '' : 'text-nowrap text-ellipsis'}`}
             value={draft}
-            onValueChange={onDraftChange}
-            onSubmit={() => onOpen('send')}
+            onChange={(e) => onDraftChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              send()
+            }}
+            enterKeyHint="send"
             disabled={busy}
-            // Short, so it fits beside the icons and the tag.
             placeholder="Ask for changes…"
             aria-label="Message the AI assistant"
           />
-        </div>
+          <div className={`flex min-w-0 items-center ${stacked ? '' : 'order-1'}`}>
+            <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Attach a file" onClick={() => picker.current?.click()}>
+              <Paperclip size={20} aria-hidden />
+            </Button>
+            <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Open the conversation" onClick={() => onOpen('read')}>
+              <ClockCounterClockwise size={20} aria-hidden />
+            </Button>
+            {quotes.map((q) => tag(q.key, quoteName(q.label), q.label, () => onRemoveQuote(q.key)))}
+          </div>
+          <Button
+            type="submit"
+            variant={filled ? 'default' : 'outline'}
+            size="icon"
+            className={`order-3 ml-1.5 shrink-0 rounded-full ${filled ? '' : 'disabled:border-border disabled:text-muted-foreground disabled:opacity-100'}`}
+            aria-label="Send"
+            disabled={busy || !filled}
+          >
+            <ArrowUp size={16} aria-hidden />
+          </Button>
+        </form>
       </div>
     </div>
   )
