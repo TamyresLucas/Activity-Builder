@@ -17,6 +17,7 @@ import {
   SelectValue,
   Sheet,
   SheetBody,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTrigger,
@@ -92,6 +93,7 @@ import {
   UserCircle,
   Users,
   VideoCamera,
+  X,
 } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 import type { ActivityListItem } from '../state/useActivity'
@@ -577,12 +579,18 @@ function NavigationSheet() {
           <List size={20} aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" closeLabel="Close navigation" className="w-80 max-w-[85vw]">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-3">
+      <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
+        {/* The X is in the title's row, so the monogram, the name and the X are centred on one line, as in the builder's phone menu (Tamy, 2026-12-29). */}
+        <SheetHeader className="flex-row items-center gap-2 pr-3">
+          <SheetTitle className="flex min-w-0 flex-1 items-center gap-3">
             <OrgMonogram aria-hidden>D</OrgMonogram>
             Discuss
           </SheetTitle>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close navigation">
+              <X size={16} aria-hidden />
+            </Button>
+          </SheetClose>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-6">
           {([['Organization', ORG_ITEMS], ['Project', PROJECT_ITEMS]] as const).map(([name, items]) => (
