@@ -4,7 +4,7 @@ import { useWidePopups } from './components/useWidePopups'
 import { FEATURES } from './features'
 import { isReviewRequest } from './ai/reviewMode'
 import { toStored } from './state/creationChat'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
@@ -93,6 +93,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
+import { SIDE_PANEL, panelLayout, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -333,7 +334,7 @@ export default function App() {
     // The sidebar chat opens in the left panel, beside the Outline's place; a question's settings on the right stay open.
     if (chatLayout === 'sidebar') {
       setLeftView('chat')
-      setSideOpen(true)
+      showLeft()
       return
     }
     setRightPanel('chat')
@@ -348,7 +349,7 @@ export default function App() {
         // Into the left panel.
         setRightPanel('activity')
         setLeftView('chat')
-        setSideOpen(true)
+        showLeft()
       } else if (chatLayout === 'sidebar') {
         // Out of the left panel, which shows the Outline again.
         setLeftView('outline')
@@ -411,6 +412,8 @@ export default function App() {
     const resumed = id === NEW_ACTIVITY ? undefined : draftChat(id)
     setOverview(false)
     setSelectedId(null)
+    setDrawerOpen(false)
+    setLeftDrawer(false)
     clearQuotes()
     setCreating(id === NEW_ACTIVITY || !!resumed)
     setStage('design')
@@ -550,18 +553,20 @@ export default function App() {
   // The settings sidebar replaces the summary column for a question or for the goodbye message.
   // A question's or the goodbye message's settings replace the left panel's tabs until they are closed.
   const hasSettings = !!selected || selectedId === 'goodbye'
-  const rightOpen = hasSettings || activityOpen
   /** The chat's close (X) button: returns to what the column showed before: the tabs, or a closed column that slides shut with the chat still in it. */
   const closeChat = () => {
     // The sidebar chat gives the left panel back to the Outline; a floating or full-screen chat closes.
-    if (chatLayout === 'sidebar') return setLeftView('outline')
+    if (chatLayout === 'sidebar') return layout.fullWidth ? setLeftDrawer(false) : setLeftView('outline')
     setRightPanel('activity')
   }
   /** The top bar's right toggle: hides the right column, or shows it again with whatever it was showing (the chat stays the chat; only its own close button leaves it). */
   const toggleRight = () => {
-    if (!rightOpen) return setActivityOpen(true)
-    if (hasSettings) setSelectedId(null)
-    setActivityOpen(false)
+    if (!rightOpen) return showStudyTabs()
+    // In a small window the question stays selected: its settings are opened from here.
+    if (hasSettings && !layout.fullWidth) setSelectedId(null)
+    // In a narrow window only the drawer closes: the column comes back by itself once there is room, unless it was hidden there.
+    if (layout.drawer) setDrawerOpen(false)
+    else setActivityOpen(false)
   }
 
   // The sidebar chat is in the left panel, so a question's settings on the right no longer take its place (they used to swap, with "Back to chat").
@@ -601,10 +606,87 @@ export default function App() {
     window.addEventListener('pointerup', up)
   }
 
+  // Narrow windows (Tamy, 2026-12-29: "only on narrow"): without room for every column, the right one opens as a drawer over the study (narrowPanels.ts).
+  /** The sidebar chat is showing in the left panel. */
+  const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
+  const windowWidth = useWindowWidth()
+  /** The chat is as wide as it was dragged, or less where the study would keep too little room. */
+  const maxChat = widestChat(windowWidth, MAX_ASK_AI)
+  const chatWidth = Math.min(askAiWidth, maxChat)
+  const layout = panelLayout(windowWidth, sideOpen ? (chatInColumn ? chatWidth : SIDE_PANEL) : 0)
+  /** The study's tabs are open in the drawer. Apart from `activityOpen`, so the column is as the researcher left it when the window is wide again. */
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  /** Small windows (Tamy, 2026-12-29): the left panel is a drawer too. Apart from `sideOpen` for the same reason. Only one drawer is open at a time. */
+  const [leftDrawer, setLeftDrawer] = useState(false)
+  useEffect(() => {
+    if (!layout.drawer) setDrawerOpen(false)
+    if (!layout.fullWidth) setLeftDrawer(false)
+  }, [layout.drawer, layout.fullWidth])
+  // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the top bar's toggle does.
+  const rightOpen = layout.fullWidth ? drawerOpen : hasSettings || (layout.drawer ? drawerOpen : activityOpen)
+  const showStudyTabs = () => {
+    if (!layout.drawer) return setActivityOpen(true)
+    setDrawerOpen(true)
+    setLeftDrawer(false)
+  }
+  const showLeft = () => {
+    if (!layout.fullWidth) {
+      setSideOpen(true)
+      setLeftKept(true)
+      return
+    }
+    setLeftDrawer(true)
+    setDrawerOpen(false)
+  }
+  const closeSettings = () => {
+    if (layout.fullWidth) setDrawerOpen(false)
+    else setSelectedId(null)
+  }
+  /** The researcher opened the left panel again while a question's settings had put it aside. */
+  const [leftKept, setLeftKept] = useState(false)
+  useEffect(() => {
+    if (!hasSettings) setLeftKept(false)
+  }, [hasSettings])
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const leftDrawerRef = useRef<HTMLDivElement>(null)
+  const beforeDrawer = useRef<HTMLElement | null>(null)
+  const drawerShown = layout.drawer && rightOpen ? 'right' : layout.fullWidth && leftDrawer ? 'left' : null
+  // Focus goes into the drawer when what had it is put aside or is the top bar's toggle, never away from a text being edited on the canvas; closing gives it back.
+  useLayoutEffect(() => {
+    const active = document.activeElement as HTMLElement | null
+    const inDrawer = !!drawerRef.current?.contains(active) || !!leftDrawerRef.current?.contains(active)
+    if (drawerShown) {
+      const drawer = drawerShown === 'left' ? leftDrawerRef.current : drawerRef.current
+      if (!drawer || drawer.contains(active)) return
+      if (!inDrawer) beforeDrawer.current = active
+      if (active?.closest('header, [inert], nav[aria-label="Left panel"]')) drawer.focus({ preventScroll: true })
+    } else if (beforeDrawer.current) {
+      if (!active || active === document.body || inDrawer) beforeDrawer.current.focus({ preventScroll: true })
+      beforeDrawer.current = null
+    }
+  }, [drawerShown])
+  // Escape closes the drawer, except while typing (there it ends the edit) or when a menu or dialog used it.
+  useEffect(() => {
+    if (!drawerShown) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]')) return
+      if (drawerShown === 'left') setLeftDrawer(false)
+      else if (hasSettings && !layout.fullWidth) setSelectedId(null)
+      else setDrawerOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [drawerShown, hasSettings, layout.fullWidth])
+
   const select = useCallback((id: string | null) => setSelectedId(id), [])
   /** Scrolls the canvas to a part of the study; `select` also opens its settings (which take the sidebar chat's place, so the chat stepper only scrolls). */
   const scrollTo = (id: string, select = true, center = false) => {
-    if (select) setSelectedId(id)
+    if (select) {
+      setSelectedId(id)
+      // Picked in the outline's drawer: it closes, so the question shows.
+      setLeftDrawer(false)
+    }
     const container = scroller.current
     const target = document.getElementById(id === 'consent' || id === 'welcome' || id === 'goodbye' ? id : `question-${id}`)
     if (container && target) {
@@ -641,13 +723,18 @@ export default function App() {
     if (reviewOpen && leftBeforeReview.current === null) {
       leftBeforeReview.current = leftView
       setLeftView('chat')
-      setSideOpen(true)
+      showLeft()
     } else if (!reviewOpen && leftBeforeReview.current !== null) {
       setLeftView(leftBeforeReview.current)
       leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewOpen])
+  /** A question's settings are in the drawer: the left panel steps aside, so the question stays in view beside them. Never during a review, which is answered in that panel's chat. */
+  const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
+  const leftShown = layout.fullWidth ? leftDrawer : sideOpen && !leftAside
+  /** The right drawer fills the window: what is behind it can't be reached (behind the left one, the rail still can). */
+  const behindDrawer = layout.fullWidth && rightOpen
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
@@ -679,14 +766,14 @@ export default function App() {
     const q = (selector: string) => () => document.querySelector<HTMLElement>(selector)
     if (f.target === 'goal') {
       setSelectedId(null)
-      setActivityOpen(true)
+      showStudyTabs()
       setRightPanel('activity')
       later(q('button[aria-label^="Research goal:"]'))
       return
     }
     if (f.target === 'audience') {
       setSelectedId(null)
-      setActivityOpen(true)
+      showStudyTabs()
       setRightPanel('activity')
       // The audience profile is in Settings.
       setTabRequest({ tab: 'settings', n: Date.now() })
@@ -695,7 +782,7 @@ export default function App() {
     }
     if (f.target === 'objectives') {
       setSelectedId(null)
-      setActivityOpen(true)
+      showStudyTabs()
       setRightPanel('activity')
       later(q('button[aria-label^="Learning objectives:"]'))
       return
@@ -1154,6 +1241,7 @@ export default function App() {
     dispatch({ type: 'ADD_QUESTION', question, index })
     setFresh(question.id)
     setSelectedId(question.id)
+    setLeftDrawer(false)
     setPendingScroll(question.id)
   }
   useEffect(() => {
@@ -1606,8 +1694,6 @@ export default function App() {
         ...(recommendationCount ? [{ title: 'Apply all recommendations', description: `${recommendationCount} ways to improve your study`, onClick: () => void fixAll('recommendations') }] : []),
         ...(!issueCount && !recommendationCount ? [{ title: 'Suggest questions I may be missing', description: 'Based on your research goal and audience', onClick: () => void chat.send('Suggest questions I may be missing for my research goal and audience profile.', missing, null) }] : []),
       ]
-  /** The sidebar chat is showing in the left panel. */
-  const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
   const renderChat = () => (
         <ChatPanel
           suggestions={activity.suggestedChanges}
@@ -1676,6 +1762,7 @@ export default function App() {
           layout={chatLayout}
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
+          drawer={layout.fullWidth}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
           onSend={(typed, file, step) => {
@@ -1699,7 +1786,11 @@ export default function App() {
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
             // The text a brief step is about is on its tab of the right panel: the Summary, or AI Moderator for the background context.
-            if (field) setTabRequest({ tab: field === 'background' ? 'moderator' : 'summary', n: Date.now() })
+            if (field) {
+              setTabRequest({ tab: field === 'background' ? 'moderator' : 'summary', n: Date.now() })
+              // In a small window the chat, where the review is answered, stays on top.
+              if (!layout.fullWidth) showStudyTabs()
+            }
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
               proposed?.add && !question ? { id: 'new', add: proposed.add } : proposed?.text || proposed?.options || proposed?.context || proposed?.remove || proposed?.convert || proposed?.followUps !== undefined ? (field ? { id: field, ...proposed } : question ? { id: question.id, ...proposed } : null) : null,
@@ -1750,7 +1841,7 @@ export default function App() {
         <ProofreadContext.Provider value={proofread}>
         <ReviewProposalContext.Provider value={reviewProposal}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen max-lg:h-dvh flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': `${askAiWidth}px`, '--right-panel-width': PANEL_WIDTH } as React.CSSProperties}>
+        <div className="relative flex h-screen max-lg:h-dvh flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': layout.fullWidth ? 'calc(100vw - 4rem)' : `${chatWidth}px`, '--left-panel-width': layout.fullWidth ? 'calc(100vw - 4rem)' : PANEL_WIDTH, '--right-panel-width': layout.fullWidth ? '100vw' : PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
             <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onCopyLink={(id) => { const a = activityById(id); return a ? copyRespondentLink(a) : Promise.reject(new Error('No study')) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
@@ -1772,8 +1863,8 @@ export default function App() {
               openActivity(NEW_ACTIVITY)
               setOverview(true)
             }}
-            sideOpen={sideOpen}
-            onToggleSide={() => setSideOpen((v) => !v)}
+            sideOpen={leftShown}
+            onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
             onExport={() => exportActivity(activity)}
@@ -1824,18 +1915,18 @@ export default function App() {
           ) : (
           <div className="relative flex min-h-0 flex-1">
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden. */}
-            <NavRail aria-label="Left panel" className="bg-surface">
-              <NavRailItem icon={<List />} label="Outline" selected={sideOpen && leftView === 'outline'} onClick={() => { setLeftView('outline'); setSideOpen(true) }} />
+            <NavRail aria-label="Left panel" className="bg-surface" inert={behindDrawer}>
+              <NavRailItem icon={<List />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
                 icon={<Sparkle />}
                 label="Ask AI"
                 // Selected only while the chat is in the left panel: a floating or full-screen chat is its own window, and the panel still shows the Outline.
-                selected={chatLayout === 'sidebar' && sideOpen && leftView === 'chat'}
+                selected={chatLayout === 'sidebar' && leftShown && leftView === 'chat'}
                 onClick={openChat}
               />
             </NavRail>
-            <div ref={leftPanelRef} className="flex shrink-0">
-            <SlidePanel open={sideOpen} side="left" width={chatInColumn ? ASK_AI_WIDTH : PANEL_WIDTH} resizing={resizing}>
+            <div ref={leftPanelRef} className="flex shrink-0" inert={behindDrawer}>
+            <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing}>
               {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
@@ -1845,6 +1936,7 @@ export default function App() {
                 onSelect={(id) => !reviewOpen && scrollTo(id)}
                 onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                 onAddQuestion={addQuestion}
+                onClose={layout.fullWidth ? () => setLeftDrawer(false) : undefined}
                 onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
                 onDismissSuggestion={(id) => dispatch({ type: 'DISMISS_SUGGESTIONS', ids: [id] })}
                 onFixText={fixText}
@@ -1856,19 +1948,19 @@ export default function App() {
               )}
             </SlidePanel>
             {/* The Ask AI panel's edge: drag it (or use the arrow keys) to widen the chat (Tamy, 2026-12-04: only this panel can be resized). */}
-            {sideOpen && chatInColumn && (
+            {leftShown && chatInColumn && !layout.fullWidth && (
               <div
                 role="separator"
                 aria-orientation="vertical"
                 aria-label="Resize the AI assistant"
                 aria-valuemin={MIN_ASK_AI}
-                aria-valuemax={MAX_ASK_AI}
-                aria-valuenow={askAiWidth}
+                aria-valuemax={maxChat}
+                aria-valuenow={chatWidth}
                 tabIndex={0}
                 onPointerDown={startResize}
                 onKeyDown={(e) => {
-                  if (e.key === 'ArrowRight') resizeAskAi(askAiWidth + 16)
-                  if (e.key === 'ArrowLeft') resizeAskAi(askAiWidth - 16)
+                  if (e.key === 'ArrowRight') resizeAskAi(Math.min(maxChat, chatWidth + 16))
+                  if (e.key === 'ArrowLeft') resizeAskAi(chatWidth - 16)
                 }}
                 className={`relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-border focus-visible:bg-accent-foreground focus-visible:outline-none ${resizing ? 'bg-accent-foreground' : ''}`}
               />
@@ -1876,9 +1968,10 @@ export default function App() {
             </div>
 
             {/* The canvas column. */}
-            <div className="flex min-w-0 flex-1 flex-col">
+            {/* With the left panel aside, the study keeps clear of the drawer. */}
+            <div className="flex min-w-0 flex-1 flex-col transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown)}>
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none" onClick={() => select(null)}>
-              <div className="min-w-[420px] px-8 pt-16">
+              <div className="min-w-[420px] px-8 pt-16 max-md:min-w-0 max-md:px-4 max-md:pt-8">
                 <Canvas
                   activity={view}
                   locked={locked}
@@ -1900,12 +1993,13 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH}>
+            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} drawer={layout.drawer}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
+                onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
@@ -1938,7 +2032,7 @@ export default function App() {
               <GoodbyeSettingsPanel
                 activity={activity}
                 onChange={(updates) => dispatch({ type: 'UPDATE_META', updates })}
-                onClose={() => select(null)}
+                onClose={closeSettings}
               />
             )}
             {selected && (
@@ -1954,7 +2048,7 @@ export default function App() {
                 video={{ records: !!activity.options.recordVideo, phones: !!activity.options.mobile }}
                 onConfirmInferred={(field) => confirmInferred(selected, field)}
                 onRejectInferred={(field, wanted) => rejectInferred(selected, field, wanted)}
-                onClose={() => select(null)}
+                onClose={closeSettings}
               />
             )}
             </AskAiContext.Provider>

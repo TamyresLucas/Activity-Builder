@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
+import { Button, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
+import { X } from '@phosphor-icons/react'
 import { ActivitySummary } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import { METHODS } from '../methods'
@@ -31,13 +32,15 @@ interface Props {
   onViewLanguageChange: (language: string) => void
   /** Opens a tab (a finding about the audience profile, which lives in Settings, was asked to be edited). */
   tabRequest?: { tab: Tab; n: number }
+  /** The panel is a drawer over the study (narrow windows): it has a close button. */
+  onClose?: () => void
 }
 
 /**
  * The activity panel (on the right): the study type's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ tabRequest, onClose, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
@@ -54,6 +57,11 @@ export function ActivityPanel({ tabRequest, activity, onGoalChange, onAudienceCh
             {/* Sentence case, as in the design: "AI interview". */}
             {RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
         </h2>
+          {onClose && (
+            <Button variant="ghost" size="icon" aria-label="Close side panel" onClick={onClose}>
+              <X size={18} aria-hidden />
+            </Button>
+          )}
         </div>
         <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
           <TabNavigation aria-label="Study sections">

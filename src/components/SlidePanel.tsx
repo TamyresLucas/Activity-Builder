@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 /** The width of a side panel. */
 export const PANEL_WIDTH = '419px'
@@ -18,10 +18,12 @@ export const SLIDE_MS = 500
  * A side panel that slides to its screen edge when hidden (and back in when shown): its width animates to 0 while the panel keeps its own
  * width, anchored to the edge it leaves through, so it moves off-screen instead of squashing. Hidden content stays mounted but inert.
  */
-export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; children: ReactNode }) {
+export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
     <div
-      className={`flex shrink-0 overflow-hidden ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
+      ref={ref}
+      tabIndex={drawer ? -1 : undefined}
+      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute inset-y-0 z-20 ${side === 'left' ? 'left-16' : 'right-0'} ${open ? 'shadow-lg' : ''}` : ''} ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
       style={{ width: open ? width : 0 }}
       inert={!open}
       aria-hidden={!open}

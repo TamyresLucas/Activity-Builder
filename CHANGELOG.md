@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-29
+- In narrow windows the builder's side panels open as drawers over the study instead of squeezing it: the right one first, then both, one at a time, on phones; wide windows stay as they were.
+
 ## 2026-12-24
 - **Deployed** deploy-2026-12-24-3: 43bcf4c to https://activity-builder-blush.vercel.app, 23 commits since the last deploy tag
 - A past session's details show project members with the regular avatar and their name beside it, one per row.

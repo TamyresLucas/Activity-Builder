@@ -90,6 +90,8 @@ interface Props {
   onLayoutChange: (layout: ChatLayout) => void
   /** Hides the chat (back to the tabs, or a closed column if it was closed before). */
   onCollapse: () => void
+  /** The sidebar chat is a drawer over the study (small windows): it has the Hide button too. */
+  drawer?: boolean
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
@@ -379,7 +381,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ drawer = false, statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -501,8 +503,8 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             </DropdownMenuContent>
           </DropdownMenu>
           )}
-          {/* In the left panel the rail switches back to the Outline, so the sidebar chat has no Hide button (Tamy, 2026-11-25); the floating and full-screen chats keep it. */}
-          {layout !== 'sidebar' && (
+          {/* In the left panel the rail switches back to the Outline, so the sidebar chat has no Hide button (Tamy, 2026-11-25); the floating and full-screen chats keep it, and so does the drawer. */}
+          {(layout !== 'sidebar' || drawer) && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Hide chat" onClick={onCollapse}>
