@@ -92,7 +92,6 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
         )}
         {phone && (
           <PhoneMenu
-            projectName={projectName}
             studyName={(!creating && activity.name) || 'Untitled study'}
             stage={creating ? undefined : stage}
             onStageChange={onStageChange}
