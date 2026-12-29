@@ -475,7 +475,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
   // A phone's review, in half the screen (Tamy, 2026-12-29): only the step, and a one-line reply box once Reply is tapped. The step's text scrolls between its title, with the X, and its answers, so those always show; its label is only read aloud, as the card above names it.
   if (half)
     return (
-      <aside ref={panel} className="flex h-full shrink-0 flex-col gap-2 bg-background px-4 pt-3 pb-2" style={{ width: ASK_AI_WIDTH }} aria-label="AI assistant">
+      <aside ref={panel} className="flex h-full shrink-0 flex-col gap-2 bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ width: ASK_AI_WIDTH }} aria-label="AI assistant">
         <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs *:h-full [&_.review-step]:min-h-0 [&_.review-step]:flex-1 [&_.review-step]:overflow-y-auto [&_.review-step]:py-2 [&_.review-step>p:first-child:not(:last-child)]:sr-only [&>div>div]:px-4 [&>div>div:first-child]:py-2 [&>div>div:last-child]:border-b-0 [&>div>div:last-child]:py-2">
           {reviewSteps}
         </div>
@@ -628,7 +628,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
         )}
         {status !== 'idle' && <AIMiniAvatar status={status} label={statusText} />}
       </div>
-      <div className={`sticky bottom-0 bg-background px-4 ${writing ? 'pb-6' : 'pt-2 pb-3'}`}>
+      <div className={`sticky bottom-0 bg-background px-4 ${writing ? 'pb-6' : 'pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
         <input
           ref={picker}
           type="file"

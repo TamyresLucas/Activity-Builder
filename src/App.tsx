@@ -763,6 +763,8 @@ export default function App() {
   }
   /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
   const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
+  /** Phones: the open assistant has the whole screen, without the top bar and the stages' bar (Tamy, 2026-12-29). */
+  const phoneChatOpen = layout.fullWidth && !creating && stage === 'design' && leftShown
   const phoneAskAi = useRef<HTMLDivElement>(null)
   /** Phones: the chat's message box shows only while the researcher writes (Tamy, 2026-12-29): opened by a tap, gone once the message is sent. */
   const [phoneWriting, setPhoneWriting] = useState(false)
@@ -1941,8 +1943,8 @@ export default function App() {
           // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
           // does not replay it, since this wrapper stays mounted.
           <div className="study-enter flex min-h-0 flex-1 flex-col">
-          {/* On a phone the open assistant takes the top bar's place too (Tamy, 2026-12-29): its X brings it back. */}
-          <div className={layout.fullWidth && leftShown && !creating && stage === 'design' ? 'hidden' : 'contents'}>
+          {/* On a phone the open assistant takes the top bar's and the stages' bar's place (Tamy, 2026-12-29): its X brings them back. */}
+          <div className={phoneChatOpen ? 'hidden' : 'contents'}>
           <TopBar
             activity={activity}
             saveFailed={saveFailed}
@@ -2166,7 +2168,7 @@ export default function App() {
               onOpen={openPhoneChat}
             />
           )}
-          {!creating && layout.fullWidth && <PhoneNav stage={stage} onChange={showPhoneStage} />}
+          {!creating && layout.fullWidth && !phoneChatOpen && <PhoneNav stage={stage} onChange={showPhoneStage} />}
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
