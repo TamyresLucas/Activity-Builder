@@ -768,6 +768,8 @@ export default function App() {
   const phoneAskAi = useRef<HTMLDivElement>(null)
   /** Phones: the chat's message box shows only while the researcher writes (Tamy, 2026-12-29): opened by a tap, gone once the message is sent. */
   const [phoneWriting, setPhoneWriting] = useState(false)
+  /** A file picked with the phone's Ask AI box, on its way to the chat's box. */
+  const [phoneFile, setPhoneFile] = useState<File | null>(null)
   const writeInPhoneChat = (writing: boolean) => {
     flushSync(() => setPhoneWriting(writing))
     const panel = leftDrawerRef.current
@@ -1846,6 +1848,8 @@ export default function App() {
           onCollapse={closeChat}
           onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
           half={phoneReview}
+          pickedFile={phoneFile}
+          onPickedFileRead={() => setPhoneFile(null)}
           writing={layout.fullWidth && chatInColumn ? phoneWriting : undefined}
           onWritingChange={layout.fullWidth && chatInColumn ? writeInPhoneChat : undefined}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
@@ -2166,6 +2170,10 @@ export default function App() {
               quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
               onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
               onOpen={openPhoneChat}
+              onAttach={(file) => {
+                setPhoneFile(file)
+                openPhoneChat('write')
+              }}
             />
           )}
           {!creating && layout.fullWidth && !phoneChatOpen && <PhoneNav stage={stage} onChange={showPhoneStage} />}

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones the Ask AI box has an icon-only Attach button: picking a file opens the chat with it attached.
 - On phones the open AI assistant also hides the Design and Launch bar, so it has the whole screen until it is closed.
 - On phones the open AI assistant hides the top bar, and its message box shows only when the researcher taps to write (in a review, with the new Reply button), going back to one line once the message is sent.
 - On phones a study review takes the lower half of the screen, and the upper half shows only the card each step is about (a question, the research goal, a question's guidance …), so the suggested wording is seen before Apply or Dismiss.
