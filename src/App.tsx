@@ -10,7 +10,7 @@ import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
 import { List, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
-import { quoteLabel, quotedMessage } from './askAiQuotes'
+import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
 import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
@@ -77,7 +77,8 @@ import type { Finding } from './quality/types'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
-import { PhoneNav, PhoneTabs, type PhoneView } from './components/PhoneNav'
+import { PhoneNav } from './components/PhoneNav'
+import { PhoneAskAi } from './components/PhoneAskAi'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
@@ -362,11 +363,13 @@ export default function App() {
   const [draft, setDraft] = useState('')
   /**
    * Ask AI opens a comment box beside the item (`commentFor`); sending it sends the comment to the chat about that item (`attachQuote`). Quotes are left only for a comment sent while
-   * the AI is answering: they go in front of the next message and are cleared when it is sent.
+   * the AI is answering: they go in front of the next message and are cleared when it is sent. On a phone Ask AI opens no comment box (Tamy, 2026-12-29): it selects the item in the chat
+   * box at the bottom, as a quote with no comment, one at a time. One whose question was deleted is left out.
    */
-  const [quotes, setQuotes] = useState<{ id: string; comment: string }[]>([])
+  const [allQuotes, setQuotes] = useState<{ id: string; comment: string }[]>([])
   const [commentFor, setCommentFor] = useState<{ id: string; rect: DOMRect } | null>(null)
-  const askAiIds = commentFor ? [commentFor.id] : []
+  const quotes = allQuotes.filter((q) => askAiPrefix(activity, [q.id]))
+  const askAiIds = [...(commentFor ? [commentFor.id] : []), ...quotes.filter((q) => !q.comment).map((q) => q.id)]
   const clearQuotes = () => {
     setQuotes([])
     setCommentFor(null)
@@ -636,8 +639,8 @@ export default function App() {
       setLeftKept(true)
       return
     }
+    // Over what is showing, a question's settings or the study's details included, which are there again when it closes.
     setLeftDrawer(true)
-    setDrawerOpen(false)
   }
   /** Small windows: a card's own Settings button, as selecting it doesn't open them (Tamy, 2026-12-29). */
   const openSettings = (id: string) => {
@@ -657,7 +660,7 @@ export default function App() {
   const drawerRef = useRef<HTMLDivElement>(null)
   const leftDrawerRef = useRef<HTMLDivElement>(null)
   const beforeDrawer = useRef<HTMLElement | null>(null)
-  const drawerShown = layout.drawer && rightOpen ? 'right' : layout.fullWidth && leftDrawer && chatInColumn ? 'left' : null
+  const drawerShown = layout.fullWidth && leftDrawer && chatInColumn ? 'left' : layout.drawer && rightOpen ? 'right' : null
   // Focus goes into the drawer when what had it is put aside or is the top bar's toggle, never away from a text being edited on the canvas; closing gives it back.
   useLayoutEffect(() => {
     const active = document.activeElement as HTMLElement | null
@@ -691,8 +694,9 @@ export default function App() {
   const scrollTo = (id: string, select = true, center = false) => {
     if (select) {
       setSelectedId(id)
-      // Picked in the outline's drawer: it closes, so the question shows.
+      // Picked in the chat on a phone: what is over the canvas closes, so the question shows.
       setLeftDrawer(false)
+      if (layout.fullWidth) setDrawerOpen(false)
     }
     const container = scroller.current
     const target = document.getElementById(id === 'consent' || id === 'welcome' || id === 'goodbye' ? id : `question-${id}`)
@@ -742,24 +746,38 @@ export default function App() {
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
   // On a phone the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29).
   const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : sideOpen && !leftAside
-  /** The right drawer fills the window: what is behind it can't be reached (the tabs above and the bar below still can). */
-  const behindDrawer = layout.fullWidth && rightOpen
-  /** On a phone, the tab Design shows as selected: a question's settings belong to Questions, where they are opened. */
-  const phoneView: PhoneView = leftShown ? 'chat' : drawerOpen && !hasSettings ? 'details' : 'questions'
-  const beforeDetails = useRef<PhoneView>('questions')
-  const showPhoneView = (view: PhoneView) => {
-    if (view === 'details') beforeDetails.current = phoneView
-    setLeftDrawer(view === 'chat')
-    setDrawerOpen(view === 'details')
-    if (view === 'chat') openChat()
-    // The study's details, not the selected question's settings.
-    if (view === 'details') select(null)
+  /** The right drawer fills the window: what is behind it can't be reached (the chat over it, the top bar and what is below still can). */
+  const behindDrawer = layout.fullWidth && rightOpen && !leftShown
+  /** Phones: the study's details (Summary, Settings, AI Moderator) are showing, opened by the top bar's settings button; not a question's settings, which its card opens. */
+  const phoneDetails = layout.fullWidth && drawerOpen && !hasSettings && !leftShown
+  const togglePhoneDetails = () => {
+    setLeftDrawer(false)
+    setDrawerOpen(!phoneDetails)
+    if (!phoneDetails) select(null)
   }
-  /** The study's details close back to the tab they were opened from. */
-  const closeDetails = () => showPhoneView(beforeDetails.current === 'chat' ? 'chat' : 'questions')
+  /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
+  const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
+  const phoneAskAi = useRef<HTMLDivElement>(null)
+  const openPhoneChat = (then: 'write' | 'send') => {
+    flushSync(openChat)
+    const panel = leftDrawerRef.current
+    if (then === 'send') panel?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
+    const box = panel?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message the AI assistant"]:not(:disabled)')
+    if (!box) return panel?.focus({ preventScroll: true })
+    box.focus({ preventScroll: true })
+    box.setSelectionRange(box.value.length, box.value.length)
+  }
+  /** Its X shows what was under it again. The keyboard's place is kept, without opening a phone's on-screen one. */
+  const closePhoneChat = () => {
+    flushSync(() => setLeftDrawer(false))
+    phoneAskAi.current?.focus({ preventScroll: true })
+  }
   /** Coming back from Launch, Design is as it was left; tapped while it shows, it goes back to its questions. */
   const showPhoneStage = (next: Stage) => {
-    if (next === 'design' && stage === 'design') showPhoneView('questions')
+    if (next === 'design' && stage === 'design') {
+      setLeftDrawer(false)
+      setDrawerOpen(false)
+    }
     changeStage(next)
   }
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
@@ -1226,7 +1244,11 @@ export default function App() {
   }
 
   const toggleAskAi = (id: string, pressed: boolean) => {
-    if (!pressed) return setCommentFor(null)
+    if (layout.fullWidth) return setQuotes((q) => [...q.filter((x) => x.comment), ...(pressed ? [{ id, comment: '' }] : [])])
+    if (!pressed) {
+      setQuotes((q) => q.filter((x) => x.comment || x.id !== id))
+      return setCommentFor(null)
+    }
     const anchor = lastPressed.current ?? (document.activeElement as HTMLElement | null)
     setCommentFor({ id, rect: anchor?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) })
   }
@@ -1789,9 +1811,12 @@ export default function App() {
           layout={chatLayout}
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
+          onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
           onSend={(typed, file, step) => {
+            // An item selected on a phone with nothing asked about it yet: there is no request to send.
+            if (!typed.trim() && !file && quotes.length && quotes.every((q) => !q.comment)) return
             const text = quotedMessage(latestActivity.current, quotes, typed)
             clearQuotes()
             // Sent while a review step shows: a reply to that step, which the AI rewrites to follow it; the review stays open (Tamy, 2026-12-04).
@@ -1893,15 +1918,14 @@ export default function App() {
             onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
-            detailsOpen={phoneView === 'details'}
-            onToggleDetails={() => (phoneView === 'details' ? closeDetails() : showPhoneView('details'))}
+            detailsOpen={phoneDetails}
+            onToggleDetails={togglePhoneDetails}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
             onPublish={() => requestPublish(activity.id)}
             stage={stage}
             onStageChange={changeStage}
           />
-          {!creating && layout.fullWidth && stage === 'design' && <PhoneTabs view={phoneView} onChange={showPhoneView} />}
           {creating ? (
             intake.messages.length === 0 && !intake.opened ? (
               <NewActivityScreen onStart={(text, file, mode) => void sendIntake(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
@@ -2023,13 +2047,13 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={layout.fullWidth} drawer={layout.drawer}>
+            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={layout.fullWidth} drawer={layout.drawer} covered={layout.fullWidth && leftShown}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
-                onClose={!layout.drawer ? undefined : layout.fullWidth ? closeDetails : () => setDrawerOpen(false)}
+                onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
@@ -2087,6 +2111,16 @@ export default function App() {
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
+          {phoneAskAiShown && (
+            <PhoneAskAi
+              ref={phoneAskAi}
+              draft={draft}
+              onDraftChange={setDraft}
+              quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
+              onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
+              onOpen={openPhoneChat}
+            />
+          )}
           {!creating && layout.fullWidth && <PhoneNav stage={stage} onChange={showPhoneStage} />}
           </div>)}
         </div>
@@ -2113,7 +2147,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className="fixed bottom-4 max-md:bottom-20 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
+          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? (quotes.length ? 'max-md:bottom-50' : 'max-md:bottom-40') : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2202,7 +2236,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport className="max-md:bottom-16" />
+        <ToastViewport className={phoneAskAiShown ? (quotes.length ? 'max-md:bottom-49' : 'max-md:bottom-39') : 'max-md:bottom-16'} />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

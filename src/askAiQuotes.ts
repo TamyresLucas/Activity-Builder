@@ -40,3 +40,10 @@ export function quotedMessage(activity: Activity, quotes: { id: string; comment:
   return [...lines, ...(typed ? [typed] : [])].join('\n')
 }
 
+/** The chat box's placeholder: with one item selected on a phone (a quote with no comment yet), it says the request is about that item (Tamy, 2026-12-29). */
+export function chatPlaceholder(quotes: { label: string; comment: string }[]): string {
+  const [only] = quotes
+  if (quotes.length !== 1 || only.comment) return 'Add context or ask for changes…'
+  const name = only.label.replace(/ \(“[\s\S]*$/, '')
+  return `Ask for changes to ${name.charAt(0).toLowerCase()}${name.slice(1)}…`
+}

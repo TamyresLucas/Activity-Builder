@@ -18,15 +18,15 @@ export const SLIDE_MS = 500
  * A side panel that slides to its screen edge when hidden (and back in when shown): its width animates to 0 while the panel keeps its own
  * width, anchored to the edge it leaves through, so it moves off-screen instead of squashing. Hidden content stays mounted but inert.
  */
-export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
+export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, covered = false, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; /** Open, but under another panel (a phone's chat): it can't be reached. */ covered?: boolean; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
     <div
       ref={ref}
       tabIndex={drawer ? -1 : undefined}
-      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute inset-y-0 z-20 ${side === 'left' ? 'left-0' : 'right-0'} ${open ? 'shadow-lg' : ''}` : ''} ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
+      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute inset-y-0 ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open ? 'shadow-lg' : ''}` : ''} ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
       style={{ width: open ? width : 0 }}
-      inert={!open}
-      aria-hidden={!open}
+      inert={!open || covered}
+      aria-hidden={!open || covered}
     >
       {children}
     </div>

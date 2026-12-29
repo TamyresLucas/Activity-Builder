@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones Ask AI is a one-line box at the bottom of Design that opens the chat over the screen, with an X to close it; a card's Ask AI button selects that card in the box, one at a time, so the next request is about it only.
 - In the builder's left rail the selected item's icon (Outline or Ask AI) is filled.
 - In the phone's bottom bar the selected stage's icon is filled.
 - On phones the study's Summary, Settings and AI Moderator open from a settings icon button left of Preview, instead of a Details tab, and the status sits right beside the study's name.

@@ -1,5 +1,6 @@
 import { OpeningMessage, isOpeningText } from './OpeningMessage'
 import { useEffect, useRef, useState } from 'react'
+import { chatPlaceholder } from '../askAiQuotes'
 import { probeNote } from '../suggestions'
 import {
   AIMiniAvatar,
@@ -24,7 +25,7 @@ import {
   QuoteChip,
   ChatMarkdown,
 } from '@discuss-ds/ui'
-import { CheckCircle, Copy, Lightbulb, Minus, Warning } from '@phosphor-icons/react'
+import { CheckCircle, Copy, Lightbulb, Minus, Warning, X } from '@phosphor-icons/react'
 import { BRIEF_STEP_LABELS, type BriefStepField, type ChatBlock, type ChatMessage, type ChatStatus, type MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { ASK_AI_WIDTH } from './SlidePanel'
@@ -90,6 +91,8 @@ interface Props {
   onLayoutChange: (layout: ChatLayout) => void
   /** Hides the chat (back to the tabs, or a closed column if it was closed before). */
   onCollapse: () => void
+  /** On a phone, where the chat opens over the screen: its X (Tamy, 2026-12-29). */
+  onClose?: () => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
@@ -379,7 +382,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -500,6 +503,11 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
+          {onClose && (
+            <Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}>
+              <X size={16} aria-hidden />
+            </Button>
           )}
           {/* In the left panel the rail switches back to the Outline, so the sidebar chat has no Hide button (Tamy, 2026-11-25); the floating and full-screen chats keep it. */}
           {layout !== 'sidebar' && (
@@ -637,7 +645,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
               <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
             ) : undefined
           }
-          placeholder="Add context or ask for changes…"
+          placeholder={chatPlaceholder(quotes)}
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
         />
