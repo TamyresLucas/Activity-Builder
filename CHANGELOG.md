@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones there is no study switcher: the menu's title is the open study's name, with its project under it, and other studies are opened from the project's page.
 - In the phone menu, Return to projects has a left arrow in place of the folder and no arrow at its right.
 - The phone menu's rows and the lines between them run from one edge of the panel to the other.
 - On phones the Ask AI box has no outer frame, which leaves more room for the questions; an attached file shows inside the box.
