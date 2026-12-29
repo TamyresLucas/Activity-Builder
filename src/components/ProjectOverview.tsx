@@ -580,10 +580,10 @@ function NavigationSheet() {
         </Button>
       </SheetTrigger>
       <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
-        {/* The X is in the title's row, so the monogram, the name and the X are centred on one line, as in the builder's phone menu (Tamy, 2026-12-29). */}
-        <SheetHeader className="flex-row items-center gap-2 pr-3">
-          <SheetTitle className="flex min-w-0 flex-1 items-center gap-3">
-            <OrgMonogram aria-hidden>D</OrgMonogram>
+        {/* The X is in the title's row, so the monogram, the name and the X are centred on one line, and the name is as small and light as the study's in the builder's phone menu (Tamy, 2026-12-29). */}
+        <SheetHeader className="flex-row items-center gap-2 py-3 pr-3">
+          <SheetTitle className="flex min-w-0 flex-1 items-center gap-3 text-ui-label font-medium text-secondary-muted-foreground">
+            <OrgMonogram aria-hidden className="size-8">D</OrgMonogram>
             Discuss
           </SheetTitle>
           <SheetClose asChild>
