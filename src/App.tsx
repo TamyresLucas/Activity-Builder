@@ -17,6 +17,7 @@ import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type SuggestedChange } from './types'
+import type { IntakeFile } from './ai/intake'
 import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs, type BriefStepField } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
@@ -768,8 +769,8 @@ export default function App() {
   const phoneAskAi = useRef<HTMLDivElement>(null)
   /** Phones: the chat's message box shows only while the researcher writes (Tamy, 2026-12-29): opened by a tap, gone once the message is sent. */
   const [phoneWriting, setPhoneWriting] = useState(false)
-  /** A file picked with the phone's Ask AI box, on its way to the chat's box. */
-  const [phoneFile, setPhoneFile] = useState<File | null>(null)
+  /** The file attached to the next chat message, from the chat's box or the phone's Ask AI box. */
+  const [chatFile, setChatFile] = useState<IntakeFile | null>(null)
   const writeInPhoneChat = (writing: boolean) => {
     flushSync(() => setPhoneWriting(writing))
     const panel = leftDrawerRef.current
@@ -778,15 +779,15 @@ export default function App() {
     box.focus({ preventScroll: true })
     box.setSelectionRange(box.value.length, box.value.length)
   }
-  const openPhoneChat = (then: 'write' | 'send' | 'read') => {
+  const openPhoneChat = (then: 'send' | 'read') => {
     flushSync(() => {
       openChat()
       setPhoneWriting(then !== 'read')
     })
     // The history button: the conversation, with the message box at one line and no keyboard.
     if (then === 'read') return leftDrawerRef.current?.focus({ preventScroll: true })
-    if (then === 'send') return leftDrawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
-    writeInPhoneChat(true)
+    // Sent from the chat's own box, which has the same text, file and selected card.
+    leftDrawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
   }
   /** Its X shows what was under it again. The keyboard's place is kept, without opening a phone's on-screen one. */
   const closePhoneChat = () => {
@@ -1850,8 +1851,8 @@ export default function App() {
           onCollapse={closeChat}
           onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
           half={phoneReview}
-          pickedFile={phoneFile}
-          onPickedFileRead={() => setPhoneFile(null)}
+          file={chatFile}
+          onFileChange={setChatFile}
           writing={layout.fullWidth && chatInColumn ? phoneWriting : undefined}
           onWritingChange={layout.fullWidth && chatInColumn ? writeInPhoneChat : undefined}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
@@ -2172,10 +2173,9 @@ export default function App() {
               quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
               onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
               onOpen={openPhoneChat}
-              onAttach={(file) => {
-                setPhoneFile(file)
-                openPhoneChat('write')
-              }}
+              file={chatFile}
+              onFileChange={setChatFile}
+              busy={chat.status !== 'idle'}
             />
           )}
           {!creating && layout.fullWidth && !phoneChatOpen && <PhoneNav stage={stage} onChange={showPhoneStage} />}
@@ -2204,7 +2204,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? 'max-md:bottom-40' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
+          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? (chatFile ? 'max-md:bottom-50' : 'max-md:bottom-40') : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2293,7 +2293,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport className={phoneAskAiShown ? 'max-md:bottom-39' : 'max-md:bottom-16'} />
+        <ToastViewport className={phoneAskAiShown ? (chatFile ? 'max-md:bottom-49' : 'max-md:bottom-39') : 'max-md:bottom-16'} />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

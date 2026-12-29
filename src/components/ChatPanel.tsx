@@ -95,9 +95,9 @@ interface Props {
   onClose?: () => void
   /** On a phone during a review the chat has half the screen (Tamy, 2026-12-29): no header, as the review's card has its own title and X. */
   half?: boolean
-  /** A file picked outside the chat (a phone's Ask AI box): attached here once, then `onPickedFileRead` clears it. */
-  pickedFile?: File | null
-  onPickedFileRead?: () => void
+  /** The file attached to the next message. Kept by the app, as a phone's Ask AI box attaches it too. */
+  file: IntakeFile | null
+  onFileChange: (file: IntakeFile | null) => void
   /** Phones: the message box shows only once the researcher taps to write, and goes once the message is sent (Tamy, 2026-12-29). Not given on wider windows, where it always shows. */
   writing?: boolean
   onWritingChange?: (writing: boolean) => void
@@ -392,7 +392,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, pickedFile, onPickedFileRead, writing = true, onWritingChange, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, file, onFileChange: setFile, writing = true, onWritingChange, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -401,13 +401,6 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
   const votes = useReplyVotes('chat')
   const log = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<IntakeFile | null>(null)
-  useEffect(() => {
-    if (!pickedFile) return
-    void readIntakeFile(pickedFile).then(setFile)
-    onPickedFileRead?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickedFile])
   useEffect(() => {
     const el = log.current
     if (el) el.scrollTop = el.scrollHeight
