@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   Button,
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -19,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Check, Eye, Plus, FolderOpen, PaperPlaneTilt, SidebarSimple, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, SidebarSimple, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -83,7 +77,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25), or the phone's safe area when it is wider. */}
       {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
           Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
-          Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design and Launch, Return to projects), study name (the whole name opens Switch study), status, study settings, Preview, Publish.
+          Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design and Launch, Return to projects), study name (plain text: studies are switched in the menu; Tamy, 2026-12-29), status, study settings, Preview, Publish.
           Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
         {!creating && (
@@ -124,12 +118,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
           <span className="hidden shrink-0 text-muted-foreground lg:inline">/</span>
-          {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is one item, all of it
-              the button that opens Switch study (StudySwitcher). */}
+          {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is the name alone. */}
           <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:max-w-max max-md:flex-1 max-md:basis-0 max-md:h-14">
             {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
             <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
-            {phone ? <StudySwitcher activities={activities} value={creating ? (draftId ?? NEW_ACTIVITY) : activity.id} onSwitch={onSwitchActivity} /> : (
+            {!phone && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button className="shrink-0 md:order-3" variant="ghost" size="icon-sm" aria-label="Switch study">
@@ -152,7 +145,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             </DropdownMenu>
             )}
           </span>
-          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. On a phone it sits right beside the caret (Tamy, 2026-12-29), and under 360px it gives the name its room. */}
+          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. On a phone it sits right beside the name (Tamy, 2026-12-29), and under 360px it gives the name its room. */}
           {!creating && (
             <span className="shrink-0 md:order-2 max-md:order-3 max-[359px]:hidden">
               <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
@@ -218,44 +211,6 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       )}
 
     </header>
-  )
-}
-
-/** Switch study on a phone: the studies in a drawer from the bottom, with rows a thumb can hit, instead of a small menu (Tamy, 2026-12-29). */
-function StudySwitcher({ activities, value, onSwitch }: { activities: ActivityListItem[]; value: string; onSwitch: (id: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const pick = (id: string) => {
-    setOpen(false)
-    if (id !== value) onSwitch(id)
-  }
-  return (
-    <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        {/* Its ::after covers the name too (on touch it replaces the design system's 44px square, which would cover only the middle). */}
-        <Button className="static shrink-0 after:absolute after:inset-0 pointer-coarse:after:inset-0 pointer-coarse:after:size-auto pointer-coarse:after:translate-0" variant="ghost" size="icon-sm" aria-label="Switch study">
-          <CaretDown size={16} aria-hidden />
-        </Button>
-      </DrawerTrigger>
-      <DrawerContent aria-describedby={undefined}>
-        <DrawerHeader>
-          <DrawerTitle>Switch study</DrawerTitle>
-        </DrawerHeader>
-        <DrawerBody className="gap-1 px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {activities.map((a) => (
-            <Button key={a.id} variant="ghost" className="h-auto min-h-14 w-full shrink-0 justify-between gap-3 px-3 py-2 text-left whitespace-normal" aria-current={a.id === value ? 'true' : undefined} onClick={() => pick(a.id)}>
-              <span className="flex min-w-0 flex-col">
-                <span className="text-body-base text-surface-foreground">{a.name || 'Untitled study'}</span>
-                <span className="text-ui-caption text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
-              </span>
-              {a.id === value && <Check size={20} aria-hidden className="shrink-0" />}
-            </Button>
-          ))}
-          <Button variant="outline" className="mx-2 mt-2 h-12 shrink-0" onClick={() => pick(NEW_ACTIVITY)}>
-            <Plus size={16} aria-hidden /> New study
-          </Button>
-        </DrawerBody>
-      </DrawerContent>
-    </Drawer>
   )
 }
 
